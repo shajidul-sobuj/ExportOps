@@ -369,3 +369,33 @@ code, kbd, samp, pre, .font-mono {
 ::-webkit-scrollbar-thumb:hover {
   background: #334155;
 }
+
+/* ── Production Landing Page Motion Utilities ── */
+.bg-dot-grid {
+  background-image: radial-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.animate-scan-y {
+  animation: scan-line 4.2s ease-in-out infinite;
+}
+
+.animate-shine {
+  animation: shine-sweep 3.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-ambient-pulse,
+  .animate-border-beam,
+  .animate-electric-stream,
+  .animate-float,
+  .animate-glow,
+  .animate-gradient-x,
+  .animate-marquee,
+  .animate-pulse-ring,
+  .animate-radar,
+  .animate-scan-y,
+  .animate-shine {
+    animation: none !important;
+  }
+}

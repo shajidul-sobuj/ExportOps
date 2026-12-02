@@ -1,6 +1,14 @@
-const SUPABASE_HOST = process.env.NEXT_PUBLIC_SUPABASE_URL
-  ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin
-  : 'https://*.supabase.co';
+function resolveSupabaseOrigin() {
+  const raw = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  if (!raw) return 'https://*.supabase.co';
+  try {
+    return new URL(raw).origin;
+  } catch {
+    return 'https://*.supabase.co';
+  }
+}
+
+const SUPABASE_HOST = resolveSupabaseOrigin();
 
 const cspDirectives = [
   "default-src 'self'",
