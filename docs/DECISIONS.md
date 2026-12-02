@@ -13,3 +13,10 @@ Running log of engineering and product choices made during implementation.
 - **Local environment & external keys:** External keys (Supabase, Gemini, Resend, Sentry, worker host) are not yet provisioned. All secrets are documented in `web/.env.example` and `worker/.env.example`. Verification uses local unit/integration tests with mocks until credentials are added.
 - **System Tesseract binary:** `tesseract` is not installed on the local dev machine (`OCR_MODE=tesseract` fails startup loudly by design when `ben` is missing). Worker Docker image (`worker/Dockerfile`) installs `tesseract-ocr`, `tesseract-ocr-eng`, and `tesseract-ocr-ben`; local unit tests cover both missing-`ben` failure and mocked `tesseract_langs` success.
 - **Upload virus scanning (v1 risk noted per Section 15.1):** No virus scanning in v1; uploads are strictly limited to PDF and images (JPEG, PNG, WebP) with MIME + magic-byte validation, max 10 MB, max 10 pages, and UUID storage paths.
+
+## 2026-12-02 — Day 1: Auth, Tenancy, Roles, Invites & RLS Tests
+
+- **v1 routes coexist with legacy prototype routes:** Removed legacy permanent redirects for `/dashboard`, `/shipments`, and `/shipments/:id` in `web/next.config.mjs` so v1 authenticated routes under `web/app/(workspace)/` operate at their spec paths while `/app/*` prototype pages remain untouched.
+- **Email delivery via Resend REST API:** Implemented `web/lib/email/resend.ts` using native `fetch` against `https://api.resend.com/emails` (HTML + plain text) with graceful skip when `RESEND_API_KEY` is unset in local development.
+- **Member profile names under RLS:** Since `profiles` RLS only permits users to read their own profile (`id = auth.uid()`), `GET /api/members` fetches `memberships` under RLS and enriches `full_name` via the server-only admin client scoped strictly to those verified company member IDs (gracefully falling back to `null` if `SUPABASE_SERVICE_ROLE_KEY` is unset).
+- **Playwright E2E:** Added `web/playwright.config.ts` and `web/e2e/auth-onboarding.spec.ts`; live signup-to-dashboard test runs when `E2E_SUPABASE_ENABLED=1` with configured Supabase staging env vars.

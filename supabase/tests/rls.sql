@@ -1,0 +1,303 @@
+-- ExportOps RLS Cross-Company Isolation Test Suite (Section 4.2 & Day 1)
+-- Run against a Supabase / Postgres database with migrations 0001-0004 applied:
+--   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/rls.sql
+--
+-- Runs inside a transaction and rolls back at the end so it leaves no test data behind.
+
+begin;
+
+-- Deterministic UUIDs for test fixtures
+-- User A (owner of Company A), User A Member (member of Company A), User B (owner of Company B)
+do $$
+declare
+  user_a uuid := '11111111-1111-1111-1111-111111111111';
+  user_a_member uuid := '11111111-1111-1111-1111-111111111112';
+  user_b uuid := '22222222-2222-2222-2222-222222222222';
+  comp_a uuid;
+  comp_b uuid;
+  lc_a uuid := 'aaaa0001-0000-0000-0000-000000000001';
+  lc_b uuid := 'bbbb0001-0000-0000-0000-000000000001';
+  ship_a uuid := 'aaaa0002-0000-0000-0000-000000000002';
+  ship_b uuid := 'bbbb0002-0000-0000-0000-000000000002';
+  doc_a uuid := 'aaaa0003-0000-0000-0000-000000000003';
+  doc_b uuid := 'bbbb0003-0000-0000-0000-000000000003';
+  ext_b uuid := 'bbbb0004-0000-0000-0000-000000000004';
+  disc_b uuid := 'bbbb0005-0000-0000-0000-000000000005';
+  bond_b uuid := 'bbbb0006-0000-0000-0000-000000000006';
+  util_b uuid := 'bbbb0007-0000-0000-0000-000000000007';
+  alert_b uuid := 'bbbb0008-0000-0000-0000-000000000008';
+  invite_b uuid := 'bbbb0009-0000-0000-0000-000000000009';
+  plan_req_b uuid := 'bbbb0010-0000-0000-0000-000000000010';
+  cnt int;
+  affected int;
+  insert_blocked boolean;
+begin
+  -- -------------------------------------------------------------------------
+  -- 1. Seed two auth.users + one member user (as superuser / postgres)
+  -- -------------------------------------------------------------------------
+  insert into auth.users (id, email, raw_user_meta_data, aud, role)
+  values
+    (user_a, 'owner-a@test.local', '{"full_name":"Owner A"}'::jsonb, 'authenticated', 'authenticated'),
+    (user_a_member, 'member-a@test.local', '{"full_name":"Member A"}'::jsonb, 'authenticated', 'authenticated'),
+    (user_b, 'owner-b@test.local', '{"full_name":"Owner B"}'::jsonb, 'authenticated', 'authenticated');
+
+  -- Create Company A as User A via create_company()
+  perform set_config('request.jwt.claims', json_build_object('sub', user_a::text, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  comp_a := public.create_company('Alpha Garments Ltd');
+  reset role;
+
+  insert into public.memberships (company_id, user_id, role)
+  values (comp_a, user_a_member, 'member');
+
+  -- Create Company B as User B via create_company()
+  perform set_config('request.jwt.claims', json_build_object('sub', user_b::text, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  comp_b := public.create_company('Beta Knitwear Ltd');
+  reset role;
+
+  -- Seed Company A and Company B records across every tenant table
+  insert into public.lcs (id, company_id, lc_number, currency, amount)
+  values
+    (lc_a, comp_a, 'LC-A-001', 'USD', 100000.00),
+    (lc_b, comp_b, 'LC-B-001', 'USD', 200000.00);
+
+  insert into public.shipments (id, company_id, reference, buyer_name, lc_id)
+  values
+    (ship_a, comp_a, 'SHIP-A-001', 'Nordic Buyer A', lc_a),
+    (ship_b, comp_b, 'SHIP-B-001', 'Euro Buyer B', lc_b);
+
+  insert into public.documents (id, company_id, shipment_id, doc_type, status, storage_path, original_filename, mime_type, size_bytes, uploaded_by)
+  values
+    (doc_a, comp_a, ship_a, 'invoice', 'confirmed', comp_a::text || '/' || doc_a::text || '/original.pdf', 'inv-a.pdf', 'application/pdf', 1024, user_a),
+    (doc_b, comp_b, ship_b, 'invoice', 'confirmed', comp_b::text || '/' || doc_b::text || '/original.pdf', 'inv-b.pdf', 'application/pdf', 2048, user_b);
+
+  insert into public.extractions (id, company_id, document_id, pipeline, model, raw_json, reviewed_json)
+  values
+    (ext_b, comp_b, doc_b, 'P3', 'gemini-3.6-flash', '{"total_amount":50000}'::jsonb, '{"total_amount":50000}'::jsonb);
+
+  insert into public.discrepancies (id, company_id, shipment_id, rule_id, severity, title, fingerprint)
+  values
+    (disc_b, comp_b, ship_b, 'R01', 'error', 'Currency mismatch', 'fp-b-001');
+
+  insert into public.bond_entries (id, company_id, kind, reference_no, allowed_qty, unit, lc_id)
+  values
+    (bond_b, comp_b, 'ud', 'UD-B-001', 5000.000, 'KG', lc_b);
+
+  insert into public.bond_utilizations (id, company_id, bond_entry_id, shipment_id, qty_used, created_by)
+  values
+    (util_b, comp_b, bond_b, ship_b, 1200.000, user_b);
+
+  insert into public.alerts (id, company_id, kind, severity, lc_id, message, dedupe_key)
+  values
+    (alert_b, comp_b, 'lc_expiry', 'warning', lc_b, 'LC-B-001 expires soon', 'lc_expiry:' || lc_b::text || ':14');
+
+  insert into public.invites (id, company_id, email, role, invited_by)
+  values
+    (invite_b, comp_b, 'new-b@test.local', 'member', user_b);
+
+  insert into public.usage_counters (company_id, month, docs_processed, shipments_created)
+  values
+    (comp_b, date_trunc('month', now())::date, 5, 2);
+
+  insert into public.plan_requests (id, company_id, requested_plan, requested_by, message)
+  values
+    (plan_req_b, comp_b, 'starter', user_b, 'Upgrade Company B');
+
+  insert into public.audit_log (company_id, user_id, action, entity, entity_id)
+  values
+    (comp_b, user_b, 'document.confirm', 'document', doc_b);
+
+  insert into storage.objects (bucket_id, name, owner)
+  values
+    ('documents', comp_a::text || '/' || doc_a::text || '/original.pdf', user_a),
+    ('documents', comp_b::text || '/' || doc_b::text || '/original.pdf', user_b);
+
+  -- -------------------------------------------------------------------------
+  -- 2. Act as User A (owner of Company A) and assert ZERO access to Company B
+  -- -------------------------------------------------------------------------
+  perform set_config('request.jwt.claims', json_build_object('sub', user_a::text, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+
+  -- Positive check: User A sees own Company A data
+  select count(*) into cnt from public.companies where id = comp_a;
+  if cnt <> 1 then raise exception 'Expected User A to see Company A'; end if;
+
+  select count(*) into cnt from public.shipments where company_id = comp_a;
+  if cnt <> 1 then raise exception 'Expected User A to see Company A shipment'; end if;
+
+  select count(*) into cnt from storage.objects
+   where bucket_id = 'documents' and name = comp_a::text || '/' || doc_a::text || '/original.pdf';
+  if cnt <> 1 then raise exception 'Expected User A to see Company A storage object'; end if;
+
+  -- SELECT isolation across EVERY table + views + storage
+  select count(*) into cnt from public.companies where id = comp_b;
+  if cnt <> 0 then raise exception 'RLS BREACH: User A selected Company B row'; end if;
+
+  select count(*) into cnt from public.profiles where id = user_b;
+  if cnt <> 0 then raise exception 'RLS BREACH: User A selected User B profile'; end if;
+
+  select count(*) into cnt from public.memberships where company_id = comp_b;
+  if cnt <> 0 then raise exception 'RLS BREACH: User A selected Company B memberships'; end if;
+
+  select count(*) into cnt from public.invites where company_id = comp_b;
+  if cnt <> 0 then raise exception 'RLS BREACH: User A selected Company B invites'; end if;
+
+  select count(*) into cnt from public.lcs where company_id = comp_b;
+  if cnt <> 0 then raise exception 'RLS BREACH: User A selected Company B lcs'; end if;
+
+  select count(*) into cnt from public.lc_balances where company_id = comp_b;
+  if cnt <> 0 then raise exception 'RLS BREACH: User A selected Company B lc_balances view'; end if;
+
+  select count(*) into cnt from public.shipments where company_id = comp_b;
+  if cnt <> 0 then raise exception 'RLS BREACH: User A selected Company B shipments'; end if;
+
+  select count(*) into cnt from public.documents where company_id = comp_b;
+  if cnt <> 0 then raise exception 'RLS BREACH: User A selected Company B documents'; end if;
+
+  select count(*) into cnt from public.extractions where company_id = comp_b;
+  if cnt <> 0 then raise exception 'RLS BREACH: User A selected Company B extractions'; end if;
+
+  select count(*) into cnt from public.discrepancies where company_id = comp_b;
+  if cnt <> 0 then raise exception 'RLS BREACH: User A selected Company B discrepancies'; end if;
+
+  select count(*) into cnt from public.bond_entries where company_id = comp_b;
+  if cnt <> 0 then raise exception 'RLS BREACH: User A selected Company B bond_entries'; end if;
+
+  select count(*) into cnt from public.bond_balances where company_id = comp_b;
+  if cnt <> 0 then raise exception 'RLS BREACH: User A selected Company B bond_balances view'; end if;
+
+  select count(*) into cnt from public.bond_utilizations where company_id = comp_b;
+  if cnt <> 0 then raise exception 'RLS BREACH: User A selected Company B bond_utilizations'; end if;
+
+  select count(*) into cnt from public.alerts where company_id = comp_b;
+  if cnt <> 0 then raise exception 'RLS BREACH: User A selected Company B alerts'; end if;
+
+  select count(*) into cnt from public.audit_log where company_id = comp_b;
+  if cnt <> 0 then raise exception 'RLS BREACH: User A selected Company B audit_log'; end if;
+
+  select count(*) into cnt from public.usage_counters where company_id = comp_b;
+  if cnt <> 0 then raise exception 'RLS BREACH: User A selected Company B usage_counters'; end if;
+
+  select count(*) into cnt from public.plan_requests where company_id = comp_b;
+  if cnt <> 0 then raise exception 'RLS BREACH: User A selected Company B plan_requests'; end if;
+
+  select count(*) into cnt from storage.objects
+   where bucket_id = 'documents' and name = comp_b::text || '/' || doc_b::text || '/original.pdf';
+  if cnt <> 0 then raise exception 'RLS BREACH: User A selected Company B storage object'; end if;
+
+  -- UPDATE isolation on Company B rows (must affect 0 rows)
+  update public.companies set name = 'Hacked' where id = comp_b;
+  get diagnostics affected = row_count;
+  if affected <> 0 then raise exception 'RLS BREACH: User A updated Company B'; end if;
+
+  update public.shipments set buyer_name = 'Hacked' where id = ship_b;
+  get diagnostics affected = row_count;
+  if affected <> 0 then raise exception 'RLS BREACH: User A updated Company B shipment'; end if;
+
+  update public.documents set status = 'failed' where id = doc_b;
+  get diagnostics affected = row_count;
+  if affected <> 0 then raise exception 'RLS BREACH: User A updated Company B document'; end if;
+
+  update public.lcs set status = 'closed' where id = lc_b;
+  get diagnostics affected = row_count;
+  if affected <> 0 then raise exception 'RLS BREACH: User A updated Company B LC'; end if;
+
+  update public.profiles set full_name = 'Hacked' where id = user_b;
+  get diagnostics affected = row_count;
+  if affected <> 0 then raise exception 'RLS BREACH: User A updated User B profile'; end if;
+
+  -- Audit log immutability check (even on own company!)
+  update public.audit_log set action = 'tampered' where company_id = comp_a;
+  get diagnostics affected = row_count;
+  if affected <> 0 then raise exception 'RLS BREACH: audit_log must not be updatable'; end if;
+
+  delete from public.audit_log where company_id = comp_a;
+  get diagnostics affected = row_count;
+  if affected <> 0 then raise exception 'RLS BREACH: audit_log must not be deletable'; end if;
+
+  -- DELETE isolation on Company B rows & storage objects (must affect 0 rows)
+  delete from public.shipments where id = ship_b;
+  get diagnostics affected = row_count;
+  if affected <> 0 then raise exception 'RLS BREACH: User A deleted Company B shipment'; end if;
+
+  delete from public.documents where id = doc_b;
+  get diagnostics affected = row_count;
+  if affected <> 0 then raise exception 'RLS BREACH: User A deleted Company B document'; end if;
+
+  delete from public.bond_entries where id = bond_b;
+  get diagnostics affected = row_count;
+  if affected <> 0 then raise exception 'RLS BREACH: User A deleted Company B bond_entry'; end if;
+
+  delete from storage.objects
+   where bucket_id = 'documents' and name = comp_b::text || '/' || doc_b::text || '/original.pdf';
+  get diagnostics affected = row_count;
+  if affected <> 0 then raise exception 'RLS BREACH: User A deleted Company B storage object'; end if;
+
+  -- INSERT isolation into Company B (must raise insufficient_privilege)
+  insert_blocked := false;
+  begin
+    insert into public.shipments (company_id, reference) values (comp_b, 'EVIL-SHIP');
+  exception when insufficient_privilege then
+    insert_blocked := true;
+  end;
+  if not insert_blocked then raise exception 'RLS BREACH: User A inserted shipment into Company B'; end if;
+
+  insert_blocked := false;
+  begin
+    insert into public.documents (company_id, shipment_id, doc_type, storage_path, original_filename, mime_type, size_bytes)
+    values (comp_b, ship_b, 'invoice', comp_b::text || '/evil/original.pdf', 'evil.pdf', 'application/pdf', 100);
+  exception when insufficient_privilege then
+    insert_blocked := true;
+  end;
+  if not insert_blocked then raise exception 'RLS BREACH: User A inserted document into Company B'; end if;
+
+  insert_blocked := false;
+  begin
+    insert into public.invites (company_id, email, role) values (comp_b, 'evil@test.local', 'admin');
+  exception when insufficient_privilege then
+    insert_blocked := true;
+  end;
+  if not insert_blocked then raise exception 'RLS BREACH: User A inserted invite into Company B'; end if;
+
+  insert_blocked := false;
+  begin
+    insert into public.audit_log (company_id, user_id, action, entity) values (comp_b, user_a, 'evil', 'shipment');
+  exception when insufficient_privilege then
+    insert_blocked := true;
+  end;
+  if not insert_blocked then raise exception 'RLS BREACH: User A inserted audit_log into Company B'; end if;
+
+  insert_blocked := false;
+  begin
+    insert into storage.objects (bucket_id, name, owner)
+    values ('documents', comp_b::text || '/evil/original.pdf', user_a);
+  exception when insufficient_privilege then
+    insert_blocked := true;
+  end;
+  if not insert_blocked then raise exception 'RLS BREACH: User A uploaded storage object into Company B prefix'; end if;
+
+  -- -------------------------------------------------------------------------
+  -- 3. Role enforcement check: Company A 'member' cannot delete or invite
+  -- -------------------------------------------------------------------------
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', user_a_member::text, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+
+  delete from public.shipments where id = ship_a;
+  get diagnostics affected = row_count;
+  if affected <> 0 then raise exception 'RLS BREACH: non-admin member deleted shipment'; end if;
+
+  insert_blocked := false;
+  begin
+    insert into public.invites (company_id, email, role) values (comp_a, 'someone@test.local', 'member');
+  exception when insufficient_privilege then
+    insert_blocked := true;
+  end;
+  if not insert_blocked then raise exception 'RLS BREACH: non-admin member created invite'; end if;
+
+  reset role;
+  raise notice 'ALL RLS ISOLATION & ROLE CHECKS PASSED';
+end $$;
+
+rollback;
