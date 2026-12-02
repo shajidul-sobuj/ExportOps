@@ -1,0 +1,105 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { NextRequest } from 'next/server';
+import {
+  checkRateLimit,
+  RATE_LIMIT_UPLOAD_PROCESS,
+  resetRateLimiterForTests,
+} from '@/lib/security/rate-limit';
+import { sanitizeCsvCell } from '@/lib/security/csv';
+
+const mocks = vi.hoisted(() => ({
+  requireCompanyAuth: vi.fn(),
+  createAdminClient: vi.fn(),
+}));
+
+vi.mock('@/lib/auth/tenancy', () => ({
+  requireCompanyAuth: mocks.requireCompanyAuth,
+}));
+vi.mock('@/lib/supabase/admin', () => ({
+  createAdminClient: mocks.createAdminClient,
+}));
+
+import { POST as deleteCompanyPost } from '@/app/api/company/delete/route';
+
+const COMPANY = {
+  id: '11111111-1111-4111-8111-111111111111',
+  name: 'Alpha Garments Ltd',
+  legal_name: null,
+  country: 'BD',
+  plan: 'pilot' as const,
+  plan_expires_at: '2027-01-30T00:00:00Z',
+  created_at: '2026-12-01T00:00:00Z',
+};
+const USER = { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', email: 'owner@alpha.bd' };
+
+describe('Day 9 Security Hardening: Rate Limiter, CSV Sanitizer & Company Delete', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    resetRateLimiterForTests();
+  });
+
+  it('enforces per-user sliding window rate limits and resets after 60s', () => {
+    const start = 1_700_000_000_000;
+    for (let i = 0; i < RATE_LIMIT_UPLOAD_PROCESS; i += 1) {
+      expect(checkRateLimit('upload:user1', RATE_LIMIT_UPLOAD_PROCESS, start).allowed).toBe(true);
+    }
+    expect(checkRateLimit('upload:user1', RATE_LIMIT_UPLOAD_PROCESS, start + 1000).allowed).toBe(
+      false
+    );
+    expect(checkRateLimit('upload:user1', RATE_LIMIT_UPLOAD_PROCESS, start + 61_000).allowed).toBe(
+      true
+    );
+  });
+
+  it('neutralizes CSV spreadsheet formula injection prefixes (=, +, -, @)', () => {
+    expect(sanitizeCsvCell('=CMD("calc")')).toBe(`"'=CMD(""calc"")"`);
+    expect(sanitizeCsvCell('+1+2')).toBe("'+1+2");
+    expect(sanitizeCsvCell('-100')).toBe("'-100");
+    expect(sanitizeCsvCell('@SUM(A1:A5)')).toBe("'@SUM(A1:A5)");
+    expect(sanitizeCsvCell('Sample Garments Ltd')).toBe('Sample Garments Ltd');
+  });
+
+  it('POST /api/company/delete verifies confirm_name, removes Storage prefix, and cascades delete', async () => {
+    mocks.requireCompanyAuth.mockResolvedValue({
+      ok: true,
+      ctx: { user: USER, activeCompany: COMPANY, role: 'owner' },
+    });
+
+    const wrongRes = await deleteCompanyPost(
+      new NextRequest('http://localhost/api/company/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ confirm_name: 'Wrong Name' }),
+      })
+    );
+    expect(wrongRes.status).toBe(400);
+
+    const removeSpy = vi.fn().mockResolvedValue({ error: null });
+    const listSpy = vi
+      .fn()
+      .mockResolvedValueOnce({ data: [{ name: 'doc-1', id: null }] })
+      .mockResolvedValueOnce({ data: [{ name: 'original.pdf', id: 'obj-1' }] });
+    const deleteEqSpy = vi.fn().mockResolvedValue({ error: null });
+
+    mocks.createAdminClient.mockReturnValue({
+      storage: {
+        from: vi.fn().mockReturnValue({ list: listSpy, remove: removeSpy }),
+      },
+      from: vi.fn().mockReturnValue({
+        delete: vi.fn().mockReturnValue({ eq: deleteEqSpy }),
+      }),
+    });
+
+    const okRes = await deleteCompanyPost(
+      new NextRequest('http://localhost/api/company/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ confirm_name: COMPANY.name }),
+      })
+    );
+
+    expect(okRes.status).toBe(200);
+    expect(removeSpy).toHaveBeenCalledWith([`${COMPANY.id}/doc-1/original.pdf`]);
+    expect(deleteEqSpy).toHaveBeenCalledWith('id', COMPANY.id);
+  });
+});

@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
+import { enforceRateLimit, RATE_LIMIT_MUTATION } from '@/lib/security/rate-limit';
 import { getPlanLimits, isPilotExpired } from '@/lib/plans';
 import { getMonthlyUsage, incrementShipmentsCreated } from '@/lib/usage';
 import { apiError } from '@/lib/api/response';
@@ -71,6 +72,8 @@ export async function POST(request: NextRequest) {
   if (!auth.ok) return auth.response;
 
   const { user, activeCompany } = auth.ctx;
+  const limited = enforceRateLimit(user.id, 'shipments_create', RATE_LIMIT_MUTATION);
+  if (limited) return limited;
 
   if (isPilotExpired(activeCompany.plan, activeCompany.plan_expires_at)) {
     return apiError(

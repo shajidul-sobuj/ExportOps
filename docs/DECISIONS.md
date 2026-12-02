@@ -57,3 +57,12 @@ Running log of engineering and product choices made during implementation.
 - **Retired legacy mock prototype:** Removed old mock `/app/*` routes, hardcoded `web/data/*.json`, and mock `/api/extract` & `/api/dispatch-alert` routes so the entire application runs 100% on real Supabase + FastAPI worker pipelines with zero fake/mock screens.
 - **Public site (`/` `/pricing` `/terms` `/privacy` `/help`):** Built per Section 14 with exact hero copy, honest security/privacy statements, 6 help articles, and visible `[FILL]` markers in legal and pricing pages for team values.
 - **Admin console (`/admin`) & Sample Data (`/api/sample-data`):** Server-gated on `ADMIN_EMAILS`, displays `PAID_TIER` warning banner in production when false, and allows loading/removing `SAMPLE-*` records without incrementing plan usage counters.
+
+## 2026-12-02 — Day 9: Security Hardening, Rate Limiting, Company Delete, Incident Runbook & Final Verification
+
+- **HTTP security headers (`web/next.config.mjs`):** Added `Content-Security-Policy`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Content-Type-Options: nosniff`, and `Permissions-Policy`.
+- **Rate limiting (`web/lib/security/rate-limit.ts`):** Per-user in-memory sliding window (60/min mutations, 30/min upload & process) enforced on upload, process, shipment creation, and company deletion routes.
+- **Delete all company data (`POST /api/company/delete`):** Owner-only with exact company-name confirmation; deletes all Storage objects under `{company_id}/` then deletes the `companies` row (cascading all tenant tables).
+- **Worker startup re-queue (`worker/app/main.py`):** Re-queues `queued` documents older than 2 minutes at startup so container restarts never strand pending jobs.
+- **Incident response & observability:** Added `docs/INCIDENT.md` (5-step runbook) and `web/instrumentation.ts` (Sentry server init when DSN configured, `sendDefaultPii: false`).
+- **Dependency audit (`npm audit --omit=dev`):** Two transitive/major advisories (`next` bundled `postcss` requiring breaking `next@16`, and `zod <4.6.6` requiring breaking `zod@4`). Both are build-time / oversized-collection DoS advisories mitigated by request body & array limits; major version upgrades deferred to post-v1 to preserve Next.js 15 / Zod 3 stability.

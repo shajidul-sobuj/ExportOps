@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
+import { enforceRateLimit, RATE_LIMIT_UPLOAD_PROCESS } from '@/lib/security/rate-limit';
 import { detectMimeFromMagicBytes } from '@/lib/documents/constants';
 import { apiError } from '@/lib/api/response';
 
@@ -20,6 +21,8 @@ export async function POST(
   }
 
   const { user, activeCompany } = auth.ctx;
+  const limited = enforceRateLimit(user.id, 'doc_process', RATE_LIMIT_UPLOAD_PROCESS);
+  if (limited) return limited;
   const supabase = await createClient();
 
   const { data: doc, error: fetchErr } = await supabase

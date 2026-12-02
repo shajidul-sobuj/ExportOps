@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
+import { enforceRateLimit, RATE_LIMIT_UPLOAD_PROCESS } from '@/lib/security/rate-limit';
 import { getPlanLimits, isPilotExpired } from '@/lib/plans';
 import { getMonthlyUsage } from '@/lib/usage';
 import {
@@ -38,6 +39,8 @@ export async function POST(request: NextRequest) {
   if (!auth.ok) return auth.response;
 
   const { user, activeCompany } = auth.ctx;
+  const limited = enforceRateLimit(user.id, 'upload_url', RATE_LIMIT_UPLOAD_PROCESS);
+  if (limited) return limited;
 
   if (isPilotExpired(activeCompany.plan, activeCompany.plan_expires_at)) {
     return apiError(
