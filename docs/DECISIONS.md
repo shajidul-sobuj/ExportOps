@@ -51,3 +51,9 @@ Running log of engineering and product choices made during implementation.
 
 - **Alert thresholds & dedupe (`web/lib/alerts/compute.ts`):** Pure calculation supporting injectable `today` with exact dedupe keys (`lc_expiry`, `latest_shipment`, `bond_expiry`, `bond_low`, `doc_missing`, `errors_open`) across 14/7/3/1/0 day buckets.
 - **Daily cron (`web/app/api/cron/daily/route.ts` + `web/vercel.json`):** Scheduled at `0 3 * * *` (09:00 Asia/Dhaka), protected by constant-time `CRON_SECRET`, marks expired LCs/bonds, reaps stuck jobs, inserts alerts, and emails one Resend HTML+text digest per company inside per-company error isolation.
+
+## 2026-12-02 — Day 8: Plans, Admin Console, Sample Data & Clean Production Public Site
+
+- **Retired legacy mock prototype:** Removed old mock `/app/*` routes, hardcoded `web/data/*.json`, and mock `/api/extract` & `/api/dispatch-alert` routes so the entire application runs 100% on real Supabase + FastAPI worker pipelines with zero fake/mock screens.
+- **Public site (`/` `/pricing` `/terms` `/privacy` `/help`):** Built per Section 14 with exact hero copy, honest security/privacy statements, 6 help articles, and visible `[FILL]` markers in legal and pricing pages for team values.
+- **Admin console (`/admin`) & Sample Data (`/api/sample-data`):** Server-gated on `ADMIN_EMAILS`, displays `PAID_TIER` warning banner in production when false, and allows loading/removing `SAMPLE-*` records without incrementing plan usage counters.

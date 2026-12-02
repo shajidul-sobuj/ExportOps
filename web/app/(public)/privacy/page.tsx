@@ -1,0 +1,56 @@
+export default function PrivacyPage() {
+  return (
+    <article className="max-w-3xl mx-auto px-4 sm:px-6 py-16 space-y-6 text-sm text-ink-2 leading-relaxed">
+      <div className="space-y-2">
+        <h1 className="text-3xl font-bold text-ink-1">Privacy Policy</h1>
+        <p className="text-xs text-amber-300 font-mono">
+          [FILL: Legal / trading name, registered address, support email, and confirmation of Google paid-tier no-training terms before launch]
+        </p>
+      </div>
+
+      <section className="space-y-2">
+        <h2 className="text-lg font-semibold text-ink-1">1. Data We Collect</h2>
+        <p>
+          We collect account details (name, email, phone), company workspace details, uploaded
+          shipping documents (PDFs and images), structured fields extracted and confirmed by your
+          team, and operational audit/usage logs.
+        </p>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="text-lg font-semibold text-ink-1">2. Why We Process Data &amp; Sub-processors</h2>
+        <p>
+          We process your documents strictly to extract structured fields, run cross-document
+          discrepancy rules, calculate LC/bond balances, and send deadline alerts. Sub-processors
+          used to deliver the service:
+        </p>
+        <ul className="list-disc list-inside space-y-1 text-ink-3">
+          <li>Supabase (authentication, PostgreSQL database with row-level security, private storage)</li>
+          <li>Google Gemini API (document reading — paid API tier whose terms state customer data is not used to train models for real customer files)</li>
+          <li>Vercel (web application hosting and daily scheduled alert triggers)</li>
+          <li>Worker Docker host ([FILL: Render / Railway / Fly.io / Cloud Run]) for OCR and rule execution</li>
+          <li>Resend (transactional invitations and deadline alert emails)</li>
+          <li>Sentry (error monitoring — configured to exclude document contents and extracted values)</li>
+        </ul>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="text-lg font-semibold text-ink-1">3. Isolation, Security &amp; Retention</h2>
+        <p>
+          Each company&apos;s data is isolated via PostgreSQL row-level security and private storage
+          buckets with 5-minute signed URLs. Data is encrypted in transit over HTTPS and retained
+          until you delete documents or delete your company workspace.
+        </p>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="text-lg font-semibold text-ink-1">4. Deleting Your Data</h2>
+        <p>
+          Company owners can permanently delete all uploaded files and database records at any time
+          from <strong>Settings → Data &amp; Privacy → Delete all company data</strong>. For privacy
+          requests, contact <strong>[FILL: support email]</strong>.
+        </p>
+      </section>
+    </article>
+  );
+}

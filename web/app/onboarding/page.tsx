@@ -145,11 +145,17 @@ export default function OnboardingPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <button
                   type="button"
-                  onClick={() => {
-                    router.push('/dashboard?sample=requested');
-                    router.refresh();
+                  disabled={loading}
+                  onClick={async () => {
+                    setLoading(true);
+                    try {
+                      await fetch('/api/sample-data', { method: 'POST' });
+                    } finally {
+                      router.push('/dashboard');
+                      router.refresh();
+                    }
                   }}
-                  className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 p-4 text-left transition-colors"
+                  className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 disabled:opacity-50 p-4 text-left transition-colors"
                 >
                   <div className="flex items-center gap-2 text-sm font-semibold text-emerald-300">
                     <Sparkles className="w-4 h-4" />

@@ -1,0 +1,66 @@
+import { NextResponse, type NextRequest } from 'next/server';
+import { z } from 'zod';
+import { createClient } from '@/lib/supabase/server';
+import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
+import { sendUpgradeRequestEmails } from '@/lib/email/resend';
+import { apiError } from '@/lib/api/response';
+
+const PlanRequestSchema = z.object({
+  requested_plan: z.enum(['starter', 'growth', 'enterprise']),
+  message: z.string().trim().max(1000).optional(),
+});
+
+export async function POST(request: NextRequest) {
+  const auth = await requireCompanyAuth();
+  if (!auth.ok) return auth.response;
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return apiError(400, 'invalid_json', 'Request body must be valid JSON.');
+  }
+
+  const parsed = PlanRequestSchema.safeParse(body);
+  if (!parsed.success) {
+    return apiError(400, 'validation_error', parsed.error.issues[0]?.message ?? 'Invalid plan request.');
+  }
+
+  const { user, activeCompany } = auth.ctx;
+  const supabase = await createClient();
+
+  const { data: reqRow, error } = await supabase
+    .from('plan_requests')
+    .insert({
+      company_id: activeCompany.id,
+      requested_plan: parsed.data.requested_plan,
+      requested_by: user.id,
+      message: parsed.data.message ?? null,
+    })
+    .select('*')
+    .single();
+
+  if (error || !reqRow) {
+    return apiError(500, 'plan_request_failed', 'Could not submit upgrade request.');
+  }
+
+  if (user.email) {
+    await sendUpgradeRequestEmails({
+      companyName: activeCompany.name,
+      requesterEmail: user.email,
+      requestedPlan: parsed.data.requested_plan,
+      message: parsed.data.message,
+    });
+  }
+
+  await writeAuditLog({
+    companyId: activeCompany.id,
+    userId: user.id,
+    action: 'plan.request',
+    entity: 'plan_request',
+    entityId: String(reqRow.id),
+    after: { requested_plan: parsed.data.requested_plan },
+  });
+
+  return NextResponse.json({ request: reqRow }, { status: 201 });
+}
