@@ -36,3 +36,8 @@ Running log of engineering and product choices made during implementation.
 
 - **Migration `0005_checklist.sql`:** Added `shipments.manual_checklist jsonb not null default '{}'` and `profiles.terms_accepted_at timestamptz` (updating `handle_new_user()` trigger).
 - **Rule catalogue R01–R23:** Implemented as pure, null-safe functions in `worker/app/rules/` with SHA-1 fingerprinting, discrepancy sync (upsert/auto-resolve/preserve acknowledged/reopen resolved), and shipment status computation (`draft`, `in_progress`, `ready_to_ship`). Verified with 48 worker tests including Appendix B exact 2-errors + 1-warning demo scenario and Bengali party name matching.
+
+## 2026-12-02 — Day 5: BondIQ LC Tracker & Bond / UD Register
+
+- **Views & balance math (`web/lib/format.ts`):** All dates/countdowns computed in `Asia/Dhaka` (`12 Dec 2026`); LC rows highlight red when expired or negative remaining incl. tolerance, amber within 14 days or < 10% remaining.
+- **Bond utilization override:** `POST /api/bonds/[id]/utilizations` checks `bond_balances` and returns `409` (`exceeds_balance`, `over_by`) unless `override: true` is confirmed; overrides are logged as `bond.utilization_override` in `audit_log`.
