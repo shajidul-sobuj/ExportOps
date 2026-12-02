@@ -1,0 +1,690 @@
+{
+  "_notes": [
+    "Draft-07 JSON Schema. Every key is required; use null when a value is absent. Dates ISO YYYY-MM-DD. Numbers are plain numbers.",
+    "If a provider rejects type arrays such as [\"string\",\"null\"], switch that field to {\"type\":\"string\",\"nullable\":true}.",
+    "Scoring-sheet field names match these keys."
+  ],
+  "invoice": {
+    "title": "CommercialInvoice",
+    "description": "Fields extracted from an export commercial invoice",
+    "type": "object",
+    "properties": {
+      "invoice_number": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Commercial invoice number exactly as printed"
+      },
+      "invoice_date": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "ISO date YYYY-MM-DD; null if absent or unreadable"
+      },
+      "seller_name": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Exporter / seller / shipper"
+      },
+      "seller_address": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Full address as printed"
+      },
+      "buyer_name": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Buyer / applicant / bill-to party"
+      },
+      "buyer_address": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Full address as printed"
+      },
+      "consignee_name": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Consignee if different from buyer, else null"
+      },
+      "currency": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "ISO 4217 code such as USD, EUR, GBP; null if absent"
+      },
+      "total_amount": {
+        "type": [
+          "number",
+          "null"
+        ],
+        "description": "Invoice grand total as a plain number, no symbols or thousand separators"
+      },
+      "incoterm": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Incoterm such as FOB, CIF, CFR plus named place if printed"
+      },
+      "payment_terms": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Payment terms as printed"
+      },
+      "lc_number": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Letter of credit number referenced on the invoice"
+      },
+      "lc_date": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "ISO date YYYY-MM-DD; null if absent or unreadable"
+      },
+      "po_numbers": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "All buyer purchase order numbers on the invoice"
+      },
+      "port_of_loading": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Port of loading"
+      },
+      "port_of_discharge": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Port of discharge / destination"
+      },
+      "country_of_origin": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Country of origin"
+      },
+      "total_quantity": {
+        "type": [
+          "number",
+          "null"
+        ],
+        "description": "Total quantity of goods as a plain number"
+      },
+      "quantity_unit": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Unit such as PCS, DOZ, SET"
+      },
+      "line_items": {
+        "type": "array",
+        "items": {
+          "title": "InvoiceLine",
+          "description": "One invoice line",
+          "type": "object",
+          "properties": {
+            "description": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Goods description"
+            },
+            "style_number": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Style / article / item number"
+            },
+            "hs_code": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "HS code digits as printed"
+            },
+            "quantity": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Quantity"
+            },
+            "unit": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Unit"
+            },
+            "unit_price": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Unit price"
+            },
+            "amount": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Line amount"
+            }
+          },
+          "required": [
+            "description",
+            "style_number",
+            "hs_code",
+            "quantity",
+            "unit",
+            "unit_price",
+            "amount"
+          ],
+          "additionalProperties": false
+        },
+        "description": "Every line item in order"
+      },
+      "extraction_warnings": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Short notes on anything illegible, ambiguous, cut off or inconsistent. Never guess a value; use null and add a warning instead."
+      }
+    },
+    "required": [
+      "invoice_number",
+      "invoice_date",
+      "seller_name",
+      "seller_address",
+      "buyer_name",
+      "buyer_address",
+      "consignee_name",
+      "currency",
+      "total_amount",
+      "incoterm",
+      "payment_terms",
+      "lc_number",
+      "lc_date",
+      "po_numbers",
+      "port_of_loading",
+      "port_of_discharge",
+      "country_of_origin",
+      "total_quantity",
+      "quantity_unit",
+      "line_items",
+      "extraction_warnings"
+    ],
+    "additionalProperties": false
+  },
+  "packing_list": {
+    "title": "PackingList",
+    "description": "Fields extracted from an export packing list",
+    "type": "object",
+    "properties": {
+      "packing_list_number": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Packing list number as printed"
+      },
+      "packing_list_date": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "ISO date YYYY-MM-DD; null if absent or unreadable"
+      },
+      "invoice_number": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Commercial invoice number this packing list refers to"
+      },
+      "exporter_name": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Exporter / shipper"
+      },
+      "consignee_name": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Consignee / buyer"
+      },
+      "po_numbers": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "All purchase order numbers"
+      },
+      "total_cartons": {
+        "type": [
+          "integer",
+          "null"
+        ],
+        "description": "Total number of cartons"
+      },
+      "total_quantity": {
+        "type": [
+          "number",
+          "null"
+        ],
+        "description": "Total quantity in pieces or stated unit"
+      },
+      "quantity_unit": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Unit such as PCS, DOZ"
+      },
+      "gross_weight_kg": {
+        "type": [
+          "number",
+          "null"
+        ],
+        "description": "Total gross weight in kg"
+      },
+      "net_weight_kg": {
+        "type": [
+          "number",
+          "null"
+        ],
+        "description": "Total net weight in kg"
+      },
+      "total_cbm": {
+        "type": [
+          "number",
+          "null"
+        ],
+        "description": "Total volume in cubic metres"
+      },
+      "shipping_marks": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Shipping marks as printed"
+      },
+      "port_of_loading": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Port of loading"
+      },
+      "port_of_discharge": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Port of discharge"
+      },
+      "carton_lines": {
+        "type": "array",
+        "items": {
+          "title": "CartonLine",
+          "description": "One packing row",
+          "type": "object",
+          "properties": {
+            "carton_from": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "First carton number in range"
+            },
+            "carton_to": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Last carton number in range"
+            },
+            "style_number": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Style / article number"
+            },
+            "color": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Colour"
+            },
+            "quantity_pcs": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Quantity in this range"
+            },
+            "gross_weight_kg": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Gross weight of this range"
+            },
+            "net_weight_kg": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Net weight of this range"
+            }
+          },
+          "required": [
+            "carton_from",
+            "carton_to",
+            "style_number",
+            "color",
+            "quantity_pcs",
+            "gross_weight_kg",
+            "net_weight_kg"
+          ],
+          "additionalProperties": false
+        },
+        "description": "Every packing row in order"
+      },
+      "extraction_warnings": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Short notes on anything illegible, ambiguous, cut off or inconsistent. Never guess a value; use null and add a warning instead."
+      }
+    },
+    "required": [
+      "packing_list_number",
+      "packing_list_date",
+      "invoice_number",
+      "exporter_name",
+      "consignee_name",
+      "po_numbers",
+      "total_cartons",
+      "total_quantity",
+      "quantity_unit",
+      "gross_weight_kg",
+      "net_weight_kg",
+      "total_cbm",
+      "shipping_marks",
+      "port_of_loading",
+      "port_of_discharge",
+      "carton_lines",
+      "extraction_warnings"
+    ],
+    "additionalProperties": false
+  },
+  "letter_of_credit": {
+    "title": "LetterOfCredit",
+    "description": "Fields extracted from a documentary credit (LC / MT700)",
+    "type": "object",
+    "properties": {
+      "lc_number": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Documentary credit number"
+      },
+      "form_of_credit": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "e.g. irrevocable, transferable"
+      },
+      "issue_date": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "ISO date YYYY-MM-DD; null if absent or unreadable"
+      },
+      "expiry_date": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "ISO date YYYY-MM-DD; null if absent or unreadable"
+      },
+      "expiry_place": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Place of expiry"
+      },
+      "latest_shipment_date": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "ISO date YYYY-MM-DD; null if absent or unreadable"
+      },
+      "presentation_period_days": {
+        "type": [
+          "integer",
+          "null"
+        ],
+        "description": "Days after shipment within which documents must be presented"
+      },
+      "applicant_name": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Applicant (buyer)"
+      },
+      "beneficiary_name": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Beneficiary (exporter)"
+      },
+      "issuing_bank": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Issuing bank name"
+      },
+      "advising_bank": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Advising / nominated bank name"
+      },
+      "currency": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "ISO 4217 code such as USD, EUR, GBP; null if absent"
+      },
+      "amount": {
+        "type": [
+          "number",
+          "null"
+        ],
+        "description": "Credit amount as a plain number"
+      },
+      "tolerance_plus_percent": {
+        "type": [
+          "number",
+          "null"
+        ],
+        "description": "Upper amount/quantity tolerance in percent"
+      },
+      "tolerance_minus_percent": {
+        "type": [
+          "number",
+          "null"
+        ],
+        "description": "Lower amount/quantity tolerance in percent"
+      },
+      "partial_shipments_allowed": {
+        "type": [
+          "boolean",
+          "null"
+        ],
+        "description": "true if allowed, false if prohibited, null if not stated"
+      },
+      "transhipment_allowed": {
+        "type": [
+          "boolean",
+          "null"
+        ],
+        "description": "true if allowed, false if prohibited, null if not stated"
+      },
+      "port_of_loading": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Port of loading"
+      },
+      "port_of_discharge": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Port of discharge"
+      },
+      "incoterm": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Incoterm"
+      },
+      "goods_description": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Description of goods as printed"
+      },
+      "required_documents": {
+        "type": "array",
+        "items": {
+          "title": "RequiredDocument",
+          "description": "One required document",
+          "type": "object",
+          "properties": {
+            "document": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Document name, e.g. Commercial Invoice, Packing List, Bill of Lading, Certificate of Origin"
+            },
+            "originals": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Number of original copies required"
+            },
+            "copies": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Number of additional copies required"
+            }
+          },
+          "required": [
+            "document",
+            "originals",
+            "copies"
+          ],
+          "additionalProperties": false
+        },
+        "description": "Every document required by the credit"
+      },
+      "additional_conditions": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Each additional condition (field 47A) as a short string"
+      },
+      "extraction_warnings": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Short notes on anything illegible, ambiguous, cut off or inconsistent. Never guess a value; use null and add a warning instead."
+      }
+    },
+    "required": [
+      "lc_number",
+      "form_of_credit",
+      "issue_date",
+      "expiry_date",
+      "expiry_place",
+      "latest_shipment_date",
+      "presentation_period_days",
+      "applicant_name",
+      "beneficiary_name",
+      "issuing_bank",
+      "advising_bank",
+      "currency",
+      "amount",
+      "tolerance_plus_percent",
+      "tolerance_minus_percent",
+      "partial_shipments_allowed",
+      "transhipment_allowed",
+      "port_of_loading",
+      "port_of_discharge",
+      "incoterm",
+      "goods_description",
+      "required_documents",
+      "additional_conditions",
+      "extraction_warnings"
+    ],
+    "additionalProperties": false
+  }
+}

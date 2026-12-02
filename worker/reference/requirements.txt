@@ -1,0 +1,6 @@
+google-genai
+pymupdf
+pillow
+requests
+openpyxl
+pytesseract   # for --ocr tesseract or combined (also install the Tesseract binary + ben language data)

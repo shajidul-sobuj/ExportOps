@@ -1,0 +1,13 @@
+fastapi
+uvicorn[standard]
+google-genai
+pymupdf
+pillow
+pytesseract
+requests
+rapidfuzz
+supabase
+pydantic
+sentry-sdk
+pytest
+httpx
