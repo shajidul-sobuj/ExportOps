@@ -41,3 +41,8 @@ Running log of engineering and product choices made during implementation.
 
 - **Views & balance math (`web/lib/format.ts`):** All dates/countdowns computed in `Asia/Dhaka` (`12 Dec 2026`); LC rows highlight red when expired or negative remaining incl. tolerance, amber within 14 days or < 10% remaining.
 - **Bond utilization override:** `POST /api/bonds/[id]/utilizations` checks `bond_balances` and returns `409` (`exceeds_balance`, `over_by`) unless `override: true` is confirmed; overrides are logged as `bond.utilization_override` in `audit_log`.
+
+## 2026-12-02 — Day 6: Control Tower Dashboard & 4-Tab Shipment Workspace
+
+- **Live Control Tower (`/dashboard`):** Queries live Supabase data for all 6 sections (attention cards, at-risk shipments, 30-day deadlines, lowest 5 LC balances, recent activity, setup checklist) with responsive mobile cards and empty state.
+- **Complete Shipment detail (`/shipments/[id]`):** Four tabs (Overview with required-documents & manual checklist, Documents with Realtime/camera capture, Discrepancies, Timeline) plus server-side stuck-job reaper (`> 10 min` -> `failed/timeout`).
