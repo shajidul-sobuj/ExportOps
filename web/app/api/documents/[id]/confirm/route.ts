@@ -1,0 +1,302 @@
+import { NextResponse, type NextRequest } from 'next/server';
+import { z } from 'zod';
+import { createClient } from '@/lib/supabase/server';
+import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
+import {
+  diffChangedFields,
+  getExtractionSchema,
+  getMissingConfirmFields,
+  type InvoiceExtraction,
+  type LetterOfCreditExtraction,
+  type PackingListExtraction,
+} from '@/lib/schemas/extraction';
+import { triggerWorkerValidateShipment } from '@/lib/worker/client';
+import { apiError } from '@/lib/api/response';
+
+const UuidSchema = z.string().uuid();
+
+export async function POST(
+  request: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  const auth = await requireCompanyAuth();
+  if (!auth.ok) return auth.response;
+
+  const { id: documentId } = await context.params;
+  if (!UuidSchema.safeParse(documentId).success) {
+    return apiError(400, 'invalid_id', 'Invalid document ID.');
+  }
+
+  let body: { reviewed_json?: unknown };
+  try {
+    body = (await request.json()) as { reviewed_json?: unknown };
+  } catch {
+    return apiError(400, 'invalid_json', 'Request body must be valid JSON.');
+  }
+
+  const { user, activeCompany } = auth.ctx;
+  const supabase = await createClient();
+
+  const { data: doc } = await supabase
+    .from('documents')
+    .select('id, company_id, shipment_id, doc_type, status')
+    .eq('company_id', activeCompany.id)
+    .eq('id', documentId)
+    .maybeSingle();
+
+  if (!doc) {
+    return apiError(404, 'not_found', 'Document not found.');
+  }
+
+  const docType = String(doc.doc_type);
+  const schema = getExtractionSchema(docType);
+  if (!schema) {
+    return apiError(400, 'unsupported_doc_type', 'This document type cannot be confirmed via form.');
+  }
+
+  const parsed = schema.safeParse(body.reviewed_json);
+  if (!parsed.success) {
+    return apiError(
+      400,
+      'validation_error',
+      parsed.error.issues[0]?.message ?? 'Invalid document fields.'
+    );
+  }
+
+  const reviewedData = parsed.data as Record<string, unknown>;
+  const missingFields = getMissingConfirmFields(docType, reviewedData);
+  if (missingFields.length > 0) {
+    return apiError(
+      400,
+      'missing_required_fields',
+      `Please fill required fields before confirming: ${missingFields.join(', ')}.`
+    );
+  }
+
+  const { data: currentExt } = await supabase
+    .from('extractions')
+    .select('id, raw_json')
+    .eq('company_id', activeCompany.id)
+    .eq('document_id', documentId)
+    .eq('is_current', true)
+    .maybeSingle();
+
+  const nowIso = new Date().toISOString();
+  const rawJson = (currentExt?.raw_json as Record<string, unknown> | null) ?? null;
+
+  if (currentExt) {
+    const { error: extUpdErr } = await supabase
+      .from('extractions')
+      .update({
+        reviewed_json: reviewedData,
+        confirmed_by: user.id,
+        confirmed_at: nowIso,
+      })
+      .eq('id', currentExt.id)
+      .eq('company_id', activeCompany.id);
+
+    if (extUpdErr) {
+      return apiError(500, 'confirm_failed', 'Could not save confirmed extraction.');
+    }
+  } else {
+    const { error: extInsErr } = await supabase.from('extractions').insert({
+      company_id: activeCompany.id,
+      document_id: documentId,
+      version: 1,
+      is_current: true,
+      pipeline: 'manual',
+      model: 'manual',
+      raw_json: null,
+      reviewed_json: reviewedData,
+      confirmed_by: user.id,
+      confirmed_at: nowIso,
+    });
+    if (extInsErr) {
+      return apiError(500, 'confirm_failed', 'Could not save manual confirmation.');
+    }
+  }
+
+  const { data: updatedDoc, error: docUpdErr } = await supabase
+    .from('documents')
+    .update({ status: 'confirmed', error_message: null })
+    .eq('id', documentId)
+    .eq('company_id', activeCompany.id)
+    .select('*')
+    .single();
+
+  if (docUpdErr || !updatedDoc) {
+    return apiError(500, 'confirm_failed', 'Could not mark document confirmed.');
+  }
+
+  const changedFields = diffChangedFields(rawJson, reviewedData);
+  await writeAuditLog({
+    companyId: activeCompany.id,
+    userId: user.id,
+    action: 'document.confirm',
+    entity: 'document',
+    entityId: documentId,
+    before: rawJson,
+    after: { ...reviewedData, changed_fields: changedFields },
+  });
+
+  // Section 7.4: side effects by document type
+  let suggestedLc: { id: string; lc_number: string } | null = null;
+  let upsertedLcId: string | null = null;
+
+  if (docType === 'letter_of_credit') {
+    const lc = parsed.data as LetterOfCreditExtraction;
+    const lcNumber = (lc.lc_number ?? '').trim();
+
+    const { data: existingLc } = await supabase
+      .from('lcs')
+      .select('id, lc_number, amount, expiry_date, latest_shipment_date')
+      .eq('company_id', activeCompany.id)
+      .eq('lc_number', lcNumber)
+      .maybeSingle();
+
+    const lcPayload = {
+      company_id: activeCompany.id,
+      document_id: documentId,
+      lc_number: lcNumber,
+      issue_date: lc.issue_date,
+      expiry_date: lc.expiry_date,
+      latest_shipment_date: lc.latest_shipment_date,
+      presentation_days: lc.presentation_period_days,
+      applicant_name: lc.applicant_name,
+      beneficiary_name: lc.beneficiary_name,
+      issuing_bank: lc.issuing_bank,
+      advising_bank: lc.advising_bank,
+      currency: lc.currency,
+      amount: lc.amount,
+      tol_plus: lc.tolerance_plus_percent ?? 0,
+      tol_minus: lc.tolerance_minus_percent ?? 0,
+      partial_allowed: lc.partial_shipments_allowed,
+      transhipment_allowed: lc.transhipment_allowed,
+      incoterm: lc.incoterm,
+      port_of_loading: lc.port_of_loading,
+      port_of_discharge: lc.port_of_discharge,
+      required_documents: lc.required_documents,
+    };
+
+    const { data: upsertedLc } = await supabase
+      .from('lcs')
+      .upsert(lcPayload, { onConflict: 'company_id,lc_number' })
+      .select('id')
+      .single();
+
+    upsertedLcId = upsertedLc ? String(upsertedLc.id) : null;
+
+    if (existingLc && upsertedLcId) {
+      await writeAuditLog({
+        companyId: activeCompany.id,
+        userId: user.id,
+        action: 'lc.updated',
+        entity: 'lc',
+        entityId: upsertedLcId,
+        before: existingLc,
+        after: lcPayload,
+      });
+    }
+
+    // If LC was uploaded inside a shipment without an LC yet, link it automatically
+    if (doc.shipment_id && upsertedLcId) {
+      const { data: shipRow } = await supabase
+        .from('shipments')
+        .select('id, lc_id')
+        .eq('company_id', activeCompany.id)
+        .eq('id', doc.shipment_id)
+        .maybeSingle();
+
+      if (shipRow && !shipRow.lc_id) {
+        await supabase
+          .from('shipments')
+          .update({ lc_id: upsertedLcId })
+          .eq('company_id', activeCompany.id)
+          .eq('id', doc.shipment_id);
+      }
+    }
+  } else if (docType === 'invoice' && doc.shipment_id) {
+    const inv = parsed.data as InvoiceExtraction;
+    const { data: shipRow } = await supabase
+      .from('shipments')
+      .select('id, buyer_name, po_numbers, lc_id, port_of_loading, port_of_discharge')
+      .eq('company_id', activeCompany.id)
+      .eq('id', doc.shipment_id)
+      .maybeSingle();
+
+    if (shipRow) {
+      const mergedPos = Array.from(
+        new Set([...(Array.isArray(shipRow.po_numbers) ? shipRow.po_numbers : []), ...inv.po_numbers])
+      );
+      const patch: Record<string, unknown> = { po_numbers: mergedPos };
+      if (!shipRow.buyer_name && inv.buyer_name) patch.buyer_name = inv.buyer_name;
+      if (!shipRow.port_of_loading && inv.port_of_loading) patch.port_of_loading = inv.port_of_loading;
+      if (!shipRow.port_of_discharge && inv.port_of_discharge) patch.port_of_discharge = inv.port_of_discharge;
+
+      await supabase
+        .from('shipments')
+        .update(patch)
+        .eq('company_id', activeCompany.id)
+        .eq('id', doc.shipment_id);
+
+      if (!shipRow.lc_id && inv.lc_number) {
+        const { data: matchedLc } = await supabase
+          .from('lcs')
+          .select('id, lc_number')
+          .eq('company_id', activeCompany.id)
+          .eq('lc_number', inv.lc_number.trim())
+          .maybeSingle();
+
+        if (matchedLc) {
+          suggestedLc = { id: String(matchedLc.id), lc_number: String(matchedLc.lc_number) };
+        }
+      }
+    }
+  } else if (docType === 'packing_list' && doc.shipment_id) {
+    const pl = parsed.data as PackingListExtraction;
+    const { data: shipRow } = await supabase
+      .from('shipments')
+      .select('id, po_numbers')
+      .eq('company_id', activeCompany.id)
+      .eq('id', doc.shipment_id)
+      .maybeSingle();
+
+    if (shipRow) {
+      const mergedPos = Array.from(
+        new Set([...(Array.isArray(shipRow.po_numbers) ? shipRow.po_numbers : []), ...pl.po_numbers])
+      );
+      await supabase
+        .from('shipments')
+        .update({ po_numbers: mergedPos })
+        .eq('company_id', activeCompany.id)
+        .eq('id', doc.shipment_id);
+    }
+  }
+
+  let shipmentStatus: string | null = null;
+  if (doc.shipment_id) {
+    const validation = await triggerWorkerValidateShipment(
+      String(doc.shipment_id),
+      activeCompany.id
+    );
+    if (validation?.shipment_status) {
+      shipmentStatus = validation.shipment_status;
+    } else {
+      const { data: shipRow } = await supabase
+        .from('shipments')
+        .select('status')
+        .eq('company_id', activeCompany.id)
+        .eq('id', doc.shipment_id)
+        .maybeSingle();
+      shipmentStatus = shipRow ? String(shipRow.status) : null;
+    }
+  }
+
+  return NextResponse.json({
+    document: updatedDoc,
+    shipment_status: shipmentStatus,
+    changed_fields: changedFields,
+    suggested_lc: suggestedLc,
+    lc_id: upsertedLcId,
+  });
+}

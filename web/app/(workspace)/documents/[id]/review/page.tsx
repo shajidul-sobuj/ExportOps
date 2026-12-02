@@ -1,0 +1,59 @@
+import { notFound, redirect } from 'next/navigation';
+import { createClient } from '@/lib/supabase/server';
+import { getAuthContext } from '@/lib/auth/tenancy';
+import ReviewForm from '@/components/domain/ReviewForm';
+import type { FieldBox } from '@/lib/schemas/extraction';
+import type { DocStatus, DocType } from '@/lib/documents/constants';
+
+export default async function DocumentReviewPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const ctx = await getAuthContext();
+  if (!ctx || !ctx.activeCompany) {
+    redirect('/login');
+  }
+
+  const { id } = await params;
+  const supabase = await createClient();
+
+  const { data: doc } = await supabase
+    .from('documents')
+    .select('id, shipment_id, doc_type, status, original_filename, page_count, error_message')
+    .eq('company_id', ctx.activeCompany.id)
+    .eq('id', id)
+    .maybeSingle();
+
+  if (!doc) {
+    notFound();
+  }
+
+  const { data: extraction } = await supabase
+    .from('extractions')
+    .select('raw_json, reviewed_json, field_boxes, warnings')
+    .eq('company_id', ctx.activeCompany.id)
+    .eq('document_id', id)
+    .eq('is_current', true)
+    .maybeSingle();
+
+  const initialData =
+    (extraction?.reviewed_json as Record<string, unknown> | null) ??
+    (extraction?.raw_json as Record<string, unknown> | null) ??
+    null;
+
+  return (
+    <ReviewForm
+      documentId={String(doc.id)}
+      shipmentId={(doc.shipment_id as string | null) ?? null}
+      docType={doc.doc_type as DocType}
+      status={doc.status as DocStatus}
+      originalFilename={String(doc.original_filename)}
+      pageCount={Number(doc.page_count ?? 1)}
+      errorMessage={(doc.error_message as string | null) ?? null}
+      initialData={initialData}
+      fieldBoxes={(extraction?.field_boxes as Record<string, FieldBox> | null) ?? {}}
+      warnings={Array.isArray(extraction?.warnings) ? (extraction.warnings as string[]) : []}
+    />
+  );
+}

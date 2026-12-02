@@ -10,6 +10,7 @@ from typing import Any, Callable
 
 from app.config import Settings
 from app.services.gemini import GeminiExtractor, build_parts
+from app.services.locate import locate_field_boxes
 from app.services.ocr import run_ocr
 from app.services.postprocess import postprocess_extraction
 from app.services.render import DocumentValidationError, RenderedPage, render_document_pages
@@ -147,8 +148,8 @@ def process_document_job(
         # Step 9: Post-process values & warnings (raw_json kept untouched as model output)
         processed_json, warnings = postprocess_extraction(doc_type=doc_type, raw=gem_result.data)
 
-        # Step 10: Locate field boxes (populated in Day 3; empty dict placeholder on Day 2)
-        field_boxes: dict[str, Any] = {}
+        # Step 10: Locate field boxes (best-effort, never blocks extraction)
+        field_boxes = locate_field_boxes(processed_json, ocr_pages)
 
         latency_ms = int((time.monotonic() - started) * 1000)
 

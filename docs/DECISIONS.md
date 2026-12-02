@@ -26,3 +26,8 @@ Running log of engineering and product choices made during implementation.
 - **Dual-layer magic-byte validation:** Both `POST /api/documents/[id]/process` (before queueing) and `worker/app/services/render.py` (before rendering) verify magic bytes (PDF, JPEG, PNG, WebP) so spoofed extensions are rejected consistently.
 - **Worker schema fallback & retries:** Ported `to_legacy_schema`, `render_pages`, OCR adapters (`tesseract`, `ocrspace`, `combined`), `build_parts`, and `GeminiExtractor` from `worker/reference/bakeoff_runner.py`. Schema fallback does not consume transient retry slots; 429/5xx/invalid-JSON retries back off `10s, 20s, 40s` with a process-level semaphore of 3 concurrent Gemini calls.
 - **Field boxes placeholder:** `extractions.field_boxes` is stored as `{}` in Day 2 and populated by the sliding-window OCR matcher in Day 3.
+
+## 2026-12-02 — Day 3: Field-Box Locator & Review/Confirm Flow
+
+- **OCR field-box locator (`worker/app/services/locate.py`):** Best-effort 1–8 word sliding window matcher using `rapidfuzz.fuzz.ratio >= 85` (exact digit sequence for numbers), producing normalized `{page, x, y, w, h, score}` boxes; also exposed via `POST /v1/locate`.
+- **Confirm flow (`POST /api/documents/[id]/confirm`):** Validates with strict Zod schemas + required-field gates per document type, records `changed_fields[]` in `audit_log` for live human-edit accuracy telemetry, upserts LCs (logging `lc.updated` amendments), auto-fills empty shipment buyer/ports/POs, and triggers worker `/v1/validate-shipment`.
