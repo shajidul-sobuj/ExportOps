@@ -1,0 +1,127 @@
+import { NextResponse, type NextRequest } from 'next/server';
+import { z } from 'zod';
+import { createClient } from '@/lib/supabase/server';
+import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
+import { SHIPMENT_STATUSES } from '@/lib/documents/constants';
+import { apiError } from '@/lib/api/response';
+
+const UuidSchema = z.string().uuid();
+
+const PatchShipmentSchema = z.object({
+  buyer_name: z.string().trim().max(160).nullable().optional(),
+  po_numbers: z.array(z.string().trim().min(1).max(60)).optional(),
+  lc_id: z.string().uuid().nullable().optional(),
+  port_of_loading: z.string().trim().max(120).nullable().optional(),
+  port_of_discharge: z.string().trim().max(120).nullable().optional(),
+  planned_ship_date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Planned ship date must be YYYY-MM-DD.')
+    .nullable()
+    .optional(),
+  notes: z.string().trim().max(2000).nullable().optional(),
+  status: z.enum(SHIPMENT_STATUSES).optional(),
+});
+
+export async function GET(
+  _request: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  const auth = await requireCompanyAuth();
+  if (!auth.ok) return auth.response;
+
+  const { id } = await context.params;
+  if (!UuidSchema.safeParse(id).success) {
+    return apiError(400, 'invalid_id', 'Invalid shipment ID.');
+  }
+
+  const { activeCompany } = auth.ctx;
+  const supabase = await createClient();
+
+  const { data: shipment, error } = await supabase
+    .from('shipments')
+    .select('*, lcs ( id, lc_number, currency, amount, expiry_date )')
+    .eq('company_id', activeCompany.id)
+    .eq('id', id)
+    .maybeSingle();
+
+  if (error) {
+    return apiError(500, 'shipment_fetch_failed', 'Could not load shipment.');
+  }
+  if (!shipment) {
+    return apiError(404, 'not_found', 'Shipment not found.');
+  }
+
+  const { data: documents } = await supabase
+    .from('documents')
+    .select(
+      'id, doc_type, status, original_filename, mime_type, size_bytes, page_count, error_message, created_at, processed_at'
+    )
+    .eq('company_id', activeCompany.id)
+    .eq('shipment_id', id)
+    .order('created_at', { ascending: false });
+
+  return NextResponse.json({ shipment, documents: documents ?? [] });
+}
+
+export async function PATCH(
+  request: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  const auth = await requireCompanyAuth();
+  if (!auth.ok) return auth.response;
+
+  const { id } = await context.params;
+  if (!UuidSchema.safeParse(id).success) {
+    return apiError(400, 'invalid_id', 'Invalid shipment ID.');
+  }
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return apiError(400, 'invalid_json', 'Request body must be valid JSON.');
+  }
+
+  const parsed = PatchShipmentSchema.safeParse(body);
+  if (!parsed.success) {
+    return apiError(400, 'validation_error', parsed.error.issues[0]?.message ?? 'Invalid input.');
+  }
+
+  const { user, activeCompany } = auth.ctx;
+  const supabase = await createClient();
+
+  const { data: existing } = await supabase
+    .from('shipments')
+    .select('*')
+    .eq('company_id', activeCompany.id)
+    .eq('id', id)
+    .maybeSingle();
+
+  if (!existing) {
+    return apiError(404, 'not_found', 'Shipment not found.');
+  }
+
+  const { data: updated, error: updateErr } = await supabase
+    .from('shipments')
+    .update(parsed.data)
+    .eq('company_id', activeCompany.id)
+    .eq('id', id)
+    .select('*')
+    .single();
+
+  if (updateErr || !updated) {
+    return apiError(500, 'shipment_update_failed', 'Could not update shipment.');
+  }
+
+  await writeAuditLog({
+    companyId: activeCompany.id,
+    userId: user.id,
+    action: 'shipment.update',
+    entity: 'shipment',
+    entityId: id,
+    before: existing,
+    after: updated,
+  });
+
+  return NextResponse.json({ shipment: updated });
+}

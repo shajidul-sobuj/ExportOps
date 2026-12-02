@@ -1,0 +1,144 @@
+import { NextResponse, type NextRequest } from 'next/server';
+import { z } from 'zod';
+import { createClient } from '@/lib/supabase/server';
+import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
+import { detectMimeFromMagicBytes } from '@/lib/documents/constants';
+import { apiError } from '@/lib/api/response';
+
+const UuidSchema = z.string().uuid();
+
+export async function POST(
+  _request: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  const auth = await requireCompanyAuth();
+  if (!auth.ok) return auth.response;
+
+  const { id: documentId } = await context.params;
+  if (!UuidSchema.safeParse(documentId).success) {
+    return apiError(400, 'invalid_id', 'Invalid document ID.');
+  }
+
+  const { user, activeCompany } = auth.ctx;
+  const supabase = await createClient();
+
+  const { data: doc, error: fetchErr } = await supabase
+    .from('documents')
+    .select('id, company_id, status, storage_path, doc_type')
+    .eq('company_id', activeCompany.id)
+    .eq('id', documentId)
+    .maybeSingle();
+
+  if (fetchErr) {
+    return apiError(500, 'document_fetch_failed', 'Could not load document.');
+  }
+  if (!doc) {
+    return apiError(404, 'not_found', 'Document not found.');
+  }
+
+  // Idempotency: if already processing, return 202 without re-dispatching
+  if (doc.status === 'processing') {
+    return NextResponse.json({ accepted: true, status: 'processing' }, { status: 202 });
+  }
+
+  // Verify magic bytes server-side before queueing worker extraction (Section 7.2 & 15.1)
+  const { data: blob, error: downloadErr } = await supabase.storage
+    .from('documents')
+    .download(String(doc.storage_path));
+
+  if (downloadErr || !blob) {
+    return apiError(
+      400,
+      'file_not_uploaded',
+      'Uploaded file was not found in storage. Please re-upload and try again.'
+    );
+  }
+
+  const headerBytes = new Uint8Array(await blob.slice(0, 16).arrayBuffer());
+  const detectedMime = detectMimeFromMagicBytes(headerBytes);
+  if (!detectedMime) {
+    await supabase
+      .from('documents')
+      .update({
+        status: 'failed',
+        error_message: 'Invalid file format detected (failed magic-byte validation).',
+      })
+      .eq('id', documentId)
+      .eq('company_id', activeCompany.id);
+
+    return apiError(
+      400,
+      'invalid_file_type',
+      "We couldn't upload this file. Check that it is a PDF or image under 10 MB and try again."
+    );
+  }
+
+  const workerUrl = process.env.WORKER_URL?.trim();
+  const workerSecret = process.env.WORKER_SECRET?.trim();
+  if (!workerUrl || !workerSecret) {
+    await supabase
+      .from('documents')
+      .update({
+        status: 'failed',
+        error_message: 'Extraction worker is not configured.',
+      })
+      .eq('id', documentId)
+      .eq('company_id', activeCompany.id);
+    return apiError(
+      503,
+      'worker_not_configured',
+      "We couldn't read this document. You can retry, or enter the details manually."
+    );
+  }
+
+  await supabase
+    .from('documents')
+    .update({ status: 'queued', error_message: null })
+    .eq('id', documentId)
+    .eq('company_id', activeCompany.id);
+
+  try {
+    const workerRes = await fetch(`${workerUrl.replace(/\/+$/, '')}/v1/process`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Worker-Secret': workerSecret,
+      },
+      body: JSON.stringify({
+        document_id: documentId,
+        company_id: activeCompany.id,
+      }),
+      signal: AbortSignal.timeout(10_000),
+    });
+
+    if (!workerRes.ok) {
+      throw new Error(`worker_http_${workerRes.status}`);
+    }
+  } catch {
+    await supabase
+      .from('documents')
+      .update({
+        status: 'failed',
+        error_message: 'Extraction worker unreachable. Please retry.',
+      })
+      .eq('id', documentId)
+      .eq('company_id', activeCompany.id);
+
+    return apiError(
+      502,
+      'worker_unreachable',
+      "We couldn't read this document. You can retry, or enter the details manually."
+    );
+  }
+
+  await writeAuditLog({
+    companyId: activeCompany.id,
+    userId: user.id,
+    action: 'document.queued',
+    entity: 'document',
+    entityId: documentId,
+    after: { doc_type: doc.doc_type, detected_mime: detectedMime },
+  });
+
+  return NextResponse.json({ accepted: true, status: 'queued' }, { status: 202 });
+}

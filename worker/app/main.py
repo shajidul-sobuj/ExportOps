@@ -9,7 +9,7 @@ from typing import AsyncIterator
 from fastapi import FastAPI
 
 from app.config import APP_VERSION, Settings, load_settings
-from app.routers import health
+from app.routers import health, process
 
 logger = logging.getLogger("exportops.worker")
 
@@ -52,6 +52,7 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
     application.include_router(health.router)
+    application.include_router(process.router)
     return application
 
 

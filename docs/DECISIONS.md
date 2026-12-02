@@ -20,3 +20,9 @@ Running log of engineering and product choices made during implementation.
 - **Email delivery via Resend REST API:** Implemented `web/lib/email/resend.ts` using native `fetch` against `https://api.resend.com/emails` (HTML + plain text) with graceful skip when `RESEND_API_KEY` is unset in local development.
 - **Member profile names under RLS:** Since `profiles` RLS only permits users to read their own profile (`id = auth.uid()`), `GET /api/members` fetches `memberships` under RLS and enriches `full_name` via the server-only admin client scoped strictly to those verified company member IDs (gracefully falling back to `null` if `SUPABASE_SERVICE_ROLE_KEY` is unset).
 - **Playwright E2E:** Added `web/playwright.config.ts` and `web/e2e/auth-onboarding.spec.ts`; live signup-to-dashboard test runs when `E2E_SUPABASE_ENABLED=1` with configured Supabase staging env vars.
+
+## 2026-12-02 — Day 2: Document Upload Flow & Extraction Worker
+
+- **Dual-layer magic-byte validation:** Both `POST /api/documents/[id]/process` (before queueing) and `worker/app/services/render.py` (before rendering) verify magic bytes (PDF, JPEG, PNG, WebP) so spoofed extensions are rejected consistently.
+- **Worker schema fallback & retries:** Ported `to_legacy_schema`, `render_pages`, OCR adapters (`tesseract`, `ocrspace`, `combined`), `build_parts`, and `GeminiExtractor` from `worker/reference/bakeoff_runner.py`. Schema fallback does not consume transient retry slots; 429/5xx/invalid-JSON retries back off `10s, 20s, 40s` with a process-level semaphore of 3 concurrent Gemini calls.
+- **Field boxes placeholder:** `extractions.field_boxes` is stored as `{}` in Day 2 and populated by the sliding-window OCR matcher in Day 3.
