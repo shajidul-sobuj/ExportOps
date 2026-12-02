@@ -2,7 +2,22 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { AlertTriangle, Database, Sparkles, Trash2 } from 'lucide-react';
+import {
+  AlertOctagon,
+  AlertTriangle,
+  ArrowUpRight,
+  Building2,
+  CheckCircle2,
+  CreditCard,
+  Database,
+  Globe,
+  Phone,
+  Save,
+  Sparkles,
+  Trash2,
+  User,
+  X,
+} from 'lucide-react';
 import BalanceBar from '@/components/domain/BalanceBar';
 import { formatDhakaDate } from '@/lib/format';
 import type { MemberRole } from '@/lib/auth/roles';
@@ -17,7 +32,13 @@ export default function SettingsWorkspaceClient({
   pilotExpired,
 }: {
   profile: { full_name: string; phone: string };
-  company: { id: string; name: string; legal_name: string; plan: string; plan_expires_at: string | null };
+  company: {
+    id: string;
+    name: string;
+    legal_name: string;
+    plan: string;
+    plan_expires_at: string | null;
+  };
   role: MemberRole;
   usage: { docs_processed: number; shipments_created: number };
   limits: { shipmentsPerMonth: number | null; docsPerMonth: number | null; seats: number | null };
@@ -140,29 +161,41 @@ export default function SettingsWorkspaceClient({
   return (
     <div className="space-y-6">
       {pilotExpired && (
-        <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 flex flex-wrap items-center justify-between gap-3 text-sm text-amber-200">
-          <span>
-            Your free pilot has ended. Your data is safe and you can still view and export it.
-            Request an upgrade to keep working.
+        <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 flex flex-wrap items-center justify-between gap-3 text-sm text-amber-200">
+          <span className="flex items-start gap-2.5">
+            <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+            <span>
+              Your free pilot has ended. Your data is safe and you can still view and export it.
+              Request an upgrade to keep working.
+            </span>
           </span>
           <button
             type="button"
             onClick={() => setUpgradeOpen(true)}
-            className="rounded-lg bg-amber-400 text-slate-950 font-semibold text-xs px-3.5 py-2"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold text-xs px-4 py-2 transition-colors"
           >
-            Request upgrade
+            <span>Request upgrade</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
           </button>
         </div>
       )}
 
       {error && (
-        <div role="alert" className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
-          {error}
+        <div
+          role="alert"
+          className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200 flex items-center gap-2.5"
+        >
+          <AlertOctagon className="w-4 h-4 shrink-0 text-rose-400" />
+          <span>{error}</span>
         </div>
       )}
       {feedback && (
-        <div role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
-          {feedback}
+        <div
+          role="status"
+          className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200 flex items-center gap-2.5"
+        >
+          <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
+          <span>{feedback}</span>
         </div>
       )}
 
@@ -171,67 +204,92 @@ export default function SettingsWorkspaceClient({
         onSubmit={handleSaveSettings}
         className="rounded-2xl bg-surface-1 border border-line p-6 space-y-5"
       >
-        <h2 className="text-base font-semibold text-ink-1">Profile &amp; Company</h2>
+        <div className="flex items-center gap-2.5">
+          <span className="w-8 h-8 rounded-xl bg-emerald-500/12 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+            <Building2 className="w-4 h-4" />
+          </span>
+          <h2 className="text-base font-semibold text-ink-1">Profile &amp; Company</h2>
+        </div>
+
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label htmlFor="fullName" className="block text-xs text-ink-3 mb-1">
-              Full name
+            <label
+              htmlFor="fullName"
+              className="flex items-center gap-1.5 text-xs font-medium text-ink-3 mb-1.5"
+            >
+              <User className="w-3.5 h-3.5" />
+              <span>Full name</span>
             </label>
             <input
               id="fullName"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              className="w-full rounded-lg bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1"
+              className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
             />
           </div>
           <div>
-            <label htmlFor="phone" className="block text-xs text-ink-3 mb-1">
-              Phone
+            <label
+              htmlFor="phone"
+              className="flex items-center gap-1.5 text-xs font-medium text-ink-3 mb-1.5"
+            >
+              <Phone className="w-3.5 h-3.5" />
+              <span>Phone</span>
             </label>
             <input
               id="phone"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              className="w-full rounded-lg bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1"
+              className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
             />
           </div>
           <div>
-            <label htmlFor="compName" className="block text-xs text-ink-3 mb-1">
-              Company name
+            <label
+              htmlFor="compName"
+              className="flex items-center gap-1.5 text-xs font-medium text-ink-3 mb-1.5"
+            >
+              <Building2 className="w-3.5 h-3.5" />
+              <span>Company name</span>
             </label>
             <input
               id="compName"
               disabled={!canEditCompany}
               value={companyName}
               onChange={(e) => setCompanyName(e.target.value)}
-              className="w-full rounded-lg bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1 disabled:opacity-60"
+              className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
             />
           </div>
           <div>
-            <label htmlFor="legalName" className="block text-xs text-ink-3 mb-1">
-              Legal name
+            <label
+              htmlFor="legalName"
+              className="flex items-center gap-1.5 text-xs font-medium text-ink-3 mb-1.5"
+            >
+              <Building2 className="w-3.5 h-3.5" />
+              <span>Legal name</span>
             </label>
             <input
               id="legalName"
               disabled={!canEditCompany}
               value={legalName}
               onChange={(e) => setLegalName(e.target.value)}
-              className="w-full rounded-lg bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1 disabled:opacity-60"
+              className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
             />
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-line">
-          <div className="text-xs text-ink-3">
-            Interface language: <strong className="text-ink-2">English</strong>{' '}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-line">
+          <div className="text-xs text-ink-3 inline-flex items-center gap-1.5 flex-wrap">
+            <Globe className="w-3.5 h-3.5 text-ink-3" />
+            <span>Interface language:</span>
+            <strong className="text-ink-2">English</strong>
             <span className="text-amber-300">(Bengali interface coming soon)</span>
           </div>
           <button
             type="submit"
             disabled={saving}
-            className="rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs px-4 py-2"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs px-4 py-2.5 transition-colors"
           >
-            {saving ? 'Saving...' : 'Save changes'}
+            <Save className="w-3.5 h-3.5" />
+            <span>{saving ? 'Saving...' : 'Save changes'}</span>
           </button>
         </div>
       </form>
@@ -239,61 +297,78 @@ export default function SettingsWorkspaceClient({
       {/* Plan & Usage */}
       <section className="rounded-2xl bg-surface-1 border border-line p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-base font-semibold text-ink-1 capitalize">
-              Plan &amp; Usage &middot; {company.plan}
-            </h2>
-            {company.plan_expires_at && (
-              <p className="text-xs text-ink-3">
-                Current period expires {formatDhakaDate(company.plan_expires_at)}
-              </p>
-            )}
+          <div className="flex items-start gap-3">
+            <span className="w-8 h-8 rounded-xl bg-emerald-500/12 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0 mt-0.5">
+              <CreditCard className="w-4 h-4" />
+            </span>
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="text-base font-semibold text-ink-1">Plan &amp; Usage</h2>
+                <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-mono uppercase">
+                  {company.plan}
+                </span>
+              </div>
+              {company.plan_expires_at && (
+                <p className="text-xs text-ink-3 mt-0.5">
+                  Current period expires {formatDhakaDate(company.plan_expires_at)}
+                </p>
+              )}
+            </div>
           </div>
           <button
             type="button"
             onClick={() => setUpgradeOpen(true)}
-            className="rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs px-4 py-2"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs px-4 py-2.5 transition-colors"
           >
-            Request upgrade
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Request upgrade</span>
           </button>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <BalanceBar
-            used={usage.shipments_created}
-            limit={limits.shipmentsPerMonth ?? Math.max(usage.shipments_created, 1)}
-            label={`Shipments this month: ${usage.shipments_created} / ${limits.shipmentsPerMonth ?? '∞'}`}
-          />
-          <BalanceBar
-            used={usage.docs_processed}
-            limit={limits.docsPerMonth ?? Math.max(usage.docs_processed, 1)}
-            label={`Documents this month: ${usage.docs_processed} / ${limits.docsPerMonth ?? '∞'}`}
-          />
-          <BalanceBar
-            used={seatsUsed}
-            limit={limits.seats ?? Math.max(seatsUsed, 1)}
-            label={`Seats used: ${seatsUsed} / ${limits.seats ?? '∞'}`}
-          />
+          <div className="rounded-xl bg-surface-2/60 border border-line p-4">
+            <BalanceBar
+              used={usage.shipments_created}
+              limit={limits.shipmentsPerMonth ?? Math.max(usage.shipments_created, 1)}
+              label={`Shipments: ${usage.shipments_created} / ${limits.shipmentsPerMonth ?? '∞'}`}
+            />
+          </div>
+          <div className="rounded-xl bg-surface-2/60 border border-line p-4">
+            <BalanceBar
+              used={usage.docs_processed}
+              limit={limits.docsPerMonth ?? Math.max(usage.docs_processed, 1)}
+              label={`Documents: ${usage.docs_processed} / ${limits.docsPerMonth ?? '∞'}`}
+            />
+          </div>
+          <div className="rounded-xl bg-surface-2/60 border border-line p-4">
+            <BalanceBar
+              used={seatsUsed}
+              limit={limits.seats ?? Math.max(seatsUsed, 1)}
+              label={`Seats: ${seatsUsed} / ${limits.seats ?? '∞'}`}
+            />
+          </div>
         </div>
       </section>
 
       {/* Sample data */}
       <section className="rounded-2xl bg-surface-1 border border-line p-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-1">
-          <h2 className="text-base font-semibold text-ink-1 flex items-center gap-2">
-            <Database className="w-4 h-4 text-emerald-400" />
-            <span>Sample data</span>
-          </h2>
-          <p className="text-xs text-ink-3">
-            Load synthetic LC, clean &amp; discrepant shipments, and UD records (does not count toward plan limits).
-          </p>
+        <div className="flex items-start gap-3">
+          <span className="w-8 h-8 rounded-xl bg-emerald-500/12 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0 mt-0.5">
+            <Database className="w-4 h-4" />
+          </span>
+          <div className="space-y-1">
+            <h2 className="text-base font-semibold text-ink-1">Sample data</h2>
+            <p className="text-xs text-ink-3">
+              Load synthetic LC, clean &amp; discrepant shipments, and UD records (does not count toward plan limits).
+            </p>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             disabled={sampleBusy}
             onClick={() => void handleSampleData('POST')}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 px-3.5 py-2 text-xs font-medium text-emerald-200"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 px-4 py-2 text-xs font-medium text-emerald-200 transition-colors"
           >
             <Sparkles className="w-3.5 h-3.5" />
             <span>Load sample data</span>
@@ -303,9 +378,10 @@ export default function SettingsWorkspaceClient({
               type="button"
               disabled={sampleBusy}
               onClick={() => void handleSampleData('DELETE')}
-              className="rounded-lg border border-line-strong bg-surface-2 hover:bg-white/[0.06] px-3.5 py-2 text-xs text-ink-2"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-surface-2 hover:bg-white/[0.06] px-4 py-2 text-xs font-medium text-ink-2 hover:text-ink-1 transition-colors"
             >
-              Remove sample data
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Remove sample data</span>
             </button>
           )}
         </div>
@@ -314,15 +390,18 @@ export default function SettingsWorkspaceClient({
       {/* Data & Privacy (Owner only delete) */}
       {isOwner && (
         <section className="rounded-2xl bg-surface-1 border border-rose-500/30 p-6 space-y-4">
-          <div className="flex items-start gap-2.5">
-            <AlertTriangle className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
+          <div className="flex items-start gap-3">
+            <span className="w-8 h-8 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400 shrink-0 mt-0.5">
+              <AlertTriangle className="w-4 h-4" />
+            </span>
             <div>
               <h2 className="text-base font-semibold text-rose-300">
                 Data &amp; Privacy — Delete all company data
               </h2>
-              <p className="mt-1 text-xs text-ink-3">
+              <p className="mt-1 text-xs text-ink-3 leading-relaxed">
                 Permanently deletes all uploaded files in Storage and every shipment, LC, bond, and
-                extraction record for <strong>{company.name}</strong>. This cannot be undone.
+                extraction record for <strong className="text-ink-1">{company.name}</strong>. This
+                cannot be undone.
               </p>
             </div>
           </div>
@@ -334,12 +413,12 @@ export default function SettingsWorkspaceClient({
               value={confirmDeleteName}
               onChange={(e) => setConfirmDeleteName(e.target.value)}
               placeholder={`Type "${company.name}" to confirm`}
-              className="flex-1 rounded-lg bg-surface-2 border border-rose-500/30 px-3 py-2 text-sm text-ink-1"
+              className="flex-1 rounded-xl bg-surface-2 border border-rose-500/30 px-3.5 py-2.5 text-sm text-ink-1 placeholder:text-ink-3/60 focus:outline-none focus:ring-2 focus:ring-rose-500/50"
             />
             <button
               type="submit"
               disabled={deletingCompany || confirmDeleteName.trim() !== company.name}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 disabled:opacity-40 text-white font-semibold text-xs px-4 py-2"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-40 text-white font-semibold text-xs px-4 py-2.5 transition-colors"
             >
               <Trash2 className="w-3.5 h-3.5" />
               <span>{deletingCompany ? 'Deleting...' : 'Delete all company data'}</span>
@@ -350,18 +429,31 @@ export default function SettingsWorkspaceClient({
 
       {/* Upgrade modal */}
       {upgradeOpen && (
-        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
           <form
             onSubmit={handleUpgradeRequest}
-            className="max-w-md w-full rounded-2xl bg-surface-1 border border-line-strong p-6 space-y-4"
+            className="max-w-md w-full rounded-2xl bg-surface-1 border border-line-strong p-6 space-y-4 shadow-2xl animate-scale-up"
           >
-            <h2 className="text-base font-semibold text-ink-1">Request plan upgrade</h2>
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-semibold text-ink-1 flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-emerald-400" />
+                <span>Request plan upgrade</span>
+              </h2>
+              <button
+                type="button"
+                onClick={() => setUpgradeOpen(false)}
+                aria-label="Close upgrade modal"
+                className="p-1 text-ink-3 hover:text-ink-1"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
             <div>
-              <label className="block text-xs text-ink-3 mb-1">Plan</label>
+              <label className="block text-xs font-medium text-ink-3 mb-1.5">Plan</label>
               <select
                 value={reqPlan}
                 onChange={(e) => setReqPlan(e.target.value as 'starter' | 'growth' | 'enterprise')}
-                className="w-full rounded-lg bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1"
+                className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1"
               >
                 <option value="starter">Starter (100 shipments / 500 docs / 5 seats)</option>
                 <option value="growth">Growth (500 shipments / 2,500 docs / 15 seats)</option>
@@ -369,27 +461,27 @@ export default function SettingsWorkspaceClient({
               </select>
             </div>
             <div>
-              <label className="block text-xs text-ink-3 mb-1">Notes (optional)</label>
+              <label className="block text-xs font-medium text-ink-3 mb-1.5">Notes (optional)</label>
               <textarea
                 rows={3}
                 value={reqMsg}
                 onChange={(e) => setReqMsg(e.target.value)}
                 placeholder="Preferred billing contact or phone number"
-                className="w-full rounded-lg bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1"
+                className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1"
               />
             </div>
-            <div className="flex justify-end gap-2">
+            <div className="flex justify-end gap-2 pt-2 border-t border-line">
               <button
                 type="button"
                 onClick={() => setUpgradeOpen(false)}
-                className="rounded-lg border border-line-strong px-3.5 py-2 text-xs text-ink-2"
+                className="rounded-xl border border-line-strong px-4 py-2 text-xs text-ink-2 hover:text-ink-1"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={submittingReq}
-                className="rounded-lg bg-emerald-500 text-slate-950 font-semibold text-xs px-4 py-2"
+                className="rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs px-4 py-2 transition-colors"
               >
                 {submittingReq ? 'Sending...' : 'Submit request'}
               </button>

@@ -1,7 +1,18 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { MailPlus, Trash2, Users } from 'lucide-react';
+import {
+  AlertOctagon,
+  CheckCircle2,
+  Clock,
+  Crown,
+  Mail,
+  MailPlus,
+  Shield,
+  Trash2,
+  UserCheck,
+  Users,
+} from 'lucide-react';
 import { canChangeRole, canManageMembers, type MemberRole } from '@/lib/auth/roles';
 
 interface MemberItem {
@@ -27,6 +38,12 @@ interface MembersResponse {
     limit: number | null;
     plan: string;
   };
+}
+
+function RoleIcon({ role }: { role: MemberRole }) {
+  if (role === 'owner') return <Crown className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" />;
+  if (role === 'admin') return <Shield className="w-3.5 h-3.5 text-emerald-300" aria-hidden="true" />;
+  return <UserCheck className="w-3.5 h-3.5 text-sky-300" aria-hidden="true" />;
 }
 
 export default function MembersSection({
@@ -159,18 +176,20 @@ export default function MembersSection({
   return (
     <section className="rounded-2xl bg-surface-1 border border-line-strong p-6 space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold text-ink-1 flex items-center gap-2">
-            <Users className="w-5 h-5 text-emerald-400" />
-            <span>Members &amp; Invitations</span>
-          </h2>
-          <p className="mt-1 text-xs text-ink-3">
-            Manage who can upload documents, confirm extractions, and resolve discrepancies.
-          </p>
+        <div className="flex items-start gap-3">
+          <span className="w-8 h-8 rounded-xl bg-emerald-500/12 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0 mt-0.5">
+            <Users className="w-4 h-4" />
+          </span>
+          <div>
+            <h2 className="text-base font-semibold text-ink-1">Members &amp; Invitations</h2>
+            <p className="mt-0.5 text-xs text-ink-3">
+              Manage who can upload documents, confirm extractions, and resolve discrepancies.
+            </p>
+          </div>
         </div>
 
         {data && (
-          <div className="text-xs px-3 py-1.5 rounded-lg bg-surface-2 border border-line text-ink-2 font-mono">
+          <div className="text-xs px-3 py-1.5 rounded-xl bg-surface-2 border border-line text-ink-2 font-mono">
             Seats: {data.seats.used} / {data.seats.limit ?? '∞'} ({data.seats.plan})
           </div>
         )}
@@ -179,27 +198,30 @@ export default function MembersSection({
       {error && (
         <div
           role="alert"
-          className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-sm text-rose-200"
+          className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-sm text-rose-200 flex items-center gap-2"
         >
-          {error}
+          <AlertOctagon className="w-4 h-4 shrink-0 text-rose-400" />
+          <span>{error}</span>
         </div>
       )}
 
       {feedback && (
         <div
           role="status"
-          className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-sm text-emerald-200"
+          className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-sm text-emerald-200 flex items-center gap-2"
         >
-          {feedback}
+          <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
+          <span>{feedback}</span>
         </div>
       )}
 
       {canInvite && (
         <form
           onSubmit={handleInvite}
-          className="rounded-xl bg-surface-2 border border-line p-4 flex flex-col sm:flex-row gap-3"
+          className="rounded-xl bg-surface-2/80 border border-line p-4 flex flex-col sm:flex-row gap-3"
         >
-          <div className="flex-1">
+          <div className="relative flex-1">
+            <Mail className="w-4 h-4 text-ink-3 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <label htmlFor="inviteEmail" className="sr-only">
               Teammate email
             </label>
@@ -210,7 +232,7 @@ export default function MembersSection({
               value={inviteEmail}
               onChange={(e) => setInviteEmail(e.target.value)}
               placeholder="teammate@company.com"
-              className="w-full rounded-lg bg-surface-1 border border-line-strong px-3 py-2 text-sm text-ink-1 placeholder:text-ink-3/60 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+              className="w-full rounded-xl bg-surface-1 border border-line-strong pl-9 pr-3 py-2 text-sm text-ink-1 placeholder:text-ink-3/60 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
             />
           </div>
           <div>
@@ -221,7 +243,7 @@ export default function MembersSection({
               id="inviteRole"
               value={inviteRole}
               onChange={(e) => setInviteRole(e.target.value as 'member' | 'admin')}
-              className="w-full sm:w-32 rounded-lg bg-surface-1 border border-line-strong px-3 py-2 text-sm text-ink-1 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+              className="w-full sm:w-32 rounded-xl bg-surface-1 border border-line-strong px-3 py-2 text-sm text-ink-1 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
             >
               <option value="member">Member</option>
               <option value="admin">Admin</option>
@@ -230,7 +252,7 @@ export default function MembersSection({
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-semibold text-sm px-4 py-2 transition-colors"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-semibold text-sm px-4 py-2 transition-colors"
           >
             <MailPlus className="w-4 h-4" />
             <span>{submitting ? 'Sending...' : 'Send invite'}</span>
@@ -240,8 +262,8 @@ export default function MembersSection({
 
       {loading ? (
         <div className="space-y-2 animate-pulse">
-          <div className="h-12 rounded-lg bg-surface-2" />
-          <div className="h-12 rounded-lg bg-surface-2" />
+          <div className="h-14 rounded-xl bg-surface-2" />
+          <div className="h-14 rounded-xl bg-surface-2" />
         </div>
       ) : !data ? (
         <div className="text-sm text-ink-3">
@@ -263,18 +285,29 @@ export default function MembersSection({
             <div className="divide-y divide-line rounded-xl border border-line overflow-hidden">
               {data.members.map((member) => {
                 const isSelf = member.user_id === currentUserId;
+                const initials = (member.full_name || 'M')
+                  .split(' ')
+                  .slice(0, 2)
+                  .map((p) => p[0])
+                  .join('')
+                  .toUpperCase();
                 return (
                   <div
                     key={member.user_id}
                     className="p-3.5 bg-surface-2/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                   >
-                    <div className="min-w-0">
-                      <div className="text-sm font-medium text-ink-1 truncate">
-                        {member.full_name || 'Unnamed member'}{' '}
-                        {isSelf && <span className="text-xs text-emerald-400">(you)</span>}
-                      </div>
-                      <div className="text-xs text-ink-3 font-mono truncate">
-                        {member.user_id}
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="w-8 h-8 rounded-lg bg-emerald-500/12 border border-emerald-500/25 text-emerald-300 text-xs font-semibold flex items-center justify-center shrink-0">
+                        {initials}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="text-sm font-medium text-ink-1 truncate">
+                          {member.full_name || 'Unnamed member'}{' '}
+                          {isSelf && <span className="text-xs text-emerald-400">(you)</span>}
+                        </div>
+                        <div className="text-xs text-ink-3 font-mono truncate">
+                          {member.user_id}
+                        </div>
                       </div>
                     </div>
 
@@ -294,8 +327,9 @@ export default function MembersSection({
                           <option value="owner">owner</option>
                         </select>
                       ) : (
-                        <span className="px-2.5 py-1 rounded-md bg-surface-1 border border-line text-xs text-ink-2 capitalize">
-                          {member.role}
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface-1 border border-line text-xs text-ink-2 capitalize">
+                          <RoleIcon role={member.role} />
+                          <span>{member.role}</span>
                         </span>
                       )}
 
@@ -332,10 +366,11 @@ export default function MembersSection({
                       className="p-3.5 bg-surface-2/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                     >
                       <div className="min-w-0">
-                        <div className="text-sm font-medium text-ink-1 truncate">
-                          {invite.email}
+                        <div className="text-sm font-medium text-ink-1 truncate flex items-center gap-2">
+                          <Mail className="w-3.5 h-3.5 text-ink-3 shrink-0" />
+                          <span className="truncate">{invite.email}</span>
                         </div>
-                        <div className="text-xs text-ink-3">
+                        <div className="text-xs text-ink-3 mt-0.5">
                           Role: <span className="capitalize">{invite.role}</span> &middot; Expires{' '}
                           {new Date(invite.expires_at).toLocaleDateString('en-GB', {
                             day: '2-digit',
@@ -345,8 +380,9 @@ export default function MembersSection({
                           })}
                         </div>
                       </div>
-                      <span className="text-xs px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 self-start sm:self-center">
-                        Pending
+                      <span className="inline-flex items-center gap-1 text-xs px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 self-start sm:self-center">
+                        <Clock className="w-3 h-3" />
+                        <span>Pending</span>
                       </span>
                     </div>
                   ))}

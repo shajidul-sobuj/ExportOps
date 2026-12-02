@@ -1,8 +1,20 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Bell, CheckCheck } from 'lucide-react';
+import {
+  AlertOctagon,
+  AlertTriangle,
+  Bell,
+  CalendarClock,
+  Check,
+  CheckCheck,
+  FileWarning,
+  Landmark,
+  Scale,
+  Ship,
+  type LucideIcon,
+} from 'lucide-react';
 import { formatDhakaDate } from '@/lib/format';
 
 interface AlertItem {
@@ -25,10 +37,29 @@ function alertHref(a: AlertItem): string {
   return '/notifications';
 }
 
+function kindIcon(kind: string): LucideIcon {
+  switch (kind) {
+    case 'lc_expiry':
+      return Landmark;
+    case 'latest_shipment':
+      return Ship;
+    case 'bond_expiry':
+    case 'bond_low':
+      return Scale;
+    case 'doc_missing':
+      return FileWarning;
+    case 'errors_open':
+      return AlertOctagon;
+    default:
+      return CalendarClock;
+  }
+}
+
 export default function NotificationBell() {
   const [open, setOpen] = useState(false);
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
   const [unread, setUnread] = useState(0);
+  const containerRef = useRef<HTMLDivElement | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -45,6 +76,25 @@ export default function NotificationBell() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Close on outside click or Escape key
+  useEffect(() => {
+    if (!open) return;
+    function onPointerDown(e: MouseEvent) {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    }
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') setOpen(false);
+    }
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
 
   async function markOneRead(id: string) {
     await fetch('/api/notifications/read', {
@@ -65,34 +115,47 @@ export default function NotificationBell() {
   }
 
   return (
-    <div className="relative">
+    <div ref={containerRef} className="relative">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
         aria-label={`Notifications (${unread} unread)`}
-        className="relative p-2 rounded-lg text-ink-3 hover:text-ink-1 hover:bg-white/[0.04]"
+        className={`relative p-2 rounded-lg transition-colors ${
+          open
+            ? 'bg-white/[0.08] text-ink-1'
+            : 'text-ink-3 hover:text-ink-1 hover:bg-white/[0.05]'
+        }`}
       >
         <Bell className="w-4 h-4" />
         {unread > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">
+          <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center shadow-[0_0_8px_rgba(244,63,94,0.6)]">
             {unread > 9 ? '9+' : unread}
           </span>
         )}
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-xl bg-surface-1 border border-line-strong shadow-2xl z-50 overflow-hidden">
-          <div className="px-3.5 py-2.5 border-b border-line flex items-center justify-between text-xs">
-            <span className="font-semibold text-ink-1">Notifications</span>
-            <div className="flex items-center gap-2">
+        <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-surface-1 border border-line-strong shadow-2xl z-50 overflow-hidden animate-fade-in">
+          <div className="px-4 py-3 border-b border-line bg-surface-2/60 flex items-center justify-between text-xs">
+            <span className="font-semibold text-ink-1 flex items-center gap-2">
+              <Bell className="w-3.5 h-3.5 text-emerald-400" />
+              <span>Notifications</span>
+              {unread > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full bg-rose-500/15 text-rose-300 font-mono text-[10px]">
+                  {unread} new
+                </span>
+              )}
+            </span>
+            <div className="flex items-center gap-2.5">
               {unread > 0 && (
                 <button
                   type="button"
                   onClick={() => void markAllRead()}
-                  className="inline-flex items-center gap-1 text-emerald-400 hover:underline"
+                  className="inline-flex items-center gap-1 text-emerald-400 hover:text-emerald-300 font-medium"
                 >
                   <CheckCheck className="w-3.5 h-3.5" />
-                  <span>Mark all read</span>
+                  <span>Mark all</span>
                 </button>
               )}
               <Link
@@ -107,36 +170,71 @@ export default function NotificationBell() {
 
           <div className="max-h-80 overflow-y-auto divide-y divide-line">
             {alerts.length === 0 ? (
-              <div className="p-6 text-center text-xs text-ink-3">No notifications yet.</div>
+              <div className="p-8 text-center space-y-2">
+                <div className="w-9 h-9 rounded-xl bg-surface-2 border border-line flex items-center justify-center text-ink-3 mx-auto">
+                  <Bell className="w-4 h-4" />
+                </div>
+                <p className="text-xs text-ink-3">You&apos;re all caught up. No alerts right now.</p>
+              </div>
             ) : (
-              alerts.map((a) => (
-                <div
-                  key={a.id}
-                  className={`p-3 text-xs space-y-1 ${a.read_at ? 'opacity-70' : 'bg-white/[0.02]'}`}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <Link
-                      href={alertHref(a)}
-                      onClick={() => setOpen(false)}
-                      className="text-ink-1 hover:text-emerald-300 leading-snug"
+              alerts.map((a) => {
+                const Icon = kindIcon(a.kind);
+                const isErr = a.severity === 'error';
+                return (
+                  <div
+                    key={a.id}
+                    className={`p-3.5 text-xs flex items-start gap-3 transition-colors hover:bg-white/[0.02] ${
+                      a.read_at ? 'opacity-65' : 'bg-white/[0.015]'
+                    }`}
+                  >
+                    <div
+                      className={`w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 mt-0.5 ${
+                        isErr
+                          ? 'bg-rose-500/15 border-rose-500/30 text-rose-400'
+                          : 'bg-amber-500/15 border-amber-500/30 text-amber-400'
+                      }`}
                     >
-                      {a.message}
-                    </Link>
+                      <Icon className="w-3.5 h-3.5" />
+                    </div>
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <Link
+                        href={alertHref(a)}
+                        onClick={() => setOpen(false)}
+                        className="block text-ink-1 hover:text-emerald-300 leading-snug"
+                      >
+                        {a.message}
+                      </Link>
+                      <div className="flex items-center gap-2 text-[11px] text-ink-3">
+                        <span className="inline-flex items-center gap-1">
+                          {isErr ? (
+                            <AlertOctagon className="w-3 h-3 text-rose-400" />
+                          ) : (
+                            <AlertTriangle className="w-3 h-3 text-amber-400" />
+                          )}
+                          <span className="capitalize">{a.severity}</span>
+                        </span>
+                        <span>&middot;</span>
+                        <span>
+                          {a.due_date
+                            ? `Due ${formatDhakaDate(a.due_date)}`
+                            : formatDhakaDate(a.created_at)}
+                        </span>
+                      </div>
+                    </div>
                     {!a.read_at && (
                       <button
                         type="button"
                         onClick={() => void markOneRead(a.id)}
-                        className="text-[10px] text-emerald-400 shrink-0 hover:underline"
+                        title="Mark as read"
+                        aria-label="Mark as read"
+                        className="p-1 rounded-md text-emerald-400 hover:bg-emerald-500/15 shrink-0"
                       >
-                        Read
+                        <Check className="w-3.5 h-3.5" />
                       </button>
                     )}
                   </div>
-                  <div className="text-[11px] text-ink-3">
-                    {a.due_date ? `Due ${formatDhakaDate(a.due_date)}` : formatDhakaDate(a.created_at)}
-                  </div>
-                </div>
-              ))
+                );
+              })
             )}
           </div>
         </div>

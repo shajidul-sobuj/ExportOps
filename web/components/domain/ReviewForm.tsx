@@ -4,13 +4,24 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
+  AlertOctagon,
   AlertTriangle,
   ArrowLeft,
+  Boxes,
   CheckCircle2,
+  ClipboardCheck,
+  Crosshair,
+  Landmark,
+  Languages,
+  ListOrdered,
+  PenLine,
   Plus,
   RefreshCw,
+  RotateCcw,
   Save,
+  ScanSearch,
   Trash2,
+  Unlock,
 } from 'lucide-react';
 import PageViewer from '@/components/domain/PageViewer';
 import { DocStatusChip } from '@/components/domain/StatusChip';
@@ -125,7 +136,9 @@ export default function ReviewForm({
   );
 
   const [status, setStatus] = useState<DocStatus>(initialStatus);
-  const [manualMode, setManualMode] = useState<boolean>(initialStatus !== 'failed' || Boolean(initialData));
+  const [manualMode, setManualMode] = useState<boolean>(
+    initialStatus !== 'failed' || Boolean(initialData)
+  );
   const [formData, setFormData] = useState<Record<string, unknown>>(baseData);
   const [dirty, setDirty] = useState(false);
   const [activeField, setActiveField] = useState<string | null>(null);
@@ -138,8 +151,8 @@ export default function ReviewForm({
 
   const specs = FIELD_SPECS[docType] ?? [];
   const activeBox = activeField ? (fieldBoxes[activeField] ?? null) : null;
+  const activeFieldSpec = activeField ? specs.find((s) => s.key === activeField) : null;
 
-  // Unsaved-changes browser prompt (Section 12.8)
   useEffect(() => {
     if (!dirty) return;
     const handler = (e: BeforeUnloadEvent) => {
@@ -288,10 +301,9 @@ export default function ReviewForm({
     string,
     unknown
   >[];
-  const cartonLines = (Array.isArray(formData.carton_lines) ? formData.carton_lines : []) as Record<
-    string,
-    unknown
-  >[];
+  const cartonLines = (
+    Array.isArray(formData.carton_lines) ? formData.carton_lines : []
+  ) as Record<string, unknown>[];
   const requiredDocs = (
     Array.isArray(formData.required_documents) ? formData.required_documents : []
   ) as Record<string, unknown>[];
@@ -299,17 +311,22 @@ export default function ReviewForm({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-1">
+        <div className="space-y-1.5 min-w-0">
           <Link
             href={shipmentId ? `/shipments/${shipmentId}` : '/bonds'}
-            className="inline-flex items-center gap-1.5 text-xs text-ink-3 hover:text-ink-1"
+            className="inline-flex items-center gap-1.5 text-xs text-ink-3 hover:text-ink-1 transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>{shipmentId ? 'Back to shipment' : 'Back to LCs & Bonds'}</span>
           </Link>
           <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-xl font-bold text-ink-1">{originalFilename}</h1>
-            <span className="text-xs px-2 py-0.5 rounded bg-surface-2 border border-line text-ink-2">
+            <span className="w-8 h-8 rounded-xl bg-emerald-500/12 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+              <ScanSearch className="w-4 h-4" />
+            </span>
+            <h1 className="text-lg sm:text-xl font-bold font-display text-ink-1 truncate max-w-md">
+              {originalFilename}
+            </h1>
+            <span className="text-xs px-2.5 py-0.5 rounded-md bg-surface-2 border border-line text-ink-2 font-medium">
               {DOC_TYPE_LABELS[docType]}
             </span>
             <DocStatusChip status={status} />
@@ -321,16 +338,17 @@ export default function ReviewForm({
             <button
               type="button"
               onClick={() => void handleReopen()}
-              className="rounded-lg border border-line-strong bg-surface-2 px-3 py-1.5 text-xs text-ink-1 hover:bg-white/[0.06]"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-surface-2 px-3.5 py-2 text-xs font-medium text-ink-1 hover:bg-white/[0.06] transition-colors"
             >
-              Re-open for editing
+              <Unlock className="w-3.5 h-3.5 text-amber-400" />
+              <span>Re-open for editing</span>
             </button>
           )}
           <button
             type="button"
             disabled={retrying}
             onClick={() => void handleRetry()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-line-strong bg-surface-2 px-3 py-1.5 text-xs text-ink-2 hover:text-ink-1"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-surface-2 px-3.5 py-2 text-xs font-medium text-ink-2 hover:text-ink-1 hover:bg-white/[0.06] transition-colors"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${retrying ? 'animate-spin' : ''}`} />
             <span>Retry extraction</span>
@@ -339,27 +357,33 @@ export default function ReviewForm({
       </div>
 
       {status === 'needs_review' && (
-        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-200">
-          Check the highlighted fields against the page, then confirm. Nothing is final until you
-          confirm.
+        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-200 flex items-center gap-2.5">
+          <ScanSearch className="w-4 h-4 shrink-0 text-amber-400" />
+          <span>
+            Check the highlighted fields against the page, then confirm. Nothing is final until you
+            confirm.
+          </span>
         </div>
       )}
 
       {suggestedLc && (
-        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-emerald-200">
-          <span>Link this shipment to LC {suggestedLc.lc_number}?</span>
+        <div className="rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-emerald-200">
+          <span className="inline-flex items-center gap-2">
+            <Landmark className="w-4 h-4 text-emerald-400 shrink-0" />
+            <span>Link this shipment to LC {suggestedLc.lc_number}?</span>
+          </span>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => void handleLinkSuggestedLc()}
-              className="rounded-md bg-emerald-500 text-slate-950 font-semibold px-3 py-1"
+              className="rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold px-3 py-1.5 transition-colors"
             >
               Link LC
             </button>
             <button
               type="button"
               onClick={() => setSuggestedLc(null)}
-              className="rounded-md border border-emerald-500/40 px-3 py-1"
+              className="rounded-lg border border-emerald-500/40 px-3 py-1.5 hover:bg-emerald-500/10"
             >
               Dismiss
             </button>
@@ -370,18 +394,20 @@ export default function ReviewForm({
       {error && (
         <div
           role="alert"
-          className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200"
+          className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200 flex items-center gap-2.5"
         >
-          {error}
+          <AlertOctagon className="w-4 h-4 shrink-0 text-rose-400" />
+          <span>{error}</span>
         </div>
       )}
 
       {notice && (
         <div
           role="status"
-          className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200"
+          className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200 flex items-center gap-2.5"
         >
-          {notice}
+          <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
+          <span>{notice}</span>
         </div>
       )}
 
@@ -390,41 +416,53 @@ export default function ReviewForm({
           documentId={documentId}
           pageCount={pageCount}
           activeBox={activeBox}
-          activeFieldLabel={activeField ?? undefined}
+          activeFieldLabel={activeFieldSpec?.label ?? activeField ?? undefined}
         />
 
-        <div className="rounded-2xl border border-line-strong bg-surface-1 flex flex-col max-h-[75vh]">
+        <div className="rounded-2xl border border-line-strong bg-surface-1 flex flex-col max-h-[76vh] overflow-hidden">
           {!manualMode && status === 'failed' ? (
-            <div className="p-8 text-center space-y-4">
-              <AlertTriangle className="w-8 h-8 text-rose-400 mx-auto" />
-              <div className="space-y-1">
+            <div className="p-10 text-center space-y-4">
+              <div className="w-12 h-12 rounded-2xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400 mx-auto">
+                <AlertTriangle className="w-6 h-6" />
+              </div>
+              <div className="space-y-1.5">
                 <h2 className="text-base font-semibold text-ink-1">
                   We couldn&apos;t read this document. You can retry, or enter the details manually.
                 </h2>
                 {errorMessage && <p className="text-xs text-rose-300">{errorMessage}</p>}
               </div>
-              <div className="flex items-center justify-center gap-3 pt-2">
+              <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
                 <button
                   type="button"
                   onClick={() => void handleRetry()}
-                  className="rounded-lg bg-amber-500/20 border border-amber-500/40 px-4 py-2 text-xs font-semibold text-amber-200"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 px-4 py-2 text-xs font-semibold text-amber-200 transition-colors"
                 >
-                  Retry extraction
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>Retry extraction</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setManualMode(true)}
-                  className="rounded-lg bg-emerald-500 text-slate-950 font-semibold px-4 py-2 text-xs"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold px-4 py-2 text-xs transition-colors"
                 >
-                  Enter manually
+                  <PenLine className="w-3.5 h-3.5" />
+                  <span>Enter manually</span>
                 </button>
               </div>
             </div>
           ) : (
             <>
+              <div className="px-5 py-3 border-b border-line bg-surface-2/60 flex items-center justify-between text-xs">
+                <span className="font-semibold text-ink-1">Extracted Fields</span>
+                <span className="text-ink-3 inline-flex items-center gap-1.5">
+                  <Crosshair className="w-3 h-3 text-amber-400" />
+                  <span>Focus or hover a field to locate on page</span>
+                </span>
+              </div>
+
               <div className="flex-1 overflow-y-auto p-5 space-y-5">
                 {warnings.length > 0 && (
-                  <div className="rounded-xl border border-amber-500/25 bg-amber-500/5 p-3 space-y-1">
+                  <div className="rounded-xl border border-amber-500/25 bg-amber-500/5 p-3.5 space-y-1.5">
                     <div className="text-xs font-semibold text-amber-300 flex items-center gap-1.5">
                       <AlertTriangle className="w-3.5 h-3.5" />
                       <span>Extraction notes ({warnings.length})</span>
@@ -443,6 +481,7 @@ export default function ReviewForm({
                     const hasWarn = warnings.some((w) => w.includes(spec.key));
                     const isBangla = containsBengali(rawVal);
                     const hasBox = Boolean(fieldBoxes[spec.key]);
+                    const isActive = activeField === spec.key;
 
                     return (
                       <div
@@ -450,7 +489,7 @@ export default function ReviewForm({
                         className={spec.kind === 'textarea' ? 'sm:col-span-2' : ''}
                         onMouseEnter={() => setActiveField(spec.key)}
                       >
-                        <div className="flex items-center justify-between gap-2 mb-1">
+                        <div className="flex items-center justify-between gap-2 mb-1.5">
                           <label
                             htmlFor={`field-${spec.key}`}
                             className="text-xs font-medium text-ink-2 flex items-center gap-1.5"
@@ -459,26 +498,32 @@ export default function ReviewForm({
                             {spec.requiredForConfirm && <span className="text-rose-400">*</span>}
                             {hasBox && (
                               <span
-                                title="Highlight box available"
-                                className="w-1.5 h-1.5 rounded-full bg-amber-400 inline-block"
-                              />
+                                title="Highlight box available on page"
+                                className={`inline-flex items-center ${
+                                  isActive ? 'text-amber-400' : 'text-amber-400/60'
+                                }`}
+                              >
+                                <Crosshair className="w-3 h-3" />
+                              </span>
                             )}
                           </label>
                           <div className="flex items-center gap-1">
                             {isBangla && (
                               <span
                                 title="This value contains Bengali text. Please check it against the page."
-                                className="px-1.5 py-0.5 rounded bg-indigo-500/20 border border-indigo-400/30 text-[10px] text-indigo-200 font-bengali"
+                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-indigo-500/20 border border-indigo-400/30 text-[10px] text-indigo-200 font-bengali"
                               >
-                                বাংলা
+                                <Languages className="w-2.5 h-2.5" />
+                                <span>বাংলা</span>
                               </span>
                             )}
                             {hasWarn && (
                               <span
                                 title="Flagged during extraction"
-                                className="px-1.5 py-0.5 rounded bg-amber-500/20 text-[10px] text-amber-300"
+                                className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-500/20 text-[10px] text-amber-300"
                               >
-                                Check
+                                <AlertTriangle className="w-2.5 h-2.5" />
+                                <span>Check</span>
                               </span>
                             )}
                           </div>
@@ -493,7 +538,7 @@ export default function ReviewForm({
                               const v = e.target.value;
                               updateField(spec.key, v === '' ? null : v === 'true');
                             }}
-                            className="w-full rounded-lg bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1"
+                            className="w-full rounded-xl bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
                           >
                             <option value="">Not stated</option>
                             <option value="true">Allowed</option>
@@ -506,7 +551,7 @@ export default function ReviewForm({
                             value={typeof rawVal === 'string' ? rawVal : ''}
                             onFocus={() => setActiveField(spec.key)}
                             onChange={(e) => updateField(spec.key, e.target.value || null)}
-                            className="w-full rounded-lg bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1 font-bengali"
+                            className="w-full rounded-xl bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1 font-bengali focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
                           />
                         ) : spec.kind === 'csv_list' ? (
                           <input
@@ -523,7 +568,7 @@ export default function ReviewForm({
                                   .filter(Boolean)
                               )
                             }
-                            className="w-full rounded-lg bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1 font-mono"
+                            className="w-full rounded-xl bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1 font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
                           />
                         ) : spec.kind === 'number' || spec.kind === 'integer' ? (
                           <input
@@ -544,7 +589,7 @@ export default function ReviewForm({
                                 updateField(spec.key, Number.isFinite(parsed) ? parsed : null);
                               }
                             }}
-                            className="w-full rounded-lg bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1 font-mono"
+                            className="w-full rounded-xl bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1 font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
                           />
                         ) : (
                           <input
@@ -553,7 +598,7 @@ export default function ReviewForm({
                             value={typeof rawVal === 'string' ? rawVal : ''}
                             onFocus={() => setActiveField(spec.key)}
                             onChange={(e) => updateField(spec.key, e.target.value || null)}
-                            className="w-full rounded-lg bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1 font-bengali"
+                            className="w-full rounded-xl bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1 font-bengali focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
                           />
                         )}
                       </div>
@@ -563,10 +608,11 @@ export default function ReviewForm({
 
                 {/* Invoice line items editable table */}
                 {docType === 'invoice' && (
-                  <div className="space-y-2 pt-2 border-t border-line">
+                  <div className="space-y-2.5 pt-4 border-t border-line">
                     <div className="flex items-center justify-between">
-                      <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-3">
-                        Line items ({lineItems.length})
+                      <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-3 flex items-center gap-1.5">
+                        <ListOrdered className="w-3.5 h-3.5 text-emerald-400" />
+                        <span>Line items ({lineItems.length})</span>
                       </h3>
                       <button
                         type="button"
@@ -584,7 +630,7 @@ export default function ReviewForm({
                             },
                           ])
                         }
-                        className="inline-flex items-center gap-1 text-xs text-emerald-400 hover:text-emerald-300"
+                        className="inline-flex items-center gap-1 text-xs font-medium text-emerald-400 hover:text-emerald-300"
                       >
                         <Plus className="w-3.5 h-3.5" />
                         <span>Add line</span>
@@ -594,7 +640,7 @@ export default function ReviewForm({
                       {lineItems.map((row, idx) => (
                         <div
                           key={idx}
-                          className="rounded-lg bg-surface-2/60 border border-line p-3 grid grid-cols-2 sm:grid-cols-6 gap-2 items-center"
+                          className="rounded-xl bg-surface-2/60 border border-line p-3 grid grid-cols-2 sm:grid-cols-6 gap-2 items-center"
                         >
                           <input
                             placeholder="Description"
@@ -604,7 +650,7 @@ export default function ReviewForm({
                               next[idx] = { ...row, description: e.target.value || null };
                               updateField('line_items', next);
                             }}
-                            className="col-span-2 rounded bg-surface-1 border border-line px-2 py-1 text-xs text-ink-1"
+                            className="col-span-2 rounded-lg bg-surface-1 border border-line px-2.5 py-1.5 text-xs text-ink-1"
                           />
                           <input
                             placeholder="Style"
@@ -614,32 +660,40 @@ export default function ReviewForm({
                               next[idx] = { ...row, style_number: e.target.value || null };
                               updateField('line_items', next);
                             }}
-                            className="rounded bg-surface-1 border border-line px-2 py-1 text-xs text-ink-1 font-mono"
+                            className="rounded-lg bg-surface-1 border border-line px-2.5 py-1.5 text-xs text-ink-1 font-mono"
                           />
                           <input
                             type="number"
                             placeholder="Qty"
-                            value={row.quantity === null || row.quantity === undefined ? '' : String(row.quantity)}
+                            value={
+                              row.quantity === null || row.quantity === undefined
+                                ? ''
+                                : String(row.quantity)
+                            }
                             onChange={(e) => {
                               const next = [...lineItems];
                               const n = Number.parseFloat(e.target.value);
                               next[idx] = { ...row, quantity: Number.isFinite(n) ? n : null };
                               updateField('line_items', next);
                             }}
-                            className="rounded bg-surface-1 border border-line px-2 py-1 text-xs text-ink-1 font-mono"
+                            className="rounded-lg bg-surface-1 border border-line px-2.5 py-1.5 text-xs text-ink-1 font-mono"
                           />
                           <input
                             type="number"
                             step="any"
                             placeholder="Amount"
-                            value={row.amount === null || row.amount === undefined ? '' : String(row.amount)}
+                            value={
+                              row.amount === null || row.amount === undefined
+                                ? ''
+                                : String(row.amount)
+                            }
                             onChange={(e) => {
                               const next = [...lineItems];
                               const n = Number.parseFloat(e.target.value);
                               next[idx] = { ...row, amount: Number.isFinite(n) ? n : null };
                               updateField('line_items', next);
                             }}
-                            className="rounded bg-surface-1 border border-line px-2 py-1 text-xs text-ink-1 font-mono"
+                            className="rounded-lg bg-surface-1 border border-line px-2.5 py-1.5 text-xs text-ink-1 font-mono"
                           />
                           <button
                             type="button"
@@ -650,7 +704,7 @@ export default function ReviewForm({
                                 lineItems.filter((_, i) => i !== idx)
                               )
                             }
-                            className="justify-self-end p-1 text-ink-3 hover:text-rose-400"
+                            className="justify-self-end p-1.5 rounded-md text-ink-3 hover:text-rose-400 hover:bg-rose-500/10"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -662,10 +716,11 @@ export default function ReviewForm({
 
                 {/* Packing list carton lines editable table */}
                 {docType === 'packing_list' && (
-                  <div className="space-y-2 pt-2 border-t border-line">
+                  <div className="space-y-2.5 pt-4 border-t border-line">
                     <div className="flex items-center justify-between">
-                      <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-3">
-                        Carton lines ({cartonLines.length})
+                      <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-3 flex items-center gap-1.5">
+                        <Boxes className="w-3.5 h-3.5 text-emerald-400" />
+                        <span>Carton lines ({cartonLines.length})</span>
                       </h3>
                       <button
                         type="button"
@@ -683,7 +738,7 @@ export default function ReviewForm({
                             },
                           ])
                         }
-                        className="inline-flex items-center gap-1 text-xs text-emerald-400 hover:text-emerald-300"
+                        className="inline-flex items-center gap-1 text-xs font-medium text-emerald-400 hover:text-emerald-300"
                       >
                         <Plus className="w-3.5 h-3.5" />
                         <span>Add carton row</span>
@@ -693,7 +748,7 @@ export default function ReviewForm({
                       {cartonLines.map((row, idx) => (
                         <div
                           key={idx}
-                          className="rounded-lg bg-surface-2/60 border border-line p-3 grid grid-cols-2 sm:grid-cols-6 gap-2 items-center"
+                          className="rounded-xl bg-surface-2/60 border border-line p-3 grid grid-cols-2 sm:grid-cols-6 gap-2 items-center"
                         >
                           <input
                             placeholder="Style"
@@ -703,45 +758,66 @@ export default function ReviewForm({
                               next[idx] = { ...row, style_number: e.target.value || null };
                               updateField('carton_lines', next);
                             }}
-                            className="rounded bg-surface-1 border border-line px-2 py-1 text-xs text-ink-1 font-mono"
+                            className="rounded-lg bg-surface-1 border border-line px-2.5 py-1.5 text-xs text-ink-1 font-mono"
                           />
                           <input
                             type="number"
                             placeholder="Qty PCS"
-                            value={row.quantity_pcs === null || row.quantity_pcs === undefined ? '' : String(row.quantity_pcs)}
+                            value={
+                              row.quantity_pcs === null || row.quantity_pcs === undefined
+                                ? ''
+                                : String(row.quantity_pcs)
+                            }
                             onChange={(e) => {
                               const next = [...cartonLines];
                               const n = Number.parseFloat(e.target.value);
-                              next[idx] = { ...row, quantity_pcs: Number.isFinite(n) ? n : null };
+                              next[idx] = {
+                                ...row,
+                                quantity_pcs: Number.isFinite(n) ? n : null,
+                              };
                               updateField('carton_lines', next);
                             }}
-                            className="rounded bg-surface-1 border border-line px-2 py-1 text-xs text-ink-1 font-mono"
+                            className="rounded-lg bg-surface-1 border border-line px-2.5 py-1.5 text-xs text-ink-1 font-mono"
                           />
                           <input
                             type="number"
                             step="any"
                             placeholder="Gross kg"
-                            value={row.gross_weight_kg === null || row.gross_weight_kg === undefined ? '' : String(row.gross_weight_kg)}
+                            value={
+                              row.gross_weight_kg === null || row.gross_weight_kg === undefined
+                                ? ''
+                                : String(row.gross_weight_kg)
+                            }
                             onChange={(e) => {
                               const next = [...cartonLines];
                               const n = Number.parseFloat(e.target.value);
-                              next[idx] = { ...row, gross_weight_kg: Number.isFinite(n) ? n : null };
+                              next[idx] = {
+                                ...row,
+                                gross_weight_kg: Number.isFinite(n) ? n : null,
+                              };
                               updateField('carton_lines', next);
                             }}
-                            className="rounded bg-surface-1 border border-line px-2 py-1 text-xs text-ink-1 font-mono"
+                            className="rounded-lg bg-surface-1 border border-line px-2.5 py-1.5 text-xs text-ink-1 font-mono"
                           />
                           <input
                             type="number"
                             step="any"
                             placeholder="Net kg"
-                            value={row.net_weight_kg === null || row.net_weight_kg === undefined ? '' : String(row.net_weight_kg)}
+                            value={
+                              row.net_weight_kg === null || row.net_weight_kg === undefined
+                                ? ''
+                                : String(row.net_weight_kg)
+                            }
                             onChange={(e) => {
                               const next = [...cartonLines];
                               const n = Number.parseFloat(e.target.value);
-                              next[idx] = { ...row, net_weight_kg: Number.isFinite(n) ? n : null };
+                              next[idx] = {
+                                ...row,
+                                net_weight_kg: Number.isFinite(n) ? n : null,
+                              };
                               updateField('carton_lines', next);
                             }}
-                            className="rounded bg-surface-1 border border-line px-2 py-1 text-xs text-ink-1 font-mono"
+                            className="rounded-lg bg-surface-1 border border-line px-2.5 py-1.5 text-xs text-ink-1 font-mono"
                           />
                           <button
                             type="button"
@@ -752,7 +828,7 @@ export default function ReviewForm({
                                 cartonLines.filter((_, i) => i !== idx)
                               )
                             }
-                            className="col-span-2 sm:col-span-2 justify-self-end p-1 text-ink-3 hover:text-rose-400"
+                            className="col-span-2 sm:col-span-2 justify-self-end p-1.5 rounded-md text-ink-3 hover:text-rose-400 hover:bg-rose-500/10"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -764,10 +840,11 @@ export default function ReviewForm({
 
                 {/* LC required documents editable list */}
                 {docType === 'letter_of_credit' && (
-                  <div className="space-y-2 pt-2 border-t border-line">
+                  <div className="space-y-2.5 pt-4 border-t border-line">
                     <div className="flex items-center justify-between">
-                      <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-3">
-                        Required documents ({requiredDocs.length})
+                      <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-3 flex items-center gap-1.5">
+                        <ClipboardCheck className="w-3.5 h-3.5 text-emerald-400" />
+                        <span>Required documents ({requiredDocs.length})</span>
                       </h3>
                       <button
                         type="button"
@@ -777,7 +854,7 @@ export default function ReviewForm({
                             { document: '', originals: 3, copies: 3 },
                           ])
                         }
-                        className="inline-flex items-center gap-1 text-xs text-emerald-400 hover:text-emerald-300"
+                        className="inline-flex items-center gap-1 text-xs font-medium text-emerald-400 hover:text-emerald-300"
                       >
                         <Plus className="w-3.5 h-3.5" />
                         <span>Add required doc</span>
@@ -787,7 +864,7 @@ export default function ReviewForm({
                       {requiredDocs.map((row, idx) => (
                         <div
                           key={idx}
-                          className="rounded-lg bg-surface-2/60 border border-line p-2.5 grid grid-cols-5 gap-2 items-center"
+                          className="rounded-xl bg-surface-2/60 border border-line p-2.5 grid grid-cols-5 gap-2 items-center"
                         >
                           <input
                             placeholder="Document name"
@@ -797,31 +874,39 @@ export default function ReviewForm({
                               next[idx] = { ...row, document: e.target.value || null };
                               updateField('required_documents', next);
                             }}
-                            className="col-span-2 rounded bg-surface-1 border border-line px-2 py-1 text-xs text-ink-1"
+                            className="col-span-2 rounded-lg bg-surface-1 border border-line px-2.5 py-1.5 text-xs text-ink-1"
                           />
                           <input
                             type="number"
                             placeholder="Orig"
-                            value={row.originals === null || row.originals === undefined ? '' : String(row.originals)}
+                            value={
+                              row.originals === null || row.originals === undefined
+                                ? ''
+                                : String(row.originals)
+                            }
                             onChange={(e) => {
                               const next = [...requiredDocs];
                               const n = Number.parseInt(e.target.value, 10);
                               next[idx] = { ...row, originals: Number.isFinite(n) ? n : null };
                               updateField('required_documents', next);
                             }}
-                            className="rounded bg-surface-1 border border-line px-2 py-1 text-xs text-ink-1 font-mono"
+                            className="rounded-lg bg-surface-1 border border-line px-2.5 py-1.5 text-xs text-ink-1 font-mono"
                           />
                           <input
                             type="number"
                             placeholder="Copies"
-                            value={row.copies === null || row.copies === undefined ? '' : String(row.copies)}
+                            value={
+                              row.copies === null || row.copies === undefined
+                                ? ''
+                                : String(row.copies)
+                            }
                             onChange={(e) => {
                               const next = [...requiredDocs];
                               const n = Number.parseInt(e.target.value, 10);
                               next[idx] = { ...row, copies: Number.isFinite(n) ? n : null };
                               updateField('required_documents', next);
                             }}
-                            className="rounded bg-surface-1 border border-line px-2 py-1 text-xs text-ink-1 font-mono"
+                            className="rounded-lg bg-surface-1 border border-line px-2.5 py-1.5 text-xs text-ink-1 font-mono"
                           />
                           <button
                             type="button"
@@ -832,7 +917,7 @@ export default function ReviewForm({
                                 requiredDocs.filter((_, i) => i !== idx)
                               )
                             }
-                            className="justify-self-end p-1 text-ink-3 hover:text-rose-400"
+                            className="justify-self-end p-1.5 rounded-md text-ink-3 hover:text-rose-400 hover:bg-rose-500/10"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -843,15 +928,15 @@ export default function ReviewForm({
                 )}
               </div>
 
-              <div className="p-4 border-t border-line bg-surface-2/60 flex flex-wrap items-center justify-between gap-2">
+              <div className="p-4 border-t border-line bg-surface-2/80 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     disabled={saving}
                     onClick={() => void handleSaveDraft()}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-line-strong bg-surface-1 px-3 py-2 text-xs font-medium text-ink-1 hover:bg-white/[0.06]"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-surface-1 px-3.5 py-2 text-xs font-medium text-ink-1 hover:bg-white/[0.06] transition-colors"
                   >
-                    <Save className="w-3.5 h-3.5" />
+                    <Save className="w-3.5 h-3.5 text-emerald-400" />
                     <span>{saving ? 'Saving...' : 'Save draft'}</span>
                   </button>
                   <button
@@ -861,9 +946,10 @@ export default function ReviewForm({
                       setFormData(baseData);
                       setDirty(false);
                     }}
-                    className="rounded-lg px-3 py-2 text-xs text-ink-3 hover:text-ink-1 disabled:opacity-40"
+                    className="inline-flex items-center gap-1 rounded-xl px-3 py-2 text-xs text-ink-3 hover:text-ink-1 disabled:opacity-40 transition-colors"
                   >
-                    Discard changes
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>Discard</span>
                   </button>
                 </div>
 
@@ -871,7 +957,7 @@ export default function ReviewForm({
                   type="button"
                   disabled={confirming}
                   onClick={() => void handleConfirm()}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-semibold text-xs px-4 py-2 transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-semibold text-xs px-4 py-2.5 transition-colors shadow-[0_0_20px_rgba(16,185,129,0.2)]"
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   <span>{confirming ? 'Confirming...' : 'Confirm (Ctrl+Enter)'}</span>

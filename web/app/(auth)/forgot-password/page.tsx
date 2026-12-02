@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { AlertOctagon, ArrowRight, CheckCircle2, KeyRound, Mail } from 'lucide-react';
 import { createClient, isSupabaseBrowserConfigured } from '@/lib/supabase/client';
 
 export default function ForgotPasswordPage() {
@@ -44,28 +45,35 @@ export default function ForgotPasswordPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-ink-1">Reset your password</h1>
-        <p className="mt-1.5 text-sm text-ink-3">
-          Enter your email address and we&apos;ll send you a reset link.
-        </p>
+      <div className="flex items-start gap-3">
+        <span className="w-10 h-10 rounded-xl bg-emerald-500/12 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0 mt-0.5">
+          <KeyRound className="w-5 h-5" />
+        </span>
+        <div>
+          <h1 className="text-2xl font-bold font-display text-ink-1">Reset your password</h1>
+          <p className="mt-1 text-sm text-ink-3">
+            Enter your email address and we&apos;ll send you a reset link.
+          </p>
+        </div>
       </div>
 
       {error && (
         <div
           role="alert"
-          className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-sm text-rose-200"
+          className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-sm text-rose-200 flex items-center gap-2"
         >
-          {error}
+          <AlertOctagon className="w-4 h-4 shrink-0 text-rose-400" />
+          <span>{error}</span>
         </div>
       )}
 
       {notice && (
         <div
           role="status"
-          className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-sm text-emerald-200"
+          className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-sm text-emerald-200 flex items-center gap-2"
         >
-          {notice}
+          <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
+          <span>{notice}</span>
         </div>
       )}
 
@@ -74,25 +82,29 @@ export default function ForgotPasswordPage() {
           <label htmlFor="email" className="block text-xs font-medium text-ink-2 mb-1.5">
             Work email
           </label>
-          <input
-            id="email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="rafiq@example-garments.com"
-            className="w-full rounded-lg bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 placeholder:text-ink-3/60 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
-          />
+          <div className="relative">
+            <Mail className="w-4 h-4 text-ink-3 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              id="email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="rafiq@example-garments.com"
+              className="w-full rounded-xl bg-surface-2 border border-line-strong pl-10 pr-3.5 py-2.5 text-sm text-ink-1 placeholder:text-ink-3/60 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+            />
+          </div>
         </div>
 
         <button
           type="submit"
           disabled={loading}
-          className="w-full rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-semibold text-sm py-2.5 px-4 transition-colors"
+          className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-semibold text-sm py-2.5 px-4 transition-colors"
         >
-          {loading ? 'Sending...' : 'Send reset link'}
+          <span>{loading ? 'Sending...' : 'Send reset link'}</span>
+          {!loading && <ArrowRight className="w-4 h-4" />}
         </button>
       </form>
 

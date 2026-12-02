@@ -3,7 +3,8 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { Anchor, CheckCircle2, Mail } from 'lucide-react';
+import { AlertOctagon, ArrowRight, CheckCircle2, MailCheck } from 'lucide-react';
+import BrandLogo from '@/components/domain/BrandLogo';
 
 export default function AcceptInvitePage() {
   const params = useParams<{ token: string }>();
@@ -53,23 +54,26 @@ export default function AcceptInvitePage() {
   const nextUrl = `/invite/${encodeURIComponent(token)}`;
 
   return (
-    <div className="min-h-screen bg-canvas text-ink-1 flex flex-col justify-center px-4 py-12">
-      <div className="max-w-md w-full mx-auto space-y-6">
-        <Link href="/" className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center">
-            <Anchor className="w-4 h-4 text-emerald-400" />
-          </div>
-          <span className="text-base font-bold tracking-tight font-display">ExportOps</span>
+    <div className="relative min-h-screen bg-canvas text-ink-1 flex flex-col justify-center px-4 py-12 overflow-hidden">
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0">
+        <div className="absolute inset-0 bg-dot-grid opacity-35" />
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[720px] h-[360px] rounded-full bg-emerald-500/[0.08] blur-[120px]" />
+      </div>
+
+      <div className="relative z-10 max-w-md w-full mx-auto space-y-6">
+        <Link href="/">
+          <BrandLogo size="md" />
         </Link>
 
-        <div className="rounded-2xl bg-surface-1 border border-line-strong p-6 sm:p-8 shadow-2xl space-y-5">
-          <div className="flex items-center gap-2 text-xs font-medium text-emerald-400">
-            <Mail className="w-4 h-4" />
-            <span>Team invitation</span>
+        <div className="rounded-2xl bg-surface-1/95 backdrop-blur border border-line-strong p-6 sm:p-8 shadow-2xl space-y-5">
+          <div className="w-11 h-11 rounded-2xl bg-emerald-500/12 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+            <MailCheck className="w-5 h-5" />
           </div>
 
           <div>
-            <h1 className="text-2xl font-bold text-ink-1">Join your team on ExportOps</h1>
+            <h1 className="text-2xl font-bold font-display text-ink-1">
+              Join your team on ExportOps
+            </h1>
             <p className="mt-1.5 text-sm text-ink-3">
               Accept this invitation to access your company&apos;s shipments, LCs, and compliance checks.
             </p>
@@ -78,15 +82,16 @@ export default function AcceptInvitePage() {
           {error && (
             <div
               role="alert"
-              className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-sm text-rose-200"
+              className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-sm text-rose-200 flex items-center gap-2"
             >
-              {error}
+              <AlertOctagon className="w-4 h-4 shrink-0 text-rose-400" />
+              <span>{error}</span>
             </div>
           )}
 
           {accepted && (
-            <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-sm text-emerald-200 flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-sm text-emerald-200 flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
               <span>Invitation accepted. Redirecting to your dashboard...</span>
             </div>
           )}
@@ -99,13 +104,13 @@ export default function AcceptInvitePage() {
               <div className="grid grid-cols-2 gap-3">
                 <Link
                   href={`/login?next=${encodeURIComponent(nextUrl)}`}
-                  className="text-center rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm py-2.5 px-4 transition-colors"
+                  className="text-center rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm py-2.5 px-4 transition-colors"
                 >
                   Sign in
                 </Link>
                 <Link
                   href={`/signup?next=${encodeURIComponent(nextUrl)}`}
-                  className="text-center rounded-lg border border-line-strong bg-surface-2 hover:bg-white/[0.06] text-ink-1 font-medium text-sm py-2.5 px-4 transition-colors"
+                  className="text-center rounded-xl border border-line-strong bg-surface-2 hover:bg-white/[0.06] text-ink-1 font-medium text-sm py-2.5 px-4 transition-colors"
                 >
                   Create account
                 </Link>
@@ -117,9 +122,10 @@ export default function AcceptInvitePage() {
                 type="button"
                 disabled={loading || !token || accepted}
                 onClick={handleAccept}
-                className="w-full rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-semibold text-sm py-2.5 px-4 transition-colors"
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-semibold text-sm py-2.5 px-4 transition-colors"
               >
-                {loading ? 'Joining workspace...' : 'Accept invitation'}
+                <span>{loading ? 'Joining workspace...' : 'Accept invitation'}</span>
+                {!loading && <ArrowRight className="w-4 h-4" />}
               </button>
               <p className="text-center text-xs text-ink-3">
                 Need to sign in first?{' '}

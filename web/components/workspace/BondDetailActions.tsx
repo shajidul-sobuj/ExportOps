@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Trash2 } from 'lucide-react';
+import { Lock, Trash2 } from 'lucide-react';
 
 export function BondCloseButton({ bondId, status }: { bondId: string; status: string }) {
   const router = useRouter();
@@ -29,9 +29,10 @@ export function BondCloseButton({ bondId, status }: { bondId: string; status: st
       type="button"
       disabled={busy}
       onClick={() => void handleClose()}
-      className="rounded-lg border border-line-strong bg-surface-2 hover:bg-white/[0.06] px-3.5 py-2 text-xs font-medium text-ink-1"
+      className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-surface-2 hover:bg-white/[0.06] px-3.5 py-2 text-xs font-medium text-ink-1 transition-colors"
     >
-      {busy ? 'Closing...' : 'Mark closed'}
+      <Lock className="w-3.5 h-3.5 text-ink-3" />
+      <span>{busy ? 'Closing...' : 'Mark closed'}</span>
     </button>
   );
 }
@@ -65,7 +66,7 @@ export function DeleteUtilizationButton({
       disabled={busy}
       onClick={() => void handleDelete()}
       aria-label="Delete utilization"
-      className="p-1.5 rounded text-ink-3 hover:text-rose-400 hover:bg-rose-500/10"
+      className="p-1.5 rounded-lg text-ink-3 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
     >
       <Trash2 className="w-3.5 h-3.5" />
     </button>

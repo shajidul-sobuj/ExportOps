@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { Lock } from 'lucide-react';
 
 export default function LcCloseButton({ lcId, status }: { lcId: string; status: string }) {
   const router = useRouter();
@@ -24,9 +25,10 @@ export default function LcCloseButton({ lcId, status }: { lcId: string; status: 
       type="button"
       disabled={busy}
       onClick={() => void handleClose()}
-      className="rounded-lg border border-line-strong bg-surface-2 hover:bg-white/[0.06] px-3.5 py-2 text-xs font-medium text-ink-1"
+      className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-surface-2 hover:bg-white/[0.06] px-3.5 py-2 text-xs font-medium text-ink-1 transition-colors"
     >
-      {busy ? 'Closing...' : 'Mark LC closed'}
+      <Lock className="w-3.5 h-3.5 text-ink-3" />
+      <span>{busy ? 'Closing...' : 'Mark LC closed'}</span>
     </button>
   );
 }

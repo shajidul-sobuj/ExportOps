@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation';
+import { SlidersHorizontal } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { getAuthContext } from '@/lib/auth/tenancy';
 import { getPlanLimits, isPilotExpired } from '@/lib/plans';
@@ -35,11 +36,16 @@ export default async function SettingsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-ink-1">Settings</h1>
-        <p className="mt-1 text-sm text-ink-3">
-          Manage your profile, company details, team members, plan usage, and privacy controls.
-        </p>
+      <div className="flex items-start gap-3.5">
+        <div className="w-11 h-11 rounded-2xl bg-emerald-500/12 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+          <SlidersHorizontal className="w-5 h-5" />
+        </div>
+        <div>
+          <h1 className="text-2xl font-bold font-display text-ink-1">Settings</h1>
+          <p className="mt-0.5 text-sm text-ink-3">
+            Manage your profile, company details, team members, plan usage, and privacy controls.
+          </p>
+        </div>
       </div>
 
       <SettingsWorkspaceClient

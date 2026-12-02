@@ -1,10 +1,26 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { FileUp, Plus, ShieldCheck } from 'lucide-react';
+import {
+  AlertOctagon,
+  AlertTriangle,
+  CalendarClock,
+  CheckCircle2,
+  FileBadge2,
+  FileUp,
+  Info,
+  Landmark,
+  Plus,
+  PlusCircle,
+  Scale,
+  ShieldAlert,
+  ShieldCheck,
+  X,
+} from 'lucide-react';
 import BalanceBar from '@/components/domain/BalanceBar';
+import { LcBondStatusChip } from '@/components/domain/StatusChip';
 import {
   computeBondBalance,
   computeLcBalance,
@@ -83,6 +99,29 @@ export default function BondsClient({
   const [overridePrompt, setOverridePrompt] = useState<{ overBy: number } | null>(null);
   const [overrideChecked, setOverrideChecked] = useState(false);
   const [savingUtil, setSavingUtil] = useState(false);
+
+  const summary = useMemo(() => {
+    const openLcs = lcs.filter((l) => l.status === 'open');
+    const expiringSoon =
+      openLcs.filter((l) => {
+        const d = daysUntilDhaka(l.expiry_date);
+        return d !== null && d <= 14;
+      }).length +
+      bonds.filter((b) => {
+        if (b.status !== 'open') return false;
+        const d = daysUntilDhaka(b.expiry_date);
+        return d !== null && d <= 14;
+      }).length;
+    const lowBalanceBonds = bonds.filter(
+      (b) => b.status === 'open' && b.allowed_qty > 0 && b.remaining / b.allowed_qty <= 0.1
+    ).length;
+    return {
+      openLcs: openLcs.length,
+      activeBonds: bonds.filter((b) => b.status === 'open').length,
+      expiringSoon,
+      lowBalanceBonds,
+    };
+  }, [lcs, bonds]);
 
   async function handleUploadLc(file: File) {
     setError(null);
@@ -213,7 +252,10 @@ export default function BondsClient({
         over_by?: number;
         error?: { code?: string; message?: string; over_by?: number };
       };
-      if (res.status === 409 && (json.code === 'exceeds_balance' || json.error?.code === 'exceeds_balance')) {
+      if (
+        res.status === 409 &&
+        (json.code === 'exceeds_balance' || json.error?.code === 'exceeds_balance')
+      ) {
         setOverridePrompt({ overBy: Number(json.over_by ?? json.error?.over_by ?? 0) });
         setOverrideChecked(false);
         return;
@@ -237,15 +279,22 @@ export default function BondsClient({
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-ink-1">BondIQ — LCs &amp; Bonds</h1>
-          <p className="mt-1 text-sm text-ink-3">
-            Track letter of credit balances with tolerance, expiry countdowns, and UD / bond utilization.
-          </p>
+        <div className="flex items-start gap-3.5">
+          <div className="w-11 h-11 rounded-2xl bg-emerald-500/12 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+            <Landmark className="w-5 h-5" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold font-display text-ink-1">
+              BondIQ — LCs &amp; Bonds
+            </h1>
+            <p className="mt-0.5 text-sm text-ink-3">
+              Track letter of credit balances with tolerance, expiry countdowns, and UD / bond utilization.
+            </p>
+          </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <label className="cursor-pointer inline-flex items-center gap-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm px-4 py-2 transition-colors">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <label className="cursor-pointer inline-flex items-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm px-4 py-2.5 transition-colors shadow-[0_0_20px_rgba(16,185,129,0.18)]">
             <FileUp className="w-4 h-4" />
             <span>{uploadingLc ? 'Uploading LC...' : 'Upload LC'}</span>
             <input
@@ -266,137 +315,301 @@ export default function BondsClient({
               setTab('bonds');
               setShowBondForm(true);
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-line-strong bg-surface-2 hover:bg-white/[0.06] text-ink-1 text-sm font-medium px-3.5 py-2"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-surface-1 hover:bg-surface-2 text-ink-1 text-sm font-medium px-4 py-2.5 transition-colors"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="w-4 h-4 text-emerald-400" />
             <span>Add Bond / UD</span>
           </button>
         </div>
       </div>
 
-      <div className="flex items-center gap-2 border-b border-line">
+      {/* KPI summary strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {[
+          {
+            label: 'Open LCs',
+            value: summary.openLcs,
+            icon: Landmark,
+            tone: 'bg-emerald-500/10 border-emerald-500/25 text-emerald-400',
+          },
+          {
+            label: 'Active Bonds / UDs',
+            value: summary.activeBonds,
+            icon: Scale,
+            tone: 'bg-teal-500/10 border-teal-500/25 text-teal-400',
+          },
+          {
+            label: 'Expiring ≤ 14 days',
+            value: summary.expiringSoon,
+            icon: CalendarClock,
+            tone:
+              summary.expiringSoon > 0
+                ? 'bg-amber-500/15 border-amber-500/30 text-amber-400'
+                : 'bg-surface-2 border-line text-ink-3',
+          },
+          {
+            label: 'Low-balance bonds (≤10%)',
+            value: summary.lowBalanceBonds,
+            icon: AlertTriangle,
+            tone:
+              summary.lowBalanceBonds > 0
+                ? 'bg-rose-500/15 border-rose-500/30 text-rose-400'
+                : 'bg-surface-2 border-line text-ink-3',
+          },
+        ].map((item) => {
+          const Icon = item.icon;
+          return (
+            <div
+              key={item.label}
+              className="rounded-xl bg-surface-1 border border-line p-3.5 flex items-center gap-3"
+            >
+              <span
+                className={`w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 ${item.tone}`}
+              >
+                <Icon className="w-4 h-4" />
+              </span>
+              <div className="min-w-0">
+                <div className="text-lg font-bold font-mono text-ink-1 leading-tight">
+                  {item.value}
+                </div>
+                <div className="text-[11px] text-ink-3 truncate">{item.label}</div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Tabs */}
+      <div className="flex items-center gap-1 border-b border-line">
         <button
           type="button"
           onClick={() => setTab('lcs')}
-          className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${
+          className={`inline-flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
             tab === 'lcs'
               ? 'border-emerald-400 text-emerald-300'
               : 'border-transparent text-ink-3 hover:text-ink-1'
           }`}
         >
-          LCs ({lcs.length})
+          <Landmark className="w-4 h-4" />
+          <span>LCs</span>
+          <span className="px-1.5 py-0.5 rounded-md bg-surface-2 text-[11px] font-mono text-ink-2">
+            {lcs.length}
+          </span>
         </button>
         <button
           type="button"
           onClick={() => setTab('bonds')}
-          className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${
+          className={`inline-flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
             tab === 'bonds'
               ? 'border-emerald-400 text-emerald-300'
               : 'border-transparent text-ink-3 hover:text-ink-1'
           }`}
         >
-          Bonds &amp; UDs ({bonds.length})
+          <Scale className="w-4 h-4" />
+          <span>Bonds &amp; UDs</span>
+          <span className="px-1.5 py-0.5 rounded-md bg-surface-2 text-[11px] font-mono text-ink-2">
+            {bonds.length}
+          </span>
         </button>
       </div>
 
       {error && (
-        <div role="alert" className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
-          {error}
+        <div
+          role="alert"
+          className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200 flex items-center gap-2.5"
+        >
+          <AlertOctagon className="w-4 h-4 shrink-0 text-rose-400" />
+          <span>{error}</span>
         </div>
       )}
       {notice && (
-        <div role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
-          {notice}
+        <div
+          role="status"
+          className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200 flex items-center gap-2.5"
+        >
+          <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
+          <span>{notice}</span>
         </div>
       )}
 
       {tab === 'lcs' ? (
         lcs.length === 0 ? (
-          <div className="rounded-2xl bg-surface-1 border border-line-strong p-10 text-center space-y-2">
-            <ShieldCheck className="w-8 h-8 text-emerald-400 mx-auto" />
-            <p className="text-base font-medium text-ink-1">No letters of credit yet.</p>
-            <p className="text-sm text-ink-3">
-              Upload a PDF or phone photo of an LC above to extract terms and track remaining balance.
+          <div className="rounded-2xl bg-surface-1 border border-line-strong p-12 text-center space-y-3">
+            <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 mx-auto">
+              <ShieldCheck className="w-6 h-6" />
+            </div>
+            <p className="text-base font-semibold text-ink-1">No letters of credit yet.</p>
+            <p className="text-sm text-ink-3 max-w-md mx-auto">
+              Upload a PDF or phone photo of an LC above to extract terms and track remaining balance with tolerance.
             </p>
           </div>
         ) : (
-          <div className="rounded-2xl border border-line bg-surface-1 overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-surface-2/80 text-xs uppercase tracking-wider text-ink-3 border-b border-line">
-                <tr>
-                  <th className="px-4 py-3">LC Number</th>
-                  <th className="px-4 py-3">Buyer</th>
-                  <th className="px-4 py-3">Amount</th>
-                  <th className="px-4 py-3">Used</th>
-                  <th className="px-4 py-3">Remaining</th>
-                  <th className="px-4 py-3">Rem. incl. tol.</th>
-                  <th className="px-4 py-3">Expiry</th>
-                  <th className="px-4 py-3">Days left</th>
-                  <th className="px-4 py-3">Latest ship</th>
-                  <th className="px-4 py-3">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {lcs.map((lc) => {
-                  const expDays = daysUntilDhaka(lc.expiry_date);
-                  const shipDays = daysUntilDhaka(lc.latest_shipment_date);
-                  const calc = computeLcBalance({
-                    amount: lc.amount,
-                    tolPlus: lc.tol_plus,
-                    used: lc.used,
-                    expiryDaysLeft: expDays,
-                    latestShipmentDaysLeft: shipDays,
-                    status: lc.status,
-                  });
-                  const toneBg =
-                    calc.rowTone === 'red'
-                      ? 'bg-rose-500/[0.08]'
-                      : calc.rowTone === 'amber'
-                        ? 'bg-amber-500/[0.07]'
-                        : '';
+          <>
+            {/* Desktop table */}
+            <div className="hidden lg:block rounded-2xl border border-line bg-surface-1 overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-surface-2/80 text-[11px] uppercase tracking-wider text-ink-3 border-b border-line">
+                  <tr>
+                    <th className="px-4 py-3.5 font-semibold">LC Number</th>
+                    <th className="px-4 py-3.5 font-semibold">Buyer</th>
+                    <th className="px-4 py-3.5 font-semibold">Amount</th>
+                    <th className="px-4 py-3.5 font-semibold">Used</th>
+                    <th className="px-4 py-3.5 font-semibold">Remaining</th>
+                    <th className="px-4 py-3.5 font-semibold">Rem. incl. tol.</th>
+                    <th className="px-4 py-3.5 font-semibold">Expiry</th>
+                    <th className="px-4 py-3.5 font-semibold">Days left</th>
+                    <th className="px-4 py-3.5 font-semibold">Latest ship</th>
+                    <th className="px-4 py-3.5 font-semibold">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {lcs.map((lc) => {
+                    const expDays = daysUntilDhaka(lc.expiry_date);
+                    const shipDays = daysUntilDhaka(lc.latest_shipment_date);
+                    const calc = computeLcBalance({
+                      amount: lc.amount,
+                      tolPlus: lc.tol_plus,
+                      used: lc.used,
+                      expiryDaysLeft: expDays,
+                      latestShipmentDaysLeft: shipDays,
+                      status: lc.status,
+                    });
+                    const toneBg =
+                      calc.rowTone === 'red'
+                        ? 'bg-rose-500/[0.07]'
+                        : calc.rowTone === 'amber'
+                          ? 'bg-amber-500/[0.06]'
+                          : '';
 
-                  return (
-                    <tr key={lc.id} className={`${toneBg} hover:bg-white/[0.03]`}>
-                      <td className="px-4 py-3 font-mono font-medium">
-                        <Link
-                          href={`/bonds/lc/${lc.id}`}
-                          className="text-emerald-400 hover:underline"
+                    return (
+                      <tr key={lc.id} className={`${toneBg} hover:bg-white/[0.03] transition-colors`}>
+                        <td className="px-4 py-3.5 font-mono font-medium">
+                          <div className="flex items-center gap-2">
+                            {calc.rowTone === 'red' ? (
+                              <AlertOctagon
+                                className="w-3.5 h-3.5 text-rose-400 shrink-0"
+                                aria-label="Critical risk"
+                              />
+                            ) : calc.rowTone === 'amber' ? (
+                              <AlertTriangle
+                                className="w-3.5 h-3.5 text-amber-400 shrink-0"
+                                aria-label="Attention needed"
+                              />
+                            ) : null}
+                            <Link
+                              href={`/bonds/lc/${lc.id}`}
+                              className="text-emerald-400 hover:underline font-semibold"
+                            >
+                              {lc.lc_number}
+                            </Link>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3.5 text-ink-2 font-bengali">
+                          {lc.applicant_name || '—'}
+                        </td>
+                        <td className="px-4 py-3.5 font-mono text-ink-1">
+                          {formatMoney(lc.amount, lc.currency)}
+                        </td>
+                        <td className="px-4 py-3.5 font-mono text-ink-2">
+                          {formatMoney(lc.used, lc.currency)}
+                        </td>
+                        <td
+                          className={`px-4 py-3.5 font-mono ${
+                            lc.remaining < 0 ? 'text-rose-400 font-semibold' : 'text-ink-1'
+                          }`}
                         >
-                          {lc.lc_number}
-                        </Link>
-                      </td>
-                      <td className="px-4 py-3 text-ink-2 font-bengali">{lc.applicant_name || '—'}</td>
-                      <td className="px-4 py-3 font-mono text-ink-1">
-                        {formatMoney(lc.amount, lc.currency)}
-                      </td>
-                      <td className="px-4 py-3 font-mono text-ink-2">
-                        {formatMoney(lc.used, lc.currency)}
-                      </td>
-                      <td className="px-4 py-3 font-mono text-ink-1">
-                        {formatMoney(lc.remaining, lc.currency)}
-                      </td>
-                      <td className="px-4 py-3 font-mono text-ink-1">
-                        {formatMoney(lc.remaining_with_tolerance, lc.currency)}
-                      </td>
-                      <td className="px-4 py-3 text-ink-2">{formatDhakaDate(lc.expiry_date)}</td>
-                      <td className="px-4 py-3 font-mono text-xs">
-                        {expDays === null ? '—' : expDays < 0 ? `${Math.abs(expDays)}d overdue` : `${expDays}d`}
-                      </td>
-                      <td className="px-4 py-3 text-ink-2">
-                        {formatDhakaDate(lc.latest_shipment_date)}
-                      </td>
-                      <td className="px-4 py-3 capitalize text-xs text-ink-2">{lc.status}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                          {formatMoney(lc.remaining, lc.currency)}
+                        </td>
+                        <td
+                          className={`px-4 py-3.5 font-mono ${
+                            lc.remaining_with_tolerance < 0
+                              ? 'text-rose-400 font-semibold'
+                              : 'text-ink-1'
+                          }`}
+                        >
+                          {formatMoney(lc.remaining_with_tolerance, lc.currency)}
+                        </td>
+                        <td className="px-4 py-3.5 text-ink-2 text-xs">
+                          {formatDhakaDate(lc.expiry_date)}
+                        </td>
+                        <td className="px-4 py-3.5 font-mono text-xs">
+                          {expDays === null ? (
+                            '—'
+                          ) : expDays < 0 ? (
+                            <span className="text-rose-300 font-semibold">
+                              {Math.abs(expDays)}d overdue
+                            </span>
+                          ) : (
+                            <span className={expDays <= 14 ? 'text-amber-300' : 'text-ink-2'}>
+                              {expDays}d
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3.5 text-ink-2 text-xs">
+                          {formatDhakaDate(lc.latest_shipment_date)}
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <LcBondStatusChip status={lc.status} />
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile & tablet cards */}
+            <div className="lg:hidden space-y-3">
+              {lcs.map((lc) => {
+                const expDays = daysUntilDhaka(lc.expiry_date);
+                return (
+                  <Link
+                    key={lc.id}
+                    href={`/bonds/lc/${lc.id}`}
+                    className="block rounded-2xl bg-surface-1 border border-line p-4 space-y-3"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono font-semibold text-emerald-400">
+                        {lc.lc_number}
+                      </span>
+                      <LcBondStatusChip status={lc.status} />
+                    </div>
+                    <div className="text-xs text-ink-2 font-bengali">
+                      {lc.applicant_name || 'Applicant not set'}
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 text-xs font-mono">
+                      <div>
+                        <span className="text-ink-3 block font-sans">Remaining</span>
+                        <span className={lc.remaining < 0 ? 'text-rose-400 font-semibold' : 'text-ink-1'}>
+                          {formatMoney(lc.remaining, lc.currency)}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-ink-3 block font-sans">Expiry</span>
+                        <span className="text-ink-1">
+                          {formatDhakaDate(lc.expiry_date)}
+                          {expDays !== null ? ` (${expDays < 0 ? `${Math.abs(expDays)}d overdue` : `${expDays}d`})` : ''}
+                        </span>
+                      </div>
+                    </div>
+                    <BalanceBar
+                      used={lc.used}
+                      limit={lc.amount}
+                      toleranceLimit={lc.amount * (1 + lc.tol_plus / 100)}
+                    />
+                  </Link>
+                );
+              })}
+            </div>
+          </>
         )
       ) : (
         <div className="space-y-4">
-          <div className="rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-4 py-2.5 text-xs text-indigo-200">
-            UD upload and reading is coming soon. In v1, maintain your UD, back-to-back LC, and bond licence balances here.
+          <div className="rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-4 py-3 text-xs text-indigo-200 flex items-center gap-2.5">
+            <Info className="w-4 h-4 text-indigo-400 shrink-0" />
+            <span>
+              UD upload and reading is coming soon. In v1, maintain your UD, back-to-back LC, and bond licence balances here.
+            </span>
           </div>
 
           {showBondForm && (
@@ -404,12 +617,26 @@ export default function BondsClient({
               onSubmit={handleCreateBond}
               className="rounded-2xl bg-surface-1 border border-line-strong p-5 space-y-4"
             >
-              <h2 className="text-sm font-semibold text-ink-1">New Bond / UD Entry</h2>
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-semibold text-ink-1 flex items-center gap-2">
+                  <Scale className="w-4 h-4 text-emerald-400" />
+                  <span>New Bond / UD Entry</span>
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setShowBondForm(false)}
+                  aria-label="Close form"
+                  className="p-1 text-ink-3 hover:text-ink-1"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <select
                   value={bondKind}
                   onChange={(e) => setBondKind(e.target.value as BondRowItem['kind'])}
-                  className="rounded-lg bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1"
+                  aria-label="Bond kind"
+                  className="rounded-xl bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1"
                 >
                   <option value="ud">UD</option>
                   <option value="back_to_back_lc">Back-to-Back LC</option>
@@ -420,13 +647,13 @@ export default function BondsClient({
                   placeholder="Reference no. (e.g. UD-2026-001)"
                   value={bondRef}
                   onChange={(e) => setBondRef(e.target.value)}
-                  className="rounded-lg bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1 font-mono"
+                  className="rounded-xl bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1 font-mono"
                 />
                 <input
                   placeholder="Issuer (e.g. BGMEA / BKMEA)"
                   value={bondIssuer}
                   onChange={(e) => setBondIssuer(e.target.value)}
-                  className="rounded-lg bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1"
+                  className="rounded-xl bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1"
                 />
                 <input
                   required
@@ -435,39 +662,40 @@ export default function BondsClient({
                   placeholder="Allowed qty"
                   value={bondQty}
                   onChange={(e) => setBondQty(e.target.value)}
-                  className="rounded-lg bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1 font-mono"
+                  className="rounded-xl bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1 font-mono"
                 />
                 <input
                   placeholder="Unit (e.g. KG, YDS)"
                   value={bondUnit}
                   onChange={(e) => setBondUnit(e.target.value)}
-                  className="rounded-lg bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1 font-mono"
+                  className="rounded-xl bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1 font-mono"
                 />
                 <input
                   type="date"
                   value={bondExpiry}
                   onChange={(e) => setBondExpiry(e.target.value)}
-                  className="rounded-lg bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1"
+                  aria-label="Expiry date"
+                  className="rounded-xl bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1"
                 />
               </div>
               <input
                 placeholder="Material description (optional)"
                 value={bondMaterial}
                 onChange={(e) => setBondMaterial(e.target.value)}
-                className="w-full rounded-lg bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1"
+                className="w-full rounded-xl bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1"
               />
               <div className="flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setShowBondForm(false)}
-                  className="rounded-lg border border-line-strong px-3 py-1.5 text-xs text-ink-2"
+                  className="rounded-xl border border-line-strong px-3.5 py-2 text-xs text-ink-2 hover:text-ink-1"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={savingBond}
-                  className="rounded-lg bg-emerald-500 text-slate-950 font-semibold text-xs px-4 py-1.5"
+                  className="rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs px-4 py-2 transition-colors"
                 >
                   {savingBond ? 'Saving...' : 'Save entry'}
                 </button>
@@ -476,39 +704,76 @@ export default function BondsClient({
           )}
 
           {bonds.length === 0 ? (
-            <div className="rounded-2xl bg-surface-1 border border-line p-8 text-center text-sm text-ink-3">
-              No bond or UD entries recorded yet.
+            <div className="rounded-2xl bg-surface-1 border border-line p-10 text-center space-y-2">
+              <Scale className="w-7 h-7 text-ink-3/60 mx-auto" />
+              <p className="text-sm text-ink-3">No bond or UD entries recorded yet.</p>
             </div>
           ) : (
             <div className="space-y-3">
               {bonds.map((b) => {
                 const calc = computeBondBalance(b.allowed_qty, b.used);
                 const daysLeft = daysUntilDhaka(b.expiry_date);
+                const KindIcon =
+                  b.kind === 'back_to_back_lc'
+                    ? Landmark
+                    : b.kind === 'bond_licence'
+                      ? FileBadge2
+                      : Scale;
                 return (
                   <div
                     key={b.id}
-                    className="rounded-xl bg-surface-1 border border-line p-4 space-y-3"
+                    className="rounded-2xl bg-surface-1 border border-line hover:border-line-strong p-4 sm:p-5 space-y-3 transition-colors"
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-[11px] px-2 py-0.5 rounded bg-surface-2 border border-line text-ink-3">
-                            {KIND_LABELS[b.kind]}
-                          </span>
-                          <Link
-                            href={`/bonds/entry/${b.id}`}
-                            className="font-mono font-semibold text-emerald-400 hover:underline"
-                          >
-                            {b.reference_no}
-                          </Link>
-                        </div>
-                        <div className="mt-1 text-xs text-ink-3">
-                          Allowed: {b.allowed_qty} {b.unit} &middot; Used: {calc.used} {b.unit} &middot; Remaining:{' '}
-                          <span className={calc.remaining < 0 ? 'text-rose-400 font-semibold' : 'text-ink-1'}>
-                            {calc.remaining} {b.unit}
-                          </span>{' '}
-                          &middot; Expiry: {formatDhakaDate(b.expiry_date)}
-                          {daysLeft !== null ? ` (${daysLeft}d)` : ''}
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-start gap-3">
+                        <span className="w-9 h-9 rounded-xl bg-surface-2 border border-line flex items-center justify-center text-emerald-400 shrink-0 mt-0.5">
+                          <KindIcon className="w-4 h-4" />
+                        </span>
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-[11px] px-2 py-0.5 rounded-md bg-surface-2 border border-line text-ink-2 font-medium">
+                              {KIND_LABELS[b.kind]}
+                            </span>
+                            <Link
+                              href={`/bonds/entry/${b.id}`}
+                              className="font-mono font-semibold text-emerald-400 hover:underline"
+                            >
+                              {b.reference_no}
+                            </Link>
+                            <LcBondStatusChip status={b.status} />
+                          </div>
+                          <div className="mt-1.5 text-xs text-ink-3 flex flex-wrap items-center gap-x-2 gap-y-1">
+                            <span>
+                              Allowed: <strong className="font-mono text-ink-2">{b.allowed_qty} {b.unit}</strong>
+                            </span>
+                            <span>&middot;</span>
+                            <span>
+                              Used: <strong className="font-mono text-ink-2">{calc.used} {b.unit}</strong>
+                            </span>
+                            <span>&middot;</span>
+                            <span>
+                              Remaining:{' '}
+                              <strong
+                                className={`font-mono ${
+                                  calc.remaining < 0 ? 'text-rose-400' : 'text-ink-1'
+                                }`}
+                              >
+                                {calc.remaining} {b.unit}
+                              </strong>
+                            </span>
+                            <span>&middot;</span>
+                            <span className="inline-flex items-center gap-1">
+                              <CalendarClock className="w-3 h-3" />
+                              <span>
+                                Expiry: {formatDhakaDate(b.expiry_date)}
+                                {daysLeft !== null
+                                  ? daysLeft < 0
+                                    ? ` (${Math.abs(daysLeft)}d overdue)`
+                                    : ` (${daysLeft}d)`
+                                  : ''}
+                              </span>
+                            </span>
+                          </div>
                         </div>
                       </div>
                       <button
@@ -518,9 +783,10 @@ export default function BondsClient({
                           setOverridePrompt(null);
                           setOverrideChecked(false);
                         }}
-                        className="rounded-lg border border-line-strong bg-surface-2 hover:bg-white/[0.06] px-3 py-1.5 text-xs font-medium text-ink-1"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-surface-2 hover:bg-white/[0.06] px-3.5 py-2 text-xs font-medium text-ink-1 transition-colors"
                       >
-                        Add utilization
+                        <PlusCircle className="w-3.5 h-3.5 text-emerald-400" />
+                        <span>Add utilization</span>
                       </button>
                     </div>
                     <BalanceBar used={b.used} limit={b.allowed_qty} />
@@ -531,17 +797,29 @@ export default function BondsClient({
           )}
 
           {utilTarget && (
-            <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+            <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
               <form
                 onSubmit={handleAddUtilization}
-                className="max-w-md w-full rounded-2xl bg-surface-1 border border-line-strong p-6 space-y-4 shadow-2xl"
+                className="max-w-md w-full rounded-2xl bg-surface-1 border border-line-strong p-6 space-y-4 shadow-2xl animate-scale-up"
               >
-                <h2 className="text-base font-semibold text-ink-1">
-                  Record utilization for {utilTarget.reference_no}
-                </h2>
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-base font-semibold text-ink-1 flex items-center gap-2">
+                    <PlusCircle className="w-4 h-4 text-emerald-400" />
+                    <span>Record utilization — {utilTarget.reference_no}</span>
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setUtilTarget(null)}
+                    aria-label="Close modal"
+                    className="p-1 text-ink-3 hover:text-ink-1"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
                 <div className="space-y-3">
                   <div>
-                    <label className="block text-xs text-ink-2 mb-1">
+                    <label className="block text-xs font-medium text-ink-2 mb-1">
                       Quantity used ({utilTarget.unit})
                     </label>
                     <input
@@ -550,25 +828,27 @@ export default function BondsClient({
                       required
                       value={utilQty}
                       onChange={(e) => setUtilQty(e.target.value)}
-                      className="w-full rounded-lg bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1 font-mono"
+                      className="w-full rounded-xl bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1 font-mono"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs text-ink-2 mb-1">Date</label>
+                    <label className="block text-xs font-medium text-ink-2 mb-1">Date</label>
                     <input
                       type="date"
                       required
                       value={utilDate}
                       onChange={(e) => setUtilDate(e.target.value)}
-                      className="w-full rounded-lg bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1"
+                      className="w-full rounded-xl bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs text-ink-2 mb-1">Shipment (optional)</label>
+                    <label className="block text-xs font-medium text-ink-2 mb-1">
+                      Shipment (optional)
+                    </label>
                     <select
                       value={utilShipmentId}
                       onChange={(e) => setUtilShipmentId(e.target.value)}
-                      className="w-full rounded-lg bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1"
+                      className="w-full rounded-xl bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1"
                     >
                       <option value="">None</option>
                       {shipments.map((s) => (
@@ -579,22 +859,26 @@ export default function BondsClient({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs text-ink-2 mb-1">Note</label>
+                    <label className="block text-xs font-medium text-ink-2 mb-1">Note</label>
                     <input
                       type="text"
                       value={utilNote}
                       onChange={(e) => setUtilNote(e.target.value)}
-                      className="w-full rounded-lg bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1"
+                      placeholder="Optional challan or material reference"
+                      className="w-full rounded-xl bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1"
                     />
                   </div>
 
                   {overridePrompt && (
-                    <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 space-y-2 text-xs text-amber-200">
-                      <p>
-                        This is {overridePrompt.overBy} {utilTarget.unit} above the remaining
-                        balance. Record anyway?
+                    <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5 space-y-2 text-xs text-amber-200">
+                      <p className="flex items-start gap-2">
+                        <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                        <span>
+                          This is {overridePrompt.overBy} {utilTarget.unit} above the remaining
+                          balance. Record anyway?
+                        </span>
                       </p>
-                      <label className="flex items-center gap-2 cursor-pointer">
+                      <label className="flex items-center gap-2 cursor-pointer pl-6">
                         <input
                           type="checkbox"
                           checked={overrideChecked}
@@ -606,18 +890,18 @@ export default function BondsClient({
                   )}
                 </div>
 
-                <div className="flex justify-end gap-2 pt-2">
+                <div className="flex justify-end gap-2 pt-2 border-t border-line">
                   <button
                     type="button"
                     onClick={() => setUtilTarget(null)}
-                    className="rounded-lg border border-line-strong px-3.5 py-2 text-xs text-ink-2"
+                    className="rounded-xl border border-line-strong px-3.5 py-2 text-xs text-ink-2 hover:text-ink-1"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={savingUtil}
-                    className="rounded-lg bg-emerald-500 text-slate-950 font-semibold text-xs px-4 py-2"
+                    className="rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs px-4 py-2 transition-colors"
                   >
                     {savingUtil ? 'Saving...' : 'Save utilization'}
                   </button>

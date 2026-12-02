@@ -1,13 +1,30 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import {
-  AlertCircle,
+  Activity,
+  AlertOctagon,
+  AlertTriangle,
+  ArrowRight,
+  ArrowUpRight,
+  Building2,
   CalendarClock,
   CheckCircle2,
+  ChevronRight,
+  Clock,
+  FileCheck2,
   FileUp,
+  FileWarning,
+  Landmark,
+  ListChecks,
   PackagePlus,
+  Radar,
+  Scale,
   ShieldAlert,
+  Ship,
+  Sparkles,
+  UserPlus,
   Users,
+  type LucideIcon,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { getAuthContext } from '@/lib/auth/tenancy';
@@ -16,28 +33,72 @@ import { ShipmentStatusChip } from '@/components/domain/StatusChip';
 import { daysUntilDhaka, formatDhakaDate, formatMoney } from '@/lib/format';
 import type { ShipmentStatus } from '@/lib/documents/constants';
 
-function describeAuditAction(action: string, after: Record<string, unknown> | null): string {
+function describeAuditAction(action: string, after: Record<string, unknown> | null): {
+  text: string;
+  icon: LucideIcon;
+  tone: string;
+} {
   switch (action) {
     case 'document.confirm':
-      return `Confirmed document${after?.invoice_number ? ` ${after.invoice_number}` : after?.lc_number ? ` ${after.lc_number}` : ''}`;
+      return {
+        text: `Confirmed document${after?.invoice_number ? ` ${after.invoice_number}` : after?.lc_number ? ` ${after.lc_number}` : ''}`,
+        icon: FileCheck2,
+        tone: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/25',
+      };
     case 'document.processed':
-      return 'AI extraction completed and ready for review';
+      return {
+        text: 'AI extraction completed and ready for review',
+        icon: Sparkles,
+        tone: 'text-sky-400 bg-sky-500/10 border-sky-500/25',
+      };
     case 'shipment.create':
-      return `Created shipment ${after?.reference ?? ''}`.trim();
+      return {
+        text: `Created shipment ${after?.reference ?? ''}`.trim(),
+        icon: PackagePlus,
+        tone: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/25',
+      };
     case 'lc.updated':
-      return 'Updated LC terms';
+      return {
+        text: 'Updated LC terms',
+        icon: Landmark,
+        tone: 'text-indigo-400 bg-indigo-500/10 border-indigo-500/25',
+      };
     case 'lc.closed':
-      return 'Closed LC';
+      return {
+        text: 'Closed LC',
+        icon: Landmark,
+        tone: 'text-slate-400 bg-slate-500/10 border-slate-500/25',
+      };
     case 'bond.create':
-      return `Added bond entry ${after?.reference_no ?? ''}`.trim();
+      return {
+        text: `Added bond entry ${after?.reference_no ?? ''}`.trim(),
+        icon: Scale,
+        tone: 'text-teal-400 bg-teal-500/10 border-teal-500/25',
+      };
     case 'bond.utilization_override':
-      return 'Recorded bond utilization with balance override';
+      return {
+        text: 'Recorded bond utilization with balance override',
+        icon: AlertTriangle,
+        tone: 'text-amber-400 bg-amber-500/10 border-amber-500/25',
+      };
     case 'member.invite':
-      return `Invited ${after?.email ?? 'a teammate'}`;
+      return {
+        text: `Invited ${after?.email ?? 'a teammate'}`,
+        icon: UserPlus,
+        tone: 'text-sky-400 bg-sky-500/10 border-sky-500/25',
+      };
     case 'company.create':
-      return 'Created company workspace';
+      return {
+        text: 'Created company workspace',
+        icon: Building2,
+        tone: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/25',
+      };
     default:
-      return action.replaceAll('.', ' ');
+      return {
+        text: action.replaceAll('.', ' '),
+        icon: Activity,
+        tone: 'text-ink-3 bg-surface-2 border-line',
+      };
   }
 }
 
@@ -95,7 +156,6 @@ export default async function DashboardPage() {
   const lcRows = lcs ?? [];
   const bondRows = bonds ?? [];
 
-  // Map open error/warning counts per shipment
   const errCountByShip = new Map<string, number>();
   const warnCountByShip = new Map<string, number>();
   for (const d of openDiscrepancies ?? []) {
@@ -104,7 +164,6 @@ export default async function DashboardPage() {
     if (d.severity === 'warning') warnCountByShip.set(sid, (warnCountByShip.get(sid) ?? 0) + 1);
   }
 
-  // Enrich shipments with missing docs and risk scores
   const enrichedShipments = shipmentRows.map((s) => {
     const sid = String(s.id);
     const docs = Array.isArray(s.documents) ? s.documents : [];
@@ -157,14 +216,19 @@ export default async function DashboardPage() {
     })
     .slice(0, 10);
 
-  // Upcoming deadlines in next 30 days
-  const deadlines: { label: string; kind: string; date: string; daysLeft: number; href: string }[] = [];
+  const deadlines: {
+    label: string;
+    kind: 'lc' | 'ship' | 'bond';
+    date: string;
+    daysLeft: number;
+    href: string;
+  }[] = [];
   for (const l of lcRows) {
     const expD = daysUntilDhaka(l.expiry_date as string | null);
     if (expD !== null && expD <= 30) {
       deadlines.push({
         label: `LC ${l.lc_number} expiry`,
-        kind: 'LC expiry',
+        kind: 'lc',
         date: String(l.expiry_date),
         daysLeft: expD,
         href: `/bonds/lc/${l.id}`,
@@ -174,7 +238,7 @@ export default async function DashboardPage() {
     if (shipD !== null && shipD <= 30) {
       deadlines.push({
         label: `LC ${l.lc_number} latest shipment`,
-        kind: 'Latest shipment',
+        kind: 'ship',
         date: String(l.latest_shipment_date),
         daysLeft: shipD,
         href: `/bonds/lc/${l.id}`,
@@ -186,7 +250,7 @@ export default async function DashboardPage() {
     if (expD !== null && expD <= 30) {
       deadlines.push({
         label: `${String(b.kind).toUpperCase()} ${b.reference_no} expiry`,
-        kind: 'Bond expiry',
+        kind: 'bond',
         date: String(b.expiry_date),
         daysLeft: expD,
         href: `/bonds/entry/${b.id}`,
@@ -195,7 +259,6 @@ export default async function DashboardPage() {
   }
   deadlines.sort((a, b) => a.daysLeft - b.daysLeft);
 
-  // Lowest 5 LC balances
   const lowestLcs = (lcBalances ?? [])
     .map((b) => ({
       id: String(b.lc_id),
@@ -210,123 +273,223 @@ export default async function DashboardPage() {
     .slice(0, 5);
 
   const isBrandNew = shipmentRows.length === 0 && lcRows.length === 0 && bondRows.length === 0;
-  const setupDone = lcRows.length > 0 && shipmentRows.length > 0 && (memberCount ?? 1) > 1;
+  const setupCompletedCount =
+    (lcRows.length > 0 ? 1 : 0) +
+    (shipmentRows.length > 0 ? 1 : 0) +
+    ((memberCount ?? 1) > 1 ? 1 : 0);
+  const setupDone = setupCompletedCount === 3;
+
+  const kpiCards = [
+    {
+      href: '/shipments',
+      label: 'Shipments with open errors',
+      count: shipmentsWithErrors.length,
+      icon: AlertOctagon,
+      tone:
+        shipmentsWithErrors.length > 0
+          ? {
+              border: 'border-rose-500/35 hover:border-rose-400/60',
+              iconBox: 'bg-rose-500/15 border-rose-500/30 text-rose-400',
+              value: 'text-rose-400',
+              badge: 'Action needed',
+            }
+          : {
+              border: 'border-line hover:border-line-strong',
+              iconBox: 'bg-surface-2 border-line text-ink-3',
+              value: 'text-ink-1',
+              badge: 'Clear',
+            },
+    },
+    {
+      href: '/bonds',
+      label: 'LCs expiring within 14 days',
+      count: lcsExpiring14.length,
+      icon: Landmark,
+      tone:
+        lcsExpiring14.length > 0
+          ? {
+              border: 'border-amber-500/35 hover:border-amber-400/60',
+              iconBox: 'bg-amber-500/15 border-amber-500/30 text-amber-400',
+              value: 'text-amber-300',
+              badge: 'Expiring soon',
+            }
+          : {
+              border: 'border-line hover:border-line-strong',
+              iconBox: 'bg-surface-2 border-line text-ink-3',
+              value: 'text-ink-1',
+              badge: 'On track',
+            },
+    },
+    {
+      href: '/bonds',
+      label: 'Bonds expiring within 14 days',
+      count: bondsExpiring14.length,
+      icon: Scale,
+      tone:
+        bondsExpiring14.length > 0
+          ? {
+              border: 'border-amber-500/35 hover:border-amber-400/60',
+              iconBox: 'bg-amber-500/15 border-amber-500/30 text-amber-400',
+              value: 'text-amber-300',
+              badge: 'Expiring soon',
+            }
+          : {
+              border: 'border-line hover:border-line-strong',
+              iconBox: 'bg-surface-2 border-line text-ink-3',
+              value: 'text-ink-1',
+              badge: 'On track',
+            },
+    },
+    {
+      href: '/shipments',
+      label: 'Shipments missing required docs',
+      count: shipmentsMissingDocs.length,
+      icon: FileWarning,
+      tone:
+        shipmentsMissingDocs.length > 0
+          ? {
+              border: 'border-amber-500/35 hover:border-amber-400/60',
+              iconBox: 'bg-amber-500/15 border-amber-500/30 text-amber-400',
+              value: 'text-amber-300',
+              badge: 'Incomplete',
+            }
+          : {
+              border: 'border-line hover:border-line-strong',
+              iconBox: 'bg-surface-2 border-line text-ink-3',
+              value: 'text-ink-1',
+              badge: 'Complete',
+            },
+    },
+  ];
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-ink-1">Control Tower</h1>
-        <p className="mt-1 text-sm text-ink-3">
-          What is at risk this week for{' '}
-          <span className="text-ink-1 font-medium">{ctx.activeCompany.name}</span>.
-        </p>
+      {/* Executive Control Tower Header */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-start gap-3.5">
+          <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500/20 to-teal-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0 shadow-[0_0_24px_rgba(16,185,129,0.12)]">
+            <Radar className="w-5 h-5" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold font-display text-ink-1">Control Tower</h1>
+            <p className="mt-0.5 text-sm text-ink-3">
+              What is at risk this week for{' '}
+              <span className="text-ink-1 font-medium">{ctx.activeCompany.name}</span>.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Link
+            href="/bonds"
+            className="inline-flex items-center gap-2 rounded-xl border border-line-strong bg-surface-1 hover:bg-surface-2 text-ink-1 font-medium text-xs sm:text-sm px-3.5 py-2 transition-colors"
+          >
+            <FileUp className="w-4 h-4 text-emerald-400" />
+            <span>Upload LC</span>
+          </Link>
+          <Link
+            href="/shipments/new"
+            className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs sm:text-sm px-4 py-2 transition-colors shadow-[0_0_20px_rgba(16,185,129,0.18)]"
+          >
+            <PackagePlus className="w-4 h-4" />
+            <span>New shipment</span>
+          </Link>
+        </div>
       </div>
 
-      {/* 1. Attention row (4 cards) */}
+      {/* 1. Attention row (4 KPI cards) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Link
-          href="/shipments"
-          className="rounded-xl bg-surface-1 border border-line hover:border-rose-500/40 p-4 transition-colors"
-        >
-          <div className="text-xs text-ink-3">Shipments with open errors</div>
-          <div
-            className={`mt-2 text-2xl font-bold font-mono ${
-              shipmentsWithErrors.length > 0 ? 'text-rose-400' : 'text-ink-1'
-            }`}
-          >
-            {shipmentsWithErrors.length}
-          </div>
-        </Link>
-
-        <Link
-          href="/bonds"
-          className="rounded-xl bg-surface-1 border border-line hover:border-amber-500/40 p-4 transition-colors"
-        >
-          <div className="text-xs text-ink-3">LCs expiring within 14 days</div>
-          <div
-            className={`mt-2 text-2xl font-bold font-mono ${
-              lcsExpiring14.length > 0 ? 'text-amber-300' : 'text-ink-1'
-            }`}
-          >
-            {lcsExpiring14.length}
-          </div>
-        </Link>
-
-        <Link
-          href="/bonds"
-          className="rounded-xl bg-surface-1 border border-line hover:border-amber-500/40 p-4 transition-colors"
-        >
-          <div className="text-xs text-ink-3">Bonds expiring within 14 days</div>
-          <div
-            className={`mt-2 text-2xl font-bold font-mono ${
-              bondsExpiring14.length > 0 ? 'text-amber-300' : 'text-ink-1'
-            }`}
-          >
-            {bondsExpiring14.length}
-          </div>
-        </Link>
-
-        <Link
-          href="/shipments"
-          className="rounded-xl bg-surface-1 border border-line hover:border-amber-500/40 p-4 transition-colors"
-        >
-          <div className="text-xs text-ink-3">Shipments missing required docs</div>
-          <div
-            className={`mt-2 text-2xl font-bold font-mono ${
-              shipmentsMissingDocs.length > 0 ? 'text-amber-300' : 'text-ink-1'
-            }`}
-          >
-            {shipmentsMissingDocs.length}
-          </div>
-        </Link>
+        {kpiCards.map((card) => {
+          const Icon = card.icon;
+          return (
+            <Link
+              key={card.label}
+              href={card.href}
+              className={`group rounded-2xl bg-surface-1 border p-4 sm:p-5 transition-all hover-card-lift ${card.tone.border}`}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div
+                  className={`w-9 h-9 rounded-xl border flex items-center justify-center ${card.tone.iconBox}`}
+                >
+                  <Icon className="w-4 h-4" />
+                </div>
+                <ArrowUpRight className="w-4 h-4 text-ink-3/60 group-hover:text-ink-1 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+              </div>
+              <div className={`mt-4 text-3xl font-bold font-mono tracking-tight ${card.tone.value}`}>
+                {card.count}
+              </div>
+              <div className="mt-1 text-xs text-ink-3 leading-snug">{card.label}</div>
+            </Link>
+          );
+        })}
       </div>
 
       {isBrandNew ? (
-        <section className="rounded-2xl bg-surface-1 border border-line-strong p-8 text-center space-y-4">
-          <div className="w-11 h-11 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 mx-auto flex items-center justify-center">
-            <ShieldAlert className="w-5 h-5" />
-          </div>
-          <div className="space-y-1">
-            <h2 className="text-lg font-semibold text-ink-1">
-              Nothing at risk right now. Upload an LC or create a shipment to get started.
-            </h2>
-            <p className="text-sm text-ink-3 max-w-md mx-auto">
-              Upload a letter of credit or create your first shipment workspace to catch discrepancies before bank submission.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-            <Link
-              href="/bonds"
-              className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm px-4 py-2.5"
-            >
-              <FileUp className="w-4 h-4" />
-              <span>Upload an LC</span>
-            </Link>
-            <Link
-              href="/shipments/new"
-              className="inline-flex items-center gap-2 rounded-lg border border-line-strong bg-surface-2 hover:bg-white/[0.06] text-ink-1 font-medium text-sm px-4 py-2.5"
-            >
-              <PackagePlus className="w-4 h-4" />
-              <span>Create a shipment</span>
-            </Link>
+        <section className="relative overflow-hidden rounded-2xl bg-surface-1 border border-line-strong p-8 sm:p-10 text-center space-y-5">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(16,185,129,0.12),transparent_65%)]"
+          />
+          <div className="relative space-y-4">
+            <div className="w-14 h-14 rounded-2xl bg-emerald-500/12 border border-emerald-500/30 text-emerald-400 mx-auto flex items-center justify-center shadow-[0_0_28px_rgba(16,185,129,0.2)]">
+              <ShieldAlert className="w-7 h-7" />
+            </div>
+            <div className="space-y-1.5">
+              <h2 className="text-lg sm:text-xl font-semibold font-display text-ink-1">
+                Nothing at risk right now. Upload an LC or create a shipment to get started.
+              </h2>
+              <p className="text-sm text-ink-3 max-w-lg mx-auto">
+                Upload a letter of credit or create your first shipment workspace to catch discrepancies across English and বাংলা documents before bank submission.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+              <Link
+                href="/bonds"
+                className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm px-5 py-2.5 transition-colors"
+              >
+                <FileUp className="w-4 h-4" />
+                <span>Upload an LC</span>
+              </Link>
+              <Link
+                href="/shipments/new"
+                className="inline-flex items-center gap-2 rounded-xl border border-line-strong bg-surface-2 hover:bg-white/[0.06] text-ink-1 font-medium text-sm px-5 py-2.5 transition-colors"
+              >
+                <PackagePlus className="w-4 h-4" />
+                <span>Create a shipment</span>
+              </Link>
+            </div>
           </div>
         </section>
       ) : (
         <>
           {/* 2. At-risk shipments */}
           <section className="rounded-2xl bg-surface-1 border border-line overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-line flex items-center justify-between">
+            <div className="px-5 py-4 border-b border-line bg-surface-2/40 flex items-center justify-between">
               <h2 className="text-sm font-semibold text-ink-1 flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 text-amber-400" />
+                <span className="w-6 h-6 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
+                  <Ship className="w-3.5 h-3.5" />
+                </span>
                 <span>At-risk shipments</span>
+                {atRiskShipments.length > 0 && (
+                  <span className="px-2 py-0.5 rounded-full bg-surface-2 border border-line text-[11px] font-mono text-ink-2">
+                    {atRiskShipments.length}
+                  </span>
+                )}
               </h2>
-              <Link href="/shipments" className="text-xs text-emerald-400 hover:underline">
-                View all
+              <Link
+                href="/shipments"
+                className="inline-flex items-center gap-1 text-xs font-medium text-emerald-400 hover:text-emerald-300"
+              >
+                <span>View all</span>
+                <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             </div>
             {atRiskShipments.length === 0 ? (
-              <div className="p-6 text-sm text-ink-3">
-                All active shipments are clear of open errors and missing documents.
+              <div className="p-8 text-center space-y-2">
+                <CheckCircle2 className="w-7 h-7 text-emerald-400 mx-auto" />
+                <p className="text-sm font-medium text-ink-1">
+                  All active shipments are clear of open errors and missing documents.
+                </p>
               </div>
             ) : (
               <div className="divide-y divide-line">
@@ -334,32 +497,51 @@ export default async function DashboardPage() {
                   <Link
                     key={s.id}
                     href={`/shipments/${s.id}`}
-                    className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-white/[0.02]"
+                    className="group p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-white/[0.025] transition-colors"
                   >
-                    <div className="space-y-0.5">
-                      <div className="flex items-center gap-2.5">
-                        <span className="font-mono font-semibold text-emerald-400">{s.reference}</span>
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <span className="font-mono font-semibold text-emerald-400 group-hover:text-emerald-300">
+                          {s.reference}
+                        </span>
                         <ShipmentStatusChip status={s.status} />
                       </div>
-                      <div className="text-xs text-ink-3">
-                        {s.buyer_name || 'No buyer'} &middot; Ship {formatDhakaDate(s.planned_ship_date)}
-                        {s.daysLeft !== null ? ` (${s.daysLeft}d)` : ''}
+                      <div className="text-xs text-ink-3 flex flex-wrap items-center gap-2 font-bengali">
+                        <span>{s.buyer_name || 'No buyer'}</span>
+                        <span>&middot;</span>
+                        <span className="inline-flex items-center gap-1 font-sans">
+                          <CalendarClock className="w-3 h-3" />
+                          <span>
+                            Ship {formatDhakaDate(s.planned_ship_date)}
+                            {s.daysLeft !== null
+                              ? s.daysLeft < 0
+                                ? ` (${Math.abs(s.daysLeft)}d overdue)`
+                                : ` (${s.daysLeft}d)`
+                              : ''}
+                          </span>
+                        </span>
                       </div>
                     </div>
-                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <div className="flex flex-wrap items-center gap-2 text-xs shrink-0">
                       {s.errors > 0 && (
-                        <span className="px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30">
-                          {s.errors} err
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-300 border border-rose-500/30 font-mono">
+                          <AlertOctagon className="w-3 h-3" />
+                          <span>{s.errors} err</span>
                         </span>
                       )}
                       {s.warnings > 0 && (
-                        <span className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                          {s.warnings} warn
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30 font-mono">
+                          <AlertTriangle className="w-3 h-3" />
+                          <span>{s.warnings} warn</span>
                         </span>
                       )}
                       {s.missing.length > 0 && (
-                        <span className="text-ink-3">Missing: {s.missing.join(', ')}</span>
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-surface-2 border border-line text-ink-2">
+                          <FileWarning className="w-3 h-3 text-amber-400" />
+                          <span>Missing: {s.missing.join(', ')}</span>
+                        </span>
                       )}
+                      <ChevronRight className="w-4 h-4 text-ink-3/60 group-hover:text-ink-1 hidden sm:block" />
                     </div>
                   </Link>
                 ))}
@@ -369,38 +551,78 @@ export default async function DashboardPage() {
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* 3. Upcoming deadlines (30 days) */}
-            <section className="rounded-2xl bg-surface-1 border border-line p-5 space-y-3">
-              <h2 className="text-sm font-semibold text-ink-1 flex items-center gap-2">
-                <CalendarClock className="w-4 h-4 text-emerald-400" />
-                <span>Upcoming deadlines (next 30 days)</span>
-              </h2>
+            <section className="rounded-2xl bg-surface-1 border border-line p-5 space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-semibold text-ink-1 flex items-center gap-2">
+                  <span className="w-6 h-6 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+                    <CalendarClock className="w-3.5 h-3.5" />
+                  </span>
+                  <span>Upcoming deadlines (next 30 days)</span>
+                </h2>
+                <span className="text-[11px] font-mono text-ink-3">{deadlines.length} items</span>
+              </div>
+
               {deadlines.length === 0 ? (
-                <p className="text-xs text-ink-3">No LC or bond deadlines in the next 30 days.</p>
+                <div className="py-6 text-center text-xs text-ink-3">
+                  No LC or bond deadlines in the next 30 days.
+                </div>
               ) : (
                 <div className="divide-y divide-line">
-                  {deadlines.slice(0, 8).map((d, idx) => (
-                    <Link
-                      key={idx}
-                      href={d.href}
-                      className="py-2.5 flex items-center justify-between gap-2 text-xs hover:text-emerald-300"
-                    >
-                      <div className="flex items-center gap-2 min-w-0">
+                  {deadlines.slice(0, 8).map((d, idx) => {
+                    const KindIcon =
+                      d.kind === 'lc' ? Landmark : d.kind === 'ship' ? Ship : Scale;
+                    const urgency =
+                      d.daysLeft < 0
+                        ? {
+                            chip: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
+                            text: `${Math.abs(d.daysLeft)}d overdue`,
+                            icon: AlertOctagon,
+                          }
+                        : d.daysLeft <= 3
+                          ? {
+                              chip: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
+                              text: `${d.daysLeft}d left`,
+                              icon: AlertOctagon,
+                            }
+                          : d.daysLeft <= 14
+                            ? {
+                                chip: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+                                text: `${d.daysLeft}d left`,
+                                icon: AlertTriangle,
+                              }
+                            : {
+                                chip: 'bg-emerald-500/10 text-emerald-300 border-emerald-500/25',
+                                text: `${d.daysLeft}d left`,
+                                icon: Clock,
+                              };
+                    const UrgIcon = urgency.icon;
+
+                    return (
+                      <Link
+                        key={idx}
+                        href={d.href}
+                        className="group py-3 flex items-center justify-between gap-3 text-xs hover:text-emerald-300 transition-colors"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span className="w-7 h-7 rounded-lg bg-surface-2 border border-line flex items-center justify-center text-ink-3 group-hover:text-emerald-400 shrink-0">
+                            <KindIcon className="w-3.5 h-3.5" />
+                          </span>
+                          <div className="min-w-0">
+                            <div className="truncate font-medium text-ink-1 group-hover:text-emerald-300">
+                              {d.label}
+                            </div>
+                            <div className="text-[11px] text-ink-3">{formatDhakaDate(d.date)}</div>
+                          </div>
+                        </div>
                         <span
-                          className={`w-2 h-2 rounded-full shrink-0 ${
-                            d.daysLeft <= 3
-                              ? 'bg-rose-400'
-                              : d.daysLeft <= 14
-                                ? 'bg-amber-400'
-                                : 'bg-emerald-400'
-                          }`}
-                        />
-                        <span className="truncate text-ink-1">{d.label}</span>
-                      </div>
-                      <span className="font-mono text-ink-3 shrink-0">
-                        {formatDhakaDate(d.date)} ({d.daysLeft < 0 ? `${Math.abs(d.daysLeft)}d overdue` : `${d.daysLeft}d`})
-                      </span>
-                    </Link>
-                  ))}
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border font-mono text-[11px] shrink-0 ${urgency.chip}`}
+                        >
+                          <UrgIcon className="w-3 h-3" />
+                          <span>{urgency.text}</span>
+                        </span>
+                      </Link>
+                    );
+                  })}
                 </div>
               )}
             </section>
@@ -408,22 +630,43 @@ export default async function DashboardPage() {
             {/* 4. LC balances */}
             <section className="rounded-2xl bg-surface-1 border border-line p-5 space-y-4">
               <div className="flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-ink-1">LC balances (lowest remaining)</h2>
-                <Link href="/bonds" className="text-xs text-emerald-400 hover:underline">
-                  All LCs
+                <h2 className="text-sm font-semibold text-ink-1 flex items-center gap-2">
+                  <span className="w-6 h-6 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+                    <Landmark className="w-3.5 h-3.5" />
+                  </span>
+                  <span>LC balances (lowest remaining)</span>
+                </h2>
+                <Link
+                  href="/bonds"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-emerald-400 hover:text-emerald-300"
+                >
+                  <span>All LCs</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
               {lowestLcs.length === 0 ? (
-                <p className="text-xs text-ink-3">No open LCs tracked yet.</p>
+                <div className="py-6 text-center text-xs text-ink-3">
+                  No open LCs tracked yet.
+                </div>
               ) : (
-                <div className="space-y-3.5">
+                <div className="space-y-4">
                   {lowestLcs.map((l) => (
-                    <div key={l.id} className="space-y-1">
-                      <div className="flex items-center justify-between text-xs">
-                        <Link href={`/bonds/lc/${l.id}`} className="font-mono text-emerald-400 hover:underline">
+                    <div
+                      key={l.id}
+                      className="rounded-xl bg-surface-2/50 border border-line p-3 space-y-2"
+                    >
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <Link
+                          href={`/bonds/lc/${l.id}`}
+                          className="font-mono font-semibold text-emerald-400 hover:underline"
+                        >
                           {l.lc_number}
                         </Link>
-                        <span className="font-mono text-ink-2">
+                        <span
+                          className={`font-mono font-medium ${
+                            l.remaining < 0 ? 'text-rose-400' : 'text-ink-2'
+                          }`}
+                        >
                           Rem: {formatMoney(l.remaining, l.currency)}
                         </span>
                       </div>
@@ -443,67 +686,129 @@ export default async function DashboardPage() {
 
       {/* 5 & 6. Recent activity + Setup checklist */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <section className="rounded-2xl bg-surface-1 border border-line p-5 space-y-3">
-          <h2 className="text-sm font-semibold text-ink-1">Recent activity</h2>
+        <section className="rounded-2xl bg-surface-1 border border-line p-5 space-y-4">
+          <h2 className="text-sm font-semibold text-ink-1 flex items-center gap-2">
+            <span className="w-6 h-6 rounded-lg bg-surface-2 border border-line flex items-center justify-center text-ink-2">
+              <Activity className="w-3.5 h-3.5" />
+            </span>
+            <span>Recent activity</span>
+          </h2>
           {(audits ?? []).length === 0 ? (
-            <p className="text-xs text-ink-3">No recent activity yet.</p>
+            <p className="text-xs text-ink-3 py-4">No recent activity yet.</p>
           ) : (
             <ul className="divide-y divide-line text-xs">
-              {(audits ?? []).map((a) => (
-                <li key={a.id} className="py-2 flex items-center justify-between gap-2">
-                  <span className="text-ink-2">
-                    {describeAuditAction(
-                      String(a.action),
-                      (a.after as Record<string, unknown> | null) ?? null
-                    )}
-                  </span>
-                  <span className="text-ink-3 shrink-0">{formatDhakaDate(a.created_at)}</span>
-                </li>
-              ))}
+              {(audits ?? []).map((a) => {
+                const desc = describeAuditAction(
+                  String(a.action),
+                  (a.after as Record<string, unknown> | null) ?? null
+                );
+                const ActionIcon = desc.icon;
+                return (
+                  <li key={a.id} className="py-2.5 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span
+                        className={`w-6 h-6 rounded-md border flex items-center justify-center shrink-0 ${desc.tone}`}
+                      >
+                        <ActionIcon className="w-3 h-3" />
+                      </span>
+                      <span className="text-ink-2 truncate">{desc.text}</span>
+                    </div>
+                    <span className="text-ink-3 font-mono text-[11px] shrink-0">
+                      {formatDhakaDate(a.created_at)}
+                    </span>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </section>
 
         {!setupDone && (
-          <section className="rounded-2xl bg-surface-1 border border-line p-5 space-y-3">
-            <h2 className="text-sm font-semibold text-ink-1">Setup checklist</h2>
+          <section className="rounded-2xl bg-surface-1 border border-line p-5 space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold text-ink-1 flex items-center gap-2">
+                <span className="w-6 h-6 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+                  <ListChecks className="w-3.5 h-3.5" />
+                </span>
+                <span>Setup checklist</span>
+              </h2>
+              <span className="text-xs font-mono text-emerald-400">
+                {setupCompletedCount}/3 done
+              </span>
+            </div>
+
+            <div className="h-1.5 rounded-full bg-surface-2 overflow-hidden">
+              <div
+                className="h-full bg-emerald-500 rounded-full transition-all"
+                style={{ width: `${Math.round((setupCompletedCount / 3) * 100)}%` }}
+              />
+            </div>
+
             <ul className="space-y-2.5 text-xs">
-              <li className="flex items-center justify-between">
-                <span className="flex items-center gap-2 text-ink-2">
+              <li className="rounded-xl bg-surface-2/60 border border-line px-3.5 py-2.5 flex items-center justify-between gap-2">
+                <span className="flex items-center gap-2.5 text-ink-2">
                   <CheckCircle2
-                    className={`w-4 h-4 ${lcRows.length > 0 ? 'text-emerald-400' : 'text-ink-3/40'}`}
+                    className={`w-4 h-4 shrink-0 ${
+                      lcRows.length > 0 ? 'text-emerald-400' : 'text-ink-3/40'
+                    }`}
                   />
-                  <span>Upload your first LC</span>
+                  <span className={lcRows.length > 0 ? 'line-through text-ink-3' : 'text-ink-1'}>
+                    Upload your first LC
+                  </span>
                 </span>
                 {lcRows.length === 0 && (
-                  <Link href="/bonds" className="text-emerald-400 hover:underline">
-                    Upload
+                  <Link
+                    href="/bonds"
+                    className="inline-flex items-center gap-1 text-emerald-400 hover:text-emerald-300 font-medium"
+                  >
+                    <span>Upload</span>
+                    <ArrowRight className="w-3 h-3" />
                   </Link>
                 )}
               </li>
-              <li className="flex items-center justify-between">
-                <span className="flex items-center gap-2 text-ink-2">
+              <li className="rounded-xl bg-surface-2/60 border border-line px-3.5 py-2.5 flex items-center justify-between gap-2">
+                <span className="flex items-center gap-2.5 text-ink-2">
                   <CheckCircle2
-                    className={`w-4 h-4 ${shipmentRows.length > 0 ? 'text-emerald-400' : 'text-ink-3/40'}`}
+                    className={`w-4 h-4 shrink-0 ${
+                      shipmentRows.length > 0 ? 'text-emerald-400' : 'text-ink-3/40'
+                    }`}
                   />
-                  <span>Create your first shipment</span>
+                  <span
+                    className={shipmentRows.length > 0 ? 'line-through text-ink-3' : 'text-ink-1'}
+                  >
+                    Create your first shipment
+                  </span>
                 </span>
                 {shipmentRows.length === 0 && (
-                  <Link href="/shipments/new" className="text-emerald-400 hover:underline">
-                    Create
+                  <Link
+                    href="/shipments/new"
+                    className="inline-flex items-center gap-1 text-emerald-400 hover:text-emerald-300 font-medium"
+                  >
+                    <span>Create</span>
+                    <ArrowRight className="w-3 h-3" />
                   </Link>
                 )}
               </li>
-              <li className="flex items-center justify-between">
-                <span className="flex items-center gap-2 text-ink-2">
+              <li className="rounded-xl bg-surface-2/60 border border-line px-3.5 py-2.5 flex items-center justify-between gap-2">
+                <span className="flex items-center gap-2.5 text-ink-2">
                   <Users
-                    className={`w-4 h-4 ${(memberCount ?? 1) > 1 ? 'text-emerald-400' : 'text-ink-3/40'}`}
+                    className={`w-4 h-4 shrink-0 ${
+                      (memberCount ?? 1) > 1 ? 'text-emerald-400' : 'text-ink-3/40'
+                    }`}
                   />
-                  <span>Invite a teammate</span>
+                  <span
+                    className={(memberCount ?? 1) > 1 ? 'line-through text-ink-3' : 'text-ink-1'}
+                  >
+                    Invite a teammate
+                  </span>
                 </span>
                 {(memberCount ?? 1) <= 1 && (
-                  <Link href="/settings" className="text-emerald-400 hover:underline">
-                    Invite
+                  <Link
+                    href="/settings"
+                    className="inline-flex items-center gap-1 text-emerald-400 hover:text-emerald-300 font-medium"
+                  >
+                    <span>Invite</span>
+                    <ArrowRight className="w-3 h-3" />
                   </Link>
                 )}
               </li>

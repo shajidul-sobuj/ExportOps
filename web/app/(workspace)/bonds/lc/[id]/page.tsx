@@ -1,11 +1,26 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import { ArrowLeft } from 'lucide-react';
+import {
+  Activity,
+  ArrowLeft,
+  ArrowRight,
+  Calendar,
+  ClipboardCheck,
+  Clock,
+  ExternalLink,
+  FileText,
+  History,
+  Landmark,
+  Navigation,
+  Ship,
+} from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { getAuthContext } from '@/lib/auth/tenancy';
 import BalanceBar from '@/components/domain/BalanceBar';
+import { LcBondStatusChip, ShipmentStatusChip } from '@/components/domain/StatusChip';
 import LcCloseButton from '@/components/workspace/LcCloseButton';
 import { computeLcBalance, formatDhakaDate, formatMoney } from '@/lib/format';
+import type { ShipmentStatus } from '@/lib/documents/constants';
 
 export default async function LcDetailPage({
   params,
@@ -52,55 +67,78 @@ export default async function LcDetailPage({
 
   return (
     <div className="space-y-6">
-      <Link href="/bonds" className="inline-flex items-center gap-1.5 text-xs text-ink-3 hover:text-ink-1">
+      <Link
+        href="/bonds"
+        className="inline-flex items-center gap-1.5 text-xs text-ink-3 hover:text-ink-1 transition-colors"
+      >
         <ArrowLeft className="w-3.5 h-3.5" />
         <span>Back to BondIQ</span>
       </Link>
 
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold font-mono text-ink-1">{lc.lc_number}</h1>
-          <p className="mt-1 text-sm text-ink-3 font-bengali">
-            {lc.applicant_name || 'Applicant not set'} → {lc.beneficiary_name || 'Beneficiary not set'}
-          </p>
+        <div className="flex items-start gap-3.5">
+          <div className="w-11 h-11 rounded-2xl bg-emerald-500/12 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0 mt-0.5">
+            <Landmark className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="text-2xl font-bold font-mono text-ink-1">{lc.lc_number}</h1>
+              <LcBondStatusChip status={String(lc.status)} />
+            </div>
+            <p className="mt-1 text-sm text-ink-3 font-bengali flex items-center gap-1.5 flex-wrap">
+              <span>{lc.applicant_name || 'Applicant not set'}</span>
+              <ArrowRight className="w-3.5 h-3.5 text-ink-3" />
+              <span>{lc.beneficiary_name || 'Beneficiary not set'}</span>
+            </p>
+          </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {lc.document_id && (
             <Link
               href={`/documents/${lc.document_id}/review`}
-              className="rounded-lg border border-line-strong bg-surface-2 px-3.5 py-2 text-xs font-medium text-ink-1 hover:bg-white/[0.06]"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-surface-2 px-3.5 py-2 text-xs font-medium text-ink-1 hover:bg-white/[0.06] transition-colors"
             >
-              View original LC
+              <FileText className="w-3.5 h-3.5 text-emerald-400" />
+              <span>View original LC</span>
+              <ExternalLink className="w-3 h-3 text-ink-3" />
             </Link>
           )}
           <LcCloseButton lcId={String(lc.id)} status={String(lc.status)} />
         </div>
       </div>
 
-      <section className="rounded-2xl bg-surface-1 border border-line-strong p-5 space-y-4">
+      <section className="rounded-2xl bg-surface-1 border border-line-strong p-5 sm:p-6 space-y-5">
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
-          <div>
+          <div className="rounded-xl bg-surface-2/60 border border-line p-3.5">
             <div className="text-xs text-ink-3">LC Amount</div>
             <div className="mt-1 font-mono font-semibold text-ink-1">
               {formatMoney(calc.amount, lc.currency)}
             </div>
           </div>
-          <div>
+          <div className="rounded-xl bg-surface-2/60 border border-line p-3.5">
             <div className="text-xs text-ink-3">Used (confirmed invoices)</div>
             <div className="mt-1 font-mono font-semibold text-ink-1">
               {formatMoney(calc.used, lc.currency)}
             </div>
           </div>
-          <div>
+          <div className="rounded-xl bg-surface-2/60 border border-line p-3.5">
             <div className="text-xs text-ink-3">Remaining</div>
-            <div className="mt-1 font-mono font-semibold text-ink-1">
+            <div
+              className={`mt-1 font-mono font-semibold ${
+                calc.remaining < 0 ? 'text-rose-400' : 'text-emerald-300'
+              }`}
+            >
               {formatMoney(calc.remaining, lc.currency)}
             </div>
           </div>
-          <div>
+          <div className="rounded-xl bg-surface-2/60 border border-line p-3.5">
             <div className="text-xs text-ink-3">Remaining (+{calc.tolPlus}% tol.)</div>
-            <div className="mt-1 font-mono font-semibold text-ink-1">
+            <div
+              className={`mt-1 font-mono font-semibold ${
+                calc.remainingWithTolerance < 0 ? 'text-rose-400' : 'text-ink-1'
+              }`}
+            >
               {formatMoney(calc.remainingWithTolerance, lc.currency)}
             </div>
           </div>
@@ -109,48 +147,77 @@ export default async function LcDetailPage({
       </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <section className="rounded-2xl bg-surface-1 border border-line p-5 space-y-3">
-          <h2 className="text-sm font-semibold text-ink-1">LC Terms</h2>
-          <dl className="grid grid-cols-2 gap-3 text-xs">
+        <section className="rounded-2xl bg-surface-1 border border-line p-5 space-y-4">
+          <h2 className="text-sm font-semibold text-ink-1 flex items-center gap-2">
+            <FileText className="w-4 h-4 text-emerald-400" />
+            <span>LC Terms</span>
+          </h2>
+          <dl className="grid grid-cols-2 gap-4 text-xs">
             <div>
-              <dt className="text-ink-3">Issue Date</dt>
-              <dd className="mt-0.5 text-ink-1">{formatDhakaDate(lc.issue_date)}</dd>
+              <dt className="text-ink-3 flex items-center gap-1">
+                <Calendar className="w-3 h-3" />
+                <span>Issue Date</span>
+              </dt>
+              <dd className="mt-1 text-ink-1 font-medium">{formatDhakaDate(lc.issue_date)}</dd>
             </div>
             <div>
-              <dt className="text-ink-3">Expiry Date</dt>
-              <dd className="mt-0.5 text-ink-1">{formatDhakaDate(lc.expiry_date)}</dd>
+              <dt className="text-ink-3 flex items-center gap-1">
+                <Calendar className="w-3 h-3 text-amber-400" />
+                <span>Expiry Date</span>
+              </dt>
+              <dd className="mt-1 text-ink-1 font-medium">{formatDhakaDate(lc.expiry_date)}</dd>
             </div>
             <div>
-              <dt className="text-ink-3">Latest Shipment</dt>
-              <dd className="mt-0.5 text-ink-1">{formatDhakaDate(lc.latest_shipment_date)}</dd>
+              <dt className="text-ink-3 flex items-center gap-1">
+                <Ship className="w-3 h-3" />
+                <span>Latest Shipment</span>
+              </dt>
+              <dd className="mt-1 text-ink-1 font-medium">
+                {formatDhakaDate(lc.latest_shipment_date)}
+              </dd>
             </div>
             <div>
-              <dt className="text-ink-3">Presentation Period</dt>
-              <dd className="mt-0.5 text-ink-1">
+              <dt className="text-ink-3 flex items-center gap-1">
+                <Clock className="w-3 h-3" />
+                <span>Presentation Period</span>
+              </dt>
+              <dd className="mt-1 text-ink-1 font-medium">
                 {lc.presentation_days ? `${lc.presentation_days} days` : '—'}
               </dd>
             </div>
             <div>
               <dt className="text-ink-3">Incoterm</dt>
-              <dd className="mt-0.5 text-ink-1">{lc.incoterm || '—'}</dd>
+              <dd className="mt-1 text-ink-1 font-mono font-medium">{lc.incoterm || '—'}</dd>
             </div>
             <div>
-              <dt className="text-ink-3">Ports</dt>
-              <dd className="mt-0.5 text-ink-1">
+              <dt className="text-ink-3 flex items-center gap-1">
+                <Navigation className="w-3 h-3" />
+                <span>Ports</span>
+              </dt>
+              <dd className="mt-1 text-ink-1 font-medium">
                 {lc.port_of_loading || '—'} → {lc.port_of_discharge || '—'}
               </dd>
             </div>
           </dl>
 
-          <div className="pt-3 border-t border-line space-y-1.5">
-            <h3 className="text-xs font-semibold text-ink-3 uppercase">Required Documents</h3>
+          <div className="pt-4 border-t border-line space-y-2">
+            <h3 className="text-xs font-semibold text-ink-3 uppercase tracking-wider flex items-center gap-1.5">
+              <ClipboardCheck className="w-3.5 h-3.5 text-emerald-400" />
+              <span>Required Documents</span>
+            </h3>
             {requiredDocs.length === 0 ? (
               <p className="text-xs text-ink-3">None specified.</p>
             ) : (
-              <ul className="list-disc list-inside text-xs text-ink-2 space-y-0.5">
+              <ul className="space-y-1.5 text-xs text-ink-2">
                 {requiredDocs.map((d, i) => (
-                  <li key={i}>
-                    {d.document} ({d.originals ?? 0} orig / {d.copies ?? 0} copies)
+                  <li
+                    key={i}
+                    className="rounded-lg bg-surface-2/60 border border-line px-3 py-2 flex items-center justify-between"
+                  >
+                    <span className="font-medium text-ink-1">{d.document}</span>
+                    <span className="font-mono text-[11px] text-ink-3">
+                      {d.originals ?? 0} orig / {d.copies ?? 0} copies
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -158,36 +225,51 @@ export default async function LcDetailPage({
           </div>
         </section>
 
-        <section className="rounded-2xl bg-surface-1 border border-line p-5 space-y-4">
-          <h2 className="text-sm font-semibold text-ink-1">
-            Linked Shipments ({(shipments ?? []).length})
-          </h2>
-          {(shipments ?? []).length === 0 ? (
-            <p className="text-xs text-ink-3">No shipments linked to this LC yet.</p>
-          ) : (
-            <div className="divide-y divide-line">
-              {(shipments ?? []).map((s) => (
-                <div key={s.id} className="py-2.5 flex items-center justify-between text-xs">
-                  <Link href={`/shipments/${s.id}`} className="font-mono text-emerald-400 hover:underline">
-                    {s.reference}
-                  </Link>
-                  <span className="text-ink-3">{formatDhakaDate(s.planned_ship_date)}</span>
-                  <span className="capitalize text-ink-2">{String(s.status).replaceAll('_', ' ')}</span>
-                </div>
-              ))}
-            </div>
-          )}
+        <section className="rounded-2xl bg-surface-1 border border-line p-5 space-y-5">
+          <div className="space-y-3">
+            <h2 className="text-sm font-semibold text-ink-1 flex items-center gap-2">
+              <Ship className="w-4 h-4 text-emerald-400" />
+              <span>Linked Shipments ({(shipments ?? []).length})</span>
+            </h2>
+            {(shipments ?? []).length === 0 ? (
+              <p className="text-xs text-ink-3">No shipments linked to this LC yet.</p>
+            ) : (
+              <div className="divide-y divide-line rounded-xl border border-line overflow-hidden">
+                {(shipments ?? []).map((s) => (
+                  <div
+                    key={s.id}
+                    className="px-3.5 py-2.5 bg-surface-2/40 flex items-center justify-between gap-2 text-xs"
+                  >
+                    <Link
+                      href={`/shipments/${s.id}`}
+                      className="font-mono font-semibold text-emerald-400 hover:underline"
+                    >
+                      {s.reference}
+                    </Link>
+                    <span className="text-ink-3">{formatDhakaDate(s.planned_ship_date)}</span>
+                    <ShipmentStatusChip status={s.status as ShipmentStatus} />
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
 
-          <div className="pt-3 border-t border-line space-y-2">
-            <h3 className="text-xs font-semibold uppercase text-ink-3">Audit Trail</h3>
+          <div className="pt-4 border-t border-line space-y-2.5">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-3 flex items-center gap-1.5">
+              <History className="w-3.5 h-3.5" />
+              <span>Audit Trail</span>
+            </h3>
             {(audits ?? []).length === 0 ? (
               <p className="text-xs text-ink-3">No audit events recorded yet.</p>
             ) : (
-              <ul className="space-y-1 text-xs text-ink-3">
+              <ul className="space-y-1.5 text-xs text-ink-3">
                 {(audits ?? []).map((a) => (
-                  <li key={a.id} className="flex justify-between">
-                    <span className="font-mono text-ink-2">{a.action}</span>
-                    <span>{formatDhakaDate(a.created_at)}</span>
+                  <li key={a.id} className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 font-mono text-ink-2">
+                      <Activity className="w-3 h-3 text-ink-3" />
+                      <span>{a.action}</span>
+                    </span>
+                    <span className="font-mono text-[11px]">{formatDhakaDate(a.created_at)}</span>
                   </li>
                 ))}
               </ul>

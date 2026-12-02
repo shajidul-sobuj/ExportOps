@@ -1,21 +1,31 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  Anchor,
   Bell,
-  FileSpreadsheet,
+  Building2,
+  Crown,
+  HelpCircle,
+  Landmark,
   LayoutDashboard,
   LogOut,
   Menu,
-  Package,
-  Settings,
+  PackagePlus,
+  PanelLeftClose,
+  PanelLeftOpen,
+  ScanSearch,
+  Shield,
   ShieldCheck,
+  Ship,
+  SlidersHorizontal,
+  UserCheck,
   X,
+  type LucideIcon,
 } from 'lucide-react';
 import type { MemberRole } from '@/lib/auth/roles';
+import BrandLogo from '@/components/domain/BrandLogo';
 import NotificationBell from '@/components/workspace/NotificationBell';
 
 export interface WorkspaceShellProps {
@@ -27,13 +37,43 @@ export interface WorkspaceShellProps {
   children: React.ReactNode;
 }
 
-const NAV_ITEMS = [
-  { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/shipments', label: 'Shipments', icon: Package },
-  { href: '/bonds', label: 'LCs & Bonds', icon: FileSpreadsheet },
-  { href: '/notifications', label: 'Notifications', icon: Bell },
-  { href: '/settings', label: 'Settings', icon: Settings },
+interface NavItem {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  group: 'operations' | 'monitoring' | 'workspace';
+}
+
+const NAV_ITEMS: NavItem[] = [
+  { href: '/dashboard', label: 'Control Tower', icon: LayoutDashboard, group: 'operations' },
+  { href: '/shipments', label: 'Shipments', icon: Ship, group: 'operations' },
+  { href: '/bonds', label: 'LCs & Bonds', icon: Landmark, group: 'operations' },
+  { href: '/notifications', label: 'Notifications', icon: Bell, group: 'monitoring' },
+  { href: '/settings', label: 'Settings', icon: SlidersHorizontal, group: 'workspace' },
 ];
+
+const GROUP_LABELS: Record<NavItem['group'], string> = {
+  operations: 'Operations',
+  monitoring: 'Alerts',
+  workspace: 'Workspace',
+};
+
+function resolveHeaderContext(pathname: string): { title: string; icon: LucideIcon } {
+  if (pathname.startsWith('/shipments/new')) return { title: 'New Shipment', icon: PackagePlus };
+  if (pathname.startsWith('/shipments')) return { title: 'Shipments', icon: Ship };
+  if (pathname.startsWith('/documents')) return { title: 'Review Studio', icon: ScanSearch };
+  if (pathname.startsWith('/bonds')) return { title: 'BondIQ — LCs & Bonds', icon: Landmark };
+  if (pathname.startsWith('/notifications')) return { title: 'Notifications', icon: Bell };
+  if (pathname.startsWith('/settings')) return { title: 'Settings', icon: SlidersHorizontal };
+  if (pathname.startsWith('/admin')) return { title: 'Platform Admin', icon: ShieldCheck };
+  return { title: 'Control Tower', icon: LayoutDashboard };
+}
+
+function RoleIcon({ role }: { role: MemberRole }) {
+  if (role === 'owner') return <Crown className="w-3 h-3 text-amber-300" aria-hidden="true" />;
+  if (role === 'admin') return <Shield className="w-3 h-3 text-emerald-300" aria-hidden="true" />;
+  return <UserCheck className="w-3 h-3 text-sky-300" aria-hidden="true" />;
+}
 
 export default function WorkspaceShell({
   companyName,
@@ -45,32 +85,88 @@ export default function WorkspaceShell({
 }: WorkspaceShellProps) {
   const pathname = usePathname() ?? '';
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
 
-  const items = isPlatformAdmin
-    ? [...NAV_ITEMS, { href: '/admin', label: 'Admin', icon: ShieldCheck }]
-    : NAV_ITEMS;
+  const items: NavItem[] = useMemo(
+    () =>
+      isPlatformAdmin
+        ? [
+            ...NAV_ITEMS,
+            { href: '/admin', label: 'Admin Console', icon: ShieldCheck, group: 'workspace' },
+          ]
+        : NAV_ITEMS,
+    [isPlatformAdmin]
+  );
 
-  function renderNavLinks(onSelect?: () => void) {
+  const headerCtx = useMemo(() => resolveHeaderContext(pathname), [pathname]);
+  const HeaderIcon = headerCtx.icon;
+
+  const userInitial = (userEmail[0] || 'U').toUpperCase();
+
+  function renderNavGroups(isCompact: boolean, onSelect?: () => void) {
+    const groups: NavItem['group'][] = ['operations', 'monitoring', 'workspace'];
     return (
-      <nav aria-label="Workspace navigation" className="flex-1 px-3 py-4 space-y-1">
-        {items.map((item) => {
-          const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-          const Icon = item.icon;
+      <nav aria-label="Workspace navigation" className="flex-1 px-3 py-4 space-y-5 overflow-y-auto">
+        {/* Quick action */}
+        <Link
+          href="/shipments/new"
+          onClick={onSelect}
+          title={isCompact ? 'New shipment' : undefined}
+          className={`flex items-center justify-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs shadow-[0_0_20px_rgba(16,185,129,0.2)] transition-all ${
+            isCompact ? 'h-10 w-10 mx-auto px-0' : 'px-3.5 py-2.5 w-full'
+          }`}
+        >
+          <PackagePlus className="w-4 h-4 shrink-0" />
+          {!isCompact && <span>New shipment</span>}
+        </Link>
+
+        {groups.map((groupKey) => {
+          const groupItems = items.filter((i) => i.group === groupKey);
+          if (groupItems.length === 0) return null;
           return (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={onSelect}
-              aria-current={active ? 'page' : undefined}
-              className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors ${
-                active
-                  ? 'bg-emerald-500/15 text-emerald-300 font-medium border border-emerald-500/30'
-                  : 'text-ink-3 hover:text-ink-1 hover:bg-white/[0.04]'
-              }`}
-            >
-              <Icon className="w-4 h-4 shrink-0" />
-              <span>{item.label}</span>
-            </Link>
+            <div key={groupKey} className="space-y-1">
+              {!isCompact && (
+                <div className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-widest text-ink-3/70">
+                  {GROUP_LABELS[groupKey]}
+                </div>
+              )}
+              {groupItems.map((item) => {
+                const active =
+                  pathname === item.href ||
+                  pathname.startsWith(`${item.href}/`) ||
+                  (item.href === '/shipments' && pathname.startsWith('/documents/'));
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={onSelect}
+                    title={isCompact ? item.label : undefined}
+                    aria-current={active ? 'page' : undefined}
+                    className={`group relative flex items-center rounded-xl text-sm transition-all ${
+                      isCompact ? 'justify-center h-10 w-10 mx-auto px-0' : 'gap-3 px-3 py-2.5'
+                    } ${
+                      active
+                        ? 'bg-emerald-500/12 text-emerald-300 font-medium border border-emerald-500/30 shadow-[inset_0_1px_0_rgba(16,185,129,0.15)]'
+                        : 'text-ink-3 hover:text-ink-1 hover:bg-white/[0.04] border border-transparent'
+                    }`}
+                  >
+                    {active && !isCompact && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute left-0 top-2 bottom-2 w-0.5 rounded-full bg-emerald-400"
+                      />
+                    )}
+                    <Icon
+                      className={`w-4 h-4 shrink-0 transition-colors ${
+                        active ? 'text-emerald-400' : 'text-ink-3 group-hover:text-ink-1'
+                      }`}
+                    />
+                    {!isCompact && <span className="truncate">{item.label}</span>}
+                  </Link>
+                );
+              })}
+            </div>
           );
         })}
       </nav>
@@ -80,39 +176,78 @@ export default function WorkspaceShell({
   return (
     <div className="min-h-screen bg-app text-ink-1 flex">
       {/* Desktop sidebar */}
-      <aside className="hidden lg:flex lg:flex-col w-64 shrink-0 border-r border-line bg-surface-1">
-        <div className="h-16 px-4 border-b border-line flex items-center gap-2.5">
-          <Link href="/dashboard" className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shrink-0">
-              <Anchor className="w-4 h-4 text-emerald-400" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-sm font-bold font-display truncate">ExportOps</div>
-              <div className="text-[11px] text-ink-3 truncate">{companyName}</div>
-            </div>
+      <aside
+        className={`hidden lg:flex lg:flex-col shrink-0 border-r border-line bg-surface-1/95 backdrop-blur transition-all duration-200 sticky top-0 h-screen ${
+          collapsed ? 'w-[76px]' : 'w-64'
+        }`}
+      >
+        <div className="h-16 px-4 border-b border-line flex items-center justify-between gap-2">
+          <Link
+            href="/dashboard"
+            className={`min-w-0 flex items-center ${collapsed ? 'mx-auto' : ''}`}
+          >
+            <BrandLogo
+              size="sm"
+              showWordmark={!collapsed}
+              subtitle={collapsed ? undefined : companyName}
+            />
           </Link>
+          {!collapsed && (
+            <button
+              type="button"
+              onClick={() => setCollapsed(true)}
+              aria-label="Collapse sidebar"
+              title="Collapse sidebar"
+              className="p-1.5 rounded-lg text-ink-3 hover:text-ink-1 hover:bg-white/[0.05] transition-colors shrink-0"
+            >
+              <PanelLeftClose className="w-4 h-4" />
+            </button>
+          )}
         </div>
 
-        {renderNavLinks()}
+        {renderNavGroups(collapsed)}
 
         <div className="p-3 border-t border-line space-y-2">
-          <div className="px-2.5 py-2 rounded-lg bg-surface-2 border border-line text-xs">
-            <div className="font-medium text-ink-1 truncate">{userEmail}</div>
-            <div className="mt-1 flex items-center gap-2 text-[11px] text-ink-3 capitalize">
-              <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-medium">
-                {role}
-              </span>
-              <span>{plan} plan</span>
+          {collapsed ? (
+            <button
+              type="button"
+              onClick={() => setCollapsed(false)}
+              aria-label="Expand sidebar"
+              title="Expand sidebar"
+              className="w-10 h-10 mx-auto flex items-center justify-center rounded-xl text-ink-3 hover:text-ink-1 hover:bg-white/[0.05] transition-colors"
+            >
+              <PanelLeftOpen className="w-4 h-4" />
+            </button>
+          ) : (
+            <div className="p-2.5 rounded-xl bg-surface-2/80 border border-line flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-semibold text-xs flex items-center justify-center shrink-0">
+                {userInitial}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="text-xs font-medium text-ink-1 truncate" title={userEmail}>
+                  {userEmail}
+                </div>
+                <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-ink-3 capitalize">
+                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-surface-1 border border-line text-[10px] font-medium text-ink-2">
+                    <RoleIcon role={role} />
+                    <span>{role}</span>
+                  </span>
+                  <span className="truncate">{plan}</span>
+                </div>
+              </div>
             </div>
-          </div>
+          )}
 
           <form action="/auth/signout" method="post">
             <button
               type="submit"
-              className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs font-medium text-ink-3 hover:text-ink-1 hover:bg-white/[0.04] transition-colors"
+              title={collapsed ? 'Sign out' : undefined}
+              className={`flex items-center justify-center gap-2 rounded-xl text-xs font-medium text-ink-3 hover:text-rose-300 hover:bg-rose-500/10 transition-colors ${
+                collapsed ? 'w-10 h-10 mx-auto' : 'w-full px-3 py-2'
+              }`}
             >
-              <LogOut className="w-3.5 h-3.5" />
-              <span>Sign out</span>
+              <LogOut className="w-3.5 h-3.5 shrink-0" />
+              {!collapsed && <span>Sign out</span>}
             </button>
           </form>
         </div>
@@ -122,51 +257,103 @@ export default function WorkspaceShell({
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
-            className="fixed inset-0 bg-black/60"
+            className="fixed inset-0 bg-black/70 backdrop-blur-sm"
             onClick={() => setMobileOpen(false)}
             aria-hidden="true"
           />
-          <aside className="relative z-10 w-64 max-w-[80vw] bg-surface-1 border-r border-line flex flex-col">
-            <div className="h-16 px-4 border-b border-line flex items-center justify-between">
-              <span className="text-sm font-bold font-display truncate">{companyName}</span>
+          <aside className="relative z-10 w-72 max-w-[85vw] bg-surface-1 border-r border-line-strong flex flex-col shadow-2xl">
+            <div className="h-16 px-4 border-b border-line flex items-center justify-between gap-2">
+              <BrandLogo size="sm" subtitle={companyName} />
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}
                 aria-label="Close navigation"
-                className="p-1.5 rounded-lg text-ink-3 hover:text-ink-1"
+                className="p-1.5 rounded-lg text-ink-3 hover:text-ink-1 hover:bg-white/[0.05]"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
-            {renderNavLinks(() => setMobileOpen(false))}
+            {renderNavGroups(false, () => setMobileOpen(false))}
+            <div className="p-3 border-t border-line space-y-2">
+              <div className="px-3 py-2 rounded-xl bg-surface-2 border border-line text-xs">
+                <div className="font-medium text-ink-1 truncate">{userEmail}</div>
+                <div className="mt-1 flex items-center gap-2 text-[11px] text-ink-3 capitalize">
+                  <span className="inline-flex items-center gap-1 text-emerald-300">
+                    <RoleIcon role={role} />
+                    {role}
+                  </span>
+                  <span>&middot;</span>
+                  <span>{plan} plan</span>
+                </div>
+              </div>
+              <form action="/auth/signout" method="post">
+                <button
+                  type="submit"
+                  className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-medium text-ink-3 hover:text-rose-300 hover:bg-rose-500/10 transition-colors"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>Sign out</span>
+                </button>
+              </form>
+            </div>
           </aside>
         </div>
       )}
 
       {/* Main area */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-16 px-4 sm:px-6 border-b border-line bg-surface-1/80 backdrop-blur flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-30 h-16 px-4 sm:px-6 border-b border-line bg-surface-1/85 backdrop-blur-md flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Open navigation"
-              className="lg:hidden p-2 rounded-lg text-ink-3 hover:text-ink-1 hover:bg-white/[0.04]"
+              className="lg:hidden p-2 rounded-lg text-ink-3 hover:text-ink-1 hover:bg-white/[0.05]"
             >
               <Menu className="w-5 h-5" />
             </button>
-            <div className="min-w-0">
-              <div className="text-sm font-semibold text-ink-1 truncate">{companyName}</div>
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="hidden sm:flex w-7 h-7 rounded-lg bg-emerald-500/10 border border-emerald-500/25 items-center justify-center text-emerald-400 shrink-0">
+                <HeaderIcon className="w-3.5 h-3.5" />
+              </span>
+              <div className="min-w-0">
+                <div className="text-sm font-semibold text-ink-1 truncate">
+                  {headerCtx.title}
+                </div>
+                <div className="text-[11px] text-ink-3 flex items-center gap-1 truncate sm:hidden">
+                  <Building2 className="w-3 h-3 shrink-0" />
+                  <span className="truncate">{companyName}</span>
+                </div>
+              </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-2.5">
+            <div className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-2/80 border border-line text-xs text-ink-2 max-w-[200px]">
+              <Building2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+              <span className="truncate font-medium">{companyName}</span>
+              <span className="px-1.5 py-0.2 rounded bg-emerald-500/15 text-emerald-300 text-[10px] font-mono uppercase shrink-0">
+                {plan}
+              </span>
+            </div>
+
+            <Link
+              href="/help"
+              title="Help & Guides"
+              aria-label="Help & Guides"
+              className="p-2 rounded-lg text-ink-3 hover:text-ink-1 hover:bg-white/[0.05] transition-colors"
+            >
+              <HelpCircle className="w-4 h-4" />
+            </Link>
+
             <NotificationBell />
+
             <Link
               href="/settings"
-              className="text-xs px-2.5 py-1.5 rounded-lg border border-line-strong bg-surface-2 text-ink-2 hover:text-ink-1 capitalize"
+              className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg border border-line-strong bg-surface-2 hover:bg-white/[0.06] text-ink-2 hover:text-ink-1 capitalize transition-colors"
             >
-              {role}
+              <RoleIcon role={role} />
+              <span className="hidden sm:inline">{role}</span>
             </Link>
           </div>
         </header>
