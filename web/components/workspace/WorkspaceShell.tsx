@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import type { MemberRole } from '@/lib/auth/roles';
+import NotificationBell from '@/components/workspace/NotificationBell';
 
 export interface WorkspaceShellProps {
   companyName: string;
@@ -160,13 +161,7 @@ export default function WorkspaceShell({
           </div>
 
           <div className="flex items-center gap-3">
-            <Link
-              href="/notifications"
-              aria-label="Notifications"
-              className="p-2 rounded-lg text-ink-3 hover:text-ink-1 hover:bg-white/[0.04]"
-            >
-              <Bell className="w-4 h-4" />
-            </Link>
+            <NotificationBell />
             <Link
               href="/settings"
               className="text-xs px-2.5 py-1.5 rounded-lg border border-line-strong bg-surface-2 text-ink-2 hover:text-ink-1 capitalize"

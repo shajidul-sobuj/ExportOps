@@ -46,3 +46,8 @@ Running log of engineering and product choices made during implementation.
 
 - **Live Control Tower (`/dashboard`):** Queries live Supabase data for all 6 sections (attention cards, at-risk shipments, 30-day deadlines, lowest 5 LC balances, recent activity, setup checklist) with responsive mobile cards and empty state.
 - **Complete Shipment detail (`/shipments/[id]`):** Four tabs (Overview with required-documents & manual checklist, Documents with Realtime/camera capture, Discrepancies, Timeline) plus server-side stuck-job reaper (`> 10 min` -> `failed/timeout`).
+
+## 2026-12-02 — Day 7: Alerts, Daily Cron, Resend Digests & Notifications
+
+- **Alert thresholds & dedupe (`web/lib/alerts/compute.ts`):** Pure calculation supporting injectable `today` with exact dedupe keys (`lc_expiry`, `latest_shipment`, `bond_expiry`, `bond_low`, `doc_missing`, `errors_open`) across 14/7/3/1/0 day buckets.
+- **Daily cron (`web/app/api/cron/daily/route.ts` + `web/vercel.json`):** Scheduled at `0 3 * * *` (09:00 Asia/Dhaka), protected by constant-time `CRON_SECRET`, marks expired LCs/bonds, reaps stuck jobs, inserts alerts, and emails one Resend HTML+text digest per company inside per-company error isolation.

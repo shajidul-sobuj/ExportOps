@@ -87,3 +87,172 @@ export async function sendInviteEmail(params: InviteEmailParams): Promise<EmailS
     return { sent: false, error: 'resend_network_error' };
   }
 }
+
+export interface DigestAlertItem {
+  id: string;
+  severity: 'error' | 'warning' | 'info';
+  message: string;
+  due_date: string | null;
+  shipment_id: string | null;
+  lc_id: string | null;
+  bond_entry_id: string | null;
+}
+
+export function buildDigestEmail(params: {
+  companyName: string;
+  alerts: DigestAlertItem[];
+  appUrl: string;
+  supportEmail?: string;
+}) {
+  const baseUrl = params.appUrl.replace(/\/+$/, '');
+  const support = params.supportEmail || 'support@exportops.local';
+  const count = params.alerts.length;
+  const subject = `ExportOps: ${count} item(s) need attention (${params.companyName})`;
+
+  const linkFor = (a: DigestAlertItem) => {
+    if (a.shipment_id) return `${baseUrl}/shipments/${a.shipment_id}`;
+    if (a.lc_id) return `${baseUrl}/bonds/lc/${a.lc_id}`;
+    if (a.bond_entry_id) return `${baseUrl}/bonds/entry/${a.bond_entry_id}`;
+    return `${baseUrl}/notifications`;
+  };
+
+  const errors = params.alerts.filter((a) => a.severity === 'error');
+  const warnings = params.alerts.filter((a) => a.severity !== 'error');
+
+  const formatDate = (iso: string | null) => {
+    if (!iso) return '—';
+    const d = new Date(`${iso}T00:00:00Z`);
+    if (Number.isNaN(d.getTime())) return iso;
+    return new Intl.DateTimeFormat('en-GB', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'Asia/Dhaka',
+    }).format(d);
+  };
+
+  const textLines: string[] = [
+    `Daily summary for ${params.companyName}:`,
+    '',
+  ];
+  if (errors.length > 0) {
+    textLines.push('ERRORS:');
+    for (const a of errors) {
+      textLines.push(`- ${a.message} (Due: ${formatDate(a.due_date)}) -> ${linkFor(a)}`);
+    }
+    textLines.push('');
+  }
+  if (warnings.length > 0) {
+    textLines.push('WARNINGS:');
+    for (const a of warnings) {
+      textLines.push(`- ${a.message} (Due: ${formatDate(a.due_date)}) -> ${linkFor(a)}`);
+    }
+    textLines.push('');
+  }
+  textLines.push(`${params.companyName} · Manage alerts in Settings: ${baseUrl}/settings · Support: ${support}`);
+
+  const renderGroupHtml = (title: string, color: string, items: DigestAlertItem[]) =>
+    items.length === 0
+      ? ''
+      : `<h3 style="color:${color};margin:18px 0 8px;">${title} (${items.length})</h3><ul style="padding-left:18px;">${items
+          .map(
+            (a) =>
+              `<li style="margin-bottom:8px;">${escapeHtml(a.message)} <span style="color:#64748b;">(Due: ${escapeHtml(
+                formatDate(a.due_date)
+              )})</span> — <a href="${escapeHtml(linkFor(a))}">Open in ExportOps</a></li>`
+          )
+          .join('')}</ul>`;
+
+  const html = `
+    <div style="font-family:Inter,system-ui,-apple-system,sans-serif;max-width:600px;margin:0 auto;color:#0f172a;line-height:1.5;">
+      <h2>ExportOps Daily Control Tower — ${escapeHtml(params.companyName)}</h2>
+      <p>${count} item(s) need attention today.</p>
+      ${renderGroupHtml('Errors', '#dc2626', errors)}
+      ${renderGroupHtml('Warnings', '#d97706', warnings)}
+      <hr style="border:none;border-top:1px solid #e2e8f0;margin:24px 0;" />
+      <p style="font-size:12px;color:#64748b;">
+        ${escapeHtml(params.companyName)} &middot;
+        <a href="${escapeHtml(baseUrl)}/settings">Manage alerts in Settings</a> &middot;
+        ${escapeHtml(support)}
+      </p>
+    </div>
+  `.trim();
+
+  return { subject, text: textLines.join('\n'), html };
+}
+
+export async function sendRawEmail(params: {
+  to: string[];
+  subject: string;
+  html: string;
+  text: string;
+}): Promise<EmailSendResult> {
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  const from = process.env.EMAIL_FROM?.trim() || 'ExportOps <alerts@exportops.local>';
+
+  if (!apiKey || params.to.length === 0) {
+    return { sent: false, skipped: true };
+  }
+
+  try {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from,
+        to: params.to,
+        subject: params.subject,
+        html: params.html,
+        text: params.text,
+      }),
+    });
+    if (!res.ok) return { sent: false, error: `resend_status_${res.status}` };
+    return { sent: true };
+  } catch {
+    return { sent: false, error: 'resend_network_error' };
+  }
+}
+
+export async function sendDigestEmail(params: {
+  to: string[];
+  companyName: string;
+  alerts: DigestAlertItem[];
+}): Promise<EmailSendResult> {
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL?.trim() || 'http://localhost:3000';
+  const built = buildDigestEmail({
+    companyName: params.companyName,
+    alerts: params.alerts,
+    appUrl,
+    supportEmail: process.env.OPS_EMAIL?.trim(),
+  });
+  return sendRawEmail({ to: params.to, subject: built.subject, html: built.html, text: built.text });
+}
+
+export async function sendUpgradeRequestEmails(params: {
+  companyName: string;
+  requesterEmail: string;
+  requestedPlan: string;
+  message?: string | null;
+}): Promise<void> {
+  const appUrl = (process.env.NEXT_PUBLIC_APP_URL?.trim() || 'http://localhost:3000').replace(/\/+$/, '');
+  const opsEmail = process.env.OPS_EMAIL?.trim();
+
+  if (opsEmail) {
+    await sendRawEmail({
+      to: [opsEmail],
+      subject: `ExportOps upgrade request: ${params.companyName} -> ${params.requestedPlan}`,
+      text: `Company: ${params.companyName}\nRequester: ${params.requesterEmail}\nPlan: ${params.requestedPlan}\nMessage: ${params.message || '—'}\nAdmin: ${appUrl}/admin`,
+      html: `<p><strong>Company:</strong> ${escapeHtml(params.companyName)}</p><p><strong>Requester:</strong> ${escapeHtml(params.requesterEmail)}</p><p><strong>Requested Plan:</strong> ${escapeHtml(params.requestedPlan)}</p><p><strong>Message:</strong> ${escapeHtml(params.message || '—')}</p><p><a href="${escapeHtml(appUrl)}/admin">Open Admin Console</a></p>`,
+    });
+  }
+
+  await sendRawEmail({
+    to: [params.requesterEmail],
+    subject: `ExportOps: we received your ${params.requestedPlan} upgrade request`,
+    text: 'We received your request and will contact you within 1 business day.',
+    html: '<p>We received your request and will contact you within 1 business day.</p>',
+  });
+}
