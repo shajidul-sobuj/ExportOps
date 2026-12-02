@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
 import { SHIPMENT_STATUSES } from '@/lib/documents/constants';
+import { triggerWorkerValidateShipment } from '@/lib/worker/client';
 import { apiError } from '@/lib/api/response';
 
 const UuidSchema = z.string().uuid();
@@ -20,6 +21,7 @@ const PatchShipmentSchema = z.object({
     .optional(),
   notes: z.string().trim().max(2000).nullable().optional(),
   status: z.enum(SHIPMENT_STATUSES).optional(),
+  manual_checklist: z.record(z.boolean()).optional(),
 });
 
 export async function GET(
@@ -122,6 +124,10 @@ export async function PATCH(
     before: existing,
     after: updated,
   });
+
+  if (parsed.data.lc_id !== undefined && parsed.data.lc_id !== existing.lc_id) {
+    await triggerWorkerValidateShipment(id, activeCompany.id);
+  }
 
   return NextResponse.json({ shipment: updated });
 }

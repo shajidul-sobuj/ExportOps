@@ -9,7 +9,7 @@ from typing import AsyncIterator
 from fastapi import FastAPI
 
 from app.config import APP_VERSION, Settings, load_settings
-from app.routers import health, locate, process
+from app.routers import health, locate, process, validate
 
 logger = logging.getLogger("exportops.worker")
 
@@ -54,6 +54,7 @@ def create_app() -> FastAPI:
     application.include_router(health.router)
     application.include_router(process.router)
     application.include_router(locate.router)
+    application.include_router(validate.router)
     return application
 
 

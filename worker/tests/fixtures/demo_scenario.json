@@ -1,0 +1,104 @@
+{
+  "lc": {
+    "id": "lc-demo-1",
+    "document_id": "doc-lc-1",
+    "lc_number": "LC-2026-0457",
+    "currency": "USD",
+    "amount": 120000,
+    "tol_plus": 5,
+    "tol_minus": 5,
+    "issue_date": "2026-10-20",
+    "expiry_date": "2027-01-31",
+    "latest_shipment_date": "2026-12-31",
+    "beneficiary_name": "Sample Garments Ltd",
+    "applicant_name": "Northwind Retail GmbH",
+    "incoterm": "FOB Chattogram",
+    "port_of_loading": "Chattogram",
+    "port_of_discharge": "Hamburg",
+    "partial_allowed": true,
+    "required_documents": [
+      { "document": "Commercial Invoice", "originals": 3, "copies": 3 },
+      { "document": "Packing List", "originals": 3, "copies": 3 },
+      { "document": "Bill of Lading", "originals": 3, "copies": 0 }
+    ]
+  },
+  "shipment_1_clean": {
+    "shipment": {
+      "id": "ship-1",
+      "reference": "SAMPLE-SHIP-001",
+      "status": "in_progress",
+      "planned_ship_date": "2026-12-15"
+    },
+    "invoice": {
+      "invoice_number": "INV-2026/041",
+      "invoice_date": "2026-12-01",
+      "seller_name": "Sample Garments Limited",
+      "buyer_name": "Northwind Retail GmbH",
+      "consignee_name": "Northwind Retail GmbH",
+      "currency": "USD",
+      "total_amount": 78000,
+      "incoterm": "FOB",
+      "lc_number": "LC-2026-0457",
+      "po_numbers": ["4470"],
+      "port_of_loading": "Port of Chattogram, Bangladesh",
+      "port_of_discharge": "Hamburg, Germany",
+      "total_quantity": 6000,
+      "quantity_unit": "PCS",
+      "line_items": [
+        { "style_number": "ST-4470", "quantity": 6000, "unit": "PCS", "unit_price": 13.0, "amount": 78000 }
+      ]
+    },
+    "packing_list": {
+      "invoice_number": "INV-2026/041",
+      "consignee_name": "Northwind Retail GmbH",
+      "po_numbers": ["4470"],
+      "total_quantity": 6000,
+      "quantity_unit": "PCS",
+      "gross_weight_kg": 1900,
+      "net_weight_kg": 1750,
+      "carton_lines": [
+        { "quantity_pcs": 6000, "gross_weight_kg": 1900, "net_weight_kg": 1750 }
+      ]
+    }
+  },
+  "shipment_2_demo": {
+    "shipment": {
+      "id": "ship-2",
+      "reference": "SAMPLE-SHIP-002",
+      "status": "in_progress",
+      "planned_ship_date": "2026-12-20"
+    },
+    "invoice": {
+      "invoice_number": "INV-2026/045",
+      "invoice_date": "2026-12-02",
+      "seller_name": "Sample Garments Ltd",
+      "buyer_name": "Northwind Retail GmbH",
+      "consignee_name": "Northwind Retail GmbH",
+      "currency": "USD",
+      "total_amount": 52000,
+      "incoterm": "FOB Chattogram",
+      "lc_number": null,
+      "po_numbers": ["4471", "4472"],
+      "port_of_loading": "Chattogram",
+      "port_of_discharge": "Hamburg",
+      "total_quantity": 6000,
+      "quantity_unit": "PCS",
+      "line_items": [
+        { "style_number": "ST-4471", "quantity": 3000, "unit": "PCS", "unit_price": 10.0, "amount": 30000 },
+        { "style_number": "ST-4472", "quantity": 3000, "unit": "PCS", "unit_price": 7.333333, "amount": 22000 }
+      ]
+    },
+    "packing_list": {
+      "invoice_number": "INV-2026/045",
+      "consignee_name": "Northwind Retail GmbH",
+      "po_numbers": ["4471", "4472"],
+      "total_quantity": 5940,
+      "quantity_unit": "PCS",
+      "gross_weight_kg": 1820,
+      "net_weight_kg": 1680,
+      "carton_lines": [
+        { "quantity_pcs": 5940, "gross_weight_kg": 1820, "net_weight_kg": 1680 }
+      ]
+    }
+  }
+}

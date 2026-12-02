@@ -31,3 +31,8 @@ Running log of engineering and product choices made during implementation.
 
 - **OCR field-box locator (`worker/app/services/locate.py`):** Best-effort 1–8 word sliding window matcher using `rapidfuzz.fuzz.ratio >= 85` (exact digit sequence for numbers), producing normalized `{page, x, y, w, h, score}` boxes; also exposed via `POST /v1/locate`.
 - **Confirm flow (`POST /api/documents/[id]/confirm`):** Validates with strict Zod schemas + required-field gates per document type, records `changed_fields[]` in `audit_log` for live human-edit accuracy telemetry, upserts LCs (logging `lc.updated` amendments), auto-fills empty shipment buyer/ports/POs, and triggers worker `/v1/validate-shipment`.
+
+## 2026-12-02 — Day 4: Deterministic Rule Engine (R01–R23) & Discrepancy UI
+
+- **Migration `0005_checklist.sql`:** Added `shipments.manual_checklist jsonb not null default '{}'` and `profiles.terms_accepted_at timestamptz` (updating `handle_new_user()` trigger).
+- **Rule catalogue R01–R23:** Implemented as pure, null-safe functions in `worker/app/rules/` with SHA-1 fingerprinting, discrepancy sync (upsert/auto-resolve/preserve acknowledged/reopen resolved), and shipment status computation (`draft`, `in_progress`, `ready_to_ship`). Verified with 48 worker tests including Appendix B exact 2-errors + 1-warning demo scenario and Bengali party name matching.
