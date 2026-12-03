@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import {
   Activity,
-  ArrowLeft,
   ArrowRight,
   Calendar,
   ClipboardCheck,
@@ -17,6 +16,7 @@ import {
 import { createClient } from '@/lib/supabase/server';
 import { getAuthContext } from '@/lib/auth/tenancy';
 import BalanceBar from '@/components/domain/BalanceBar';
+import Breadcrumbs from '@/components/domain/Breadcrumbs';
 import { LcBondStatusChip, ShipmentStatusChip } from '@/components/domain/StatusChip';
 import LcCloseButton from '@/components/workspace/LcCloseButton';
 import { computeLcBalance, formatDhakaDate, formatMoney } from '@/lib/format';
@@ -67,13 +67,13 @@ export default async function LcDetailPage({
 
   return (
     <div className="space-y-6">
-      <Link
-        href="/bonds"
-        className="inline-flex items-center gap-1.5 text-xs text-ink-3 hover:text-ink-1 transition-colors"
-      >
-        <ArrowLeft className="w-3.5 h-3.5" />
-        <span>Back to BondIQ</span>
-      </Link>
+      <Breadcrumbs
+        items={[
+          { label: 'BondIQ', href: '/bonds' },
+          { label: 'LCs', href: '/bonds' },
+          { label: String(lc.lc_number), mono: true },
+        ]}
+      />
 
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-start gap-3.5">

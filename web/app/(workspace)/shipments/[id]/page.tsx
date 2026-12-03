@@ -1,9 +1,8 @@
-import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import { ArrowLeft } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { getAuthContext } from '@/lib/auth/tenancy';
 import { reapStuckDocuments } from '@/lib/alerts/reaper';
+import Breadcrumbs from '@/components/domain/Breadcrumbs';
 import ShipmentTabsClient, {
   type RequiredDocChecklistRow,
   type TimelineEntry,
@@ -115,13 +114,12 @@ export default async function ShipmentDetailPage({
 
   return (
     <div className="space-y-4">
-      <Link
-        href="/shipments"
-        className="inline-flex items-center gap-1.5 text-xs text-ink-3 hover:text-ink-1"
-      >
-        <ArrowLeft className="w-3.5 h-3.5" />
-        <span>Back to shipments</span>
-      </Link>
+      <Breadcrumbs
+        items={[
+          { label: 'Shipments', href: '/shipments' },
+          { label: String(shipment.reference), mono: true },
+        ]}
+      />
 
       <ShipmentTabsClient
         companyId={companyId}

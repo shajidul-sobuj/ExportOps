@@ -1,10 +1,11 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import { ArrowLeft, CalendarClock, History, Scale, Ship } from 'lucide-react';
+import { CalendarClock, History, Scale, Ship } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { getAuthContext } from '@/lib/auth/tenancy';
 import { canDeleteData } from '@/lib/auth/roles';
 import BalanceBar from '@/components/domain/BalanceBar';
+import Breadcrumbs from '@/components/domain/Breadcrumbs';
 import { LcBondStatusChip } from '@/components/domain/StatusChip';
 import {
   BondCloseButton,
@@ -49,13 +50,13 @@ export default async function BondEntryDetailPage({
 
   return (
     <div className="space-y-6">
-      <Link
-        href="/bonds"
-        className="inline-flex items-center gap-1.5 text-xs text-ink-3 hover:text-ink-1 transition-colors"
-      >
-        <ArrowLeft className="w-3.5 h-3.5" />
-        <span>Back to BondIQ</span>
-      </Link>
+      <Breadcrumbs
+        items={[
+          { label: 'BondIQ', href: '/bonds' },
+          { label: 'Bonds & UDs', href: '/bonds' },
+          { label: String(entry.reference_no), mono: true },
+        ]}
+      />
 
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-start gap-3.5">

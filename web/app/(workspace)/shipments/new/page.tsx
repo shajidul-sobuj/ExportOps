@@ -6,7 +6,6 @@ import { useRouter } from 'next/navigation';
 import {
   AlertOctagon,
   Anchor,
-  ArrowLeft,
   Building2,
   Calendar,
   Hash,
@@ -17,6 +16,7 @@ import {
   Tag,
   X,
 } from 'lucide-react';
+import Breadcrumbs from '@/components/domain/Breadcrumbs';
 
 export default function NewShipmentPage() {
   const router = useRouter();
@@ -89,13 +89,12 @@ export default function NewShipmentPage() {
 
   return (
     <div className="max-w-2xl space-y-6">
-      <Link
-        href="/shipments"
-        className="inline-flex items-center gap-1.5 text-xs text-ink-3 hover:text-ink-1 transition-colors"
-      >
-        <ArrowLeft className="w-3.5 h-3.5" />
-        <span>Back to shipments</span>
-      </Link>
+      <Breadcrumbs
+        items={[
+          { label: 'Shipments', href: '/shipments' },
+          { label: 'New shipment' },
+        ]}
+      />
 
       <div className="flex items-start gap-3.5">
         <div className="w-11 h-11 rounded-2xl bg-emerald-500/12 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">

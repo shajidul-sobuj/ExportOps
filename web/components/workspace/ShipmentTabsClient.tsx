@@ -25,6 +25,7 @@ import {
   UploadCloud,
 } from 'lucide-react';
 import { DocStatusChip, ShipmentStatusChip } from '@/components/domain/StatusChip';
+import ShipmentMilestoneStepper from '@/components/domain/ShipmentMilestoneStepper';
 import ShipmentDocumentsPanel, {
   type ShipmentDocumentItem,
 } from '@/components/workspace/ShipmentDocumentsPanel';
@@ -199,6 +200,13 @@ export default function ShipmentTabsClient({
           )}
         </div>
       </div>
+
+      {/* Milestone progress stepper */}
+      <ShipmentMilestoneStepper
+        shipmentStatus={shipment.status}
+        documents={documents}
+        openErrorCount={openErrors}
+      />
 
       {/* Tab navigation */}
       <div className="flex items-center gap-1 border-b border-line overflow-x-auto">

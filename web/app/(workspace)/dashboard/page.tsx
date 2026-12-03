@@ -19,11 +19,13 @@ import {
   PackagePlus,
   Radar,
   Scale,
+  ScanSearch,
   ShieldAlert,
   Ship,
   Sparkles,
   UserPlus,
   Users,
+  XCircle,
   type LucideIcon,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
@@ -31,7 +33,7 @@ import { getAuthContext } from '@/lib/auth/tenancy';
 import BalanceBar from '@/components/domain/BalanceBar';
 import { ShipmentStatusChip } from '@/components/domain/StatusChip';
 import { daysUntilDhaka, formatDhakaDate, formatMoney } from '@/lib/format';
-import type { ShipmentStatus } from '@/lib/documents/constants';
+import { DOC_TYPE_LABELS, type DocType, type ShipmentStatus } from '@/lib/documents/constants';
 
 function describeAuditAction(action: string, after: Record<string, unknown> | null): {
   text: string;
@@ -117,6 +119,7 @@ export default async function DashboardPage() {
     { data: bonds },
     { data: audits },
     { count: memberCount },
+    { data: actionDocs },
   ] = await Promise.all([
     supabase
       .from('shipments')
@@ -150,6 +153,13 @@ export default async function DashboardPage() {
       .from('memberships')
       .select('user_id', { count: 'exact', head: true })
       .eq('company_id', companyId),
+    supabase
+      .from('documents')
+      .select('id, doc_type, status, original_filename, created_at')
+      .eq('company_id', companyId)
+      .in('status', ['needs_review', 'failed'])
+      .order('created_at', { ascending: false })
+      .limit(8),
   ]);
 
   const shipmentRows = shipments ?? [];
@@ -278,6 +288,49 @@ export default async function DashboardPage() {
     (shipmentRows.length > 0 ? 1 : 0) +
     ((memberCount ?? 1) > 1 ? 1 : 0);
   const setupDone = setupCompletedCount === 3;
+
+  // Build Flexport-style "Needs your action" queue (pending reviews, failed docs, open-error shipments)
+  const actionQueue: {
+    id: string;
+    kind: 'review' | 'failed' | 'errors';
+    title: string;
+    subtitle: string;
+    cta: string;
+    href: string;
+  }[] = [];
+
+  for (const d of actionDocs ?? []) {
+    const docTypeLabel = DOC_TYPE_LABELS[d.doc_type as DocType] ?? String(d.doc_type);
+    if (d.status === 'failed') {
+      actionQueue.push({
+        id: `doc-fail-${d.id}`,
+        kind: 'failed',
+        title: `Extraction failed: ${String(d.original_filename)}`,
+        subtitle: `${docTypeLabel} · Uploaded ${formatDhakaDate(String(d.created_at))}`,
+        cta: 'Retry / Enter manually',
+        href: `/documents/${d.id}/review`,
+      });
+    } else if (d.status === 'needs_review') {
+      actionQueue.push({
+        id: `doc-rev-${d.id}`,
+        kind: 'review',
+        title: `Confirm extracted ${docTypeLabel}: ${String(d.original_filename)}`,
+        subtitle: `Waiting for human sign-off · ${formatDhakaDate(String(d.created_at))}`,
+        cta: 'Review now',
+        href: `/documents/${d.id}/review`,
+      });
+    }
+  }
+  for (const s of shipmentsWithErrors.slice(0, 4)) {
+    actionQueue.push({
+      id: `ship-err-${s.id}`,
+      kind: 'errors',
+      title: `Resolve ${s.errors} error${s.errors > 1 ? 's' : ''} on ${s.reference}`,
+      subtitle: `${s.buyer_name || 'No buyer'} · Planned ship ${formatDhakaDate(s.planned_ship_date)}`,
+      cta: 'Inspect findings',
+      href: `/shipments/${s.id}`,
+    });
+  }
 
   const kpiCards = [
     {
@@ -462,6 +515,65 @@ export default async function DashboardPage() {
         </section>
       ) : (
         <>
+          {/* 1b. Needs your action queue */}
+          {actionQueue.length > 0 && (
+            <section className="rounded-2xl bg-surface-1 border border-amber-500/30 overflow-hidden">
+              <div className="px-5 py-3.5 border-b border-line bg-amber-500/[0.06] flex items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold text-ink-1 flex items-center gap-2">
+                  <span className="w-6 h-6 rounded-lg bg-amber-500/15 border border-amber-500/35 flex items-center justify-center text-amber-300">
+                    <ListChecks className="w-3.5 h-3.5" />
+                  </span>
+                  <span>Needs your action</span>
+                  <span className="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-[11px] font-mono text-amber-200">
+                    {actionQueue.length}
+                  </span>
+                </h2>
+                <span className="text-[11px] text-ink-3 hidden sm:inline">
+                  Prioritised reviews, failed extractions &amp; open errors
+                </span>
+              </div>
+              <div className="divide-y divide-line">
+                {actionQueue.slice(0, 6).map((item) => {
+                  const Icon =
+                    item.kind === 'failed'
+                      ? XCircle
+                      : item.kind === 'review'
+                        ? ScanSearch
+                        : AlertOctagon;
+                  const iconTone =
+                    item.kind === 'review'
+                      ? 'bg-amber-500/15 border-amber-500/30 text-amber-300'
+                      : 'bg-rose-500/15 border-rose-500/30 text-rose-400';
+                  return (
+                    <div
+                      key={item.id}
+                      className="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-white/[0.02] transition-colors"
+                    >
+                      <div className="flex items-start gap-3 min-w-0">
+                        <span
+                          className={`w-8 h-8 rounded-xl border flex items-center justify-center shrink-0 mt-0.5 ${iconTone}`}
+                        >
+                          <Icon className="w-4 h-4" />
+                        </span>
+                        <div className="min-w-0">
+                          <div className="text-sm font-medium text-ink-1 truncate">{item.title}</div>
+                          <div className="text-xs text-ink-3 truncate mt-0.5">{item.subtitle}</div>
+                        </div>
+                      </div>
+                      <Link
+                        href={item.href}
+                        className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-200 text-xs font-medium px-3.5 py-2 shrink-0 transition-colors"
+                      >
+                        <span>{item.cta}</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </Link>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
           {/* 2. At-risk shipments */}
           <section className="rounded-2xl bg-surface-1 border border-line overflow-hidden">
             <div className="px-5 py-4 border-b border-line bg-surface-2/40 flex items-center justify-between">

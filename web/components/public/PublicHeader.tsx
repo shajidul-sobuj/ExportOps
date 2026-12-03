@@ -10,6 +10,7 @@ import {
   Layers,
   LogIn,
   Menu,
+  MonitorPlay,
   Workflow,
   X,
 } from 'lucide-react';
@@ -17,6 +18,7 @@ import BrandLogo from '@/components/domain/BrandLogo';
 
 const NAV_LINKS = [
   { href: '/#how-it-works', label: 'How it works', icon: Workflow },
+  { href: '/#product-tour', label: 'Product tour', icon: MonitorPlay },
   { href: '/#features', label: 'Features', icon: Layers },
   { href: '/pricing', label: 'Pricing', icon: CreditCard },
   { href: '/help', label: 'Help', icon: BookOpen },

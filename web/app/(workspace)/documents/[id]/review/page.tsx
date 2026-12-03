@@ -29,13 +29,23 @@ export default async function DocumentReviewPage({
     notFound();
   }
 
-  const { data: extraction } = await supabase
-    .from('extractions')
-    .select('raw_json, reviewed_json, field_boxes, warnings')
-    .eq('company_id', ctx.activeCompany.id)
-    .eq('document_id', id)
-    .eq('is_current', true)
-    .maybeSingle();
+  const [{ data: extraction }, shipmentRes] = await Promise.all([
+    supabase
+      .from('extractions')
+      .select('raw_json, reviewed_json, field_boxes, warnings')
+      .eq('company_id', ctx.activeCompany.id)
+      .eq('document_id', id)
+      .eq('is_current', true)
+      .maybeSingle(),
+    doc.shipment_id
+      ? supabase
+          .from('shipments')
+          .select('reference')
+          .eq('company_id', ctx.activeCompany.id)
+          .eq('id', doc.shipment_id)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
 
   const initialData =
     (extraction?.reviewed_json as Record<string, unknown> | null) ??
@@ -46,6 +56,9 @@ export default async function DocumentReviewPage({
     <ReviewForm
       documentId={String(doc.id)}
       shipmentId={(doc.shipment_id as string | null) ?? null}
+      shipmentReference={
+        shipmentRes.data?.reference ? String(shipmentRes.data.reference) : null
+      }
       docType={doc.doc_type as DocType}
       status={doc.status as DocStatus}
       originalFilename={String(doc.original_filename)}

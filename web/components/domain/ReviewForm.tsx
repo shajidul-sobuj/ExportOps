@@ -1,12 +1,11 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   AlertOctagon,
   AlertTriangle,
-  ArrowLeft,
+  ArrowDownCircle,
   Boxes,
   CheckCircle2,
   ClipboardCheck,
@@ -23,6 +22,7 @@ import {
   Trash2,
   Unlock,
 } from 'lucide-react';
+import Breadcrumbs from '@/components/domain/Breadcrumbs';
 import PageViewer from '@/components/domain/PageViewer';
 import { DocStatusChip } from '@/components/domain/StatusChip';
 import {
@@ -107,6 +107,7 @@ const FIELD_SPECS: Record<string, FieldSpec[]> = {
 export interface ReviewFormProps {
   documentId: string;
   shipmentId: string | null;
+  shipmentReference?: string | null;
   docType: DocType;
   status: DocStatus;
   originalFilename: string;
@@ -120,6 +121,7 @@ export interface ReviewFormProps {
 export default function ReviewForm({
   documentId,
   shipmentId,
+  shipmentReference,
   docType,
   status: initialStatus,
   originalFilename,
@@ -152,6 +154,46 @@ export default function ReviewForm({
   const specs = FIELD_SPECS[docType] ?? [];
   const activeBox = activeField ? (fieldBoxes[activeField] ?? null) : null;
   const activeFieldSpec = activeField ? specs.find((s) => s.key === activeField) : null;
+
+  // Compute field review progress + ordered list of fields needing human attention
+  const reviewMetrics = useMemo(() => {
+    let filled = 0;
+    const flaggedKeys: string[] = [];
+    for (const spec of specs) {
+      const val = formData[spec.key];
+      const isFilled =
+        Array.isArray(val)
+          ? val.length > 0
+          : val !== null && val !== undefined && String(val).trim() !== '';
+      if (isFilled) filled += 1;
+
+      const missingRequired = Boolean(spec.requiredForConfirm && !isFilled);
+      const hasWarn = warnings.some((w) => w.includes(spec.key));
+      const isBangla = containsBengali(val);
+      if (missingRequired || hasWarn || isBangla) {
+        flaggedKeys.push(spec.key);
+      }
+    }
+    return {
+      filled,
+      total: specs.length,
+      pct: specs.length > 0 ? Math.round((filled / specs.length) * 100) : 100,
+      flaggedKeys,
+    };
+  }, [specs, formData, warnings]);
+
+  function jumpToNextFlagged() {
+    if (reviewMetrics.flaggedKeys.length === 0) return;
+    const currentIndex = activeField ? reviewMetrics.flaggedKeys.indexOf(activeField) : -1;
+    const nextKey =
+      reviewMetrics.flaggedKeys[(currentIndex + 1) % reviewMetrics.flaggedKeys.length];
+    setActiveField(nextKey);
+    const el = document.getElementById(`field-${nextKey}`);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.focus();
+    }
+  }
 
   useEffect(() => {
     if (!dirty) return;
@@ -311,14 +353,25 @@ export default function ReviewForm({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-1.5 min-w-0">
-          <Link
-            href={shipmentId ? `/shipments/${shipmentId}` : '/bonds'}
-            className="inline-flex items-center gap-1.5 text-xs text-ink-3 hover:text-ink-1 transition-colors"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>{shipmentId ? 'Back to shipment' : 'Back to LCs & Bonds'}</span>
-          </Link>
+        <div className="space-y-2 min-w-0">
+          <Breadcrumbs
+            items={
+              shipmentId
+                ? [
+                    { label: 'Shipments', href: '/shipments' },
+                    {
+                      label: shipmentReference || 'Shipment',
+                      href: `/shipments/${shipmentId}`,
+                      mono: Boolean(shipmentReference),
+                    },
+                    { label: originalFilename },
+                  ]
+                : [
+                    { label: 'BondIQ', href: '/bonds' },
+                    { label: originalFilename },
+                  ]
+            }
+          />
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="w-8 h-8 rounded-xl bg-emerald-500/12 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
               <ScanSearch className="w-4 h-4" />
@@ -452,12 +505,41 @@ export default function ReviewForm({
             </div>
           ) : (
             <>
-              <div className="px-5 py-3 border-b border-line bg-surface-2/60 flex items-center justify-between text-xs">
-                <span className="font-semibold text-ink-1">Extracted Fields</span>
-                <span className="text-ink-3 inline-flex items-center gap-1.5">
-                  <Crosshair className="w-3 h-3 text-amber-400" />
-                  <span>Focus or hover a field to locate on page</span>
-                </span>
+              <div className="px-5 py-3 border-b border-line bg-surface-2/60 space-y-2 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="font-semibold text-ink-1">Extracted Fields</span>
+                    <span className="font-mono text-[11px] text-ink-3">
+                      {reviewMetrics.filled}/{reviewMetrics.total} filled
+                    </span>
+                    {reviewMetrics.flaggedKeys.length > 0 && (
+                      <span className="px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-[10px] font-mono text-amber-300">
+                        {reviewMetrics.flaggedKeys.length} need check
+                      </span>
+                    )}
+                  </div>
+                  {reviewMetrics.flaggedKeys.length > 0 ? (
+                    <button
+                      type="button"
+                      onClick={jumpToNextFlagged}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/35 bg-amber-500/10 hover:bg-amber-500/20 px-2.5 py-1 text-[11px] font-medium text-amber-200 transition-colors"
+                    >
+                      <ArrowDownCircle className="w-3.5 h-3.5" />
+                      <span>Next flagged field</span>
+                    </button>
+                  ) : (
+                    <span className="text-ink-3 inline-flex items-center gap-1.5">
+                      <Crosshair className="w-3 h-3 text-amber-400" />
+                      <span>Hover or focus a field to locate</span>
+                    </span>
+                  )}
+                </div>
+                <div className="h-1.5 w-full rounded-full bg-surface-1 overflow-hidden border border-line">
+                  <div
+                    className="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full transition-all duration-300"
+                    style={{ width: `${reviewMetrics.pct}%` }}
+                  />
+                </div>
               </div>
 
               <div className="flex-1 overflow-y-auto p-5 space-y-5">

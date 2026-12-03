@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -16,6 +16,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   ScanSearch,
+  Search,
   Shield,
   ShieldCheck,
   Ship,
@@ -26,6 +27,7 @@ import {
 } from 'lucide-react';
 import type { MemberRole } from '@/lib/auth/roles';
 import BrandLogo from '@/components/domain/BrandLogo';
+import CommandPalette from '@/components/workspace/CommandPalette';
 import NotificationBell from '@/components/workspace/NotificationBell';
 
 export interface WorkspaceShellProps {
@@ -86,6 +88,19 @@ export default function WorkspaceShell({
   const pathname = usePathname() ?? '';
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+
+  // Global Cmd+K / Ctrl+K shortcut for CommandPalette
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen((prev) => !prev);
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   const items: NavItem[] = useMemo(
     () =>
@@ -329,7 +344,20 @@ export default function WorkspaceShell({
           </div>
 
           <div className="flex items-center gap-2 sm:gap-2.5">
-            <div className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-2/80 border border-line text-xs text-ink-2 max-w-[200px]">
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              aria-label="Quick search (Cmd+K)"
+              className="inline-flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-lg bg-surface-2/80 hover:bg-white/[0.06] border border-line text-xs text-ink-3 hover:text-ink-1 transition-colors"
+            >
+              <Search className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+              <span className="hidden sm:inline">Search shipments, LCs...</span>
+              <kbd className="hidden md:inline-block px-1.5 py-0.5 rounded bg-surface-1 border border-line font-mono text-[10px] text-ink-3">
+                ⌘K
+              </kbd>
+            </button>
+
+            <div className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-2/80 border border-line text-xs text-ink-2 max-w-[200px]">
               <Building2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
               <span className="truncate font-medium">{companyName}</span>
               <span className="px-1.5 py-0.2 rounded bg-emerald-500/15 text-emerald-300 text-[10px] font-mono uppercase shrink-0">
@@ -362,6 +390,12 @@ export default function WorkspaceShell({
           {children}
         </main>
       </div>
+
+      <CommandPalette
+        open={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        isPlatformAdmin={isPlatformAdmin}
+      />
     </div>
   );
 }
