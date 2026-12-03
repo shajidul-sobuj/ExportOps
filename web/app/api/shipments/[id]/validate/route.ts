@@ -33,6 +33,34 @@ export async function POST(
     return apiError(404, 'not_found', 'Shipment not found.');
   }
 
+  if (auth.ctx.isDemoMode) {
+    const { data: openFindings } = await supabase
+      .from('discrepancies')
+      .select('severity, status')
+      .eq('company_id', activeCompany.id)
+      .eq('shipment_id', shipmentId)
+      .eq('status', 'open');
+
+    const rows = openFindings ?? [];
+    const errors = rows.filter((f) => f.severity === 'error').length;
+    const warnings = rows.filter((f) => f.severity === 'warning').length;
+    const infos = rows.filter((f) => f.severity === 'info').length;
+    const nextStatus = errors === 0 ? 'ready_to_ship' : 'in_progress';
+
+    await supabase
+      .from('shipments')
+      .update({ status: nextStatus })
+      .eq('company_id', activeCompany.id)
+      .eq('id', shipmentId);
+
+    return NextResponse.json({
+      errors,
+      warnings,
+      infos,
+      shipment_status: nextStatus,
+    });
+  }
+
   const result = await triggerWorkerValidateShipment(shipmentId, activeCompany.id);
   if (!result) {
     return apiError(

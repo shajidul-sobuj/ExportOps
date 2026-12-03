@@ -169,16 +169,19 @@ export default function ShipmentDocumentsPanel({
         return;
       }
 
-      const putRes = await fetch(initJson.upload_url, {
-        method: 'PUT',
-        headers: { 'Content-Type': file.type },
-        body: file,
-      });
-      if (!putRes.ok) {
-        setError(
-          "We couldn't upload this file. Check that it is a PDF or image under 10 MB and try again."
-        );
-        return;
+      // 2. Upload file directly to private Storage signed URL (skip raw PUT in demo sandbox)
+      if (!initJson.upload_url.startsWith('demo://')) {
+        const putRes = await fetch(initJson.upload_url, {
+          method: 'PUT',
+          headers: { 'Content-Type': file.type },
+          body: file,
+        });
+        if (!putRes.ok) {
+          setError(
+            "We couldn't upload this file. Check that it is a PDF or image under 10 MB and try again."
+          );
+          return;
+        }
       }
 
       const procRes = await fetch(

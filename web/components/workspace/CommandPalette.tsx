@@ -7,6 +7,7 @@ import {
   Bell,
   BookOpen,
   CornerDownLeft,
+  Files,
   Landmark,
   LayoutDashboard,
   Loader2,
@@ -77,6 +78,14 @@ export default function CommandPalette({
         href: '/shipments',
         group: 'Navigation',
         icon: Ship,
+      },
+      {
+        id: 'nav-documents',
+        label: 'Document Hub',
+        sublabel: 'All uploaded invoices, packing lists & LCs',
+        href: '/documents',
+        group: 'Navigation',
+        icon: Files,
       },
       {
         id: 'nav-new-shipment',

@@ -190,7 +190,7 @@ export default function LandingPage() {
 
             <h1 className="text-4xl sm:text-6xl font-extrabold tracking-tight text-ink-1 leading-[1.08]">
               Catch export document errors{' '}
-              <span className="bg-gradient-to-r from-emerald-300 via-teal-200 to-emerald-400 bg-clip-text text-transparent animate-gradient-x">
+              <span className="bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 dark:from-emerald-300 dark:via-teal-200 dark:to-emerald-400 bg-clip-text text-transparent animate-gradient-x">
                 before your shipment gets stuck.
               </span>
             </h1>
@@ -588,7 +588,7 @@ export default function LandingPage() {
       {/* ── SECURITY ARCHITECTURE & PRIVACY BAND ── */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6 py-20 border-b border-line space-y-8">
         <Reveal>
-          <div className="relative rounded-2xl bg-gradient-to-br from-surface-1 via-surface-1 to-emerald-950/30 border border-line-strong p-6 sm:p-10 overflow-hidden space-y-8">
+          <div className="relative rounded-2xl bg-gradient-to-br from-surface-1 via-surface-1 to-emerald-50/80 dark:to-emerald-950/30 border border-line-strong p-6 sm:p-10 overflow-hidden space-y-8">
             <div className="pointer-events-none absolute top-0 left-0 right-0 h-px overflow-hidden">
               <div className="h-full w-1/3 bg-gradient-to-r from-transparent via-emerald-400 to-transparent animate-border-beam" />
             </div>

@@ -7,6 +7,7 @@ import {
   Calendar,
   ChevronRight,
   Clock,
+  Download,
   FileCheck2,
   Filter,
   Landmark,
@@ -18,6 +19,7 @@ import {
   Tag,
 } from 'lucide-react';
 import { ShipmentStatusChip } from '@/components/domain/StatusChip';
+import { sanitizeCsvCell } from '@/lib/security/csv';
 import type { ShipmentStatus } from '@/lib/documents/constants';
 
 export interface ShipmentListRow {
@@ -78,6 +80,34 @@ export default function ShipmentsListClient({
     });
   }, [initialShipments, query, statusFilter]);
 
+  function handleExportCsv() {
+    const headers = ['Reference', 'Buyer', 'PO Numbers', 'LC', 'Planned Ship Date', 'Status', 'Docs Confirmed', 'Docs Total'];
+    const lines = [
+      headers.map(sanitizeCsvCell).join(','),
+      ...filtered.map((s) =>
+        [
+          s.reference,
+          s.buyer_name ?? '',
+          s.po_numbers.join('; '),
+          s.lc_number ?? '',
+          s.planned_ship_date ?? '',
+          s.status,
+          s.docs_confirmed,
+          s.docs_total,
+        ]
+          .map(sanitizeCsvCell)
+          .join(',')
+      ),
+    ];
+    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `exportops-shipments-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -92,13 +122,25 @@ export default function ShipmentsListClient({
             </p>
           </div>
         </div>
-        <Link
-          href="/shipments/new"
-          className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm px-4 py-2.5 transition-colors shadow-[0_0_20px_rgba(16,185,129,0.18)]"
-        >
-          <PackagePlus className="w-4 h-4" />
-          <span>New shipment</span>
-        </Link>
+        <div className="flex flex-wrap items-center gap-2.5">
+          {filtered.length > 0 && (
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              className="inline-flex items-center gap-2 rounded-xl border border-line-strong bg-surface-1 hover:bg-surface-2 text-ink-1 font-medium text-sm px-3.5 py-2.5 transition-colors"
+            >
+              <Download className="w-4 h-4 text-emerald-500" />
+              <span>Export CSV</span>
+            </button>
+          )}
+          <Link
+            href="/shipments/new"
+            className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm px-4 py-2.5 transition-colors shadow-[0_0_20px_rgba(16,185,129,0.18)]"
+          >
+            <PackagePlus className="w-4 h-4" />
+            <span>New shipment</span>
+          </Link>
+        </div>
       </div>
 
       {/* Summary strip */}

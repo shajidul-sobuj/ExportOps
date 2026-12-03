@@ -219,7 +219,7 @@ export default function ProductTour() {
           {active === 'review_studio' && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 animate-fade-in">
               {/* Simulated page scan with bounding box */}
-              <div className="rounded-xl bg-slate-950 border border-line p-4 space-y-3">
+              <div className="rounded-xl bg-slate-100 dark:bg-slate-950 border border-line p-4 space-y-3">
                 <div className="flex items-center justify-between text-[11px] text-ink-3 font-mono border-b border-line pb-2">
                   <span>INV-2026-045.pdf · Page 1/1</span>
                   <span className="inline-flex items-center gap-1 text-amber-300">

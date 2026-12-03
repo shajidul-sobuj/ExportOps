@@ -18,11 +18,14 @@ import {
   Landmark,
   LayoutGrid,
   Navigation,
+  Pencil,
+  Save,
   ShieldAlert,
   Ship,
   Square,
   StickyNote,
   UploadCloud,
+  X,
 } from 'lucide-react';
 import { DocStatusChip, ShipmentStatusChip } from '@/components/domain/StatusChip';
 import ShipmentMilestoneStepper from '@/components/domain/ShipmentMilestoneStepper';
@@ -88,6 +91,34 @@ export default function ShipmentTabsClient({
     shipment.manual_checklist ?? {}
   );
   const [busyAction, setBusyAction] = useState(false);
+
+  // Inline Edit Shipment modal state
+  const [editOpen, setEditOpen] = useState(false);
+  const [editBuyer, setEditBuyer] = useState(shipment.buyer_name ?? '');
+  const [editLcId, setEditLcId] = useState(shipment.lc_id ?? '');
+  const [editShipDate, setEditShipDate] = useState(shipment.planned_ship_date ?? '');
+  const [editPol, setEditPol] = useState(shipment.port_of_loading ?? '');
+  const [editPod, setEditPod] = useState(shipment.port_of_discharge ?? '');
+  const [editPos, setEditPos] = useState(shipment.po_numbers.join(', '));
+  const [editNotes, setEditNotes] = useState(shipment.notes ?? '');
+
+  async function handleSaveEdit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const pos = editPos
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    await patchShipment({
+      buyer_name: editBuyer.trim() || null,
+      lc_id: editLcId || null,
+      planned_ship_date: editShipDate || null,
+      port_of_loading: editPol.trim() || null,
+      port_of_discharge: editPod.trim() || null,
+      po_numbers: pos,
+      notes: editNotes.trim() || null,
+    });
+    setEditOpen(false);
+  }
 
   const openErrors = discrepancies.filter(
     (d) => d.status === 'open' && d.severity === 'error'
@@ -176,6 +207,14 @@ export default function ShipmentTabsClient({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setEditOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-surface-2 hover:bg-white/[0.06] px-3.5 py-2 text-xs font-medium text-ink-1 transition-colors"
+          >
+            <Pencil className="w-3.5 h-3.5 text-emerald-500" />
+            <span>Edit details</span>
+          </button>
           {shipment.status !== 'shipped' && shipment.status !== 'closed' && (
             <button
               type="button"
@@ -478,6 +517,126 @@ export default function ShipmentTabsClient({
             </div>
           )}
         </section>
+      )}
+
+      {editOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Edit shipment details"
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setEditOpen(false)}
+        >
+          <form
+            onSubmit={handleSaveEdit}
+            onClick={(e) => e.stopPropagation()}
+            className="max-w-lg w-full rounded-2xl bg-surface-1 border border-line-strong p-6 space-y-4 shadow-2xl animate-scale-up"
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-semibold text-ink-1">
+                Edit Shipment — <span className="font-mono">{shipment.reference}</span>
+              </h2>
+              <button
+                type="button"
+                onClick={() => setEditOpen(false)}
+                aria-label="Close modal"
+                className="p-1 text-ink-3 hover:text-ink-1"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div>
+                <label className="block font-medium text-ink-2 mb-1">Buyer name</label>
+                <input
+                  type="text"
+                  value={editBuyer}
+                  onChange={(e) => setEditBuyer(e.target.value)}
+                  className="w-full rounded-xl bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1"
+                />
+              </div>
+              <div>
+                <label className="block font-medium text-ink-2 mb-1">Linked LC</label>
+                <select
+                  value={editLcId}
+                  onChange={(e) => setEditLcId(e.target.value)}
+                  className="w-full rounded-xl bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1"
+                >
+                  <option value="">None</option>
+                  {openLcs.map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {l.lc_number}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block font-medium text-ink-2 mb-1">Planned ship date</label>
+                <input
+                  type="date"
+                  value={editShipDate}
+                  onChange={(e) => setEditShipDate(e.target.value)}
+                  className="w-full rounded-xl bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1"
+                />
+              </div>
+              <div>
+                <label className="block font-medium text-ink-2 mb-1">PO numbers (comma-separated)</label>
+                <input
+                  type="text"
+                  value={editPos}
+                  onChange={(e) => setEditPos(e.target.value)}
+                  className="w-full rounded-xl bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1 font-mono"
+                />
+              </div>
+              <div>
+                <label className="block font-medium text-ink-2 mb-1">Port of loading</label>
+                <input
+                  type="text"
+                  value={editPol}
+                  onChange={(e) => setEditPol(e.target.value)}
+                  className="w-full rounded-xl bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1"
+                />
+              </div>
+              <div>
+                <label className="block font-medium text-ink-2 mb-1">Port of discharge</label>
+                <input
+                  type="text"
+                  value={editPod}
+                  onChange={(e) => setEditPod(e.target.value)}
+                  className="w-full rounded-xl bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block font-medium text-ink-2 mb-1">Notes</label>
+                <textarea
+                  rows={3}
+                  value={editNotes}
+                  onChange={(e) => setEditNotes(e.target.value)}
+                  className="w-full rounded-xl bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2 border-t border-line">
+              <button
+                type="button"
+                onClick={() => setEditOpen(false)}
+                className="rounded-xl border border-line-strong px-4 py-2 text-xs text-ink-2 hover:text-ink-1"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={busyAction}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs px-4 py-2 transition-colors"
+              >
+                <Save className="w-3.5 h-3.5" />
+                <span>{busyAction ? 'Saving...' : 'Save changes'}</span>
+              </button>
+            </div>
+          </form>
+        </div>
       )}
     </div>
   );

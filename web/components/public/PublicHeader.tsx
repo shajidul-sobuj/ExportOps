@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import BrandLogo from '@/components/domain/BrandLogo';
+import ThemeToggle from '@/components/domain/ThemeToggle';
 
 const NAV_LINKS = [
   { href: '/#how-it-works', label: 'How it works', icon: Workflow },
@@ -55,6 +56,7 @@ export default function PublicHeader() {
         </nav>
 
         <div className="flex items-center gap-2">
+          <ThemeToggle />
           <Link
             href="/login"
             className="hidden sm:inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs sm:text-sm font-medium text-ink-2 hover:text-ink-1 hover:bg-white/[0.04] transition-colors"

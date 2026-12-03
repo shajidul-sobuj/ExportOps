@@ -19,6 +19,7 @@ import BalanceBar from '@/components/domain/BalanceBar';
 import Breadcrumbs from '@/components/domain/Breadcrumbs';
 import { LcBondStatusChip, ShipmentStatusChip } from '@/components/domain/StatusChip';
 import LcCloseButton from '@/components/workspace/LcCloseButton';
+import LcEditModalButton from '@/components/workspace/LcEditModalButton';
 import { computeLcBalance, formatDhakaDate, formatMoney } from '@/lib/format';
 import type { ShipmentStatus } from '@/lib/documents/constants';
 
@@ -104,6 +105,25 @@ export default async function LcDetailPage({
               <ExternalLink className="w-3 h-3 text-ink-3" />
             </Link>
           )}
+          <LcEditModalButton
+            lc={{
+              id: String(lc.id),
+              lc_number: String(lc.lc_number),
+              currency: String(lc.currency ?? 'USD'),
+              amount: Number(lc.amount ?? 0),
+              tol_plus: Number(lc.tol_plus ?? 0),
+              tol_minus: Number(lc.tol_minus ?? 0),
+              expiry_date: (lc.expiry_date as string | null) ?? null,
+              latest_shipment_date: (lc.latest_shipment_date as string | null) ?? null,
+              presentation_days:
+                lc.presentation_days !== null && lc.presentation_days !== undefined
+                  ? Number(lc.presentation_days)
+                  : null,
+              incoterm: (lc.incoterm as string | null) ?? null,
+              port_of_loading: (lc.port_of_loading as string | null) ?? null,
+              port_of_discharge: (lc.port_of_discharge as string | null) ?? null,
+            }}
+          />
           <LcCloseButton lcId={String(lc.id)} status={String(lc.status)} />
         </div>
       </div>

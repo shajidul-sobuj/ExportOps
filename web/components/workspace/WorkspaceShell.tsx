@@ -7,6 +7,7 @@ import {
   Bell,
   Building2,
   Crown,
+  Files,
   FlaskConical,
   HelpCircle,
   Landmark,
@@ -28,6 +29,7 @@ import {
 } from 'lucide-react';
 import type { MemberRole } from '@/lib/auth/roles';
 import BrandLogo from '@/components/domain/BrandLogo';
+import ThemeToggle from '@/components/domain/ThemeToggle';
 import CommandPalette from '@/components/workspace/CommandPalette';
 import NotificationBell from '@/components/workspace/NotificationBell';
 
@@ -51,6 +53,7 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { href: '/dashboard', label: 'Control Tower', icon: LayoutDashboard, group: 'operations' },
   { href: '/shipments', label: 'Shipments', icon: Ship, group: 'operations' },
+  { href: '/documents', label: 'Documents', icon: Files, group: 'operations' },
   { href: '/bonds', label: 'LCs & Bonds', icon: Landmark, group: 'operations' },
   { href: '/notifications', label: 'Notifications', icon: Bell, group: 'monitoring' },
   { href: '/settings', label: 'Settings', icon: SlidersHorizontal, group: 'workspace' },
@@ -65,6 +68,7 @@ const GROUP_LABELS: Record<NavItem['group'], string> = {
 function resolveHeaderContext(pathname: string): { title: string; icon: LucideIcon } {
   if (pathname.startsWith('/shipments/new')) return { title: 'New Shipment', icon: PackagePlus };
   if (pathname.startsWith('/shipments')) return { title: 'Shipments', icon: Ship };
+  if (pathname === '/documents') return { title: 'Document Hub', icon: Files };
   if (pathname.startsWith('/documents')) return { title: 'Review Studio', icon: ScanSearch };
   if (pathname.startsWith('/bonds')) return { title: 'BondIQ — LCs & Bonds', icon: Landmark };
   if (pathname.startsWith('/notifications')) return { title: 'Notifications', icon: Bell };
@@ -151,8 +155,7 @@ export default function WorkspaceShell({
               {groupItems.map((item) => {
                 const active =
                   pathname === item.href ||
-                  pathname.startsWith(`${item.href}/`) ||
-                  (item.href === '/shipments' && pathname.startsWith('/documents/'));
+                  pathname.startsWith(`${item.href}/`);
                 const Icon = item.icon;
                 return (
                   <Link
@@ -368,6 +371,8 @@ export default function WorkspaceShell({
               </span>
             </div>
 
+            <ThemeToggle />
+
             <Link
               href="/help"
               title="Help & Guides"
@@ -408,7 +413,7 @@ export default function WorkspaceShell({
           </div>
         )}
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto">
           {children}
         </main>
       </div>

@@ -169,7 +169,7 @@ export default function PageViewer({
         </div>
       </div>
 
-      <div className="flex-1 overflow-auto bg-slate-950/90 p-4 flex items-start justify-center">
+      <div className="flex-1 overflow-auto bg-slate-100 dark:bg-slate-950/90 p-4 flex items-start justify-center">
         {loading ? (
           <div className="m-auto flex flex-col items-center gap-2 text-xs text-ink-3">
             <Loader2 className="w-5 h-5 animate-spin text-emerald-400" />

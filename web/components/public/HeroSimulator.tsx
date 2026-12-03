@@ -74,7 +74,7 @@ export default function HeroSimulator() {
       {/* Split Workspace: Left = Document OCR + Highlight Boxes, Right = Deterministic Rules + BondIQ */}
       <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-line">
         {/* Left: Scanned Document Preview with Animated Scan Line */}
-        <div className="lg:col-span-5 p-5 bg-slate-950/60 relative overflow-hidden space-y-4">
+        <div className="lg:col-span-5 p-5 bg-slate-100/80 dark:bg-slate-950/60 relative overflow-hidden space-y-4">
           <div className="flex items-center justify-between text-xs">
             <span className="inline-flex items-center gap-1.5 text-emerald-300 font-medium">
               <ScanLine className="w-3.5 h-3.5" />

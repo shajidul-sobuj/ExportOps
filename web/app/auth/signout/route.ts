@@ -2,8 +2,12 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { createClient, isSupabaseServerConfigured } from '@/lib/supabase/server';
 import { ACTIVE_COMPANY_COOKIE } from '@/lib/auth/roles';
 import { DEMO_SESSION_COOKIE } from '@/lib/auth/demo';
+import { resetDemoTables } from '@/lib/auth/demo-client';
 
 export async function POST(request: NextRequest) {
+  if (request.cookies.get(DEMO_SESSION_COOKIE)?.value === '1') {
+    resetDemoTables();
+  }
   if (isSupabaseServerConfigured()) {
     const supabase = await createClient();
     await supabase.auth.signOut();

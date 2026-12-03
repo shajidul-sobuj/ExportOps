@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { NextRequest } from 'next/server';
 import { GET as getDemoStatus, POST as postDemoLogin } from '@/app/api/auth/demo/route';
 import { DEMO_EMAIL, DEMO_PASSWORD, DEMO_SESSION_COOKIE } from '@/lib/auth/demo';
-import { createDemoSupabaseClient } from '@/lib/auth/demo-client';
+import { createDemoSupabaseClient, resetDemoTables } from '@/lib/auth/demo-client';
 
 describe('Demo Testing Login API (/api/auth/demo)', () => {
   const origEnv = { ...process.env };
@@ -65,7 +65,8 @@ describe('Demo Testing Login API (/api/auth/demo)', () => {
     expect(loginRes.status).toBe(403);
   });
 
-  it('createDemoSupabaseClient serves Appendix B shipments, LC, discrepancies, and preview URLs', async () => {
+  it('createDemoSupabaseClient persists mutations in sandbox and resets cleanly', async () => {
+    resetDemoTables();
     const client = createDemoSupabaseClient();
     const { data: ships } = await client.from('shipments').select('*');
     const { data: findings } = await client.from('discrepancies').select('*').eq('status', 'open');
@@ -75,5 +76,22 @@ describe('Demo Testing Login API (/api/auth/demo)', () => {
     expect((ships ?? []).length).toBe(2);
     expect((findings ?? []).length).toBe(3);
     expect(signed?.signedUrl).toContain('data:image/svg+xml');
+
+    // Mutate a discrepancy to resolved and verify persistence across client calls
+    const firstId = String((findings ?? [])[0].id);
+    await client.from('discrepancies').update({ status: 'resolved' }).eq('id', firstId);
+    const { data: openAfter } = await createDemoSupabaseClient()
+      .from('discrepancies')
+      .select('*')
+      .eq('status', 'open');
+    expect((openAfter ?? []).length).toBe(2);
+
+    // Reset restores original Appendix B fixture
+    resetDemoTables();
+    const { data: openReset } = await createDemoSupabaseClient()
+      .from('discrepancies')
+      .select('*')
+      .eq('status', 'open');
+    expect((openReset ?? []).length).toBe(3);
   });
 });

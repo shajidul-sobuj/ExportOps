@@ -32,6 +32,7 @@ import { createClient } from '@/lib/supabase/server';
 import { getAuthContext } from '@/lib/auth/tenancy';
 import BalanceBar from '@/components/domain/BalanceBar';
 import { ShipmentStatusChip } from '@/components/domain/StatusChip';
+import DashboardCharts from '@/components/workspace/DashboardCharts';
 import { daysUntilDhaka, formatDhakaDate, formatMoney } from '@/lib/format';
 import { DOC_TYPE_LABELS, type DocType, type ShipmentStatus } from '@/lib/documents/constants';
 
@@ -282,6 +283,35 @@ export default async function DashboardPage() {
     .sort((a, b) => a.remaining - b.remaining)
     .slice(0, 5);
 
+  const primaryCurrency = lowestLcs[0]?.currency ?? 'USD';
+  const portfolioSummary = (lcBalances ?? []).reduce(
+    (acc, b) => {
+      const amt = Number(b.amount ?? 0);
+      const tol = Number(b.tol_plus ?? 0);
+      acc.totalLimit += amt;
+      acc.totalLimitWithTol += amt * (1 + tol / 100);
+      acc.totalUsed += Number(b.used ?? 0);
+      acc.openCount += 1;
+      return acc;
+    },
+    { totalLimit: 0, totalLimitWithTol: 0, totalUsed: 0, openCount: 0 }
+  );
+
+  const complianceSummary = {
+    clearCount: activeShipments.filter((s) => s.errors === 0 && s.warnings === 0).length,
+    warningOnlyCount: activeShipments.filter((s) => s.errors === 0 && s.warnings > 0).length,
+    errorCount: shipmentsWithErrors.length,
+  };
+
+  const pipelineSummary = {
+    draft: enrichedShipments.filter((s) => s.status === 'draft').length,
+    inProgress: enrichedShipments.filter((s) => s.status === 'in_progress').length,
+    readyToShip: enrichedShipments.filter((s) => s.status === 'ready_to_ship').length,
+    shippedOrClosed: enrichedShipments.filter(
+      (s) => s.status === 'shipped' || s.status === 'closed'
+    ).length,
+  };
+
   const isBrandNew = shipmentRows.length === 0 && lcRows.length === 0 && bondRows.length === 0;
   const setupCompletedCount =
     (lcRows.length > 0 ? 1 : 0) +
@@ -515,6 +545,16 @@ export default async function DashboardPage() {
         </section>
       ) : (
         <>
+          {/* 1a. Executive visual analytics charts */}
+          <DashboardCharts
+            compliance={complianceSummary}
+            lcPortfolio={{
+              currency: primaryCurrency,
+              ...portfolioSummary,
+            }}
+            pipeline={pipelineSummary}
+          />
+
           {/* 1b. Needs your action queue */}
           {actionQueue.length > 0 && (
             <section className="rounded-2xl bg-surface-1 border border-amber-500/30 overflow-hidden">

@@ -8,6 +8,7 @@ import {
   AlertTriangle,
   CalendarClock,
   CheckCircle2,
+  Download,
   FileBadge2,
   FileUp,
   Info,
@@ -29,6 +30,7 @@ import {
   formatMoney,
 } from '@/lib/format';
 import { MAX_UPLOAD_BYTES, isAllowedMime } from '@/lib/documents/constants';
+import { sanitizeCsvCell } from '@/lib/security/csv';
 
 export interface LcRowItem {
   id: string;
@@ -156,14 +158,16 @@ export default function BondsClient({
         return;
       }
 
-      const putRes = await fetch(initJson.upload_url, {
-        method: 'PUT',
-        headers: { 'Content-Type': file.type },
-        body: file,
-      });
-      if (!putRes.ok) {
-        setError('Could not upload LC file to storage.');
-        return;
+      if (!initJson.upload_url.startsWith('demo://')) {
+        const putRes = await fetch(initJson.upload_url, {
+          method: 'PUT',
+          headers: { 'Content-Type': file.type },
+          body: file,
+        });
+        if (!putRes.ok) {
+          setError('Could not upload LC file to storage.');
+          return;
+        }
       }
 
       await fetch(`/api/documents/${encodeURIComponent(initJson.document_id)}/process`, {
@@ -276,6 +280,59 @@ export default function BondsClient({
     }
   }
 
+  function handleExportCsv() {
+    const lines =
+      tab === 'lcs'
+        ? [
+            ['LC Number', 'Buyer', 'Currency', 'Amount', 'Used', 'Remaining', 'Rem Incl Tol', 'Expiry', 'Latest Ship', 'Status']
+              .map(sanitizeCsvCell)
+              .join(','),
+            ...lcs.map((l) =>
+              [
+                l.lc_number,
+                l.applicant_name ?? '',
+                l.currency ?? 'USD',
+                l.amount,
+                l.used,
+                l.remaining,
+                l.remaining_with_tolerance,
+                l.expiry_date ?? '',
+                l.latest_shipment_date ?? '',
+                l.status,
+              ]
+                .map(sanitizeCsvCell)
+                .join(',')
+            ),
+          ]
+        : [
+            ['Kind', 'Reference', 'Issuer', 'Allowed', 'Unit', 'Used', 'Remaining', 'Expiry', 'Status']
+              .map(sanitizeCsvCell)
+              .join(','),
+            ...bonds.map((b) =>
+              [
+                b.kind,
+                b.reference_no,
+                b.issuer ?? '',
+                b.allowed_qty,
+                b.unit,
+                b.used,
+                b.remaining,
+                b.expiry_date ?? '',
+                b.status,
+              ]
+                .map(sanitizeCsvCell)
+                .join(',')
+            ),
+          ];
+    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `exportops-${tab}-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -294,6 +351,14 @@ export default function BondsClient({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-surface-1 hover:bg-surface-2 text-ink-1 text-sm font-medium px-3.5 py-2.5 transition-colors"
+          >
+            <Download className="w-4 h-4 text-emerald-500" />
+            <span>Export CSV</span>
+          </button>
           <label className="cursor-pointer inline-flex items-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm px-4 py-2.5 transition-colors shadow-[0_0_20px_rgba(16,185,129,0.18)]">
             <FileUp className="w-4 h-4" />
             <span>{uploadingLc ? 'Uploading LC...' : 'Upload LC'}</span>

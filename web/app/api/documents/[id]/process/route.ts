@@ -44,6 +44,57 @@ export async function POST(
     return NextResponse.json({ accepted: true, status: 'processing' }, { status: 202 });
   }
 
+  // Interactive demo testing mode: immediately populate a reviewable extraction without external worker
+  if (auth.ctx.isDemoMode) {
+    await supabase
+      .from('documents')
+      .update({ status: 'needs_review', error_message: null, page_count: 1 })
+      .eq('id', documentId)
+      .eq('company_id', activeCompany.id);
+
+    await supabase.from('extractions').upsert({
+      company_id: activeCompany.id,
+      document_id: documentId,
+      is_current: true,
+      raw_json:
+        doc.doc_type === 'letter_of_credit'
+          ? {
+              lc_number: 'LC-2026-DEMO',
+              currency: 'USD',
+              amount: 95000,
+              tolerance_plus_percent: 5,
+              tolerance_minus_percent: 5,
+              applicant_name: 'Northwind Retail GmbH',
+              beneficiary_name: 'Sample Garments Ltd',
+              expiry_date: new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10),
+            }
+          : doc.doc_type === 'packing_list'
+            ? {
+                packing_list_number: 'PL-2026/DEMO',
+                invoice_number: 'INV-2026/045',
+                exporter_name: 'স্যাম্পল গার্মেন্টস লিমিটেড',
+                total_quantity: 6000,
+                quantity_unit: 'PCS',
+                gross_weight_kg: 1850,
+                net_weight_kg: 1700,
+              }
+            : {
+                invoice_number: 'INV-2026/DEMO',
+                currency: 'USD',
+                total_amount: 45000,
+                seller_name: 'স্যাম্পল গার্মেন্টস লিমিটেড',
+                buyer_name: 'Northwind Retail GmbH',
+                total_quantity: 6000,
+                quantity_unit: 'PCS',
+              },
+      reviewed_json: null,
+      field_boxes: {},
+      warnings: ['Demo mode synthetic extraction — review and confirm fields.'],
+    });
+
+    return NextResponse.json({ accepted: true, status: 'needs_review' }, { status: 202 });
+  }
+
   // Verify magic bytes server-side before queueing worker extraction (Section 7.2 & 15.1)
   const { data: blob, error: downloadErr } = await supabase.storage
     .from('documents')

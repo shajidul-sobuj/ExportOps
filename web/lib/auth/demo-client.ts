@@ -12,6 +12,13 @@ const DEMO_DOC_INV2_ID = '00000000-0000-4000-8000-000000000504';
 const DEMO_DOC_PL2_ID = '00000000-0000-4000-8000-000000000505';
 const DEMO_USER_2_ID = '00000000-0000-4000-8000-000000000002';
 
+type TableMap = Record<string, Record<string, unknown>[]>;
+
+declare global {
+  // eslint-disable-next-line no-var
+  var __exportOpsDemoTables: TableMap | undefined;
+}
+
 function makePreviewSvgDataUrl(title: string, lines: string[]): string {
   const rows = lines
     .map(
@@ -35,7 +42,7 @@ function makePreviewSvgDataUrl(title: string, lines: string[]): string {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
-function buildDemoTables(): Record<string, Record<string, unknown>[]> {
+function buildDemoTables(): TableMap {
   const now = new Date();
   const isoDateOffset = (days: number) =>
     new Date(now.getTime() + days * 86_400_000).toISOString().slice(0, 10);
@@ -172,13 +179,6 @@ function buildDemoTables(): Record<string, Record<string, unknown>[]> {
       notes: 'All documents confirmed and verified clean against LC-2026-0457.',
       manual_checklist: { 'Bill of Lading': true },
       created_at: isoTsOffset(-72),
-      lcs: {
-        id: lc.id,
-        lc_number: lc.lc_number,
-        currency: lc.currency,
-        required_documents: lc.required_documents,
-      },
-      documents: docs.filter((d) => d.shipment_id === DEMO_SHIP_1_ID),
     },
     {
       id: DEMO_SHIP_2_ID,
@@ -194,13 +194,6 @@ function buildDemoTables(): Record<string, Record<string, unknown>[]> {
       notes: 'Urgent vessel cut-off — verify quantity mismatch & LC tolerance before bank submission.',
       manual_checklist: {},
       created_at: isoTsOffset(-8),
-      lcs: {
-        id: lc.id,
-        lc_number: lc.lc_number,
-        currency: lc.currency,
-        required_documents: lc.required_documents,
-      },
-      documents: docs.filter((d) => d.shipment_id === DEMO_SHIP_2_ID),
     },
   ];
 
@@ -230,7 +223,8 @@ function buildDemoTables(): Record<string, Record<string, unknown>[]> {
       rule_id: 'R13',
       severity: 'error',
       title: 'Invoice quantity differs from Packing List',
-      detail: 'Commercial Invoice INV-2026/045 lists 6,000 PCS while Packing List lists 5,940 PCS (difference: 60 PCS).',
+      detail:
+        'Commercial Invoice INV-2026/045 lists 6,000 PCS while Packing List lists 5,940 PCS (difference: 60 PCS).',
       doc_a: DEMO_DOC_INV2_ID,
       field_a: 'invoice.total_quantity',
       value_a: '6000 PCS',
@@ -247,7 +241,8 @@ function buildDemoTables(): Record<string, Record<string, unknown>[]> {
       rule_id: 'R09',
       severity: 'warning',
       title: 'Invoice does not quote the LC number',
-      detail: 'Linked LC is LC-2026-0457, but invoice.lc_number is blank. Confirm whether the bank requires the LC number printed on the invoice.',
+      detail:
+        'Linked LC is LC-2026-0457, but invoice.lc_number is blank. Confirm whether the bank requires the LC number printed on the invoice.',
       doc_a: DEMO_DOC_INV2_ID,
       field_a: 'invoice.lc_number',
       value_a: null,
@@ -332,8 +327,18 @@ function buildDemoTables(): Record<string, Record<string, unknown>[]> {
         port_of_loading: 'Chattogram',
         port_of_discharge: 'Hamburg',
         carton_lines: [
-          { style_number: 'ST-4471', quantity_pcs: 3440, gross_weight_kg: 1080, net_weight_kg: 980 },
-          { style_number: 'ST-4472', quantity_pcs: 2500, gross_weight_kg: 840, net_weight_kg: 760 },
+          {
+            style_number: 'ST-4471',
+            quantity_pcs: 3440,
+            gross_weight_kg: 1080,
+            net_weight_kg: 980,
+          },
+          {
+            style_number: 'ST-4472',
+            quantity_pcs: 2500,
+            gross_weight_kg: 840,
+            net_weight_kg: 760,
+          },
         ],
       },
       reviewed_json: null,
@@ -343,7 +348,9 @@ function buildDemoTables(): Record<string, Record<string, unknown>[]> {
         total_quantity: { page: 1, x: 0.06, y: 0.25, w: 0.4, h: 0.04 },
         gross_weight_kg: { page: 1, x: 0.06, y: 0.29, w: 0.45, h: 0.04 },
       },
-      warnings: ['total_quantity (5940 PCS) differs from linked Invoice (6000 PCS). Verify carton count.'],
+      warnings: [
+        'total_quantity (5940 PCS) differs from linked Invoice (6000 PCS). Verify carton count.',
+      ],
     },
     {
       id: '00000000-0000-4000-8000-000000000703',
@@ -407,40 +414,17 @@ function buildDemoTables(): Record<string, Record<string, unknown>[]> {
         user_id: DEMO_USER_ID,
         role: 'owner',
         created_at: isoTsOffset(-120),
-        companies: company,
       },
       {
         company_id: DEMO_COMPANY_ID,
         user_id: DEMO_USER_2_ID,
         role: 'admin',
         created_at: isoTsOffset(-72),
-        companies: company,
       },
     ],
     invites: [],
     lcs: [lc],
-    lc_balances: [
-      {
-        company_id: DEMO_COMPANY_ID,
-        lc_id: DEMO_LC_ID,
-        lc_number: lc.lc_number,
-        currency: lc.currency,
-        amount: 120000,
-        tol_plus: 5,
-        used: 130000,
-        remaining: -10000,
-        remaining_with_tolerance: -4000,
-      },
-    ],
     bond_entries: [bondEntry],
-    bond_balances: [
-      {
-        company_id: DEMO_COMPANY_ID,
-        bond_entry_id: DEMO_BOND_ID,
-        used: 8000,
-        remaining: 2000,
-      },
-    ],
     bond_utilizations: [
       {
         id: '00000000-0000-4000-8000-000000000801',
@@ -450,7 +434,6 @@ function buildDemoTables(): Record<string, Record<string, unknown>[]> {
         qty_used: 4800,
         used_on: isoDateOffset(-10),
         note: 'Fabric consumption for SAMPLE-SHIP-001',
-        shipments: { reference: 'SAMPLE-SHIP-001' },
       },
       {
         id: '00000000-0000-4000-8000-000000000802',
@@ -460,7 +443,6 @@ function buildDemoTables(): Record<string, Record<string, unknown>[]> {
         qty_used: 3200,
         used_on: isoDateOffset(-2),
         note: 'Fabric consumption for SAMPLE-SHIP-002',
-        shipments: { reference: 'SAMPLE-SHIP-002' },
       },
     ],
     shipments,
@@ -477,7 +459,8 @@ function buildDemoTables(): Record<string, Record<string, unknown>[]> {
         lc_id: null,
         bond_entry_id: null,
         due_date: isoDateOffset(5),
-        message: 'SAMPLE-SHIP-002 has 2 open discrepancy errors (R03, R13) with ship date in 5 days.',
+        message:
+          'SAMPLE-SHIP-002 has 2 open discrepancy errors (R03, R13) with ship date in 5 days.',
         read_at: null,
         created_at: isoTsOffset(-4),
       },
@@ -554,17 +537,121 @@ function buildDemoTables(): Record<string, Record<string, unknown>[]> {
         shipments_created: 2,
       },
     ],
+    plan_requests: [],
   };
 }
 
+function getStore(): TableMap {
+  if (!globalThis.__exportOpsDemoTables) {
+    globalThis.__exportOpsDemoTables = buildDemoTables();
+  }
+  return globalThis.__exportOpsDemoTables;
+}
+
+export function resetDemoTables(): void {
+  globalThis.__exportOpsDemoTables = buildDemoTables();
+}
+
+/**
+ * Dynamically hydrate views (`lc_balances`, `bond_balances`) and common PostgREST joins.
+ */
+function resolveTableRows(store: TableMap, table: string): Record<string, unknown>[] {
+  if (table === 'lc_balances') {
+    return (store.lcs ?? []).map((lc) => {
+      const amount = Number(lc.amount ?? 0);
+      const tolPlus = Number(lc.tol_plus ?? 0);
+      const used = lc.id === DEMO_LC_ID ? 130000 : 0;
+      const maxTol = amount * (1 + tolPlus / 100);
+      return {
+        company_id: lc.company_id,
+        lc_id: lc.id,
+        lc_number: lc.lc_number,
+        currency: lc.currency ?? 'USD',
+        amount,
+        tol_plus: tolPlus,
+        used,
+        remaining: amount - used,
+        remaining_with_tolerance: maxTol - used,
+      };
+    });
+  }
+
+  if (table === 'bond_balances') {
+    const utils = store.bond_utilizations ?? [];
+    return (store.bond_entries ?? []).map((b) => {
+      const used = utils
+        .filter((u) => u.bond_entry_id === b.id)
+        .reduce((sum, u) => sum + Number(u.qty_used ?? 0), 0);
+      const allowed = Number(b.allowed_qty ?? 0);
+      return {
+        company_id: b.company_id,
+        bond_entry_id: b.id,
+        used,
+        remaining: allowed - used,
+      };
+    });
+  }
+
+  if (table === 'shipments') {
+    const lcs = store.lcs ?? [];
+    const docs = store.documents ?? [];
+    return (store.shipments ?? []).map((s) => {
+      const matchedLc = lcs.find((l) => l.id === s.lc_id) ?? null;
+      return {
+        ...s,
+        lcs: matchedLc
+          ? {
+              id: matchedLc.id,
+              lc_number: matchedLc.lc_number,
+              currency: matchedLc.currency,
+              required_documents: matchedLc.required_documents,
+            }
+          : null,
+        documents: docs.filter((d) => d.shipment_id === s.id),
+      };
+    });
+  }
+
+  if (table === 'memberships') {
+    const companies = store.companies ?? [];
+    return (store.memberships ?? []).map((m) => ({
+      ...m,
+      companies: companies.find((c) => c.id === m.company_id) ?? null,
+    }));
+  }
+
+  if (table === 'bond_utilizations') {
+    const ships = store.shipments ?? [];
+    return (store.bond_utilizations ?? []).map((u) => {
+      const s = ships.find((sh) => sh.id === u.shipment_id);
+      return {
+        ...u,
+        shipments: s ? { reference: s.reference } : null,
+      };
+    });
+  }
+
+  return (store[table] ?? []).map((r) => ({ ...r }));
+}
+
+type Predicate = (row: Record<string, unknown>) => boolean;
+
 class DemoQueryBuilder {
-  private rows: Record<string, unknown>[];
+  private store: TableMap;
+  private table: string;
+  private mode: 'select' | 'insert' | 'update' | 'upsert' | 'delete' = 'select';
+  private predicates: Predicate[] = [];
+  private payload: Record<string, unknown> | Record<string, unknown>[] | null = null;
+  private sortCol: string | null = null;
+  private sortAsc = true;
+  private maxRows: number | null = null;
   private headOnly = false;
   private wantSingle = false;
   private wantMaybeSingle = false;
 
-  constructor(rows: Record<string, unknown>[]) {
-    this.rows = rows.map((r) => ({ ...r }));
+  constructor(store: TableMap, table: string) {
+    this.store = store;
+    this.table = table;
   }
 
   select(_cols?: string, opts?: { count?: string; head?: boolean }) {
@@ -573,39 +660,38 @@ class DemoQueryBuilder {
   }
 
   eq(col: string, val: unknown) {
-    this.rows = this.rows.filter((r) => r[col] === val);
+    this.predicates.push((r) => r[col] === val);
     return this;
   }
 
   in(col: string, vals: unknown[]) {
-    this.rows = this.rows.filter((r) => vals.includes(r[col]));
+    this.predicates.push((r) => vals.includes(r[col]));
     return this;
   }
 
   is(col: string, val: unknown) {
-    this.rows = this.rows.filter((r) => (r[col] ?? null) === val);
+    this.predicates.push((r) => (r[col] ?? null) === val);
     return this;
   }
 
   gt(col: string, val: string) {
-    this.rows = this.rows.filter((r) => String(r[col] ?? '') > val);
+    this.predicates.push((r) => String(r[col] ?? '') > val);
     return this;
   }
 
   lt(col: string, val: string) {
-    this.rows = this.rows.filter((r) => String(r[col] ?? '') < val);
+    this.predicates.push((r) => String(r[col] ?? '') < val);
     return this;
   }
 
   gte(col: string, val: string) {
-    this.rows = this.rows.filter((r) => String(r[col] ?? '') >= val);
+    this.predicates.push((r) => String(r[col] ?? '') >= val);
     return this;
   }
 
   or(expr: string) {
-    // Handles patterns like "reference.ilike.%foo%,buyer_name.ilike.%foo%"
     const parts = expr.split(',');
-    this.rows = this.rows.filter((row) =>
+    this.predicates.push((row) =>
       parts.some((part) => {
         const match = part.trim().match(/^([^.]+)\.ilike\.%(.*)%$/i);
         if (!match) return false;
@@ -619,38 +705,36 @@ class DemoQueryBuilder {
   }
 
   order(col: string, opts?: { ascending?: boolean }) {
-    const asc = opts?.ascending !== false;
-    this.rows.sort((a, b) => {
-      const av = String(a[col] ?? '');
-      const bv = String(b[col] ?? '');
-      return asc ? av.localeCompare(bv) : bv.localeCompare(av);
-    });
+    this.sortCol = col;
+    this.sortAsc = opts?.ascending !== false;
     return this;
   }
 
   limit(n: number) {
-    this.rows = this.rows.slice(0, n);
-    return this;
-  }
-
-  update(patch: Record<string, unknown>) {
-    this.rows = this.rows.map((r) => ({ ...r, ...patch }));
+    this.maxRows = n;
     return this;
   }
 
   insert(row: Record<string, unknown> | Record<string, unknown>[]) {
-    const list = Array.isArray(row) ? row : [row];
-    this.rows = list.map((r, i) => ({ id: r.id ?? `demo-new-${i}`, ...r }));
+    this.mode = 'insert';
+    this.payload = row;
+    return this;
+  }
+
+  update(patch: Record<string, unknown>) {
+    this.mode = 'update';
+    this.payload = patch;
     return this;
   }
 
   upsert(row: Record<string, unknown>) {
-    this.rows = [row];
+    this.mode = 'upsert';
+    this.payload = row;
     return this;
   }
 
   delete() {
-    this.rows = [];
+    this.mode = 'delete';
     return this;
   }
 
@@ -664,27 +748,116 @@ class DemoQueryBuilder {
     return this;
   }
 
-  private resolveResult() {
-    const count = this.rows.length;
+  private matches(row: Record<string, unknown>): boolean {
+    return this.predicates.every((p) => p(row));
+  }
+
+  private execute() {
+    const nowIso = new Date().toISOString();
+    let affected: Record<string, unknown>[] = [];
+
+    if (this.mode === 'insert') {
+      if (!this.store[this.table]) this.store[this.table] = [];
+      const list = Array.isArray(this.payload)
+        ? this.payload
+        : this.payload
+          ? [this.payload]
+          : [];
+      for (const item of list) {
+        const created: Record<string, unknown> = {
+          id: item.id ?? globalThis.crypto.randomUUID(),
+          created_at: item.created_at ?? nowIso,
+          ...item,
+        };
+        if (this.table === 'shipments' && !created.status) created.status = 'draft';
+        if (this.table === 'bond_entries' && !created.status) created.status = 'open';
+        if (this.table === 'lcs' && !created.status) created.status = 'open';
+        this.store[this.table].unshift(created);
+        affected.push({ ...created });
+      }
+    } else if (this.mode === 'update') {
+      const target = this.store[this.table] ?? [];
+      const patch = (this.payload as Record<string, unknown>) ?? {};
+      for (let i = 0; i < target.length; i += 1) {
+        if (this.matches(target[i])) {
+          target[i] = { ...target[i], ...patch };
+          affected.push({ ...target[i] });
+        }
+      }
+    } else if (this.mode === 'upsert') {
+      if (!this.store[this.table]) this.store[this.table] = [];
+      const row = (this.payload as Record<string, unknown>) ?? {};
+      const target = this.store[this.table];
+      const existingIdx = target.findIndex(
+        (r) =>
+          (row.id && r.id === row.id) ||
+          (this.table === 'usage_counters' &&
+            r.company_id === row.company_id &&
+            r.month === row.month) ||
+          (this.table === 'lcs' &&
+            r.company_id === row.company_id &&
+            r.lc_number === row.lc_number)
+      );
+      if (existingIdx >= 0) {
+        target[existingIdx] = { ...target[existingIdx], ...row };
+        affected.push({ ...target[existingIdx] });
+      } else {
+        const created: Record<string, unknown> = {
+          id: row.id ?? globalThis.crypto.randomUUID(),
+          created_at: row.created_at ?? nowIso,
+          ...row,
+        };
+        target.unshift(created);
+        affected.push({ ...created });
+      }
+    } else if (this.mode === 'delete') {
+      const target = this.store[this.table] ?? [];
+      const kept: Record<string, unknown>[] = [];
+      for (const r of target) {
+        if (this.matches(r)) affected.push({ ...r });
+        else kept.push(r);
+      }
+      this.store[this.table] = kept;
+    } else {
+      affected = resolveTableRows(this.store, this.table).filter((r) => this.matches(r));
+    }
+
+    if (this.sortCol) {
+      const col = this.sortCol;
+      const asc = this.sortAsc;
+      affected.sort((a, b) => {
+        const av = String(a[col] ?? '');
+        const bv = String(b[col] ?? '');
+        return asc ? av.localeCompare(bv) : bv.localeCompare(av);
+      });
+    }
+
+    const count = affected.length;
+    if (this.maxRows !== null) {
+      affected = affected.slice(0, this.maxRows);
+    }
+
     if (this.headOnly) {
       return { data: null, count, error: null };
     }
     if (this.wantSingle || this.wantMaybeSingle) {
-      return { data: this.rows[0] ?? null, count, error: null };
+      return { data: affected[0] ?? null, count, error: null };
     }
-    return { data: this.rows, count, error: null };
+    return { data: affected, count, error: null };
   }
 
   then<TResult1 = unknown, TResult2 = never>(
-    onfulfilled?: ((value: ReturnType<DemoQueryBuilder['resolveResult']>) => TResult1 | PromiseLike<TResult1>) | null,
+    onfulfilled?:
+      | ((value: ReturnType<DemoQueryBuilder['execute']>) => TResult1 | PromiseLike<TResult1>)
+      | null,
     onrejected?: ((reason: unknown) => TResult2 | PromiseLike<TResult2>) | null
   ): Promise<TResult1 | TResult2> {
-    return Promise.resolve(this.resolveResult()).then(onfulfilled, onrejected);
+    return Promise.resolve(this.execute()).then(onfulfilled, onrejected);
   }
 }
 
 export function createDemoSupabaseClient(): SupabaseClient {
-  const tables = buildDemoTables();
+  const store = getStore();
 
   const demoClient = {
     auth: {
@@ -708,11 +881,23 @@ export function createDemoSupabaseClient(): SupabaseClient {
       },
     },
     from(table: string) {
-      return new DemoQueryBuilder(tables[table] ?? []);
+      return new DemoQueryBuilder(store, table);
     },
     storage: {
       from() {
         return {
+          async createSignedUploadUrl() {
+            return {
+              data: { signedUrl: 'demo://upload', token: 'demo-token' },
+              error: null,
+            };
+          },
+          async download() {
+            return {
+              data: new Blob(['%PDF-1.4\n%Demo sandbox file'], { type: 'application/pdf' }),
+              error: null,
+            };
+          },
           async createSignedUrl(path: string) {
             if (path.includes(DEMO_DOC_PL2_ID)) {
               return {
