@@ -22,6 +22,7 @@ export default async function WorkspaceLayout({
       role={ctx.role}
       userEmail={ctx.user.email ?? ''}
       isPlatformAdmin={ctx.isPlatformAdmin}
+      isDemoMode={Boolean(ctx.isDemoMode)}
     >
       {children}
     </WorkspaceShell>

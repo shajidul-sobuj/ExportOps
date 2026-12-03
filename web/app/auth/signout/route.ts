@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createClient, isSupabaseServerConfigured } from '@/lib/supabase/server';
 import { ACTIVE_COMPANY_COOKIE } from '@/lib/auth/roles';
+import { DEMO_SESSION_COOKIE } from '@/lib/auth/demo';
 
 export async function POST(request: NextRequest) {
   if (isSupabaseServerConfigured()) {
@@ -11,5 +12,6 @@ export async function POST(request: NextRequest) {
   const origin = new URL(request.url).origin;
   const response = NextResponse.redirect(new URL('/login', origin), { status: 303 });
   response.cookies.delete(ACTIVE_COMPANY_COOKIE);
+  response.cookies.delete(DEMO_SESSION_COOKIE);
   return response;
 }

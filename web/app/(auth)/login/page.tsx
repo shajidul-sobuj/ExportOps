@@ -1,15 +1,15 @@
 'use client';
 
-import React, { Suspense, useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   AlertOctagon,
-  AlertTriangle,
   ArrowRight,
   CheckCircle2,
   Eye,
   EyeOff,
+  FlaskConical,
   KeyRound,
   Lock,
   Mail,
@@ -17,6 +17,9 @@ import {
 } from 'lucide-react';
 import { createClient, isSupabaseBrowserConfigured } from '@/lib/supabase/client';
 import { sanitizeRedirectPath } from '@/lib/auth/roles';
+
+const DEMO_HINT_EMAIL = 'demo@exportops.app';
+const DEMO_HINT_PASS = 'ExportOps2026!';
 
 function LoginForm() {
   const router = useRouter();
@@ -29,6 +32,7 @@ function LoginForm() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [demoEnabled, setDemoEnabled] = useState(!isSupabaseBrowserConfigured());
   const [error, setError] = useState<string | null>(
     queryError ? decodeURIComponent(queryError) : null
   );
@@ -36,19 +40,76 @@ function LoginForm() {
 
   const supabaseReady = isSupabaseBrowserConfigured();
 
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/auth/demo', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: { enabled?: boolean } | null) => {
+        if (!cancelled && json && typeof json.enabled === 'boolean') {
+          setDemoEnabled(json.enabled);
+        }
+      })
+      .catch(() => {
+        // Ignore network errors
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function signInWithDemo(demoEmail: string, demoPassword: string) {
+    setError(null);
+    setNotice(null);
+    setLoading(true);
+    try {
+      const res = await fetch('/api/auth/demo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: demoEmail, password: demoPassword }),
+      });
+      const json = (await res.json()) as { ok?: boolean; error?: { message?: string } };
+      if (!res.ok || !json.ok) {
+        setError(json.error?.message ?? 'Invalid demo credentials.');
+        return;
+      }
+      router.push(nextPath);
+      router.refresh();
+    } catch {
+      setError('Network error while starting demo session.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
     setNotice(null);
 
-    if (!supabaseReady) {
-      setError('Supabase credentials are not configured yet in web/.env.local.');
-      return;
-    }
-
     const trimmedEmail = email.trim().toLowerCase();
     if (!trimmedEmail) {
       setError('Enter your work email address.');
+      return;
+    }
+
+    // Route to demo sandbox auth if enabled and using demo email (or when Supabase is not configured)
+    if (
+      mode === 'password' &&
+      demoEnabled &&
+      (trimmedEmail === DEMO_HINT_EMAIL || !supabaseReady)
+    ) {
+      if (!password) {
+        setError('Enter your password.');
+        return;
+      }
+      await signInWithDemo(trimmedEmail, password);
+      return;
+    }
+
+    if (!supabaseReady) {
+      setError(
+        `Live Supabase auth is not configured yet. Use demo login (${DEMO_HINT_EMAIL} / ${DEMO_HINT_PASS}) for testing.`
+      );
       return;
     }
 
@@ -103,6 +164,45 @@ function LoginForm() {
         </p>
       </div>
 
+      {demoEnabled && (
+        <div className="rounded-xl border border-emerald-500/35 bg-emerald-500/[0.08] p-4 space-y-3">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-semibold text-emerald-300">
+              <FlaskConical className="w-4 h-4 shrink-0" />
+              <span>Demo Testing Account</span>
+            </div>
+            <span className="px-2 py-0.5 rounded-full bg-surface-1/80 border border-emerald-500/30 text-[10px] font-mono text-emerald-300">
+              Appendix B data
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-mono bg-surface-1/80 border border-line rounded-lg p-2.5 text-ink-2">
+            <div>
+              <span className="text-[10px] text-ink-3 block font-sans">Email</span>
+              <span className="select-all text-ink-1">{DEMO_HINT_EMAIL}</span>
+            </div>
+            <div>
+              <span className="text-[10px] text-ink-3 block font-sans">Password</span>
+              <span className="select-all text-ink-1">{DEMO_HINT_PASS}</span>
+            </div>
+          </div>
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => {
+              setMode('password');
+              setEmail(DEMO_HINT_EMAIL);
+              setPassword(DEMO_HINT_PASS);
+              void signInWithDemo(DEMO_HINT_EMAIL, DEMO_HINT_PASS);
+            }}
+            className="w-full inline-flex items-center justify-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 disabled:opacity-50 text-emerald-200 font-semibold text-xs py-2 px-3 transition-colors"
+          >
+            <FlaskConical className="w-3.5 h-3.5" />
+            <span>{loading ? 'Signing into demo...' : 'Sign in with demo account'}</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
       <div
         role="tablist"
         aria-label="Sign-in method"
@@ -146,16 +246,6 @@ function LoginForm() {
         </button>
       </div>
 
-      {!supabaseReady && (
-        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-200 flex items-start gap-2">
-          <AlertTriangle className="w-4 h-4 shrink-0 text-amber-400 mt-0.5" />
-          <span>
-            Supabase env vars are not set yet. Configure <code>NEXT_PUBLIC_SUPABASE_URL</code> and{' '}
-            <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> to enable live sign-in.
-          </span>
-        </div>
-      )}
-
       {error && (
         <div
           role="alert"
@@ -191,7 +281,7 @@ function LoginForm() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="rafiq@example-garments.com"
+              placeholder="demo@exportops.app"
               className="w-full rounded-xl bg-surface-2 border border-line-strong pl-10 pr-3.5 py-2.5 text-sm text-ink-1 placeholder:text-ink-3/60 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
             />
           </div>

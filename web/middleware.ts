@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { DEMO_SESSION_COOKIE } from '@/lib/auth/demo';
 
 const PROTECTED_PREFIXES = [
   '/dashboard',
@@ -24,6 +25,17 @@ export async function middleware(request: NextRequest) {
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
+  const supabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
+
+  // Allow gated demo testing session when Supabase is not configured yet or ENABLE_DEMO_LOGIN=true
+  const demoAllowed =
+    process.env.ENABLE_DEMO_LOGIN === 'true' ||
+    (process.env.ENABLE_DEMO_LOGIN !== 'false' && !supabaseConfigured);
+  const hasDemoSession = demoAllowed && request.cookies.get(DEMO_SESSION_COOKIE)?.value === '1';
+
+  if (hasDemoSession) {
+    return NextResponse.next();
+  }
 
   if (!supabaseUrl || !supabaseAnonKey) {
     if (protectedPath) {

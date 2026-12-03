@@ -7,6 +7,7 @@ import {
   Bell,
   Building2,
   Crown,
+  FlaskConical,
   HelpCircle,
   Landmark,
   LayoutDashboard,
@@ -36,6 +37,7 @@ export interface WorkspaceShellProps {
   role: MemberRole;
   userEmail: string;
   isPlatformAdmin: boolean;
+  isDemoMode?: boolean;
   children: React.ReactNode;
 }
 
@@ -83,6 +85,7 @@ export default function WorkspaceShell({
   role,
   userEmail,
   isPlatformAdmin,
+  isDemoMode = false,
   children,
 }: WorkspaceShellProps) {
   const pathname = usePathname() ?? '';
@@ -385,6 +388,25 @@ export default function WorkspaceShell({
             </Link>
           </div>
         </header>
+
+        {isDemoMode && (
+          <div className="px-4 sm:px-6 py-2 bg-emerald-500/10 border-b border-emerald-500/25 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-200">
+            <span className="inline-flex items-center gap-2">
+              <FlaskConical className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+              <span>
+                <strong>Demo testing mode</strong> ({userEmail}) · Showing Appendix B sample workspace data.
+              </span>
+            </span>
+            <form action="/auth/signout" method="post">
+              <button
+                type="submit"
+                className="text-emerald-300 hover:text-white underline font-medium"
+              >
+                Exit demo
+              </button>
+            </form>
+          </div>
+        )}
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto">
           {children}

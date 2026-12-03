@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 import type { User } from '@supabase/supabase-js';
 import { createClient, isSupabaseServerConfigured } from '@/lib/supabase/server';
+import { hasDemoSessionCookie } from '@/lib/auth/demo';
 import {
   ACTIVE_COMPANY_COOKIE,
   hasRole,
@@ -32,6 +33,7 @@ export interface AuthContext {
   activeCompany: CompanySummary | null;
   role: MemberRole | null;
   isPlatformAdmin: boolean;
+  isDemoMode?: boolean;
 }
 
 type RawMembershipRow = {
@@ -53,7 +55,8 @@ export function selectActiveMembership(
 }
 
 export async function getAuthContext(): Promise<AuthContext | null> {
-  if (!isSupabaseServerConfigured()) {
+  const demoActive = await hasDemoSessionCookie();
+  if (!demoActive && !isSupabaseServerConfigured()) {
     return null;
   }
 
@@ -96,7 +99,8 @@ export async function getAuthContext(): Promise<AuthContext | null> {
     memberships,
     activeCompany: active?.company ?? null,
     role: active?.role ?? null,
-    isPlatformAdmin: isAdminEmail(user.email),
+    isPlatformAdmin: !demoActive && isAdminEmail(user.email),
+    isDemoMode: demoActive,
   };
 }
 
