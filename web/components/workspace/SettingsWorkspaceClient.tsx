@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   CreditCard,
   Database,
+  Download,
   Globe,
   Phone,
   Save,
@@ -19,6 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import BalanceBar from '@/components/domain/BalanceBar';
+import { useLanguage } from '@/components/domain/LanguageContext';
 import { formatDhakaDate } from '@/lib/format';
 import type { MemberRole } from '@/lib/auth/roles';
 
@@ -46,6 +48,7 @@ export default function SettingsWorkspaceClient({
   pilotExpired: boolean;
 }) {
   const router = useRouter();
+  const { locale, setLocale } = useLanguage();
   const [fullName, setFullName] = useState(profile.full_name);
   const [phone, setPhone] = useState(profile.phone);
   const [companyName, setCompanyName] = useState(company.name);
@@ -277,11 +280,33 @@ export default function SettingsWorkspaceClient({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-line">
-          <div className="text-xs text-ink-3 inline-flex items-center gap-1.5 flex-wrap">
+          <div className="text-xs text-ink-3 inline-flex items-center gap-2 flex-wrap">
             <Globe className="w-3.5 h-3.5 text-ink-3" />
             <span>Interface language:</span>
-            <strong className="text-ink-2">English</strong>
-            <span className="text-amber-300">(Bengali interface coming soon)</span>
+            <div className="inline-flex rounded-lg border border-line bg-surface-2 p-0.5">
+              <button
+                type="button"
+                onClick={() => setLocale('en')}
+                className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
+                  locale === 'en'
+                    ? 'bg-emerald-500 text-slate-950 font-semibold'
+                    : 'text-ink-3 hover:text-ink-1'
+                }`}
+              >
+                English
+              </button>
+              <button
+                type="button"
+                onClick={() => setLocale('bn')}
+                className={`px-2.5 py-1 rounded-md text-xs font-medium font-bengali transition-colors ${
+                  locale === 'bn'
+                    ? 'bg-emerald-500 text-slate-950 font-semibold'
+                    : 'text-ink-3 hover:text-ink-1'
+                }`}
+              >
+                বাংলা
+              </button>
+            </div>
           </div>
           <button
             type="submit"
@@ -386,6 +411,31 @@ export default function SettingsWorkspaceClient({
           )}
         </div>
       </section>
+
+      {/* Export Company Data (Owner / Admin) */}
+      {canEditCompany && (
+        <section className="rounded-2xl bg-surface-1 border border-line p-6 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <span className="w-8 h-8 rounded-xl bg-emerald-500/12 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0 mt-0.5">
+              <Download className="w-4 h-4" />
+            </span>
+            <div className="space-y-1">
+              <h2 className="text-base font-semibold text-ink-1">Export company data</h2>
+              <p className="text-xs text-ink-3">
+                Download a full JSON archive of your shipments, LCs, bond entries, document metadata, discrepancies, and audit trail.
+              </p>
+            </div>
+          </div>
+          <a
+            href="/api/company/export"
+            download
+            className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-surface-2 hover:bg-white/[0.06] px-4 py-2 text-xs font-medium text-ink-1 transition-colors"
+          >
+            <Download className="w-3.5 h-3.5 text-emerald-500" />
+            <span>Export JSON archive</span>
+          </a>
+        </section>
+      )}
 
       {/* Data & Privacy (Owner only delete) */}
       {isOwner && (

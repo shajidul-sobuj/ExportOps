@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import type { MemberRole } from '@/lib/auth/roles';
 import BrandLogo from '@/components/domain/BrandLogo';
+import { LanguageProvider, LanguageToggle, useLanguage } from '@/components/domain/LanguageContext';
 import ThemeToggle from '@/components/domain/ThemeToggle';
 import CommandPalette from '@/components/workspace/CommandPalette';
 import NotificationBell from '@/components/workspace/NotificationBell';
@@ -45,36 +46,36 @@ export interface WorkspaceShellProps {
 
 interface NavItem {
   href: string;
-  label: string;
+  labelKey: string;
   icon: LucideIcon;
   group: 'operations' | 'monitoring' | 'workspace';
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { href: '/dashboard', label: 'Control Tower', icon: LayoutDashboard, group: 'operations' },
-  { href: '/shipments', label: 'Shipments', icon: Ship, group: 'operations' },
-  { href: '/documents', label: 'Documents', icon: Files, group: 'operations' },
-  { href: '/bonds', label: 'LCs & Bonds', icon: Landmark, group: 'operations' },
-  { href: '/notifications', label: 'Notifications', icon: Bell, group: 'monitoring' },
-  { href: '/settings', label: 'Settings', icon: SlidersHorizontal, group: 'workspace' },
+  { href: '/dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard, group: 'operations' },
+  { href: '/shipments', labelKey: 'nav.shipments', icon: Ship, group: 'operations' },
+  { href: '/documents', labelKey: 'nav.documents', icon: Files, group: 'operations' },
+  { href: '/bonds', labelKey: 'nav.bonds', icon: Landmark, group: 'operations' },
+  { href: '/notifications', labelKey: 'nav.notifications', icon: Bell, group: 'monitoring' },
+  { href: '/settings', labelKey: 'nav.settings', icon: SlidersHorizontal, group: 'workspace' },
 ];
 
-const GROUP_LABELS: Record<NavItem['group'], string> = {
-  operations: 'Operations',
-  monitoring: 'Alerts',
-  workspace: 'Workspace',
+const GROUP_KEYS: Record<NavItem['group'], string> = {
+  operations: 'group.operations',
+  monitoring: 'group.monitoring',
+  workspace: 'group.workspace',
 };
 
-function resolveHeaderContext(pathname: string): { title: string; icon: LucideIcon } {
-  if (pathname.startsWith('/shipments/new')) return { title: 'New Shipment', icon: PackagePlus };
-  if (pathname.startsWith('/shipments')) return { title: 'Shipments', icon: Ship };
-  if (pathname === '/documents') return { title: 'Document Hub', icon: Files };
-  if (pathname.startsWith('/documents')) return { title: 'Review Studio', icon: ScanSearch };
-  if (pathname.startsWith('/bonds')) return { title: 'BondIQ — LCs & Bonds', icon: Landmark };
-  if (pathname.startsWith('/notifications')) return { title: 'Notifications', icon: Bell };
-  if (pathname.startsWith('/settings')) return { title: 'Settings', icon: SlidersHorizontal };
-  if (pathname.startsWith('/admin')) return { title: 'Platform Admin', icon: ShieldCheck };
-  return { title: 'Control Tower', icon: LayoutDashboard };
+function resolveHeaderContext(pathname: string): { titleKey: string; icon: LucideIcon } {
+  if (pathname.startsWith('/shipments/new')) return { titleKey: 'header.new_shipment', icon: PackagePlus };
+  if (pathname.startsWith('/shipments')) return { titleKey: 'nav.shipments', icon: Ship };
+  if (pathname === '/documents') return { titleKey: 'header.document_hub', icon: Files };
+  if (pathname.startsWith('/documents')) return { titleKey: 'header.review_studio', icon: ScanSearch };
+  if (pathname.startsWith('/bonds')) return { titleKey: 'header.bondiq', icon: Landmark };
+  if (pathname.startsWith('/notifications')) return { titleKey: 'nav.notifications', icon: Bell };
+  if (pathname.startsWith('/settings')) return { titleKey: 'nav.settings', icon: SlidersHorizontal };
+  if (pathname.startsWith('/admin')) return { titleKey: 'header.admin', icon: ShieldCheck };
+  return { titleKey: 'nav.dashboard', icon: LayoutDashboard };
 }
 
 function RoleIcon({ role }: { role: MemberRole }) {
@@ -83,7 +84,15 @@ function RoleIcon({ role }: { role: MemberRole }) {
   return <UserCheck className="w-3 h-3 text-sky-300" aria-hidden="true" />;
 }
 
-export default function WorkspaceShell({
+export default function WorkspaceShell(props: WorkspaceShellProps) {
+  return (
+    <LanguageProvider>
+      <WorkspaceShellInner {...props} />
+    </LanguageProvider>
+  );
+}
+
+function WorkspaceShellInner({
   companyName,
   plan,
   role,
@@ -92,6 +101,7 @@ export default function WorkspaceShell({
   isDemoMode = false,
   children,
 }: WorkspaceShellProps) {
+  const { t, locale } = useLanguage();
   const pathname = usePathname() ?? '';
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
@@ -114,7 +124,7 @@ export default function WorkspaceShell({
       isPlatformAdmin
         ? [
             ...NAV_ITEMS,
-            { href: '/admin', label: 'Admin Console', icon: ShieldCheck, group: 'workspace' },
+            { href: '/admin', labelKey: 'nav.admin', icon: ShieldCheck, group: 'workspace' },
           ]
         : NAV_ITEMS,
     [isPlatformAdmin]
@@ -133,13 +143,13 @@ export default function WorkspaceShell({
         <Link
           href="/shipments/new"
           onClick={onSelect}
-          title={isCompact ? 'New shipment' : undefined}
+          title={isCompact ? t('nav.new_shipment') : undefined}
           className={`flex items-center justify-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs shadow-[0_0_20px_rgba(16,185,129,0.2)] transition-all ${
             isCompact ? 'h-10 w-10 mx-auto px-0' : 'px-3.5 py-2.5 w-full'
           }`}
         >
           <PackagePlus className="w-4 h-4 shrink-0" />
-          {!isCompact && <span>New shipment</span>}
+          {!isCompact && <span className={locale === 'bn' ? 'font-bengali' : ''}>{t('nav.new_shipment')}</span>}
         </Link>
 
         {groups.map((groupKey) => {
@@ -149,7 +159,7 @@ export default function WorkspaceShell({
             <div key={groupKey} className="space-y-1">
               {!isCompact && (
                 <div className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-widest text-ink-3/70">
-                  {GROUP_LABELS[groupKey]}
+                  {t(GROUP_KEYS[groupKey])}
                 </div>
               )}
               {groupItems.map((item) => {
@@ -157,12 +167,13 @@ export default function WorkspaceShell({
                   pathname === item.href ||
                   pathname.startsWith(`${item.href}/`);
                 const Icon = item.icon;
+                const label = t(item.labelKey);
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
                     onClick={onSelect}
-                    title={isCompact ? item.label : undefined}
+                    title={isCompact ? label : undefined}
                     aria-current={active ? 'page' : undefined}
                     className={`group relative flex items-center rounded-xl text-sm transition-all ${
                       isCompact ? 'justify-center h-10 w-10 mx-auto px-0' : 'gap-3 px-3 py-2.5'
@@ -183,7 +194,11 @@ export default function WorkspaceShell({
                         active ? 'text-emerald-400' : 'text-ink-3 group-hover:text-ink-1'
                       }`}
                     />
-                    {!isCompact && <span className="truncate">{item.label}</span>}
+                    {!isCompact && (
+                      <span className={`truncate ${locale === 'bn' ? 'font-bengali' : ''}`}>
+                        {label}
+                      </span>
+                    )}
                   </Link>
                 );
               })}
@@ -198,7 +213,7 @@ export default function WorkspaceShell({
     <div className="min-h-screen bg-app text-ink-1 flex">
       {/* Desktop sidebar */}
       <aside
-        className={`hidden lg:flex lg:flex-col shrink-0 border-r border-line bg-surface-1/95 backdrop-blur transition-all duration-200 sticky top-0 h-screen ${
+        className={`print:hidden hidden lg:flex lg:flex-col shrink-0 border-r border-line bg-surface-1/95 backdrop-blur transition-all duration-200 sticky top-0 h-screen ${
           collapsed ? 'w-[76px]' : 'w-64'
         }`}
       >
@@ -268,7 +283,7 @@ export default function WorkspaceShell({
               }`}
             >
               <LogOut className="w-3.5 h-3.5 shrink-0" />
-              {!collapsed && <span>Sign out</span>}
+              {!collapsed && <span>{t('nav.sign_out')}</span>}
             </button>
           </form>
         </div>
@@ -323,7 +338,7 @@ export default function WorkspaceShell({
 
       {/* Main area */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="sticky top-0 z-30 h-16 px-4 sm:px-6 border-b border-line bg-surface-1/85 backdrop-blur-md flex items-center justify-between gap-4">
+        <header className="print:hidden sticky top-0 z-30 h-16 px-4 sm:px-6 border-b border-line bg-surface-1/85 backdrop-blur-md flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -338,8 +353,8 @@ export default function WorkspaceShell({
                 <HeaderIcon className="w-3.5 h-3.5" />
               </span>
               <div className="min-w-0">
-                <div className="text-sm font-semibold text-ink-1 truncate">
-                  {headerCtx.title}
+                <div className={`text-sm font-semibold text-ink-1 truncate ${locale === 'bn' ? 'font-bengali' : ''}`}>
+                  {t(headerCtx.titleKey)}
                 </div>
                 <div className="text-[11px] text-ink-3 flex items-center gap-1 truncate sm:hidden">
                   <Building2 className="w-3 h-3 shrink-0" />
@@ -357,7 +372,7 @@ export default function WorkspaceShell({
               className="inline-flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-lg bg-surface-2/80 hover:bg-white/[0.06] border border-line text-xs text-ink-3 hover:text-ink-1 transition-colors"
             >
               <Search className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-              <span className="hidden sm:inline">Search shipments, LCs...</span>
+              <span className="hidden sm:inline">{t('header.search_placeholder')}</span>
               <kbd className="hidden md:inline-block px-1.5 py-0.5 rounded bg-surface-1 border border-line font-mono text-[10px] text-ink-3">
                 ⌘K
               </kbd>
@@ -370,6 +385,8 @@ export default function WorkspaceShell({
                 {plan}
               </span>
             </div>
+
+            <LanguageToggle />
 
             <ThemeToggle />
 
@@ -395,7 +412,7 @@ export default function WorkspaceShell({
         </header>
 
         {isDemoMode && (
-          <div className="px-4 sm:px-6 py-2 bg-emerald-500/10 border-b border-emerald-500/25 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-200">
+          <div className="print:hidden px-4 sm:px-6 py-2 bg-emerald-500/10 border-b border-emerald-500/25 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-200">
             <span className="inline-flex items-center gap-2">
               <FlaskConical className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
               <span>

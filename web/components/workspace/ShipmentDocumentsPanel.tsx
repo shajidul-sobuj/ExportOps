@@ -14,6 +14,7 @@ import {
   Receipt,
   RefreshCw,
   ScanSearch,
+  Trash2,
   UploadCloud,
   type LucideIcon,
 } from 'lucide-react';
@@ -58,11 +59,13 @@ export default function ShipmentDocumentsPanel({
   shipmentId,
   initialDocuments,
   autoFocusUpload = false,
+  canDelete = false,
 }: {
   companyId: string;
   shipmentId: string;
   initialDocuments: ShipmentDocumentItem[];
   autoFocusUpload?: boolean;
+  canDelete?: boolean;
 }) {
   const [documents, setDocuments] = useState<ShipmentDocumentItem[]>(initialDocuments);
   const [docType, setDocType] = useState<DocType>('invoice');
@@ -70,6 +73,8 @@ export default function ShipmentDocumentsPanel({
   const [dragging, setDragging] = useState(false);
   const [retryingId, setRetryingId] = useState<string | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const dropzoneRef = useRef<HTMLDivElement | null>(null);
@@ -245,6 +250,28 @@ export default function ShipmentDocumentsPanel({
       }
     } finally {
       setDownloadingId(null);
+    }
+  }
+
+  async function handleDeleteDocument(documentId: string) {
+    setError(null);
+    setNotice(null);
+    setDeletingId(documentId);
+    try {
+      const res = await fetch(`/api/documents/${encodeURIComponent(documentId)}`, {
+        method: 'DELETE',
+      });
+      if (!res.ok) {
+        const json = (await res.json()) as { error?: { message?: string } };
+        setError(json.error?.message ?? 'Could not delete document.');
+        return;
+      }
+      setConfirmDeleteId(null);
+      setNotice('Document deleted.');
+      setDocuments((prev) => prev.filter((d) => d.id !== documentId));
+      await refreshDocuments();
+    } finally {
+      setDeletingId(null);
     }
   }
 
@@ -438,6 +465,28 @@ export default function ShipmentDocumentsPanel({
                     >
                       <Download className="w-3.5 h-3.5" />
                     </button>
+
+                    {canDelete &&
+                      (confirmDeleteId === doc.id ? (
+                        <button
+                          type="button"
+                          disabled={deletingId === doc.id}
+                          onClick={() => void handleDeleteDocument(doc.id)}
+                          className="rounded-lg bg-rose-600 hover:bg-rose-500 text-white px-2.5 py-1.5 text-xs font-semibold transition-colors"
+                        >
+                          {deletingId === doc.id ? 'Deleting...' : 'Confirm delete'}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(doc.id)}
+                          title="Delete document"
+                          aria-label={`Delete ${doc.original_filename}`}
+                          className="p-1.5 rounded-lg border border-line bg-surface-2 hover:bg-rose-500/10 text-ink-3 hover:text-rose-500 transition-colors"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      ))}
 
                     {(doc.status === 'needs_review' || doc.status === 'confirmed') && (
                       <Link

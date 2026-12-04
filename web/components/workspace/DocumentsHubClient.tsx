@@ -17,6 +17,7 @@ import {
   ScanSearch,
   Search,
   Ship,
+  Trash2,
   UploadCloud,
   X,
   XCircle,
@@ -62,15 +63,20 @@ function docTypeIcon(type: DocType): LucideIcon {
 export default function DocumentsHubClient({
   initialDocuments,
   shipments,
+  canDelete = false,
 }: {
   initialDocuments: DocumentHubRow[];
   shipments: { id: string; reference: string }[];
+  canDelete?: boolean;
 }) {
   const router = useRouter();
+  const [docs, setDocs] = useState<DocumentHubRow[]>(initialDocuments);
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   // Quick Upload modal state
   const [uploadOpen, setUploadOpen] = useState(false);
@@ -83,17 +89,17 @@ export default function DocumentsHubClient({
     let needsReview = 0;
     let confirmed = 0;
     let failed = 0;
-    for (const d of initialDocuments) {
+    for (const d of docs) {
       if (d.status === 'needs_review') needsReview += 1;
       else if (d.status === 'confirmed') confirmed += 1;
       else if (d.status === 'failed') failed += 1;
     }
-    return { total: initialDocuments.length, needsReview, confirmed, failed };
-  }, [initialDocuments]);
+    return { total: docs.length, needsReview, confirmed, failed };
+  }, [docs]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return initialDocuments.filter((d) => {
+    return docs.filter((d) => {
       if (statusFilter !== 'all' && d.status !== statusFilter) return false;
       if (typeFilter !== 'all' && d.doc_type !== typeFilter) return false;
       if (!q) return true;
@@ -103,7 +109,23 @@ export default function DocumentsHubClient({
         DOC_TYPE_LABELS[d.doc_type].toLowerCase().includes(q)
       );
     });
-  }, [initialDocuments, query, statusFilter, typeFilter]);
+  }, [docs, query, statusFilter, typeFilter]);
+
+  async function handleDelete(documentId: string) {
+    setDeletingId(documentId);
+    try {
+      const res = await fetch(`/api/documents/${encodeURIComponent(documentId)}`, {
+        method: 'DELETE',
+      });
+      if (res.ok) {
+        setDocs((prev) => prev.filter((d) => d.id !== documentId));
+        setConfirmDeleteId(null);
+        router.refresh();
+      }
+    } finally {
+      setDeletingId(null);
+    }
+  }
 
   async function handleDownload(documentId: string) {
     setDownloadingId(documentId);
@@ -393,6 +415,26 @@ export default function DocumentsHubClient({
                         >
                           <Download className="w-3.5 h-3.5" />
                         </button>
+                        {canDelete &&
+                          (confirmDeleteId === doc.id ? (
+                            <button
+                              type="button"
+                              disabled={deletingId === doc.id}
+                              onClick={() => void handleDelete(doc.id)}
+                              className="rounded-lg bg-rose-600 hover:bg-rose-500 text-white px-2.5 py-1.5 text-xs font-semibold"
+                            >
+                              {deletingId === doc.id ? 'Deleting...' : 'Confirm'}
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(doc.id)}
+                              aria-label={`Delete ${doc.original_filename}`}
+                              className="p-1.5 rounded-lg border border-line bg-surface-2 hover:bg-rose-500/10 text-ink-3 hover:text-rose-500"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          ))}
                         <Link
                           href={`/documents/${doc.id}/review`}
                           className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${

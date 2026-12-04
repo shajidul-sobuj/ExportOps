@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Activity,
@@ -11,11 +11,16 @@ import {
   CalendarPlus,
   CheckCircle2,
   Coins,
+  Cpu,
+  Database,
   DollarSign,
   FileCheck2,
   PenLine,
+  RefreshCw,
+  Server,
   ShieldCheck,
   Sparkles,
+  XCircle,
 } from 'lucide-react';
 import { formatDhakaDate } from '@/lib/format';
 
@@ -63,6 +68,40 @@ export default function AdminConsoleClient({
   const router = useRouter();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [health, setHealth] = useState<{
+    ok: boolean;
+    db: boolean;
+    worker: boolean;
+    checkedAt: string;
+  } | null>(null);
+  const [checkingHealth, setCheckingHealth] = useState(false);
+
+  const checkHealth = useCallback(async () => {
+    setCheckingHealth(true);
+    try {
+      const res = await fetch('/api/health', { cache: 'no-store' });
+      const json = (await res.json()) as { ok?: boolean; db?: boolean; worker?: boolean };
+      setHealth({
+        ok: Boolean(res.ok && json.ok),
+        db: Boolean(json.db),
+        worker: Boolean(json.worker),
+        checkedAt: new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Dhaka' }),
+      });
+    } catch {
+      setHealth({
+        ok: false,
+        db: false,
+        worker: false,
+        checkedAt: new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Dhaka' }),
+      });
+    } finally {
+      setCheckingHealth(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void checkHealth();
+  }, [checkHealth]);
 
   async function updatePlan(companyId: string, plan: string, extendDays?: number) {
     setBusyId(companyId);
@@ -172,6 +211,63 @@ export default function AdminConsoleClient({
           <span>{feedback}</span>
         </div>
       )}
+
+      {/* Live System Health Panel */}
+      <section className="rounded-2xl bg-surface-1 border border-line p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-sm font-semibold text-ink-1 flex items-center gap-2">
+            <Server className="w-4 h-4 text-emerald-500" />
+            <span>Live System Health</span>
+            {health && (
+              <span className="text-[11px] font-mono text-ink-3 font-normal">
+                Checked {health.checkedAt} (Asia/Dhaka)
+              </span>
+            )}
+          </h2>
+          <button
+            type="button"
+            disabled={checkingHealth}
+            onClick={() => void checkHealth()}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-line-strong bg-surface-2 hover:bg-white/[0.06] px-3 py-1.5 text-xs font-medium text-ink-1 transition-colors"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${checkingHealth ? 'animate-spin' : ''}`} />
+            <span>Re-check services</span>
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
+          {[
+            { label: 'Web API', ok: health?.ok ?? false, icon: Server },
+            { label: 'Supabase Database', ok: health?.db ?? false, icon: Database },
+            { label: 'OCR / Rule Worker', ok: health?.worker ?? false, icon: Cpu },
+            { label: 'Gemini Paid Tier', ok: !showFreeTierWarning, icon: ShieldCheck },
+          ].map((svc) => {
+            const Icon = svc.icon;
+            return (
+              <div
+                key={svc.label}
+                className="rounded-xl bg-surface-2/60 border border-line p-3 flex items-center justify-between gap-2"
+              >
+                <span className="inline-flex items-center gap-2 text-ink-2 font-medium">
+                  <Icon className="w-3.5 h-3.5 text-ink-3 shrink-0" />
+                  <span>{svc.label}</span>
+                </span>
+                {svc.ok ? (
+                  <span className="inline-flex items-center gap-1 text-emerald-400 font-mono">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>OK</span>
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 text-rose-400 font-mono">
+                    <XCircle className="w-3.5 h-3.5" />
+                    <span>DOWN</span>
+                  </span>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </section>
 
       {/* Platform metrics */}
       <div className="grid grid-cols-2 lg:grid-cols-6 gap-3">

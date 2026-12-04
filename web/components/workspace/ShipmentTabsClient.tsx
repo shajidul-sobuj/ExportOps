@@ -19,6 +19,7 @@ import {
   LayoutGrid,
   Navigation,
   Pencil,
+  Printer,
   Save,
   ShieldAlert,
   Ship,
@@ -58,6 +59,7 @@ export default function ShipmentTabsClient({
   timeline,
   requiredChecklist,
   autoFocusUpload = false,
+  canDeleteDocs = false,
 }: {
   companyId: string;
   shipment: {
@@ -82,6 +84,7 @@ export default function ShipmentTabsClient({
   timeline: TimelineEntry[];
   requiredChecklist: RequiredDocChecklistRow[];
   autoFocusUpload?: boolean;
+  canDeleteDocs?: boolean;
 }) {
   const router = useRouter();
   const [tab, setTab] = useState<'overview' | 'documents' | 'discrepancies' | 'timeline'>(
@@ -207,6 +210,13 @@ export default function ShipmentTabsClient({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href={`/shipments/${shipment.id}/report`}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-surface-2 hover:bg-white/[0.06] px-3.5 py-2 text-xs font-medium text-ink-1 transition-colors"
+          >
+            <Printer className="w-3.5 h-3.5 text-emerald-500" />
+            <span>Bank Pack (PDF)</span>
+          </Link>
           <button
             type="button"
             onClick={() => setEditOpen(true)}
@@ -479,6 +489,7 @@ export default function ShipmentTabsClient({
           shipmentId={shipment.id}
           initialDocuments={documents}
           autoFocusUpload={autoFocusUpload}
+          canDelete={canDeleteDocs}
         />
       )}
 

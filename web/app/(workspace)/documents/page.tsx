@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { getAuthContext } from '@/lib/auth/tenancy';
+import { canDeleteData } from '@/lib/auth/roles';
 import { reapStuckDocuments } from '@/lib/alerts/reaper';
 import DocumentsHubClient, {
   type DocumentHubRow,
@@ -58,6 +59,7 @@ export default async function DocumentsHubPage() {
         id: String(s.id),
         reference: String(s.reference),
       }))}
+      canDelete={ctx.role ? canDeleteData(ctx.role) : false}
     />
   );
 }

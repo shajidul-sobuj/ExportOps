@@ -1,6 +1,7 @@
 import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { getAuthContext } from '@/lib/auth/tenancy';
+import { canDeleteData } from '@/lib/auth/roles';
 import { reapStuckDocuments } from '@/lib/alerts/reaper';
 import Breadcrumbs from '@/components/domain/Breadcrumbs';
 import ShipmentTabsClient, {
@@ -147,6 +148,7 @@ export default async function ShipmentDetailPage({
           lcObj ? (lcObj as { required_documents?: unknown }).required_documents : null
         )}
         autoFocusUpload={sp.focus === 'upload'}
+        canDeleteDocs={ctx.role ? canDeleteData(ctx.role) : false}
       />
     </div>
   );
