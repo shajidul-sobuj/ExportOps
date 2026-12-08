@@ -1,24 +1,20 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import {
-  Activity,
   AlertOctagon,
   AlertTriangle,
   ArrowRight,
-  Building2,
+  BellRing,
   CalendarClock,
   CheckCircle2,
-  FileCheck2,
   FileUp,
-  FileWarning,
   Landmark,
+  MapPin,
   PackagePlus,
   Scale,
   ScanSearch,
   ShieldCheck,
   Ship,
-  Sparkles,
-  UserPlus,
   Users,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
@@ -28,6 +24,7 @@ import ControlTowerTimeline, {
   type TimelineRowItem,
 } from '@/components/workspace/ControlTowerTimeline';
 import DashboardCharts from '@/components/workspace/DashboardCharts';
+import ExportRouteMap from '@/components/workspace/ExportRouteMap';
 import { daysUntilDhaka, formatDhakaDate, formatMoney } from '@/lib/format';
 import { DOC_TYPE_LABELS, type DocType, type ShipmentStatus } from '@/lib/documents/constants';
 
@@ -77,7 +74,9 @@ export default async function DashboardPage() {
   ] = await Promise.all([
     supabase
       .from('shipments')
-      .select('id, reference, buyer_name, status, planned_ship_date, lc_id, documents ( doc_type, status )')
+      .select(
+        'id, reference, buyer_name, status, port_of_loading, port_of_discharge, planned_ship_date, lc_id, documents ( doc_type, status )'
+      )
       .eq('company_id', companyId)
       .order('planned_ship_date', { ascending: true })
       .limit(100),
@@ -147,6 +146,8 @@ export default async function DashboardPage() {
       reference: String(s.reference),
       buyer_name: (s.buyer_name as string | null) ?? null,
       status: s.status as ShipmentStatus,
+      port_of_loading: (s.port_of_loading as string | null) ?? null,
+      port_of_discharge: (s.port_of_discharge as string | null) ?? null,
       planned_ship_date: (s.planned_ship_date as string | null) ?? null,
       daysLeft,
       errors,
@@ -367,26 +368,98 @@ export default async function DashboardPage() {
 
   const userFirstName = (ctx.user.email ?? 'there').split('@')[0].split('.')[0];
 
+  const focusShipment = atRiskShipments[0] ?? activeShipments[0] ?? enrichedShipments[0] ?? null;
+
+  interface LiveAlertCard {
+    id: string;
+    title: string;
+    subtitle: string;
+    badge: string;
+    tone: 'err' | 'warn';
+    primaryCta: { label: string; href: string };
+    secondaryCta: { label: string; href: string };
+  }
+
+  const liveAlerts: LiveAlertCard[] = [];
+  if (shipmentsWithErrors[0]) {
+    const s = shipmentsWithErrors[0];
+    liveAlerts.push({
+      id: `err-${s.id}`,
+      title: `${s.errors} Open Rule Error${s.errors > 1 ? 's' : ''}`,
+      subtitle: `${s.reference} · ${s.buyer_name || 'Export Shipment'}`,
+      badge: 'High Risk',
+      tone: 'err',
+      primaryCta: { label: 'Inspect Findings', href: `/shipments/${s.id}` },
+      secondaryCta: { label: 'Bank Pack', href: `/shipments/${s.id}/report` },
+    });
+  }
+  if (pendingDocs[0]) {
+    const d = pendingDocs[0];
+    liveAlerts.push({
+      id: `doc-${d.id}`,
+      title: `Verify ${DOC_TYPE_LABELS[d.doc_type as DocType] ?? 'Document'}`,
+      subtitle: String(d.original_filename),
+      badge: 'Review',
+      tone: 'warn',
+      primaryCta: { label: 'Review Now', href: `/documents/${d.id}/review` },
+      secondaryCta: { label: 'All Docs', href: '/documents' },
+    });
+  }
+  if (lcsExpiring14[0] && liveAlerts.length < 3) {
+    const l = lcsExpiring14[0];
+    liveAlerts.push({
+      id: `lc-${l.id}`,
+      title: `LC Expiring Soon`,
+      subtitle: `${String(l.lc_number)} · ${formatDhakaDate(String(l.expiry_date))}`,
+      badge: 'BondIQ',
+      tone: 'warn',
+      primaryCta: { label: 'Open LC', href: `/bonds/lc/${l.id}` },
+      secondaryCta: { label: 'All LCs', href: '/bonds' },
+    });
+  }
+  if (bondsExpiring14[0] && liveAlerts.length < 3) {
+    const b = bondsExpiring14[0];
+    liveAlerts.push({
+      id: `bond-${b.id}`,
+      title: `UD / Bond Expiring`,
+      subtitle: `${String(b.reference_no)} · ${formatDhakaDate(String(b.expiry_date))}`,
+      badge: 'BondIQ',
+      tone: 'warn',
+      primaryCta: { label: 'Inspect Bond', href: `/bonds/entry/${b.id}` },
+      secondaryCta: { label: 'BondIQ', href: '/bonds' },
+    });
+  }
+
+  const operationsRows = (activeShipments.length > 0 ? activeShipments : enrichedShipments)
+    .slice()
+    .sort((a, b) => b.errors - a.errors || (a.daysLeft ?? 9999) - (b.daysLeft ?? 9999))
+    .slice(0, 6);
+
   return (
     <div className="space-y-6">
-      {/* 1. Compact Brainie Countdown Strip + Top 6-Tile Pastel Circular KPI Row */}
+      {/* 1. MarineX Command Header + 3-Panel Hero (2x3 KPIs | Live Corridor Map | Live Alerts) */}
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex items-center gap-2.5 flex-wrap">
-            {nextDeadlineDays !== null && (
-              <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#D2E3AA]/70 dark:bg-[#165144]/50 text-[#165144] dark:text-[#D2E3AA] text-xs font-semibold">
-                <CalendarClock className="w-3.5 h-3.5" />
-                <span>
-                  Next deadline in{' '}
-                  <strong className="font-mono">
-                    {nextDeadlineDays === 0 ? 'Today' : `${nextDeadlineDays} days`}
-                  </strong>
+          <div className="space-y-1">
+            <h1 className="text-xl sm:text-2xl font-bold font-display text-ink-1 capitalize tracking-tight">
+              Welcome back, {userFirstName}!
+            </h1>
+            <div className="inline-flex items-center gap-2.5 flex-wrap">
+              {nextDeadlineDays !== null && (
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#D2E3AA]/70 dark:bg-[#165144]/50 text-[#165144] dark:text-[#D2E3AA] text-xs font-semibold">
+                  <CalendarClock className="w-3.5 h-3.5" />
+                  <span>
+                    Next deadline in{' '}
+                    <strong className="font-mono">
+                      {nextDeadlineDays === 0 ? 'Today' : `${nextDeadlineDays} days`}
+                    </strong>
+                  </span>
                 </span>
+              )}
+              <span className="text-xs text-ink-3">
+                {ctx.activeCompany.name} &middot; {formatDhakaDate(new Date().toISOString())}
               </span>
-            )}
-            <span className="text-xs text-ink-3">
-              {ctx.activeCompany.name} &middot; {formatDhakaDate(new Date().toISOString())}
-            </span>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -407,32 +480,165 @@ export default async function DashboardPage() {
           </div>
         </div>
 
+        {/* 3-Panel MarineX Hero Command Grid */}
         <section
-          aria-label="Control Tower metrics"
-          className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3.5"
+          aria-label="Control Tower metrics and live route command"
+          className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch"
         >
-          {sixTiles.map((tile) => {
-            const Icon = tile.icon;
-            return (
-              <Link
-                key={tile.label}
-                href={tile.href}
-                className="rounded-2xl bg-surface-1 border border-line hover:border-line-strong p-4 flex flex-col justify-between gap-3 transition-all hover-card-lift"
-              >
-                <span
-                  className={`w-10 h-10 rounded-full flex items-center justify-center ${tile.circle}`}
+          {/* Left Panel: 2x3 Compact KPI Cluster */}
+          <div className="xl:col-span-4 grid grid-cols-2 gap-3">
+            {sixTiles.map((tile) => {
+              const Icon = tile.icon;
+              return (
+                <Link
+                  key={tile.label}
+                  href={tile.href}
+                  className="rounded-2xl bg-surface-1 border border-line hover:border-line-strong p-3.5 flex flex-col justify-between gap-2.5 transition-all hover-card-lift"
                 >
-                  <Icon className="w-4 h-4" />
-                </span>
-                <div>
-                  <div className="text-xs text-ink-3 font-medium truncate">{tile.label}</div>
-                  <div className="mt-0.5 text-2xl font-bold font-mono text-ink-1 tabular-nums">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs text-ink-3 font-medium truncate">{tile.label}</span>
+                    <span
+                      className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${tile.circle}`}
+                    >
+                      <Icon className="w-3.5 h-3.5" />
+                    </span>
+                  </div>
+                  <div className="text-2xl font-bold font-mono text-ink-1 tabular-nums leading-none">
                     {tile.count}
                   </div>
-                </div>
+                </Link>
+              );
+            })}
+          </div>
+
+          {/* Center Panel: Embedded Live Export Route Map */}
+          <div className="xl:col-span-5 rounded-2xl bg-surface-1 border border-line p-3 flex flex-col justify-between gap-2.5">
+            <div className="flex items-center justify-between gap-2 px-1">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="w-2 h-2 rounded-full bg-[#41B784] shrink-0" />
+                <h2 className="text-xs font-bold uppercase tracking-wider text-ink-2 truncate">
+                  Active Export Corridor
+                </h2>
+              </div>
+              <Link
+                href="/shipments"
+                className="text-xs font-semibold text-[#165144] dark:text-[#41B784] hover:underline shrink-0"
+              >
+                Full Map →
               </Link>
-            );
-          })}
+            </div>
+
+            <div className="flex-1 flex flex-col justify-center">
+              <ExportRouteMap
+                portOfLoading={focusShipment?.port_of_loading ?? 'Chattogram, Bangladesh'}
+                portOfDischarge={focusShipment?.port_of_discharge ?? 'Hamburg, Germany'}
+                status={focusShipment?.status ?? 'in_progress'}
+                openErrors={focusShipment?.errors ?? 0}
+                reference={focusShipment?.reference ?? 'READY-TO-TRACK'}
+                daysLeft={focusShipment?.daysLeft ?? null}
+              />
+            </div>
+          </div>
+
+          {/* Right Panel: Actionable Live Alerts Feed (2-Button MarineX Rows) */}
+          <div className="xl:col-span-3 rounded-2xl bg-surface-1 border border-line p-4 flex flex-col justify-between gap-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <BellRing className="w-4 h-4 text-[#165144] dark:text-[#41B784]" />
+                <h2 className="text-sm font-bold font-display text-ink-1">Alerts</h2>
+                {liveAlerts.length > 0 && (
+                  <span className="px-1.5 py-0.5 rounded-full bg-[#DD5555]/15 text-[#DD5555] font-mono text-[10px] font-bold">
+                    {liveAlerts.length}
+                  </span>
+                )}
+              </div>
+              <Link
+                href="/notifications"
+                className="text-xs font-medium text-ink-3 hover:text-ink-1"
+              >
+                All ↗
+              </Link>
+            </div>
+
+            {liveAlerts.length === 0 ? (
+              <div className="flex-1 rounded-xl bg-[#D2E3AA]/35 dark:bg-[#165144]/30 border border-[#165144]/15 p-4 flex flex-col items-center justify-center text-center gap-2">
+                <CheckCircle2 className="w-6 h-6 text-[#165144] dark:text-[#41B784]" />
+                <div className="text-xs font-bold text-ink-1">All clear right now</div>
+                <p className="text-[11px] text-ink-3 leading-relaxed">
+                  Zero open compliance errors or urgent expiry alerts.
+                </p>
+                <div className="grid grid-cols-2 gap-1.5 w-full pt-1">
+                  <Link
+                    href="/documents"
+                    className="text-center rounded-lg bg-surface-1 border border-line hover:bg-surface-2 px-2 py-1.5 text-[11px] font-semibold text-ink-1 transition-colors"
+                  >
+                    Upload Doc
+                  </Link>
+                  <Link
+                    href="/shipments/new"
+                    className="text-center rounded-lg bg-[#165144] text-white dark:bg-[#41B784] dark:text-[#0b1612] px-2 py-1.5 text-[11px] font-semibold transition-colors"
+                  >
+                    New Shipment
+                  </Link>
+                </div>
+              </div>
+            ) : (
+              <div className="flex-1 flex flex-col gap-2.5">
+                {liveAlerts.map((al) => (
+                  <div
+                    key={al.id}
+                    className="rounded-xl bg-surface-2/80 border border-line p-3 space-y-2.5"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-start gap-2 min-w-0">
+                        <span
+                          className={`mt-0.5 w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${
+                            al.tone === 'err'
+                              ? 'bg-[#DD5555]/15 text-[#DD5555]'
+                              : 'bg-[#EFC352]/25 text-[#9a6b00] dark:text-[#EFC352]'
+                          }`}
+                        >
+                          {al.tone === 'err' ? (
+                            <AlertOctagon className="w-3 h-3" />
+                          ) : (
+                            <AlertTriangle className="w-3 h-3" />
+                          )}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-ink-1 truncate">{al.title}</div>
+                          <div className="text-[11px] text-ink-3 truncate">{al.subtitle}</div>
+                        </div>
+                      </div>
+                      <span
+                        className={`text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded shrink-0 ${
+                          al.tone === 'err'
+                            ? 'bg-[#DD5555]/15 text-[#DD5555]'
+                            : 'bg-[#EFC352]/25 text-[#9a6b00] dark:text-[#EFC352]'
+                        }`}
+                      >
+                        {al.badge}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <Link
+                        href={al.primaryCta.href}
+                        className="text-center rounded-lg bg-surface-1 hover:bg-[#D2E3AA]/40 dark:hover:bg-[#165144]/50 border border-line-strong px-2 py-1.5 text-[11px] font-semibold text-ink-1 transition-colors truncate"
+                      >
+                        {al.primaryCta.label}
+                      </Link>
+                      <Link
+                        href={al.secondaryCta.href}
+                        className="text-center rounded-lg bg-surface-1/60 hover:bg-surface-1 border border-line px-2 py-1.5 text-[11px] font-medium text-ink-2 hover:text-ink-1 transition-colors truncate"
+                      >
+                        {al.secondaryCta.label}
+                      </Link>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </section>
       </div>
 
@@ -502,9 +708,9 @@ export default async function DashboardPage() {
             }))}
           />
 
-          {/* 4. Bottom 3-Column Bento: Do First + At-Risk Shipments + Welcome Quick Launch */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            {/* Left: Next Steps / Do First Highlight Card */}
+          {/* 4. Bottom 2-Column Bento: Next Steps & Quick Launch (Left) + MarineX Current Operations Table (Right) */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            {/* Left: Next Steps / Do First Highlight Card + Quick Launch */}
             <div className="lg:col-span-4 rounded-3xl bg-surface-1 border border-line p-5 flex flex-col justify-between gap-4">
               <div className="flex items-center justify-between">
                 <h2 className="text-base font-bold font-display text-ink-1">Next steps</h2>
@@ -542,7 +748,7 @@ export default async function DashboardPage() {
                   </div>
                 </Link>
               ) : (
-                <div className="rounded-2xl bg-[#D2E3AA]/45 dark:bg-[#165144]/35 border border-[#165144]/15 p-5 space-y-2">
+                <div className="rounded-2xl bg-[#D2E3AA]/45 dark:bg-[#165144]/35 border border-[#165144]/15 p-4 space-y-1.5">
                   <div className="flex items-center gap-2 text-sm font-bold text-[#165144] dark:text-[#D2E3AA]">
                     <CheckCircle2 className="w-4 h-4" />
                     <span>All clear today</span>
@@ -581,107 +787,152 @@ export default async function DashboardPage() {
                   </div>
                 </div>
               )}
-            </div>
 
-            {/* Middle: At-Risk Shipments Table */}
-            <div className="lg:col-span-5 rounded-3xl bg-surface-1 border border-line p-5 space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="text-base font-bold font-display text-ink-1 flex items-center gap-2">
-                  <AlertTriangle className="w-4 h-4 text-[#EFC352]" />
-                  <span>At-Risk Shipments</span>
-                </h2>
-                <Link
-                  href="/shipments"
-                  className="text-xs font-medium text-[#165144] dark:text-[#41B784] hover:underline"
-                >
-                  View all →
-                </Link>
-              </div>
-
-              {atRiskShipments.length === 0 ? (
-                <div className="py-10 text-center text-xs text-ink-3">
-                  No shipments currently flagged with errors, warnings, or missing documents.
-                </div>
-              ) : (
-                <div className="divide-y divide-line">
-                  {atRiskShipments.slice(0, 5).map((s) => (
-                    <Link
-                      key={s.id}
-                      href={`/shipments/${s.id}`}
-                      className="py-3 flex items-center justify-between gap-3 hover:bg-surface-2/50 -mx-2 px-2 rounded-xl transition-colors"
-                    >
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono text-xs font-bold text-ink-1">
-                            {s.reference}
-                          </span>
-                          <ShipmentStatusChip status={s.status} />
-                        </div>
-                        <div className="text-[11px] text-ink-3 truncate mt-0.5">
-                          {s.buyer_name || 'No buyer'} · Ship {formatDhakaDate(s.planned_ship_date)}
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-1.5 shrink-0 text-[11px] font-mono">
-                        {s.errors > 0 && (
-                          <span className="px-2 py-0.5 rounded-full bg-[#DD5555]/15 text-[#DD5555] font-semibold">
-                            {s.errors}E
-                          </span>
-                        )}
-                        {s.warnings > 0 && (
-                          <span className="px-2 py-0.5 rounded-full bg-[#EFC352]/25 text-[#9a6b00] dark:text-[#EFC352] font-semibold">
-                            {s.warnings}W
-                          </span>
-                        )}
-                        {s.missing.length > 0 && (
-                          <span className="px-2 py-0.5 rounded-full bg-surface-2 border border-line text-ink-3">
-                            <FileWarning className="w-3 h-3 inline mr-0.5" />
-                            {s.missing.length}
-                          </span>
-                        )}
-                      </div>
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Right: Welcome & Quick Actions Card (OrchestrateIQ bottom-right) */}
-            <div className="lg:col-span-3 rounded-3xl bg-surface-1 border border-line p-5 flex flex-col justify-between gap-4 text-center">
-              <div className="space-y-2.5 pt-2">
-                <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#165144] to-[#41B784] text-[#D2E3AA] flex items-center justify-center mx-auto shadow-md">
-                  <Sparkles className="w-5 h-5" />
-                </div>
-                <div>
-                  <h2 className="text-base font-bold font-display text-ink-1 capitalize">
-                    Welcome, {userFirstName}
-                  </h2>
-                  <p className="text-xs text-ink-3 mt-0.5">What would you like to check today?</p>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-2 text-left">
+              {/* Quick Launch Grid */}
+              <div className="grid grid-cols-2 gap-2 pt-1">
                 {[
-                  { label: 'Upload Invoice / LC / B/L', href: '/documents', icon: FileUp },
-                  { label: 'Create New Shipment', href: '/shipments/new', icon: PackagePlus },
-                  { label: 'Check LC & UD Balances', href: '/bonds', icon: Landmark },
-                  { label: 'Alert Channels & Billing', href: '/settings', icon: Users },
+                  { label: 'Upload Docs', href: '/documents', icon: FileUp },
+                  { label: 'New Shipment', href: '/shipments/new', icon: PackagePlus },
+                  { label: 'LC & UD Ledger', href: '/bonds', icon: Landmark },
+                  { label: 'Alerts & Plan', href: '/settings', icon: Users },
                 ].map((act) => {
                   const Icon = act.icon;
                   return (
                     <Link
                       key={act.label}
                       href={act.href}
-                      className="flex items-center justify-between gap-2 rounded-xl bg-surface-2/80 hover:bg-[#D2E3AA]/40 dark:hover:bg-[#165144]/40 border border-line px-3 py-2 text-xs font-medium text-ink-1 transition-colors"
+                      className="flex items-center gap-2 rounded-xl bg-surface-2/80 hover:bg-[#D2E3AA]/40 dark:hover:bg-[#165144]/40 border border-line px-3 py-2 text-xs font-medium text-ink-1 transition-colors"
                     >
-                      <span className="inline-flex items-center gap-2 truncate">
-                        <Icon className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784] shrink-0" />
-                        <span className="truncate">{act.label}</span>
-                      </span>
-                      <ArrowRight className="w-3 h-3 text-ink-3 shrink-0" />
+                      <Icon className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784] shrink-0" />
+                      <span className="truncate">{act.label}</span>
                     </Link>
                   );
                 })}
               </div>
+            </div>
+
+            {/* Right: MarineX Current Operations Table with Dotted Routes & Risk Dot Indicators */}
+            <div className="lg:col-span-8 rounded-3xl bg-surface-1 border border-line overflow-hidden">
+              <div className="px-5 py-4 border-b border-line flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <Ship className="w-4 h-4 text-[#165144] dark:text-[#41B784]" />
+                  <h2 className="text-base font-bold font-display text-ink-1">
+                    Current Operations
+                  </h2>
+                  <span className="px-2 py-0.5 rounded-full bg-surface-2 border border-line font-mono text-[11px] text-ink-2">
+                    {operationsRows.length} active
+                  </span>
+                </div>
+                <Link
+                  href="/shipments"
+                  className="text-xs font-semibold text-[#165144] dark:text-[#41B784] hover:underline"
+                >
+                  Open Tracking →
+                </Link>
+              </div>
+
+              {operationsRows.length === 0 ? (
+                <div className="py-12 px-5 text-center text-xs text-ink-3">
+                  No active shipments in operations right now.
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead className="bg-surface-2/60 text-[11px] text-ink-3 border-b border-line">
+                      <tr>
+                        <th className="text-left px-5 py-3 font-medium">Shipment</th>
+                        <th className="text-left px-4 py-3 font-medium">Route</th>
+                        <th className="text-left px-4 py-3 font-medium">Status</th>
+                        <th className="text-left px-4 py-3 font-medium">Cut-off</th>
+                        <th className="text-right px-5 py-3 font-medium">Risk</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-line">
+                      {operationsRows.map((s) => {
+                        const riskLevel: 'High' | 'Medium' | 'Low' =
+                          s.errors > 0 || (s.daysLeft !== null && s.daysLeft < 0)
+                            ? 'High'
+                            : s.warnings > 0 || s.missing.length > 0 || (s.daysLeft !== null && s.daysLeft <= 5)
+                              ? 'Medium'
+                              : 'Low';
+                        const riskDotColor =
+                          riskLevel === 'High'
+                            ? '#DD5555'
+                            : riskLevel === 'Medium'
+                              ? '#EFC352'
+                              : '#41B784';
+                        const originLabel = (s.port_of_loading || 'Chattogram').split(',')[0];
+                        const destLabel = (s.port_of_discharge || 'Destination TBD').split(',')[0];
+
+                        return (
+                          <tr
+                            key={s.id}
+                            className="hover:bg-surface-2/50 transition-colors"
+                          >
+                            <td className="px-5 py-3.5">
+                              <Link
+                                href={`/shipments/${s.id}`}
+                                className="font-mono font-bold text-ink-1 hover:text-[#165144] dark:hover:text-[#41B784] transition-colors block"
+                              >
+                                {s.reference}
+                              </Link>
+                              <div className="text-[11px] text-ink-3 truncate max-w-[160px] font-bengali">
+                                {s.buyer_name || 'Buyer not set'}
+                              </div>
+                            </td>
+                            <td className="px-4 py-3.5">
+                              <div className="inline-flex items-center gap-2 text-ink-2 whitespace-nowrap">
+                                <MapPin className="w-3 h-3 text-ink-3 shrink-0" />
+                                <span className="font-medium">{originLabel}</span>
+                                <span
+                                  aria-hidden="true"
+                                  className="inline-block w-8 border-b border-dotted border-ink-3/60"
+                                />
+                                <span className="font-medium text-ink-1">{destLabel}</span>
+                              </div>
+                            </td>
+                            <td className="px-4 py-3.5">
+                              <ShipmentStatusChip status={s.status} />
+                            </td>
+                            <td className="px-4 py-3.5 font-mono whitespace-nowrap">
+                              <div className="text-ink-1">{formatDhakaDate(s.planned_ship_date)}</div>
+                              <div
+                                className={`text-[10px] ${
+                                  s.daysLeft !== null && s.daysLeft < 0
+                                    ? 'text-[#DD5555] font-semibold'
+                                    : s.daysLeft !== null && s.daysLeft <= 5
+                                      ? 'text-[#9a6b00] dark:text-[#EFC352]'
+                                      : 'text-ink-3'
+                                }`}
+                              >
+                                {s.daysLeft === null
+                                  ? 'Unscheduled'
+                                  : s.daysLeft < 0
+                                    ? `${Math.abs(s.daysLeft)}d overdue`
+                                    : s.daysLeft === 0
+                                      ? 'Today'
+                                      : `${s.daysLeft}d left`}
+                              </div>
+                            </td>
+                            <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                              <Link
+                                href={`/shipments/${s.id}`}
+                                className="inline-flex items-center gap-1.5 font-semibold text-ink-1 hover:underline"
+                              >
+                                <span
+                                  className="w-2 h-2 rounded-full shrink-0"
+                                  style={{ backgroundColor: riskDotColor }}
+                                />
+                                <span>{riskLevel}</span>
+                              </Link>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           </div>
         </>

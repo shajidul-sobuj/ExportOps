@@ -587,10 +587,44 @@ function WorkspaceShellInner({
           </div>
         )}
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto">
+        <main className="flex-1 p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8 lg:pb-8 max-w-[1440px] w-full mx-auto">
           {children}
         </main>
       </div>
+
+      {/* MarineX-style Floating Mobile Bottom Thumb Dock (< lg) */}
+      <nav
+        aria-label="Mobile quick navigation"
+        className="print:hidden lg:hidden fixed bottom-3 inset-x-3 z-40 rounded-2xl bg-surface-1/95 backdrop-blur-md border border-line-strong shadow-2xl px-1.5 py-1.5 grid grid-cols-5 gap-1"
+      >
+        {[
+          { href: '/dashboard', shortLabel: 'Tower', labelKey: 'nav.dashboard', icon: LayoutDashboard },
+          { href: '/shipments', shortLabel: 'Shipments', labelKey: 'nav.shipments', icon: Ship },
+          { href: '/documents', shortLabel: 'Docs', labelKey: 'nav.documents', icon: Files },
+          { href: '/bonds', shortLabel: 'BondIQ', labelKey: 'nav.bonds', icon: Landmark },
+          { href: '/settings', shortLabel: 'Settings', labelKey: 'nav.settings', icon: SlidersHorizontal },
+        ].map((tab) => {
+          const active = pathname === tab.href || pathname.startsWith(`${tab.href}/`);
+          const Icon = tab.icon;
+          const fullLabel = t(tab.labelKey);
+          return (
+            <Link
+              key={`mob-${tab.href}`}
+              href={tab.href}
+              aria-label={fullLabel}
+              aria-current={active ? 'page' : undefined}
+              className={`flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 px-1 text-[10px] font-semibold transition-all ${
+                active
+                  ? 'bg-[#165144] text-white dark:bg-[#41B784] dark:text-[#0b1612] shadow-sm'
+                  : 'text-ink-3 hover:text-ink-1 hover:bg-surface-2'
+              }`}
+            >
+              <Icon className="w-4 h-4 shrink-0" />
+              <span className="truncate max-w-full leading-tight">{tab.shortLabel}</span>
+            </Link>
+          );
+        })}
+      </nav>
 
       <CommandPalette
         open={searchOpen}

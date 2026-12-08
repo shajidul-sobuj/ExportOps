@@ -15,7 +15,9 @@ import {
   FileCheck2,
   Globe2,
   Landmark,
+  LayoutGrid,
   LayoutList,
+  MapPin,
   Package,
   PackageCheck,
   PackagePlus,
@@ -68,7 +70,7 @@ export default function ShipmentsListClient({
 }: {
   initialShipments: ShipmentListRow[];
 }) {
-  const [viewMode, setViewMode] = useState<'tracking' | 'table'>('tracking');
+  const [viewMode, setViewMode] = useState<'tracking' | 'grid' | 'table'>('tracking');
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [selectedId, setSelectedId] = useState<string>(initialShipments[0]?.id ?? '');
@@ -192,6 +194,18 @@ export default function ShipmentsListClient({
             >
               <Globe2 className="w-3.5 h-3.5" />
               <span>Map View</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('grid')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-medium transition-colors ${
+                viewMode === 'grid'
+                  ? 'bg-[#165144] text-white dark:bg-[#41B784] dark:text-[#0b1612] shadow-sm'
+                  : 'text-ink-3 hover:text-ink-1'
+              }`}
+            >
+              <LayoutGrid className="w-3.5 h-3.5" />
+              <span>Grid</span>
             </button>
             <button
               type="button"
@@ -557,6 +571,156 @@ export default function ShipmentsListClient({
               })()
             ) : null}
           </div>
+        </div>
+      ) : viewMode === 'grid' ? (
+        /* ── MarineX Fleet Card Grid View ── */
+        <div className="space-y-4">
+          <div className="rounded-2xl bg-surface-1 border border-line p-3.5 flex flex-col md:flex-row md:items-center gap-3">
+            <div className="relative flex-1">
+              <Search className="w-4 h-4 text-ink-3 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search reference, buyer, LC, PO, or port..."
+                className="w-full rounded-xl bg-surface-2 border border-line pl-10 pr-3.5 py-2 text-xs text-ink-1 placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-[#165144]/30"
+              />
+            </div>
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-[11px]">
+              {[
+                { id: 'all', label: `All (${stats.total})` },
+                { id: 'errors', label: `Errors (${stats.withErrors})` },
+                { id: 'in_progress', label: 'In Progress' },
+                { id: 'ready_to_ship', label: `Ready (${stats.ready})` },
+                { id: 'shipped', label: 'Shipped' },
+              ].map((pill) => (
+                <button
+                  key={pill.id}
+                  type="button"
+                  onClick={() => setStatusFilter(pill.id)}
+                  className={`px-2.5 py-1.5 rounded-lg font-semibold whitespace-nowrap transition-colors ${
+                    statusFilter === pill.id
+                      ? 'bg-[#165144] text-white dark:bg-white dark:text-[#141517]'
+                      : 'bg-surface-2 text-ink-3 hover:text-ink-1'
+                  }`}
+                >
+                  {pill.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {filtered.length === 0 ? (
+            <div className="rounded-2xl bg-surface-1 border border-line p-10 text-center text-xs text-ink-3">
+              No shipments match your current search or filter.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
+              {filtered.map((s) => {
+                const origin = resolvePortPoint(s.port_of_loading, true);
+                const dest = resolvePortPoint(s.port_of_discharge, false);
+                const dLeft = daysUntilDhaka(s.planned_ship_date);
+                const pct = progressPctFor(s.status);
+                const barColor =
+                  s.open_errors > 0
+                    ? '#DD5555'
+                    : s.status === 'ready_to_ship' || s.status === 'shipped'
+                      ? '#41B784'
+                      : '#EFC352';
+
+                return (
+                  <Link
+                    key={s.id}
+                    href={`/shipments/${s.id}`}
+                    className="group rounded-2xl bg-surface-1 border border-line hover:border-[#165144] dark:hover:border-[#41B784] p-4 flex flex-col justify-between gap-3.5 transition-all hover-card-lift"
+                  >
+                    <div className="space-y-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="font-mono text-sm font-bold text-ink-1 group-hover:text-[#165144] dark:group-hover:text-[#41B784] truncate transition-colors">
+                            {s.reference}
+                          </div>
+                          <div className="text-[11px] text-ink-3 truncate mt-0.5 font-bengali">
+                            {s.buyer_name || 'Buyer not assigned'}
+                          </div>
+                        </div>
+                        <ShipmentStatusChip status={s.status} />
+                      </div>
+
+                      {/* Dotted Route Line */}
+                      <div className="rounded-xl bg-surface-2/70 border border-line px-3 py-2.5 space-y-1.5">
+                        <div className="flex items-center gap-2 text-[11px] font-mono">
+                          <span className="font-bold text-ink-1">{origin.code}</span>
+                          <span
+                            aria-hidden="true"
+                            className="flex-1 border-b border-dotted border-ink-3/60"
+                          />
+                          <Ship className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784] shrink-0" />
+                          <span
+                            aria-hidden="true"
+                            className="flex-1 border-b border-dotted border-ink-3/60"
+                          />
+                          <span className="font-bold text-ink-1">{dest.code}</span>
+                        </div>
+                        <div className="flex items-center justify-between gap-2 text-[10px] text-ink-3">
+                          <span className="inline-flex items-center gap-1 truncate">
+                            <MapPin className="w-2.5 h-2.5 shrink-0" />
+                            <span className="truncate">{origin.label.split(',')[0]}</span>
+                          </span>
+                          <span className="truncate text-right">{dest.label.split(',')[0]}</span>
+                        </div>
+                      </div>
+
+                      {/* Readiness bar */}
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between text-[10px] font-mono text-ink-3">
+                          <span>{s.lc_number ? `LC ${s.lc_number}` : 'No LC linked'}</span>
+                          <span>
+                            {s.docs_confirmed}/{s.docs_total} docs
+                          </span>
+                        </div>
+                        <div className="h-1.5 w-full rounded-full bg-surface-2 overflow-hidden">
+                          <div
+                            className="h-full rounded-full transition-all"
+                            style={{ width: `${pct}%`, backgroundColor: barColor }}
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Footer: Cut-off & Risk Badge */}
+                    <div className="pt-2.5 border-t border-line flex items-center justify-between gap-2 text-[11px] font-mono">
+                      <span
+                        className={
+                          dLeft !== null && dLeft < 0
+                            ? 'text-[#DD5555] font-semibold'
+                            : 'text-ink-2'
+                        }
+                      >
+                        {formatDhakaDate(s.planned_ship_date)}
+                      </span>
+                      {s.open_errors > 0 ? (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#DD5555]/15 text-[#DD5555] font-semibold text-[10px]">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#DD5555]" />
+                          {s.open_errors} ERR
+                        </span>
+                      ) : s.open_warnings > 0 ? (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#EFC352]/25 text-[#9a6b00] dark:text-[#EFC352] font-semibold text-[10px]">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#EFC352]" />
+                          {s.open_warnings} WARN
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#41B784]/15 text-[#165144] dark:text-[#41B784] font-semibold text-[10px]">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#41B784]" />
+                          Clear
+                        </span>
+                      )}
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
         </div>
       ) : (
         /* ── Classic Full Table View ── */
