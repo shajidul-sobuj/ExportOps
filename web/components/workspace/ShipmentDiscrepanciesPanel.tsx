@@ -135,7 +135,7 @@ export default function ShipmentDiscrepanciesPanel({
           )}
         </div>
 
-        <div className="grid grid-cols-7 sm:grid-cols-[repeat(14,minmax(0,1fr))] gap-1.5">
+        <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
           {ALL_RULE_IDS.map((rid) => {
             const state = ruleStateMap.get(rid) ?? 'pass';
             const isSelected = selectedRuleId === rid;

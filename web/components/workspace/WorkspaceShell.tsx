@@ -186,7 +186,7 @@ function WorkspaceShellInner({
           href="/shipments/new"
           onClick={onSelect}
           title={isCompact ? t('nav.new_shipment') : undefined}
-          className={`flex items-center justify-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs shadow-[0_0_20px_rgba(16,185,129,0.2)] transition-all ${
+          className={`flex items-center justify-center gap-2 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0b1612] font-semibold text-xs shadow-sm transition-colors ${
             isCompact ? 'h-10 w-10 mx-auto px-0' : 'px-3.5 py-2.5 w-full'
           }`}
         >
@@ -221,19 +221,19 @@ function WorkspaceShellInner({
                       isCompact ? 'justify-center h-10 w-10 mx-auto px-0' : 'gap-3 px-3 py-2.5'
                     } ${
                       active
-                        ? 'bg-emerald-500/12 text-emerald-300 font-medium border border-emerald-500/30 shadow-[inset_0_1px_0_rgba(16,185,129,0.15)]'
-                        : 'text-ink-3 hover:text-ink-1 hover:bg-white/[0.04] border border-transparent'
+                        ? 'bg-[#D2E3AA]/50 dark:bg-[#41B784]/15 text-[#165144] dark:text-[#41B784] font-semibold border border-[#165144]/15 dark:border-[#41B784]/30'
+                        : 'text-ink-3 hover:text-ink-1 hover:bg-surface-2 border border-transparent'
                     }`}
                   >
                     {active && !isCompact && (
                       <span
                         aria-hidden="true"
-                        className="absolute left-0 top-2 bottom-2 w-0.5 rounded-full bg-emerald-400"
+                        className="absolute left-0 top-2 bottom-2 w-0.5 rounded-full bg-[#165144] dark:bg-[#41B784]"
                       />
                     )}
                     <Icon
                       className={`w-4 h-4 shrink-0 transition-colors ${
-                        active ? 'text-emerald-400' : 'text-ink-3 group-hover:text-ink-1'
+                        active ? 'text-[#165144] dark:text-[#41B784]' : 'text-ink-3 group-hover:text-ink-1'
                       }`}
                     />
                     {!isCompact && (
@@ -254,14 +254,28 @@ function WorkspaceShellInner({
   return (
     <div className="min-h-screen bg-app text-ink-1 flex">
       {/* Far-left Branded Forest Icon Rail (Executive Dual-Rail Pattern) */}
-      <div className="print:hidden hidden lg:flex lg:flex-col items-center w-[58px] shrink-0 bg-[#165144] text-white/80 py-3.5 justify-between sticky top-0 h-screen z-40">
+      <div className="print:hidden hidden lg:flex lg:flex-col items-center w-[56px] shrink-0 bg-[#165144] text-white/80 py-3.5 justify-between sticky top-0 h-screen z-40">
         <div className="flex flex-col items-center gap-3 w-full">
           <Link
             href="/dashboard"
             title="ExportOps Control Tower"
-            className="w-9 h-9 rounded-xl bg-white/12 hover:bg-white/20 border border-white/15 flex items-center justify-center transition-colors"
+            className="w-9 h-9 rounded-xl bg-[#D2E3AA] text-[#165144] hover:brightness-105 flex items-center justify-center transition-all shadow-sm"
           >
-            <BrandLogo size="sm" showWordmark={false} />
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className="w-5 h-5">
+              <path
+                d="M12 2.75L20 7.25V16.75L12 21.25L4 16.75V7.25L12 2.75Z"
+                stroke="currentColor"
+                strokeWidth="1.9"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M8.75 13.4L11 15.65L15.75 10.4"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
           </Link>
 
           <div className="w-7 h-px bg-white/15 my-0.5" />
@@ -318,7 +332,7 @@ function WorkspaceShellInner({
 
       {/* Secondary Collapsible Sidebar Panel */}
       {!collapsed && (
-        <aside className="print:hidden hidden lg:flex lg:flex-col w-60 shrink-0 border-r border-line bg-surface-1 sticky top-0 h-screen">
+        <aside className="print:hidden hidden lg:flex lg:flex-col w-56 shrink-0 border-r border-line bg-surface-1 sticky top-0 h-screen">
           <div className="h-16 px-4 border-b border-line flex items-center justify-between gap-2">
             <Link href="/dashboard" className="min-w-0 flex items-center">
               <span className="text-base font-bold font-display tracking-tight text-ink-1">
@@ -505,49 +519,33 @@ function WorkspaceShellInner({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-2.5">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
               aria-label="Quick search (Cmd+K)"
-              className="inline-flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-lg bg-surface-2/80 hover:bg-white/[0.06] border border-line text-xs text-ink-3 hover:text-ink-1 transition-colors"
+              className="inline-flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-lg bg-surface-2 hover:bg-surface-1 border border-line text-xs text-ink-3 hover:text-ink-1 transition-colors"
             >
-              <Search className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-              <span className="hidden sm:inline">{t('header.search_placeholder')}</span>
-              <kbd className="hidden md:inline-block px-1.5 py-0.5 rounded bg-surface-1 border border-line font-mono text-[10px] text-ink-3">
+              <Search className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784] shrink-0" />
+              <span className="hidden md:inline">{t('header.search_placeholder')}</span>
+              <kbd className="hidden xl:inline-block px-1.5 py-0.5 rounded bg-surface-1 border border-line font-mono text-[10px] text-ink-3">
                 ⌘K
               </kbd>
             </button>
-
-            <div className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-2/80 border border-line text-xs text-ink-2 max-w-[200px]">
-              <Building2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-              <span className="truncate font-medium">{companyName}</span>
-              <span className="px-1.5 py-0.2 rounded bg-emerald-500/15 text-emerald-300 text-[10px] font-mono uppercase shrink-0">
-                {plan}
-              </span>
-            </div>
 
             <LanguageToggle />
 
             <ThemeToggle />
 
-            <Link
-              href="/help"
-              title="Help & Guides"
-              aria-label="Help & Guides"
-              className="p-2 rounded-lg text-ink-3 hover:text-ink-1 hover:bg-white/[0.05] transition-colors"
-            >
-              <HelpCircle className="w-4 h-4" />
-            </Link>
-
             <NotificationBell />
 
             <Link
               href="/settings"
-              className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg border border-line-strong bg-surface-2 hover:bg-white/[0.06] text-ink-2 hover:text-ink-1 capitalize transition-colors"
+              title={`${userEmail} (${role})`}
+              className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg border border-line bg-surface-2 hover:bg-surface-1 text-ink-2 hover:text-ink-1 capitalize transition-colors"
             >
               <RoleIcon role={role} />
-              <span className="hidden sm:inline">{role}</span>
+              <span className="hidden xl:inline">{role}</span>
             </Link>
           </div>
         </header>

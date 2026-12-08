@@ -87,19 +87,19 @@ export default function ControlTowerTimeline({
 }) {
   return (
     <section className="rounded-3xl bg-surface-1 border border-line p-5 sm:p-6 space-y-5">
-      {/* Header matching OrchestrateIQ executive card */}
+      {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
+        <div className="min-w-0">
           <h1 className="text-xl sm:text-2xl font-bold font-display text-ink-1 tracking-tight">
             {companyName} — Live Compliance Schedule
           </h1>
           <p className="mt-0.5 text-xs sm:text-sm text-ink-3">
-            {rows.length} active shipments, LCs &amp; bond deadlines tracked in real time ·{' '}
+            {rows.length} active shipment, LC &amp; bond milestones tracked in real time ·{' '}
             {openFindingsCount} open discrepancy finding{openFindingsCount === 1 ? '' : 's'}.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-xs">
+        <div className="flex flex-wrap items-center gap-2 text-xs shrink-0">
           <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#D2E3AA]/55 dark:bg-[#41B784]/15 text-[#165144] dark:text-[#41B784] font-semibold">
             <CheckCircle2 className="w-3.5 h-3.5" />
             <span>
@@ -126,54 +126,46 @@ export default function ControlTowerTimeline({
           populate your live compliance schedule.
         </div>
       ) : (
-        <div className="overflow-x-auto -mx-2 px-2">
-          <div className="min-w-[760px]">
-            {/* Timeline axis header */}
-            <div className="grid grid-cols-12 items-center gap-2 pb-3 border-b border-line text-[11px]">
-              <div className="col-span-4 font-semibold text-ink-3 uppercase tracking-wider pl-1">
-                Active Shipments &amp; LCs
+        <div className="overflow-x-auto pb-1">
+          <div className="min-w-[820px]">
+            {/* Explicit non-overlapping 8-track grid: 220px label + 7 equal date tracks */}
+            <div className="grid grid-cols-[220px_repeat(7,minmax(84px,1fr))] items-center gap-2 pb-3 border-b border-line text-[11px]">
+              <div className="font-semibold text-ink-3 uppercase tracking-wider pl-1">
+                Shipments &amp; LCs
               </div>
-              <div className="col-span-8 grid grid-cols-7 gap-1.5 text-center">
-                {SLOTS.map((slot) => (
-                  <div key={slot.label} className="flex justify-center">
-                    <span
-                      className={`px-2 py-1 rounded-lg font-mono font-semibold ${
-                        slot.isToday
-                          ? 'bg-[#165144] text-white shadow-sm'
-                          : 'text-ink-3'
-                      }`}
-                    >
-                      {slot.label}
-                    </span>
-                  </div>
-                ))}
-              </div>
+              {SLOTS.map((slot) => (
+                <div key={slot.label} className="text-center">
+                  <span
+                    className={`inline-block px-2.5 py-1 rounded-lg font-mono font-semibold ${
+                      slot.isToday ? 'bg-[#165144] text-white shadow-sm' : 'text-ink-3'
+                    }`}
+                  >
+                    {slot.label}
+                  </span>
+                </div>
+              ))}
             </div>
 
-            {/* Rows with vertical Today dashed indicator */}
-            <div className="relative divide-y divide-line/60">
-              {/* Vertical dashed Today guide line aligned with slot index 1 (second of 7 cols inside col-span-8) */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none hidden sm:block absolute top-0 bottom-0 border-l-2 border-dashed border-[#165144]/40 dark:border-[#41B784]/40"
-                style={{ left: 'calc(33.333% + (66.666% / 7) * 1.5)' }}
-              />
-
+            <div className="divide-y divide-line/60">
               {rows.slice(0, 6).map((row) => {
                 const badge = kindBadge(row.kind);
                 const Icon = badge.icon;
                 const slotIdx = slotIndexFor(row.daysLeft);
+                // Place a clean 2-slot wide pill without colliding with neighbor cells
+                const pillStart = slotIdx === 6 ? 5 : slotIdx;
+                const pillEnd = pillStart + 1;
+
                 return (
                   <div
                     key={`${row.kind}-${row.id}`}
-                    className="grid grid-cols-12 items-center gap-2 py-3 hover:bg-surface-2/40 rounded-xl transition-colors"
+                    className="grid grid-cols-[220px_repeat(7,minmax(84px,1fr))] items-center gap-2 py-2.5 hover:bg-surface-2/40 rounded-xl transition-colors"
                   >
                     <Link
                       href={row.href}
-                      className="col-span-4 flex items-center gap-3 min-w-0 pl-1 pr-2 group"
+                      className="flex items-center gap-2.5 min-w-0 pl-1 pr-2 group"
                     >
                       <span
-                        className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${badge.cls}`}
+                        className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${badge.cls}`}
                       >
                         <Icon className="w-4 h-4" />
                       </span>
@@ -185,46 +177,39 @@ export default function ControlTowerTimeline({
                       </div>
                     </Link>
 
-                    <div className="col-span-8 grid grid-cols-7 gap-1.5 items-center relative">
-                      {SLOTS.map((slot, idx) => {
-                        if (idx === slotIdx) {
-                          return (
-                            <div
-                              key={slot.label}
-                              className="col-span-2 z-10"
-                              style={{
-                                gridColumn: `${Math.min(idx + 1, 6)} / span 2`,
-                              }}
-                            >
-                              <Link
-                                href={row.href}
-                                className={`flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-[11px] font-semibold transition-all ${pillClasses(
-                                  row.tone
-                                )}`}
-                              >
-                                <span className="truncate">{row.statusLabel}</span>
-                                <span className="px-1.5 py-0.5 rounded-full bg-white/90 text-[#212121] text-[10px] font-mono shrink-0">
-                                  {row.pillDetail}
-                                </span>
-                              </Link>
-                            </div>
-                          );
-                        }
-                        if (idx === slotIdx + 1 && slotIdx < 6) {
-                          return null;
-                        }
-                        if (slotIdx === 6 && idx === 5) {
-                          return null;
-                        }
+                    {SLOTS.map((slot, idx) => {
+                      if (idx === pillStart) {
                         return (
-                          <div
-                            key={slot.label}
-                            className="h-9 rounded-xl bg-surface-2/70 border border-line/50 opacity-50"
-                            aria-hidden="true"
-                          />
+                          <div key={slot.label} className="col-span-2 px-0.5">
+                            <Link
+                              href={row.href}
+                              className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-[11px] font-semibold transition-all ${pillClasses(
+                                row.tone
+                              )}`}
+                            >
+                              <span className="truncate">{row.statusLabel}</span>
+                              <span className="px-1.5 py-0.5 rounded-full bg-white/95 text-[#212121] text-[10px] font-mono shrink-0 whitespace-nowrap">
+                                {row.pillDetail}
+                              </span>
+                            </Link>
+                          </div>
                         );
-                      })}
-                    </div>
+                      }
+                      if (idx === pillEnd) {
+                        return null;
+                      }
+                      return (
+                        <div
+                          key={slot.label}
+                          aria-hidden="true"
+                          className={`h-9 rounded-xl border ${
+                            slot.isToday
+                              ? 'bg-[#165144]/[0.06] dark:bg-[#41B784]/[0.08] border-dashed border-[#165144]/30 dark:border-[#41B784]/30'
+                              : 'bg-surface-2/60 border-line/50 opacity-55'
+                          }`}
+                        />
+                      );
+                    })}
                   </div>
                 );
               })}
@@ -237,7 +222,7 @@ export default function ControlTowerTimeline({
         <div className="flex flex-wrap items-center gap-4">
           <span className="inline-flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-[#41B784]" />
-            <span>Bank-Ready / Healthy</span>
+            <span>Bank-Ready</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-[#EFC352]" />

@@ -267,15 +267,21 @@ export default function DashboardCharts({
           </div>
         </div>
 
-        <Link
-          href="/bonds"
-          className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0b1612] font-semibold text-xs py-2.5 px-4 transition-colors"
-        >
-          <span>
-            {formatMoney(lcTotalUsed, lcCurrency)} Utilized · Open BondIQ
-          </span>
-          <ArrowRight className="w-3.5 h-3.5" />
-        </Link>
+        <div className="space-y-2">
+          <div className="flex items-center justify-between text-xs px-1">
+            <span className="text-ink-3">Total LC Utilized</span>
+            <span className="font-mono font-bold text-ink-1">
+              {formatMoney(lcTotalUsed, lcCurrency)}
+            </span>
+          </div>
+          <Link
+            href="/bonds"
+            className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0b1612] font-semibold text-xs py-2.5 px-4 transition-colors"
+          >
+            <span>Open BondIQ Ledger</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
       </div>
     </div>
   );

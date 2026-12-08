@@ -153,13 +153,19 @@ html:not(.dark) .bg-white\/\[0\.02\] {
 
 html:not(.dark) .bg-emerald-500,
 html:not(.dark) .bg-emerald-600 {
-  background-color: #165144;
-  color: #ffffff;
+  background-color: #165144 !important;
+  color: #ffffff !important;
 }
 
 html:not(.dark) .bg-emerald-500:hover,
 html:not(.dark) .bg-emerald-600:hover {
-  background-color: #103d33;
+  background-color: #103d33 !important;
+  color: #ffffff !important;
+}
+
+html:not(.dark) .bg-emerald-500 svg,
+html:not(.dark) .bg-emerald-600 svg {
+  color: #ffffff !important;
 }
 
 html:not(.dark) .bg-emerald-500\/10,
@@ -176,12 +182,13 @@ html:not(.dark) .border-emerald-500\/40 {
 }
 
 .dark .bg-emerald-500 {
-  background-color: #41b784;
-  color: #0b1612;
+  background-color: #41b784 !important;
+  color: #0b1612 !important;
 }
 
 .dark .bg-emerald-500:hover {
-  background-color: #52c693;
+  background-color: #52c693 !important;
+  color: #0b1612 !important;
 }
 
 html:not(.dark) .bg-dot-grid {

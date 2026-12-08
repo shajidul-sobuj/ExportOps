@@ -8,7 +8,6 @@ import {
   AlertOctagon,
   AlertTriangle,
   Archive,
-  ArrowRight,
   CalendarClock,
   CheckSquare,
   ClipboardCheck,
@@ -263,9 +262,9 @@ export default function ShipmentTabsClient({
       />
 
       {/* Relay 2-Column Metadata Property Strip + Persistent Right Activity Rail */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_300px] gap-6 items-start">
         {/* Main Center Column */}
-        <div className="xl:col-span-8 space-y-5 min-w-0">
+        <div className="space-y-5 min-w-0">
           {/* Relay-style 2-Column Property Grid */}
           <div className="rounded-2xl bg-surface-1 border border-line p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3 text-xs">
             <div className="flex items-center justify-between sm:justify-start gap-3">
@@ -307,13 +306,20 @@ export default function ShipmentTabsClient({
                 <span>Linked LC</span>
               </span>
               {shipment.lc_id && shipment.lc_number ? (
-                <Link
-                  href={`/bonds/lc/${shipment.lc_id}`}
-                  className="inline-flex items-center gap-1 font-mono font-semibold text-[#165144] dark:text-[#41B784] hover:underline truncate"
-                >
-                  <span>{shipment.lc_number}</span>
-                  <ExternalLink className="w-3 h-3 shrink-0" />
-                </Link>
+                <div className="flex flex-wrap items-center gap-2 min-w-0">
+                  <Link
+                    href={`/bonds/lc/${shipment.lc_id}`}
+                    className="inline-flex items-center gap-1 font-mono font-semibold text-[#165144] dark:text-[#41B784] hover:underline truncate"
+                  >
+                    <span>{shipment.lc_number}</span>
+                    <ExternalLink className="w-3 h-3 shrink-0" />
+                  </Link>
+                  {shipment.lc_remaining !== null && (
+                    <span className="text-[11px] font-mono text-ink-3">
+                      ({formatMoney(shipment.lc_remaining, shipment.lc_currency)} left)
+                    </span>
+                  )}
+                </div>
               ) : (
                 <select
                   aria-label="Link LC"
@@ -408,89 +414,6 @@ export default function ShipmentTabsClient({
 
       {tab === 'overview' && (
         <div className="space-y-6">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="rounded-2xl bg-surface-1 border border-line p-4 sm:p-5 space-y-2">
-              <div className="flex items-center gap-2 text-xs text-ink-3">
-                <Landmark className="w-3.5 h-3.5 text-emerald-400" />
-                <span>Linked LC</span>
-              </div>
-              {shipment.lc_id && shipment.lc_number ? (
-                <>
-                  <Link
-                    href={`/bonds/lc/${shipment.lc_id}`}
-                    className="inline-flex items-center gap-1.5 font-mono text-base font-semibold text-emerald-400 hover:underline"
-                  >
-                    <span>{shipment.lc_number}</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </Link>
-                  <div className="text-xs text-ink-3">
-                    Remaining:{' '}
-                    <span className="font-mono text-ink-1">
-                      {formatMoney(shipment.lc_remaining, shipment.lc_currency)}
-                    </span>
-                  </div>
-                </>
-              ) : (
-                <select
-                  aria-label="Link LC"
-                  value=""
-                  disabled={busyAction}
-                  onChange={(e) => {
-                    if (e.target.value) void patchShipment({ lc_id: e.target.value });
-                  }}
-                  className="mt-1 w-full rounded-lg bg-surface-2 border border-line-strong px-2.5 py-2 text-xs text-ink-1"
-                >
-                  <option value="">Link an open LC...</option>
-                  {openLcs.map((l) => (
-                    <option key={l.id} value={l.id}>
-                      {l.lc_number}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </div>
-
-            <div className="rounded-2xl bg-surface-1 border border-line p-4 sm:p-5 space-y-2">
-              <div className="flex items-center gap-2 text-xs text-ink-3">
-                <CalendarClock className="w-3.5 h-3.5 text-amber-400" />
-                <span>Planned ship date</span>
-              </div>
-              <div className="text-base font-semibold text-ink-1">
-                {formatDhakaDate(shipment.planned_ship_date)}
-              </div>
-              <div
-                className={`text-xs font-mono ${
-                  daysLeft !== null && daysLeft < 0
-                    ? 'text-rose-400'
-                    : daysLeft !== null && daysLeft <= 7
-                      ? 'text-amber-300'
-                      : 'text-ink-3'
-                }`}
-              >
-                {daysLeft === null
-                  ? 'No ship date set'
-                  : daysLeft < 0
-                    ? `${Math.abs(daysLeft)} day(s) past`
-                    : `${daysLeft} day(s) left`}
-              </div>
-            </div>
-
-            <div className="rounded-2xl bg-surface-1 border border-line p-4 sm:p-5 space-y-2">
-              <div className="flex items-center gap-2 text-xs text-ink-3">
-                <Navigation className="w-3.5 h-3.5 text-sky-400" />
-                <span>Route &amp; POs</span>
-              </div>
-              <div className="text-sm font-medium text-ink-1 flex items-center gap-1.5 flex-wrap">
-                <span>{shipment.port_of_loading || '—'}</span>
-                <ArrowRight className="w-3.5 h-3.5 text-ink-3" />
-                <span>{shipment.port_of_discharge || '—'}</span>
-              </div>
-              <div className="text-xs font-mono text-ink-3 truncate">
-                PO: {shipment.po_numbers.length > 0 ? shipment.po_numbers.join(', ') : '—'}
-              </div>
-            </div>
-          </div>
-
           <section className="rounded-2xl bg-surface-1 border border-line overflow-hidden">
             <div className="px-5 py-4 border-b border-line bg-surface-2/40 flex items-center justify-between gap-3">
               <h2 className="text-sm font-semibold text-ink-1 flex items-center gap-2">
@@ -643,7 +566,7 @@ export default function ShipmentTabsClient({
         </div>
 
         {/* Relay-Style Persistent Right-Hand Activities / Timelines Rail (Desktop) */}
-        <aside className="hidden xl:flex xl:flex-col xl:col-span-4 rounded-2xl bg-surface-1 border border-line overflow-hidden sticky top-20">
+        <aside className="hidden xl:flex xl:flex-col rounded-2xl bg-surface-1 border border-line overflow-hidden sticky top-20">
           <div className="p-4 border-b border-line space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-semibold text-ink-1 flex items-center gap-2">
