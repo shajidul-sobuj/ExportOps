@@ -12,6 +12,7 @@ import {
   FileText,
   Files,
   FlaskConical,
+  Globe2,
   HelpCircle,
   Landmark,
   LayoutDashboard,
@@ -68,6 +69,7 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { href: '/dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard, group: 'operations' },
   { href: '/shipments', labelKey: 'nav.shipments', icon: Ship, group: 'operations' },
+  { href: '/ports', labelKey: 'nav.ports', icon: Globe2, group: 'operations' },
   { href: '/documents', labelKey: 'nav.documents', icon: Files, group: 'operations' },
   { href: '/bonds', labelKey: 'nav.bonds', icon: Landmark, group: 'operations' },
   { href: '/notifications', labelKey: 'nav.notifications', icon: Bell, group: 'monitoring' },
@@ -84,6 +86,7 @@ function resolveHeaderContext(pathname: string): { titleKey: string; icon: Lucid
   if (pathname.startsWith('/shipments/new')) return { titleKey: 'header.new_shipment', icon: PackagePlus };
   if (pathname.endsWith('/report')) return { titleKey: 'header.bank_pack', icon: Printer };
   if (pathname.startsWith('/shipments')) return { titleKey: 'nav.shipments', icon: Ship };
+  if (pathname.startsWith('/ports')) return { titleKey: 'header.ports', icon: Globe2 };
   if (pathname === '/documents') return { titleKey: 'header.document_hub', icon: Files };
   if (pathname.startsWith('/documents')) return { titleKey: 'header.review_studio', icon: ScanSearch };
   if (pathname.startsWith('/bonds')) return { titleKey: 'header.bondiq', icon: Landmark };

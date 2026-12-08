@@ -5,6 +5,7 @@ import { DEMO_SESSION_COOKIE } from '@/lib/auth/demo';
 const PROTECTED_PREFIXES = [
   '/dashboard',
   '/shipments',
+  '/ports',
   '/documents',
   '/bonds',
   '/notifications',

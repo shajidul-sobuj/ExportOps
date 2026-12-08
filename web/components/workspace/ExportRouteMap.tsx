@@ -5,11 +5,20 @@ import { geoGraticule10, geoInterpolate, geoNaturalEarth1, geoPath } from 'd3-ge
 import { feature } from 'topojson-client';
 import type { GeometryCollection, Topology } from 'topojson-specification';
 import worldAtlas from 'world-atlas/countries-110m.json';
-import { Minus, Plus, RotateCcw, Ship } from 'lucide-react';
+import { Anchor, Compass, Minus, Plus, RotateCcw, Ship, X } from 'lucide-react';
 import type { ShipmentStatus } from '@/lib/documents/constants';
+import {
+  buildMaritimeCorridor,
+  formatCoordinates,
+  resolveWorldPort,
+  WORLD_PORTS,
+  type PortRegion,
+  type WorldPort,
+} from '@/lib/ports';
 
 export interface PortPoint {
   code: string;
+  locode: string;
   label: string;
   lon: number;
   lat: number;
@@ -18,54 +27,15 @@ export interface PortPoint {
 const MAP_W = 960;
 const MAP_H = 440;
 
-interface PortSeed {
-  match: RegExp;
-  code: string;
-  label: string;
-  lon: number;
-  lat: number;
-}
-
-const KNOWN_PORTS: PortSeed[] = [
-  { match: /chattogram|chittagong|ctg|cgp/i, code: 'CGP', label: 'Chattogram, Bangladesh', lon: 91.83, lat: 22.33 },
-  { match: /mongla|mgl/i, code: 'MGL', label: 'Mongla, Bangladesh', lon: 89.6, lat: 22.47 },
-  { match: /dhaka|dac|benapole/i, code: 'DAC', label: 'Dhaka, Bangladesh', lon: 90.41, lat: 23.81 },
-  { match: /hamburg|ham/i, code: 'HAM', label: 'Hamburg, Germany', lon: 9.99, lat: 53.55 },
-  { match: /rotterdam|rtm|netherlands/i, code: 'RTM', label: 'Rotterdam, Netherlands', lon: 4.48, lat: 51.92 },
-  { match: /antwerp|anr|belgium/i, code: 'ANR', label: 'Antwerp, Belgium', lon: 4.4, lat: 51.22 },
-  { match: /felixstowe|london|uk|fxt|lhr/i, code: 'FXT', label: 'London / Felixstowe, UK', lon: 1.35, lat: 51.96 },
-  { match: /barcelona|valencia|spain|bcn/i, code: 'BCN', label: 'Barcelona, Spain', lon: 2.17, lat: 41.38 },
-  { match: /le havre|paris|france|cdg/i, code: 'LEH', label: 'Le Havre, France', lon: 0.11, lat: 49.49 },
-  { match: /genoa|italy|goa/i, code: 'GOA', label: 'Genoa, Italy', lon: 8.93, lat: 44.41 },
-  { match: /los angeles|long beach|lax/i, code: 'LAX', label: 'Los Angeles, USA', lon: -118.24, lat: 33.74 },
-  { match: /new york|newark|savannah|usa|nyc/i, code: 'NYC', label: 'New York, USA', lon: -74.01, lat: 40.71 },
-  { match: /dubai|jebel ali|uae|dxb/i, code: 'DXB', label: 'Dubai, UAE', lon: 55.27, lat: 25.2 },
-  { match: /singapore|sin/i, code: 'SIN', label: 'Singapore, SG', lon: 103.82, lat: 1.35 },
-  { match: /tokyo|osaka|japan|tyo/i, code: 'TYO', label: 'Tokyo, Japan', lon: 139.69, lat: 35.69 },
-  { match: /sydney|melbourne|australia|syd/i, code: 'SYD', label: 'Sydney, Australia', lon: 151.21, lat: -33.87 },
-  { match: /toronto|montreal|vancouver|canada/i, code: 'YVR', label: 'Vancouver, Canada', lon: -123.12, lat: 49.28 },
-];
-
 export function resolvePortPoint(raw: string | null | undefined, isOrigin: boolean): PortPoint {
-  const clean = (raw ?? '').trim();
-  if (clean) {
-    for (const entry of KNOWN_PORTS) {
-      if (entry.match.test(clean)) {
-        return { code: entry.code, label: clean, lon: entry.lon, lat: entry.lat };
-      }
-    }
-    const fallbackCode =
-      clean
-        .replace(/[^A-Za-z]/g, '')
-        .slice(0, 3)
-        .toUpperCase() || (isOrigin ? 'CGP' : 'DST');
-    return isOrigin
-      ? { code: fallbackCode, label: clean, lon: 91.83, lat: 22.33 }
-      : { code: fallbackCode, label: clean, lon: 9.99, lat: 53.55 };
-  }
-  return isOrigin
-    ? { code: 'CGP', label: 'Chattogram, Bangladesh', lon: 91.83, lat: 22.33 }
-    : { code: 'HAM', label: 'Hamburg, Germany', lon: 9.99, lat: 53.55 };
+  const port = resolveWorldPort(raw, isOrigin);
+  return {
+    code: port.code,
+    locode: port.locode,
+    label: `${port.city}, ${port.country}`,
+    lon: port.lon,
+    lat: port.lat,
+  };
 }
 
 function progressForStatus(status: ShipmentStatus): number {
@@ -84,34 +54,6 @@ function progressForStatus(status: ShipmentStatus): number {
       return 0.42;
   }
 }
-
-/** Great-circle Haversine distance in km */
-function haversineKm(a: [number, number], b: [number, number]): number {
-  const toRad = (deg: number) => (deg * Math.PI) / 180;
-  const dLat = toRad(b[1] - a[1]);
-  const dLon = toRad(b[0] - a[0]);
-  const lat1 = toRad(a[1]);
-  const lat2 = toRad(b[1]);
-  const h =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
-  return Math.round(6371 * 2 * Math.asin(Math.min(1, Math.sqrt(h))));
-}
-
-const AMBIENT_HUBS: [number, number][] = [
-  [-118.24, 33.74], // LAX
-  [-74.01, 40.71],  // NYC
-  [-46.63, -23.55], // Santos/SP
-  [1.35, 51.96],    // Felixstowe UK
-  [9.99, 53.55],    // Hamburg
-  [18.42, -33.92],  // Cape Town
-  [55.27, 25.2],    // Dubai
-  [91.83, 22.33],   // Chattogram
-  [103.82, 1.35],   // Singapore
-  [121.47, 31.23],  // Shanghai
-  [139.69, 35.69],  // Tokyo
-  [151.21, -33.87], // Sydney
-];
 
 // Precompute Natural Earth 1:110m countries (excluding Antarctica id=010) once at module load
 const topology = worldAtlas as unknown as Topology<{ countries: GeometryCollection }>;
@@ -136,44 +78,95 @@ const COUNTRY_PATHS = TRADE_COUNTRIES.features.map((f, i) => ({
   d: PATH_GEN(f) ?? '',
 }));
 
+// Precompute exact projected canvas positions for every port in WORLD_PORTS
+const PROJECTED_PORTS = WORLD_PORTS.map((port) => {
+  const xy = BASE_PROJECTION([port.lon, port.lat]);
+  return {
+    port,
+    x: xy ? xy[0] : 0,
+    y: xy ? xy[1] : 0,
+    valid: Boolean(xy),
+  };
+}).filter((p) => p.valid);
+
+/** Smoothly sample multi-waypoint maritime sea-lane legs via spherical geoInterpolate */
+function sampleSeaLane(waypoints: [number, number][]): [number, number][] {
+  const sampled: [number, number][] = [];
+  for (let leg = 0; leg < waypoints.length - 1; leg += 1) {
+    const a = waypoints[leg];
+    const b = waypoints[leg + 1];
+    const interp = geoInterpolate(a, b);
+    const legSteps = 12;
+    for (let s = 0; s <= legSteps; s += 1) {
+      if (leg > 0 && s === 0) continue;
+      const p = BASE_PROJECTION(interp(s / legSteps));
+      if (p) sampled.push(p);
+    }
+  }
+  return sampled;
+}
+
 export default function ExportRouteMap({
   portOfLoading,
   portOfDischarge,
-  status,
-  openErrors,
-  reference,
-  daysLeft,
+  status = 'in_progress',
+  openErrors = 0,
+  reference = 'CORRIDOR',
+  daysLeft = null,
   embedded = false,
   compact = false,
+  regionFilter = 'All',
+  highlightedLocodes = [],
+  selectedPortLocode,
+  onSelectPort,
+  showBuiltInPortCard = true,
+  heightClass,
 }: {
   portOfLoading: string | null;
   portOfDischarge: string | null;
-  status: ShipmentStatus;
-  openErrors: number;
-  reference: string;
-  daysLeft: number | null;
+  status?: ShipmentStatus;
+  openErrors?: number;
+  reference?: string;
+  daysLeft?: number | null;
   embedded?: boolean;
   compact?: boolean;
+  /** Filter visible world port pins by region */
+  regionFilter?: PortRegion | 'All';
+  /** Extra UN/LOCODE ports linked to active company shipments */
+  highlightedLocodes?: string[];
+  /** Optional controlled selected port UN/LOCODE */
+  selectedPortLocode?: string | null;
+  /** Optional callback when user clicks any world port dot on the map */
+  onSelectPort?: (port: WorldPort) => void;
+  /** Whether to show the floating inline port intelligence card when a port is clicked */
+  showBuiltInPortCard?: boolean;
+  heightClass?: string;
 }) {
   const uid = useId().replace(/:/g, '');
   const [zoom, setZoom] = useState<number>(1);
+  const [hoveredPort, setHoveredPort] = useState<WorldPort | null>(null);
+  const [internalPort, setInternalPort] = useState<WorldPort | null>(null);
 
-  const origin = resolvePortPoint(portOfLoading, true);
-  const dest = resolvePortPoint(portOfDischarge, false);
+  const origin = useMemo(() => resolveWorldPort(portOfLoading, true), [portOfLoading]);
+  const dest = useMemo(() => resolveWorldPort(portOfDischarge, false), [portOfDischarge]);
+
+  const highlightedSet = useMemo(
+    () => new Set(highlightedLocodes.map((l) => l.toUpperCase())),
+    [highlightedLocodes]
+  );
+
+  const inspectedPort = useMemo(() => {
+    if (selectedPortLocode) {
+      return WORLD_PORTS.find((p) => p.locode === selectedPortLocode) ?? null;
+    }
+    return internalPort;
+  }, [selectedPortLocode, internalPort]);
 
   const routeData = useMemo(() => {
-    const oCoord: [number, number] = [origin.lon, origin.lat];
-    const dCoord: [number, number] = [dest.lon, dest.lat];
-    const oXY = BASE_PROJECTION(oCoord) ?? [660, 210];
-    const dXY = BASE_PROJECTION(dCoord) ?? [490, 120];
-
-    const interp = geoInterpolate(oCoord, dCoord);
-    const steps = 64;
-    const pts: [number, number][] = [];
-    for (let i = 0; i <= steps; i += 1) {
-      const p = BASE_PROJECTION(interp(i / steps));
-      if (p) pts.push(p);
-    }
+    const corridor = buildMaritimeCorridor(origin, dest);
+    const pts = sampleSeaLane(corridor.waypoints);
+    const oXY = BASE_PROJECTION([origin.lon, origin.lat]) ?? [660, 210];
+    const dXY = BASE_PROJECTION([dest.lon, dest.lat]) ?? [490, 120];
 
     const fullPath = pts
       .map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`)
@@ -191,22 +184,33 @@ export default function ExportRouteMap({
     const headingDeg =
       (Math.atan2(markerXY[1] - prevXY[1], markerXY[0] - prevXY[0]) * 180) / Math.PI;
 
-    const km = haversineKm(oCoord, dCoord);
-    const midFocusX = (oXY[0] + dXY[0]) / 2;
-    const midFocusY = (oXY[1] + dXY[1]) / 2;
+    const focusX = inspectedPort
+      ? (BASE_PROJECTION([inspectedPort.lon, inspectedPort.lat])?.[0] ?? (oXY[0] + dXY[0]) / 2)
+      : (oXY[0] + dXY[0]) / 2;
+    const focusY = inspectedPort
+      ? (BASE_PROJECTION([inspectedPort.lon, inspectedPort.lat])?.[1] ?? (oXY[1] + dXY[1]) / 2)
+      : (oXY[1] + dXY[1]) / 2;
 
     return {
+      corridor,
       oXY,
       dXY,
       markerXY,
       headingDeg,
       fullPath,
       completedPath,
-      km,
-      midFocusX,
-      midFocusY,
+      focusX,
+      focusY,
     };
-  }, [origin.lon, origin.lat, dest.lon, dest.lat, status]);
+  }, [origin, dest, status, inspectedPort]);
+
+  const visiblePorts = useMemo(
+    () =>
+      PROJECTED_PORTS.filter(
+        ({ port }) => regionFilter === 'All' || port.region === regionFilter
+      ),
+    [regionFilter]
+  );
 
   const routeColor =
     openErrors > 0
@@ -224,21 +228,13 @@ export default function ExportRouteMap({
           ? 'In Transit · Shipped'
           : daysLeft !== null
             ? `${daysLeft < 0 ? `${Math.abs(daysLeft)}d late` : `${daysLeft}d to cut-off`}`
-            : 'Pre-Shipment Check';
+            : 'Active Sea Corridor';
 
-  const transitLabel =
-    dest.lon < -30
-      ? 'Suez / Atlantic'
-      : dest.lon < 35
-        ? 'Suez / Europe Lane'
-        : 'Asia-Pacific Lane';
+  const tx = MAP_W / 2 - routeData.focusX * zoom;
+  const ty = MAP_H / 2 - routeData.focusY * zoom;
+  const mapTransform =
+    zoom > 1 ? `translate(${tx.toFixed(1)}, ${ty.toFixed(1)}) scale(${zoom})` : undefined;
 
-  // Compute smooth SVG transform centered around active route midpoint when zoomed
-  const tx = MAP_W / 2 - routeData.midFocusX * zoom;
-  const ty = MAP_H / 2 - routeData.midFocusY * zoom;
-  const mapTransform = zoom > 1 ? `translate(${tx.toFixed(1)}, ${ty.toFixed(1)}) scale(${zoom})` : undefined;
-
-  // Compute callout positions accounting for current zoom
   const toScreen = ([x, y]: [number, number]): [number, number] =>
     zoom > 1 ? [x * zoom + tx, y * zoom + ty] : [x, y];
 
@@ -246,16 +242,21 @@ export default function ExportRouteMap({
   const [dScreenX, dScreenY] = toScreen(routeData.dXY);
   const [mScreenX, mScreenY] = toScreen(routeData.markerXY);
 
-  const originPctX = Math.min(82, Math.max(18, (oScreenX / MAP_W) * 100));
-  const originPctY = Math.min(84, Math.max(22, (oScreenY / MAP_H) * 100));
-  const destPctX = Math.min(82, Math.max(18, (dScreenX / MAP_W) * 100));
-  const destPctY = Math.min(80, Math.max(22, (dScreenY / MAP_H) * 100));
+  const originPctX = Math.min(84, Math.max(16, (oScreenX / MAP_W) * 100));
+  const originPctY = Math.min(86, Math.max(20, (oScreenY / MAP_H) * 100));
+  const destPctX = Math.min(84, Math.max(16, (dScreenX / MAP_W) * 100));
+  const destPctY = Math.min(80, Math.max(18, (dScreenY / MAP_H) * 100));
   const markerPctX = Math.min(80, Math.max(20, (mScreenX / MAP_W) * 100));
-  const markerPctY = Math.min(72, Math.max(18, (mScreenY / MAP_H) * 100));
+  const markerPctY = Math.min(72, Math.max(16, (mScreenY / MAP_H) * 100));
+
+  function handlePortClick(port: WorldPort) {
+    setInternalPort(port);
+    onSelectPort?.(port);
+  }
 
   return (
     <div
-      className={`relative bg-[#0c1014] dark:bg-[#0e1013] overflow-hidden select-none ${
+      className={`relative bg-[#0b0f13] dark:bg-[#0d1014] overflow-hidden select-none ${
         embedded ? '' : 'rounded-2xl border border-line'
       }`}
     >
@@ -265,12 +266,15 @@ export default function ExportRouteMap({
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.08] border border-white/15 text-white font-mono text-[11px] backdrop-blur-md">
             <Ship className="w-3.5 h-3.5 text-[#D2E3AA] shrink-0" />
             <span className="truncate">
-              {reference} · {origin.code} → {dest.code}
+              {reference} · {origin.locode} → {dest.locode}
             </span>
           </span>
           {!compact && (
-            <span className="hidden sm:inline-flex items-center px-2 py-1 rounded-full bg-white/[0.05] border border-white/10 text-white/65 font-mono text-[10px]">
-              {routeData.km.toLocaleString()} km geodesic
+            <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.05] border border-white/10 text-white/70 font-mono text-[10px]">
+              <Compass className="w-3 h-3 text-[#41B784]" />
+              <span>
+                {routeData.corridor.seaDistanceNm.toLocaleString()} nm ({routeData.corridor.seaDistanceKm.toLocaleString()} km) · {visiblePorts.length} world ports
+              </span>
             </span>
           )}
         </div>
@@ -284,18 +288,26 @@ export default function ExportRouteMap({
           }}
         >
           <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: routeColor }} />
-          <span>{compact && openErrors > 0 ? `${openErrors} Error${openErrors > 1 ? 's' : ''}` : statusPill}</span>
+          <span>
+            {compact && openErrors > 0
+              ? `${openErrors} Error${openErrors > 1 ? 's' : ''}`
+              : statusPill}
+          </span>
         </span>
       </div>
 
-      {/* Authentic Natural Earth Cartographic World Map Stage */}
-      <div className={`relative w-full ${compact ? 'h-[250px] sm:h-[290px]' : 'h-[270px] sm:h-[345px]'}`}>
+      {/* Authentic Natural Earth Cartographic World Map Stage with ALL World Ports */}
+      <div
+        className={`relative w-full ${
+          heightClass ?? (compact ? 'h-[250px] sm:h-[290px]' : 'h-[280px] sm:h-[360px]')
+        }`}
+      >
         <svg
           viewBox={`0 0 ${MAP_W} ${MAP_H}`}
           preserveAspectRatio="xMidYMid meet"
           className="w-full h-full relative z-10"
           role="img"
-          aria-label={`Global export route from ${origin.label} to ${dest.label}`}
+          aria-label={`Global maritime route from ${origin.name} to ${dest.name} with ${visiblePorts.length} plotted world ports`}
         >
           <defs>
             <pattern
@@ -304,7 +316,7 @@ export default function ExportRouteMap({
               height="5"
               patternUnits="userSpaceOnUse"
             >
-              <circle cx="1.6" cy="1.6" r="0.85" fill="rgba(255, 255, 255, 0.28)" />
+              <circle cx="1.6" cy="1.6" r="0.85" fill="rgba(255, 255, 255, 0.25)" />
             </pattern>
 
             <linearGradient id={`routeArc-${uid}`} x1="0%" y1="0%" x2="100%" y2="0%">
@@ -326,7 +338,7 @@ export default function ExportRouteMap({
             </radialGradient>
 
             <filter id={`softGlow-${uid}`} x="-60%" y="-60%" width="220%" height="220%">
-              <feGaussianBlur stdDeviation="3.5" result="blur" />
+              <feGaussianBlur stdDeviation="3.2" result="blur" />
               <feMerge>
                 <feMergeNode in="blur" />
                 <feMergeNode in="SourceGraphic" />
@@ -335,11 +347,11 @@ export default function ExportRouteMap({
           </defs>
 
           <g transform={mapTransform} className="transition-transform duration-300 ease-out">
-            {/* True Natural Earth Graticule */}
+            {/* True Geographic Graticule */}
             <path
               d={GRATICULE_PATH}
               fill="none"
-              stroke="rgba(255, 255, 255, 0.045)"
+              stroke="rgba(255, 255, 255, 0.04)"
               strokeWidth={0.6 / zoom}
             />
 
@@ -349,8 +361,8 @@ export default function ExportRouteMap({
                 <g key={country.id}>
                   <path
                     d={country.d}
-                    fill="rgba(255, 255, 255, 0.065)"
-                    stroke="rgba(255, 255, 255, 0.16)"
+                    fill="rgba(255, 255, 255, 0.06)"
+                    stroke="rgba(255, 255, 255, 0.15)"
                     strokeWidth={0.55 / zoom}
                     strokeLinejoin="round"
                   />
@@ -359,32 +371,85 @@ export default function ExportRouteMap({
               ))}
             </g>
 
-            {/* Ambient Global Maritime Hubs */}
-            {AMBIENT_HUBS.map(([lon, lat], idx) => {
-              const p = BASE_PROJECTION([lon, lat]);
-              if (!p) return null;
-              return (
-                <g key={idx}>
-                  <circle cx={p[0]} cy={p[1]} r={5.5 / zoom} fill="rgba(255,255,255,0.08)" />
-                  <circle cx={p[0]} cy={p[1]} r={2 / zoom} fill="rgba(255,255,255,0.58)" />
-                </g>
-              );
-            })}
+            {/* All 60+ Global Maritime Ports (Interactive Clickable Nodes) */}
+            <g>
+              {visiblePorts.map(({ port, x, y }) => {
+                const isOriginOrDest =
+                  port.locode === origin.locode || port.locode === dest.locode;
+                const isSelected = inspectedPort?.locode === port.locode;
+                const isHovered = hoveredPort?.locode === port.locode;
+                const isActiveShipmentPort = highlightedSet.has(port.locode);
+                const isBdOrigin = port.countryCode === 'BD';
+                const isHub = port.kind === 'Transshipment Hub' || port.kind === 'Deep-Sea Hub';
 
-            {/* Soft atmospheric port halos */}
-            <circle cx={routeData.oXY[0]} cy={routeData.oXY[1]} r={32 / zoom} fill={`url(#originGlow-${uid})`} />
-            <circle cx={routeData.dXY[0]} cy={routeData.dXY[1]} r={32 / zoom} fill={`url(#destGlow-${uid})`} />
+                const fillColor = isSelected
+                  ? '#FFFFFF'
+                  : isActiveShipmentPort
+                    ? '#41B784'
+                    : isBdOrigin
+                      ? '#D2E3AA'
+                      : isHub
+                        ? '#7DD3FC'
+                        : 'rgba(255,255,255,0.68)';
 
-            {/* Full dashed geodesic route corridor */}
+                const dotRadius = isSelected
+                  ? 4.6 / zoom
+                  : isHovered
+                    ? 3.8 / zoom
+                    : isActiveShipmentPort || isBdOrigin
+                      ? 2.8 / zoom
+                      : isHub
+                        ? 2.2 / zoom
+                        : 1.7 / zoom;
+
+                return (
+                  <g
+                    key={port.locode}
+                    onClick={() => handlePortClick(port)}
+                    onMouseEnter={() => setHoveredPort(port)}
+                    onMouseLeave={() => setHoveredPort(null)}
+                    className="cursor-pointer"
+                  >
+                    {/* Generous invisible hit area for effortless clicking */}
+                    <circle cx={x} cy={y} r={8 / zoom} fill="transparent" />
+                    {(isSelected || isHovered || isActiveShipmentPort) && (
+                      <circle
+                        cx={x}
+                        cy={y}
+                        r={(isSelected ? 9 : 6.5) / zoom}
+                        fill={fillColor}
+                        fillOpacity={isSelected ? 0.28 : 0.16}
+                      />
+                    )}
+                    {!isOriginOrDest && (
+                      <circle
+                        cx={x}
+                        cy={y}
+                        r={dotRadius}
+                        fill={fillColor}
+                        stroke={isSelected ? '#165144' : 'none'}
+                        strokeWidth={isSelected ? 1.2 / zoom : 0}
+                      />
+                    )}
+                  </g>
+                );
+              })}
+            </g>
+
+            {/* Soft atmospheric port halos for active route */}
+            <circle cx={routeData.oXY[0]} cy={routeData.oXY[1]} r={28 / zoom} fill={`url(#originGlow-${uid})`} />
+            <circle cx={routeData.dXY[0]} cy={routeData.dXY[1]} r={28 / zoom} fill={`url(#destGlow-${uid})`} />
+
+            {/* Full dashed maritime sea-lane corridor */}
             <path
               d={routeData.fullPath}
               fill="none"
-              stroke="rgba(255,255,255,0.24)"
+              stroke="rgba(255,255,255,0.26)"
               strokeWidth={1.6 / zoom}
               strokeDasharray={`${4 / zoom} ${4 / zoom}`}
             />
 
-            {/* Active illuminated geodesic progress arc */}
+            {/* Active illuminated maritime progress lane */}
             <path
               d={routeData.completedPath}
               fill="none"
@@ -394,12 +459,16 @@ export default function ExportRouteMap({
             />
 
             {/* Origin beacon */}
-            <g filter={`url(#softGlow-${uid})`}>
+            <g
+              onClick={() => handlePortClick(origin)}
+              className="cursor-pointer"
+              filter={`url(#softGlow-${uid})`}
+            >
               <circle cx={routeData.oXY[0]} cy={routeData.oXY[1]} r={8.5 / zoom} fill="#D2E3AA" fillOpacity="0.22" />
               <circle
                 cx={routeData.oXY[0]}
                 cy={routeData.oXY[1]}
-                r={3.8 / zoom}
+                r={4 / zoom}
                 fill="#D2E3AA"
                 stroke="#165144"
                 strokeWidth={1.4 / zoom}
@@ -407,24 +476,28 @@ export default function ExportRouteMap({
             </g>
 
             {/* Destination beacon */}
-            <g filter={`url(#softGlow-${uid})`}>
+            <g
+              onClick={() => handlePortClick(dest)}
+              className="cursor-pointer"
+              filter={`url(#softGlow-${uid})`}
+            >
               <circle cx={routeData.dXY[0]} cy={routeData.dXY[1]} r={8.5 / zoom} fill="#41B784" fillOpacity="0.24" />
               <circle
                 cx={routeData.dXY[0]}
                 cy={routeData.dXY[1]}
-                r={3.8 / zoom}
+                r={4 / zoom}
                 fill="#41B784"
                 stroke="#ffffff"
                 strokeWidth={1.4 / zoom}
               />
             </g>
 
-            {/* Oriented Live Transit Marker */}
+            {/* Oriented Live Ocean Vessel Marker */}
             <g
               transform={`translate(${routeData.markerXY[0]}, ${routeData.markerXY[1]})`}
               filter={`url(#softGlow-${uid})`}
             >
-              <circle r={11 / zoom} fill={routeColor} fillOpacity="0.26" />
+              <circle r={10.5 / zoom} fill={routeColor} fillOpacity="0.26" />
               <g transform={`rotate(${routeData.headingDeg}) scale(${1 / zoom})`}>
                 <path
                   d="M7,0 L-5,-4.5 L-2.5,0 L-5,4.5 Z"
@@ -438,38 +511,122 @@ export default function ExportRouteMap({
           </g>
         </svg>
 
+        {/* Lightweight Hover Port Tooltip (bottom-left) */}
+        {hoveredPort && !inspectedPort && (
+          <div className="hidden sm:flex absolute left-3.5 bottom-3 z-20 items-center gap-2.5 px-3 py-1.5 rounded-xl bg-[#12171d]/95 border border-white/18 text-[11px] text-white backdrop-blur-md shadow-xl pointer-events-none">
+            <Anchor className="w-3.5 h-3.5 text-[#D2E3AA] shrink-0" />
+            <div>
+              <div className="font-semibold leading-tight">
+                {hoveredPort.name}{' '}
+                <span className="font-mono text-[#41B784]">{hoveredPort.locode}</span>
+              </div>
+              <div className="text-[10px] text-white/65 font-mono">
+                {hoveredPort.country} · {formatCoordinates(hoveredPort.lat, hoveredPort.lon)} ·{' '}
+                {hoveredPort.transitFromCgp}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Click-to-Inspect Floating Port Intelligence Popover (built-in mode) */}
+        {showBuiltInPortCard && inspectedPort && (
+          <div className="absolute left-3.5 bottom-3 z-30 w-[270px] sm:w-[300px] rounded-2xl bg-[#0e151a]/95 border border-white/20 p-3.5 text-white backdrop-blur-xl shadow-2xl space-y-2.5">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="font-mono text-[11px] font-bold px-1.5 py-0.5 rounded bg-[#165144] text-[#D2E3AA]">
+                    {inspectedPort.locode}
+                  </span>
+                  <span className="text-[10px] font-medium text-white/60 truncate">
+                    {inspectedPort.region}
+                  </span>
+                </div>
+                <div className="text-xs font-bold text-white mt-1 truncate">
+                  {inspectedPort.name}
+                </div>
+                <div className="text-[11px] text-white/65">
+                  {inspectedPort.city}, {inspectedPort.country}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setInternalPort(null)}
+                aria-label="Close port info"
+                className="p-1 rounded-lg text-white/60 hover:text-white hover:bg-white/10"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-1.5 text-[10px] font-mono">
+              <div className="rounded-lg bg-white/[0.06] border border-white/10 px-2 py-1.5">
+                <div className="text-white/50">Coordinates</div>
+                <div className="text-white font-semibold">
+                  {formatCoordinates(inspectedPort.lat, inspectedPort.lon)}
+                </div>
+              </div>
+              <div className="rounded-lg bg-white/[0.06] border border-white/10 px-2 py-1.5">
+                <div className="text-white/50">From CGP</div>
+                <div className="text-[#41B784] font-semibold truncate">
+                  {inspectedPort.transitFromCgp}
+                </div>
+              </div>
+              <div className="rounded-lg bg-white/[0.06] border border-white/10 px-2 py-1.5">
+                <div className="text-white/50">Max Draft</div>
+                <div className="text-white font-semibold">
+                  {inspectedPort.maxDraftM > 0 ? `${inspectedPort.maxDraftM} m` : 'ICD / Air'}
+                </div>
+              </div>
+              <div className="rounded-lg bg-white/[0.06] border border-white/10 px-2 py-1.5">
+                <div className="text-white/50">Scale</div>
+                <div className="text-white font-semibold truncate">
+                  {inspectedPort.throughputTier}
+                </div>
+              </div>
+            </div>
+
+            <p className="text-[11px] text-white/75 leading-relaxed">{inspectedPort.notes}</p>
+          </div>
+        )}
+
         {/* Pinned Floating Map Callout Pills (Desktop) */}
-        <div
-          style={{ left: `${markerPctX}%`, top: `${Math.max(10, markerPctY - 9)}%` }}
-          className="hidden sm:inline-flex absolute z-20 -translate-x-1/2 -translate-y-full items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#151a20]/92 border border-white/18 text-[11px] text-white backdrop-blur-md shadow-lg whitespace-nowrap pointer-events-none transition-all duration-300"
-        >
-          <span className="text-white/55">Corridor</span>
-          <span className="font-semibold text-[#D2E3AA]">{transitLabel}</span>
-        </div>
+        {!inspectedPort && (
+          <>
+            <div
+              style={{ left: `${markerPctX}%`, top: `${Math.max(10, markerPctY - 8)}%` }}
+              className="hidden sm:inline-flex absolute z-20 -translate-x-1/2 -translate-y-full items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#151a20]/92 border border-white/18 text-[11px] text-white backdrop-blur-md shadow-lg whitespace-nowrap pointer-events-none transition-all duration-300"
+            >
+              <span className="text-white/55">Sea Lane</span>
+              <span className="font-semibold text-[#D2E3AA]">
+                {routeData.corridor.corridorName}
+              </span>
+            </div>
 
-        <div
-          style={{ left: `${originPctX}%`, top: `${Math.min(86, originPctY + 8)}%` }}
-          className="hidden sm:inline-flex absolute z-20 -translate-x-1/2 items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#151a20]/92 border border-white/18 text-[11px] text-white backdrop-blur-md shadow-lg whitespace-nowrap pointer-events-none transition-all duration-300"
-        >
-          <span className="text-white/55">From</span>
-          <span className="font-semibold">{origin.label.split(',')[0]}</span>
-          <span className="font-mono text-[#D2E3AA]">{origin.code}</span>
-        </div>
+            <div
+              style={{ left: `${originPctX}%`, top: `${Math.min(86, originPctY + 8)}%` }}
+              className="hidden sm:inline-flex absolute z-20 -translate-x-1/2 items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#151a20]/92 border border-white/18 text-[11px] text-white backdrop-blur-md shadow-lg whitespace-nowrap pointer-events-none transition-all duration-300"
+            >
+              <span className="text-white/55">From</span>
+              <span className="font-semibold">{origin.city}</span>
+              <span className="font-mono text-[#D2E3AA]">{origin.code}</span>
+            </div>
 
-        <div
-          style={{ left: `${destPctX}%`, top: `${Math.min(84, destPctY + 9)}%` }}
-          className="hidden sm:inline-flex absolute z-20 -translate-x-1/2 items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#151a20]/92 border border-white/18 text-[11px] text-white backdrop-blur-md shadow-lg whitespace-nowrap pointer-events-none transition-all duration-300"
-        >
-          <span className="text-white/55">Dest</span>
-          <span className="font-semibold">{dest.label.split(',')[0]}</span>
-          <span className="font-mono text-[#41B784]">{dest.code}</span>
-        </div>
+            <div
+              style={{ left: `${destPctX}%`, top: `${Math.min(82, destPctY - 7)}%` }}
+              className="hidden sm:inline-flex absolute z-20 -translate-x-1/2 -translate-y-full items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#151a20]/92 border border-white/18 text-[11px] text-white backdrop-blur-md shadow-lg whitespace-nowrap pointer-events-none transition-all duration-300"
+            >
+              <span className="text-white/55">Dest</span>
+              <span className="font-semibold">{dest.city}</span>
+              <span className="font-mono text-[#41B784]">{dest.code}</span>
+            </div>
+          </>
+        )}
 
         {/* Interactive Zoom Controls (+ / - / Reset) */}
         <div className="absolute right-3 bottom-3 z-20 flex flex-col gap-1">
           <button
             type="button"
-            onClick={() => setZoom((z) => Math.min(2.2, Math.round((z + 0.4) * 10) / 10))}
+            onClick={() => setZoom((z) => Math.min(2.6, Math.round((z + 0.4) * 10) / 10))}
             aria-label="Zoom in map"
             title="Zoom in"
             className="w-7 h-7 rounded-lg bg-[#151a20]/90 hover:bg-[#1f262e] border border-white/15 text-white/85 hover:text-white flex items-center justify-center transition-colors backdrop-blur-md"
@@ -499,13 +656,36 @@ export default function ExportRouteMap({
         </div>
       </div>
 
+      {/* Bottom Legend Bar (Desktop non-compact) */}
+      {!compact && (
+        <div className="hidden sm:flex relative z-20 px-4 py-2 border-t border-white/10 bg-black/25 items-center justify-between gap-3 text-[10px] font-mono text-white/60">
+          <div className="flex items-center gap-3.5 whitespace-nowrap">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-[#D2E3AA]" />
+              BD Origin
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-[#7DD3FC]" />
+              Global Hub
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-[#41B784]" />
+              Active Port
+            </span>
+          </div>
+          <span className="truncate">Click any port dot for UN/LOCODE &amp; maritime specs</span>
+        </div>
+      )}
+
       {/* Mobile Compact Route Footer (< sm) */}
       <div className="sm:hidden relative z-20 px-4 pb-3 flex items-center justify-between gap-2 text-[11px]">
         <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/10 border border-white/15 text-white">
           <span className="text-white/60">From</span>
           <span className="font-semibold">{origin.code}</span>
         </div>
-        <span className="font-mono text-[10px] text-white/60">{routeData.km.toLocaleString()} km</span>
+        <span className="font-mono text-[10px] text-white/65">
+          {routeData.corridor.seaDistanceNm.toLocaleString()} nm
+        </span>
         <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/10 border border-white/15 text-white">
           <span className="text-white/60">Dest</span>
           <span className="font-semibold">{dest.code}</span>

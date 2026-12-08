@@ -4,6 +4,7 @@ export const UI_STRINGS: Record<UiLocale, Record<string, string>> = {
   en: {
     'nav.dashboard': 'Control Tower',
     'nav.shipments': 'Shipments',
+    'nav.ports': 'World Ports',
     'nav.documents': 'Documents',
     'nav.bonds': 'LCs & Bonds',
     'nav.notifications': 'Notifications',
@@ -18,6 +19,7 @@ export const UI_STRINGS: Record<UiLocale, Record<string, string>> = {
     'header.document_hub': 'Document Hub',
     'header.review_studio': 'Review Studio',
     'header.bondiq': 'BondIQ — LCs & Bonds',
+    'header.ports': 'World Ports & Sea Lanes',
     'header.admin': 'Platform Admin',
     'header.invoice': 'Billing Invoice',
     'header.bank_pack': 'Bank Submission Pack',
@@ -29,6 +31,7 @@ export const UI_STRINGS: Record<UiLocale, Record<string, string>> = {
   bn: {
     'nav.dashboard': 'কন্ট্রোল টাওয়ার',
     'nav.shipments': 'শিপমেন্ট',
+    'nav.ports': 'ওয়ার্ল্ড পোর্টস',
     'nav.documents': 'ডকুমেন্ট হাব',
     'nav.bonds': 'এলসি ও বন্ড',
     'nav.notifications': 'বিজ্ঞপ্তি',
@@ -43,6 +46,7 @@ export const UI_STRINGS: Record<UiLocale, Record<string, string>> = {
     'header.document_hub': 'ডকুমেন্ট হাব',
     'header.review_studio': 'রিভিউ স্টুডিও',
     'header.bondiq': 'বন্ডআইকিউ — এলসি ও বন্ড',
+    'header.ports': 'বিশ্বব্যাপী পোর্ট ও সমুদ্রপথ',
     'header.admin': 'প্ল্যাটফর্ম অ্যাডমিন',
     'header.invoice': 'বিলিং ইনভয়েস',
     'header.bank_pack': 'ব্যাংক সাবমিশন প্যাক',
