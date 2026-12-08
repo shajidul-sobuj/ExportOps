@@ -253,100 +253,110 @@ function WorkspaceShellInner({
 
   return (
     <div className="min-h-screen bg-app text-ink-1 flex">
-      {/* Far-left Branded Forest Icon Rail (Executive Dual-Rail Pattern) */}
-      <div className="print:hidden hidden lg:flex lg:flex-col items-center w-[56px] shrink-0 bg-[#165144] text-white/80 py-3.5 justify-between sticky top-0 h-screen z-40">
-        <div className="flex flex-col items-center gap-3 w-full">
-          <Link
-            href="/dashboard"
-            title="ExportOps Control Tower"
-            className="w-9 h-9 rounded-xl bg-[#D2E3AA] text-[#165144] hover:brightness-105 flex items-center justify-center transition-all shadow-sm"
-          >
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className="w-5 h-5">
-              <path
-                d="M12 2.75L20 7.25V16.75L12 21.25L4 16.75V7.25L12 2.75Z"
-                stroke="currentColor"
-                strokeWidth="1.9"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M8.75 13.4L11 15.65L15.75 10.4"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </Link>
+      {/* Desktop Navigation: Single Unified Sidebar (collapses cleanly into branded Forest Icon Rail) */}
+      {collapsed ? (
+        <aside className="print:hidden hidden lg:flex lg:flex-col items-center w-[64px] shrink-0 bg-[#165144] text-white/80 py-3.5 justify-between sticky top-0 h-screen z-40">
+          <div className="flex flex-col items-center gap-3 w-full">
+            <Link
+              href="/dashboard"
+              title="ExportOps Control Tower"
+              className="w-9 h-9 rounded-xl bg-[#D2E3AA] text-[#165144] hover:brightness-105 flex items-center justify-center transition-all shadow-sm"
+            >
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className="w-5 h-5">
+                <path
+                  d="M12 2.75L20 7.25V16.75L12 21.25L4 16.75V7.25L12 2.75Z"
+                  stroke="currentColor"
+                  strokeWidth="1.9"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M8.75 13.4L11 15.65L15.75 10.4"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </Link>
 
-          <div className="w-7 h-px bg-white/15 my-0.5" />
+            <div className="w-7 h-px bg-white/15 my-0.5" />
 
-          <div className="flex flex-col items-center gap-1.5 w-full px-2">
-            {items.map((item) => {
-              const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-              const Icon = item.icon;
-              const label = t(item.labelKey);
-              return (
-                <Link
-                  key={`rail-${item.href}`}
-                  href={item.href}
-                  title={label}
-                  aria-label={label}
-                  className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all ${
-                    active
-                      ? 'bg-white text-[#165144] shadow-sm'
-                      : 'text-white/75 hover:text-white hover:bg-white/12'
-                  }`}
-                >
-                  <Icon className="w-[18px] h-[18px]" />
-                </Link>
-              );
-            })}
+            <Link
+              href="/shipments/new"
+              title={t('nav.new_shipment')}
+              aria-label={t('nav.new_shipment')}
+              className="w-10 h-10 rounded-xl bg-[#D2E3AA]/20 hover:bg-[#D2E3AA]/30 text-[#D2E3AA] border border-[#D2E3AA]/30 flex items-center justify-center transition-colors"
+            >
+              <PackagePlus className="w-[18px] h-[18px]" />
+            </Link>
+
+            <div className="flex flex-col items-center gap-1.5 w-full px-2">
+              {items.map((item) => {
+                const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+                const Icon = item.icon;
+                const label = t(item.labelKey);
+                return (
+                  <Link
+                    key={`rail-${item.href}`}
+                    href={item.href}
+                    title={label}
+                    aria-label={label}
+                    className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all ${
+                      active
+                        ? 'bg-white text-[#165144] shadow-sm'
+                        : 'text-white/75 hover:text-white hover:bg-white/12'
+                    }`}
+                  >
+                    <Icon className="w-[18px] h-[18px]" />
+                  </Link>
+                );
+              })}
+            </div>
           </div>
-        </div>
 
-        <div className="flex flex-col items-center gap-2.5 w-full px-2">
-          <button
-            type="button"
-            onClick={() => setCollapsed((c) => !c)}
-            aria-label={collapsed ? 'Expand sidebar panel' : 'Collapse sidebar panel'}
-            title={collapsed ? 'Expand navigation panel' : 'Collapse navigation panel'}
-            className="w-9 h-9 rounded-xl text-white/75 hover:text-white hover:bg-white/12 flex items-center justify-center transition-colors"
-          >
-            {collapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
-          </button>
-          <Link
-            href="/help"
-            title="Help & Guides"
-            className="w-9 h-9 rounded-xl text-white/75 hover:text-white hover:bg-white/12 flex items-center justify-center transition-colors"
-          >
-            <HelpCircle className="w-4 h-4" />
-          </Link>
-          <div
-            title={`${userEmail} (${role})`}
-            className="w-8 h-8 rounded-full bg-[#D2E3AA] text-[#165144] font-bold text-xs flex items-center justify-center border border-white/30"
-          >
-            {userInitial}
+          <div className="flex flex-col items-center gap-2.5 w-full px-2">
+            <button
+              type="button"
+              onClick={() => setCollapsed(false)}
+              aria-label="Expand sidebar"
+              title="Expand sidebar"
+              className="w-9 h-9 rounded-xl text-white/75 hover:text-white hover:bg-white/12 flex items-center justify-center transition-colors"
+            >
+              <PanelLeftOpen className="w-4 h-4" />
+            </button>
+            <Link
+              href="/help"
+              title="Help & Guides"
+              className="w-9 h-9 rounded-xl text-white/75 hover:text-white hover:bg-white/12 flex items-center justify-center transition-colors"
+            >
+              <HelpCircle className="w-4 h-4" />
+            </Link>
+            <div
+              title={`${userEmail} (${role})`}
+              className="w-8 h-8 rounded-full bg-[#D2E3AA] text-[#165144] font-bold text-xs flex items-center justify-center border border-white/30"
+            >
+              {userInitial}
+            </div>
           </div>
-        </div>
-      </div>
-
-      {/* Secondary Collapsible Sidebar Panel */}
-      {!collapsed && (
-        <aside className="print:hidden hidden lg:flex lg:flex-col w-56 shrink-0 border-r border-line bg-surface-1 sticky top-0 h-screen">
+        </aside>
+      ) : (
+        <aside className="print:hidden hidden lg:flex lg:flex-col w-60 shrink-0 border-r border-line bg-surface-1 sticky top-0 h-screen">
           <div className="h-16 px-4 border-b border-line flex items-center justify-between gap-2">
             <Link href="/dashboard" className="min-w-0 flex items-center">
-              <span className="text-base font-bold font-display tracking-tight text-ink-1">
-                Export<span className="text-[#165144] dark:text-[#41B784]">Ops</span>
-              </span>
+              <BrandLogo size="sm" />
             </Link>
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#D2E3AA]/55 dark:bg-[#41B784]/15 text-[#165144] dark:text-[#41B784] text-[10px] font-semibold">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#41B784]" />
-              <span>Live</span>
-            </span>
+            <button
+              type="button"
+              onClick={() => setCollapsed(true)}
+              aria-label="Collapse sidebar"
+              title="Collapse sidebar to icon rail"
+              className="p-1.5 rounded-lg text-ink-3 hover:text-ink-1 hover:bg-surface-2 transition-colors shrink-0"
+            >
+              <PanelLeftClose className="w-4 h-4" />
+            </button>
           </div>
 
         {/* Company / Multi-Factory Switcher */}
-        {!collapsed && (
           <div className="px-3 pt-3 relative">
             <button
               type="button"
@@ -408,7 +418,6 @@ function WorkspaceShellInner({
               </div>
             )}
           </div>
-        )}
 
         {renderNavGroups(false)}
 
@@ -431,15 +440,24 @@ function WorkspaceShellInner({
             </div>
           </div>
 
-          <form action="/auth/signout" method="post">
-            <button
-              type="submit"
-              className="w-full px-3 py-2 flex items-center justify-center gap-2 rounded-xl text-xs font-medium text-ink-3 hover:text-[#DD5555] hover:bg-rose-500/10 transition-colors"
+          <div className="flex items-center gap-1.5">
+            <Link
+              href="/help"
+              className="flex-1 px-3 py-2 flex items-center justify-center gap-1.5 rounded-xl text-xs font-medium text-ink-3 hover:text-ink-1 hover:bg-surface-2 transition-colors"
             >
-              <LogOut className="w-3.5 h-3.5 shrink-0" />
-              <span>{t('nav.sign_out')}</span>
-            </button>
-          </form>
+              <HelpCircle className="w-3.5 h-3.5 shrink-0" />
+              <span>Help</span>
+            </Link>
+            <form action="/auth/signout" method="post" className="flex-1">
+              <button
+                type="submit"
+                className="w-full px-3 py-2 flex items-center justify-center gap-1.5 rounded-xl text-xs font-medium text-ink-3 hover:text-[#DD5555] hover:bg-rose-500/10 transition-colors"
+              >
+                <LogOut className="w-3.5 h-3.5 shrink-0" />
+                <span>{t('nav.sign_out')}</span>
+              </button>
+            </form>
+          </div>
         </div>
       </aside>
       )}
