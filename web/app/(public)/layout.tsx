@@ -10,24 +10,24 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
 
       <main className="flex-1">{children}</main>
 
-      <footer className="border-t border-line bg-surface-1">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 grid grid-cols-1 md:grid-cols-12 gap-8 text-xs text-ink-3">
+      <footer className="border-t border-line bg-surface-1 overflow-hidden">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-14 pb-10 grid grid-cols-1 md:grid-cols-12 gap-8 text-xs text-ink-3">
           <div className="md:col-span-5 space-y-3">
             <BrandLogo size="sm" />
             <p className="text-ink-2 max-w-sm leading-relaxed">
               Pre-shipment export document control tower for garment exporters in Bangladesh — English &amp; বাংলা AI OCR, 28 deterministic compliance rules (R01–R28), BondIQ, and WhatsApp alerts.
             </p>
             <p className="inline-flex items-center gap-1.5 text-ink-3">
-              <Mail className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+              <Mail className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784]" />
               <span>Support: [FILL: support email]</span>
             </p>
           </div>
 
           <div className="md:col-span-3 space-y-2.5">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-ink-1">Product</div>
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-ink-1">Platform</div>
             <ul className="space-y-2">
               <li>
-                <Link href="/#product-tour" className="hover:text-ink-1 transition-colors">
+                <Link href="/#platform" className="hover:text-ink-1 transition-colors">
                   Interactive Tour
                 </Link>
               </li>
@@ -74,9 +74,20 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
             </ul>
           </div>
         </div>
+
         <div className="border-t border-line py-4 px-4 sm:px-6 text-[11px] text-ink-3 max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
           <span>ExportOps · Built for Bangladesh RMG &amp; Export Compliance Teams</span>
           <span>All timestamps in Asia/Dhaka (BST) · UTF-8 English &amp; বাংলা</span>
+        </div>
+
+        {/* Waypoint-inspired Oversized Editorial Brand Watermark */}
+        <div
+          aria-hidden="true"
+          className="max-w-6xl mx-auto px-4 sm:px-6 pt-2 pb-1 select-none pointer-events-none overflow-hidden"
+        >
+          <div className="font-display font-extrabold tracking-tighter text-[clamp(3.2rem,13.5vw,9.5rem)] leading-[0.82] text-ink-1/[0.045] dark:text-white/[0.04] text-center uppercase">
+            EXPORTOPS
+          </div>
         </div>
       </footer>
     </div>

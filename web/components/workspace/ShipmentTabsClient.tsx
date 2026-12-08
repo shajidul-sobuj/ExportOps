@@ -32,6 +32,7 @@ import {
 } from 'lucide-react';
 import { DocStatusChip, ShipmentStatusChip } from '@/components/domain/StatusChip';
 import ShipmentMilestoneStepper from '@/components/domain/ShipmentMilestoneStepper';
+import CargoBayBoard from '@/components/workspace/CargoBayBoard';
 import ShipmentDocumentsPanel, {
   type ShipmentDocumentItem,
 } from '@/components/workspace/ShipmentDocumentsPanel';
@@ -536,6 +537,15 @@ export default function ShipmentTabsClient({
               })}
             </div>
           </section>
+
+          {/* Arvion-inspired Top-Down Document & Container Bay Visualizer */}
+          <CargoBayBoard
+            reference={shipment.reference}
+            documents={documents}
+            openErrors={openErrors}
+            openWarnings={openWarnings}
+            onUploadClick={() => setTab('documents')}
+          />
 
           {shipment.notes && (
             <section className="rounded-2xl bg-surface-1 border border-line p-5 space-y-1.5">

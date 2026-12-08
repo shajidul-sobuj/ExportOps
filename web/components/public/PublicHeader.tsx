@@ -4,10 +4,10 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  ArrowRight,
+  ArrowUpRight,
   BookOpen,
   CreditCard,
-  Layers,
+  Globe2,
   LogIn,
   Menu,
   MonitorPlay,
@@ -18,9 +18,9 @@ import BrandLogo from '@/components/domain/BrandLogo';
 import ThemeToggle from '@/components/domain/ThemeToggle';
 
 const NAV_LINKS = [
-  { href: '/#product-tour', label: 'Product', icon: MonitorPlay },
+  { href: '/#platform', label: 'Platform', icon: MonitorPlay },
   { href: '/#rules', label: 'Rules (R01–R28)', icon: ShieldCheck },
-  { href: '/#capabilities', label: 'Capabilities', icon: Layers },
+  { href: '/#corridors', label: 'Trade Map', icon: Globe2 },
   { href: '/pricing', label: 'Pricing', icon: CreditCard },
   { href: '/help', label: 'Help', icon: BookOpen },
 ];
@@ -36,17 +36,21 @@ export default function PublicHeader() {
           <BrandLogo size="sm" />
         </Link>
 
-        <nav aria-label="Public navigation" className="hidden md:flex items-center gap-1 text-sm">
+        {/* Clean centered pill navigation (Waypoint editorial style) */}
+        <nav
+          aria-label="Public navigation"
+          className="hidden md:flex items-center gap-1 rounded-full bg-surface-2/80 border border-line px-1.5 py-1 text-xs"
+        >
           {NAV_LINKS.map((item) => {
             const active = pathname === item.href;
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`px-3 py-1.5 rounded-lg font-medium transition-colors ${
+                className={`px-3.5 py-1.5 rounded-full font-medium transition-colors ${
                   active
-                    ? 'text-emerald-700 dark:text-emerald-300 bg-emerald-500/10'
-                    : 'text-ink-2 hover:text-ink-1 hover:bg-surface-2'
+                    ? 'bg-surface-1 text-[#165144] dark:text-[#41B784] shadow-sm font-semibold'
+                    : 'text-ink-2 hover:text-ink-1'
                 }`}
               >
                 {item.label}
@@ -59,17 +63,19 @@ export default function PublicHeader() {
           <ThemeToggle />
           <Link
             href="/login"
-            className="hidden sm:inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs sm:text-sm font-medium text-ink-2 hover:text-ink-1 hover:bg-surface-2 transition-colors"
+            className="hidden sm:inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium text-ink-2 hover:text-ink-1 hover:bg-surface-2 transition-colors"
           >
             <LogIn className="w-3.5 h-3.5" />
             <span>Sign in</span>
           </Link>
           <Link
             href="/signup"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-slate-950 font-semibold text-xs sm:text-sm px-3.5 py-2 transition-colors shadow-sm"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0b1612] font-semibold text-xs px-3.5 py-2 transition-colors shadow-sm"
           >
-            <span>Start free pilot</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+            <span>Start Pilot</span>
+            <span className="w-4 h-4 rounded bg-white/15 dark:bg-black/15 flex items-center justify-center">
+              <ArrowUpRight className="w-3 h-3" />
+            </span>
           </Link>
           <button
             type="button"
@@ -91,9 +97,9 @@ export default function PublicHeader() {
                 key={item.href}
                 href={item.href}
                 onClick={() => setMobileOpen(false)}
-                className="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium text-ink-2 hover:text-ink-1 hover:bg-surface-2"
+                className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-ink-2 hover:text-ink-1 hover:bg-surface-2"
               >
-                <Icon className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                <Icon className="w-4 h-4 text-[#165144] dark:text-[#41B784]" />
                 <span>{item.label}</span>
               </Link>
             );
@@ -102,9 +108,9 @@ export default function PublicHeader() {
             <Link
               href="/login"
               onClick={() => setMobileOpen(false)}
-              className="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-semibold text-ink-1 hover:bg-surface-2"
+              className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-semibold text-ink-1 hover:bg-surface-2"
             >
-              <LogIn className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              <LogIn className="w-4 h-4 text-[#165144] dark:text-[#41B784]" />
               <span>Sign in / Try Demo</span>
             </Link>
           </div>
