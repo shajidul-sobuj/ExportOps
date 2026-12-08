@@ -43,6 +43,7 @@ yarn-error.log*
 # Video Files, Render Assets & Screenshots
 public/video-assets/
 *.mp4
+!web/public/videos/exportops-intro.mp4
 *.mov
 *.avi
 *.mkv

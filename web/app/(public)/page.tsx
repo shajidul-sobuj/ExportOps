@@ -13,6 +13,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import Reveal from '@/components/public/Reveal';
+import IntroFilmPlayer from '@/components/public/IntroFilmPlayer';
 import MinimalShowcase from '@/components/public/MinimalShowcase';
 import FaqAccordion from '@/components/public/FaqAccordion';
 
@@ -193,6 +194,13 @@ export default function LandingPage() {
               </span>
             </div>
           </div>
+        </Reveal>
+      </section>
+
+      {/* 1.5. Beat-Synced Product Intro Film (Muted Autoplay Loop + Sound Toggle Only) */}
+      <section aria-label="ExportOps product feature film" className="max-w-5xl mx-auto px-4 sm:px-6 pt-16 sm:pt-24">
+        <Reveal>
+          <IntroFilmPlayer />
         </Reveal>
       </section>
 
