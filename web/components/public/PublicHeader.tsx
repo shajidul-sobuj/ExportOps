@@ -7,7 +7,6 @@ import {
   ArrowUpRight,
   BookOpen,
   CreditCard,
-  Globe2,
   LogIn,
   Menu,
   MonitorPlay,
@@ -19,8 +18,7 @@ import ThemeToggle from '@/components/domain/ThemeToggle';
 
 const NAV_LINKS = [
   { href: '/#platform', label: 'Platform', icon: MonitorPlay },
-  { href: '/#rules', label: 'Rules (R01–R28)', icon: ShieldCheck },
-  { href: '/#corridors', label: 'Trade Map', icon: Globe2 },
+  { href: '/#security', label: 'Security', icon: ShieldCheck },
   { href: '/pricing', label: 'Pricing', icon: CreditCard },
   { href: '/help', label: 'Help', icon: BookOpen },
 ];
