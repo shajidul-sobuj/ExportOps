@@ -3,22 +3,30 @@
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
+  AlertOctagon,
+  AlertTriangle,
+  ArrowUpRight,
   Building2,
   Calendar,
+  CheckCircle2,
   ChevronRight,
   Clock,
   Download,
   FileCheck2,
-  Filter,
+  Globe2,
   Landmark,
+  LayoutList,
   Package,
   PackageCheck,
   PackagePlus,
+  Printer,
   Search,
   Ship,
   Tag,
 } from 'lucide-react';
 import { ShipmentStatusChip } from '@/components/domain/StatusChip';
+import ExportRouteMap, { resolvePortPoint } from '@/components/workspace/ExportRouteMap';
+import { daysUntilDhaka, formatDhakaDate } from '@/lib/format';
 import { sanitizeCsvCell } from '@/lib/security/csv';
 import type { ShipmentStatus } from '@/lib/documents/constants';
 
@@ -28,22 +36,31 @@ export interface ShipmentListRow {
   buyer_name: string | null;
   po_numbers: string[];
   status: ShipmentStatus;
+  port_of_loading: string | null;
+  port_of_discharge: string | null;
   planned_ship_date: string | null;
   lc_number: string | null;
   docs_confirmed: number;
   docs_total: number;
+  open_errors: number;
+  open_warnings: number;
 }
 
-function formatDhakaDate(isoDate: string | null): string {
-  if (!isoDate) return '—';
-  const parsed = new Date(`${isoDate}T00:00:00Z`);
-  if (Number.isNaN(parsed.getTime())) return isoDate;
-  return parsed.toLocaleDateString('en-GB', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'Asia/Dhaka',
-  });
+function progressPctFor(status: ShipmentStatus): number {
+  switch (status) {
+    case 'draft':
+      return 18;
+    case 'in_progress':
+      return 45;
+    case 'ready_to_ship':
+      return 74;
+    case 'shipped':
+      return 90;
+    case 'closed':
+      return 100;
+    default:
+      return 35;
+  }
 }
 
 export default function ShipmentsListClient({
@@ -51,37 +68,63 @@ export default function ShipmentsListClient({
 }: {
   initialShipments: ShipmentListRow[];
 }) {
+  const [viewMode, setViewMode] = useState<'tracking' | 'table'>('tracking');
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [selectedId, setSelectedId] = useState<string>(initialShipments[0]?.id ?? '');
 
   const stats = useMemo(() => {
     let inProgress = 0;
     let ready = 0;
-    let shipped = 0;
+    let withErrors = 0;
     for (const s of initialShipments) {
       if (s.status === 'in_progress' || s.status === 'draft') inProgress += 1;
       else if (s.status === 'ready_to_ship') ready += 1;
-      else if (s.status === 'shipped' || s.status === 'closed') shipped += 1;
+      if (s.open_errors > 0) withErrors += 1;
     }
-    return { total: initialShipments.length, inProgress, ready, shipped };
+    return { total: initialShipments.length, inProgress, ready, withErrors };
   }, [initialShipments]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return initialShipments.filter((s) => {
-      if (statusFilter !== 'all' && s.status !== statusFilter) return false;
+      if (statusFilter === 'errors') {
+        if (s.open_errors === 0) return false;
+      } else if (statusFilter !== 'all' && s.status !== statusFilter) {
+        return false;
+      }
       if (!q) return true;
       return (
         s.reference.toLowerCase().includes(q) ||
         (s.buyer_name ?? '').toLowerCase().includes(q) ||
         (s.lc_number ?? '').toLowerCase().includes(q) ||
+        (s.port_of_loading ?? '').toLowerCase().includes(q) ||
+        (s.port_of_discharge ?? '').toLowerCase().includes(q) ||
         s.po_numbers.some((po) => po.toLowerCase().includes(q))
       );
     });
   }, [initialShipments, query, statusFilter]);
 
+  const selected = useMemo(() => {
+    if (filtered.length === 0) return null;
+    return filtered.find((s) => s.id === selectedId) ?? filtered[0];
+  }, [filtered, selectedId]);
+
   function handleExportCsv() {
-    const headers = ['Reference', 'Buyer', 'PO Numbers', 'LC', 'Planned Ship Date', 'Status', 'Docs Confirmed', 'Docs Total'];
+    const headers = [
+      'Reference',
+      'Buyer',
+      'PO Numbers',
+      'LC',
+      'Port of Loading',
+      'Port of Discharge',
+      'Planned Ship Date',
+      'Status',
+      'Open Errors',
+      'Open Warnings',
+      'Docs Confirmed',
+      'Docs Total',
+    ];
     const lines = [
       headers.map(sanitizeCsvCell).join(','),
       ...filtered.map((s) =>
@@ -90,8 +133,12 @@ export default function ShipmentsListClient({
           s.buyer_name ?? '',
           s.po_numbers.join('; '),
           s.lc_number ?? '',
+          s.port_of_loading ?? '',
+          s.port_of_discharge ?? '',
           s.planned_ship_date ?? '',
           s.status,
+          s.open_errors,
+          s.open_warnings,
           s.docs_confirmed,
           s.docs_total,
         ]
@@ -109,33 +156,70 @@ export default function ShipmentsListClient({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
+      {/* Top Action Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-start gap-3.5">
-          <div className="w-11 h-11 rounded-2xl bg-emerald-500/12 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+        <div className="flex items-start gap-3">
+          <div className="w-10 h-10 rounded-xl bg-[#D2E3AA]/60 dark:bg-[#165144]/40 border border-[#165144]/20 flex items-center justify-center text-[#165144] dark:text-[#D2E3AA] shrink-0">
             <Ship className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold font-display text-ink-1">Shipments</h1>
-            <p className="mt-0.5 text-sm text-ink-3">
-              Track shipping documents, extractions, and compliance checks per shipment.
+            <div className="flex items-center gap-2.5">
+              <h1 className="text-xl sm:text-2xl font-bold font-display text-ink-1">
+                Shipment Tracking
+              </h1>
+              <span className="px-2 py-0.5 rounded-full bg-surface-2 border border-line text-[11px] font-mono text-ink-2">
+                {stats.total} shipments
+              </span>
+            </div>
+            <p className="text-xs sm:text-sm text-ink-3 mt-0.5">
+              Track global export routes, vessel cut-offs, and pre-shipment document compliance.
             </p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5">
-          {filtered.length > 0 && (
+
+        <div className="flex flex-wrap items-center gap-2">
+          {/* View mode switcher */}
+          <div className="inline-flex rounded-xl bg-surface-2 border border-line p-1 text-xs">
             <button
               type="button"
-              onClick={handleExportCsv}
-              className="inline-flex items-center gap-2 rounded-xl border border-line-strong bg-surface-1 hover:bg-surface-2 text-ink-1 font-medium text-sm px-3.5 py-2.5 transition-colors"
+              onClick={() => setViewMode('tracking')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-medium transition-colors ${
+                viewMode === 'tracking'
+                  ? 'bg-[#165144] text-white dark:bg-[#41B784] dark:text-[#0b1612] shadow-sm'
+                  : 'text-ink-3 hover:text-ink-1'
+              }`}
             >
-              <Download className="w-4 h-4 text-emerald-500" />
-              <span>Export CSV</span>
+              <Globe2 className="w-3.5 h-3.5" />
+              <span>Map View</span>
             </button>
-          )}
+            <button
+              type="button"
+              onClick={() => setViewMode('table')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-medium transition-colors ${
+                viewMode === 'table'
+                  ? 'bg-[#165144] text-white dark:bg-[#41B784] dark:text-[#0b1612] shadow-sm'
+                  : 'text-ink-3 hover:text-ink-1'
+              }`}
+            >
+              <LayoutList className="w-3.5 h-3.5" />
+              <span>Table</span>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            disabled={filtered.length === 0}
+            onClick={handleExportCsv}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-surface-1 hover:bg-surface-2 disabled:opacity-40 text-ink-1 font-medium text-xs px-3.5 py-2 transition-colors"
+          >
+            <Download className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784]" />
+            <span>CSV</span>
+          </button>
+
           <Link
             href="/shipments/new"
-            className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm px-4 py-2.5 transition-colors shadow-[0_0_20px_rgba(16,185,129,0.18)]"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0b1612] font-semibold text-xs px-4 py-2 transition-colors shadow-sm"
           >
             <PackagePlus className="w-4 h-4" />
             <span>New shipment</span>
@@ -143,186 +227,435 @@ export default function ShipmentsListClient({
         </div>
       </div>
 
-      {/* Summary strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {[
-          {
-            label: 'Total shipments',
-            value: stats.total,
-            icon: Package,
-            iconClass: 'text-ink-2 bg-surface-2 border-line',
-          },
-          {
-            label: 'In progress / draft',
-            value: stats.inProgress,
-            icon: Clock,
-            iconClass: 'text-amber-400 bg-amber-500/10 border-amber-500/25',
-          },
-          {
-            label: 'Ready to ship',
-            value: stats.ready,
-            icon: PackageCheck,
-            iconClass: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/25',
-          },
-          {
-            label: 'Shipped / closed',
-            value: stats.shipped,
-            icon: Ship,
-            iconClass: 'text-sky-400 bg-sky-500/10 border-sky-500/25',
-          },
-        ].map((item) => {
-          const Icon = item.icon;
-          return (
-            <div
-              key={item.label}
-              className="rounded-xl bg-surface-1 border border-line p-3.5 flex items-center gap-3"
-            >
-              <span
-                className={`w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 ${item.iconClass}`}
-              >
-                <Icon className="w-4 h-4" />
-              </span>
-              <div className="min-w-0">
-                <div className="text-lg font-bold font-mono text-ink-1 leading-tight">
-                  {item.value}
-                </div>
-                <div className="text-[11px] text-ink-3 truncate">{item.label}</div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Search & Filter bar */}
-      <div className="flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1">
-          <Search className="w-4 h-4 text-ink-3 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search reference, buyer, LC, or PO number..."
-            aria-label="Search shipments"
-            className="w-full rounded-xl bg-surface-1 border border-line-strong pl-10 pr-3.5 py-2.5 text-sm text-ink-1 placeholder:text-ink-3/60 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
-          />
-        </div>
-        <div className="relative flex items-center">
-          <Filter className="w-3.5 h-3.5 text-ink-3 absolute left-3 pointer-events-none" />
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            aria-label="Filter by status"
-            className="w-full sm:w-48 rounded-xl bg-surface-1 border border-line-strong pl-9 pr-3 py-2.5 text-sm text-ink-1 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
-          >
-            <option value="all">All statuses</option>
-            <option value="draft">Draft</option>
-            <option value="in_progress">In progress</option>
-            <option value="ready_to_ship">Ready to ship</option>
-            <option value="shipped">Shipped</option>
-            <option value="closed">Closed</option>
-          </select>
-        </div>
-      </div>
-
-      {filtered.length === 0 ? (
-        <div className="rounded-2xl bg-surface-1 border border-line-strong p-12 text-center space-y-3">
-          <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-center text-emerald-400 mx-auto">
+      {/* Empty state when company has zero shipments */}
+      {initialShipments.length === 0 ? (
+        <div className="rounded-3xl bg-surface-1 border border-line p-12 text-center space-y-4">
+          <div className="w-12 h-12 rounded-2xl bg-[#D2E3AA]/60 dark:bg-[#165144]/40 flex items-center justify-center text-[#165144] dark:text-[#D2E3AA] mx-auto">
             <Ship className="w-6 h-6" />
           </div>
-          <p className="text-base font-semibold text-ink-1">
-            {initialShipments.length === 0
-              ? 'No shipments yet.'
-              : 'No shipments match your search or filters.'}
-          </p>
-          <p className="text-sm text-ink-3 max-w-md mx-auto">
-            Create your first shipment to upload commercial invoices, packing lists, and run automated R01–R23 checks.
-          </p>
-          <div className="pt-2">
-            <Link
-              href="/shipments/new"
-              className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm px-4 py-2.5 transition-colors"
-            >
-              <PackagePlus className="w-4 h-4" />
-              <span>Create shipment</span>
-            </Link>
+          <div className="space-y-1">
+            <p className="text-base font-semibold text-ink-1">No shipments yet</p>
+            <p className="text-xs text-ink-3 max-w-md mx-auto">
+              Create your first export shipment to upload commercial invoices, packing lists, B/Ls,
+              and track LC deadlines on the global route map.
+            </p>
+          </div>
+          <Link
+            href="/shipments/new"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#165144] hover:bg-[#103d33] text-white font-semibold text-xs px-5 py-2.5"
+          >
+            <PackagePlus className="w-4 h-4" />
+            <span>Create your first shipment</span>
+          </Link>
+        </div>
+      ) : viewMode === 'tracking' ? (
+        /* ── Split-View Logistics Command Center (Tracking List Left + Live Map & Summary Right) ── */
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* Left Tracking List Pane */}
+          <div className="lg:col-span-5 xl:col-span-4 rounded-2xl bg-surface-1 border border-line p-4 space-y-3.5">
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-ink-3 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search reference, port, buyer, PO..."
+                className="w-full rounded-xl bg-surface-2 border border-line pl-9 pr-3 py-2 text-xs text-ink-1 placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-[#165144]/30"
+              />
+            </div>
+
+            {/* Filter Pills */}
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-[11px]">
+              {[
+                { id: 'all', label: `All (${stats.total})` },
+                { id: 'errors', label: `Errors (${stats.withErrors})` },
+                { id: 'in_progress', label: 'In Progress' },
+                { id: 'ready_to_ship', label: `Ready (${stats.ready})` },
+                { id: 'shipped', label: 'Shipped' },
+              ].map((pill) => (
+                <button
+                  key={pill.id}
+                  type="button"
+                  onClick={() => setStatusFilter(pill.id)}
+                  className={`px-2.5 py-1.5 rounded-lg font-semibold whitespace-nowrap transition-colors ${
+                    statusFilter === pill.id
+                      ? 'bg-[#165144] text-white dark:bg-white dark:text-[#141517]'
+                      : 'bg-surface-2 text-ink-3 hover:text-ink-1'
+                  }`}
+                >
+                  {pill.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Stacked Route Tracking Cards */}
+            <div className="space-y-2.5 max-h-[600px] overflow-y-auto pr-0.5">
+              {filtered.length === 0 ? (
+                <div className="py-8 text-center text-xs text-ink-3">
+                  No shipments match this filter.
+                </div>
+              ) : (
+                filtered.map((s) => {
+                  const isActive = selected?.id === s.id;
+                  const origin = resolvePortPoint(s.port_of_loading, true);
+                  const dest = resolvePortPoint(s.port_of_discharge, false);
+                  const dLeft = daysUntilDhaka(s.planned_ship_date);
+
+                  return (
+                    <button
+                      key={s.id}
+                      type="button"
+                      onClick={() => setSelectedId(s.id)}
+                      className={`w-full text-left rounded-2xl border p-3.5 space-y-2.5 transition-all ${
+                        isActive
+                          ? 'bg-[#D2E3AA]/30 dark:bg-[#165144]/35 border-[#165144] dark:border-[#41B784] shadow-sm'
+                          : 'bg-surface-2/50 hover:bg-surface-2 border-line'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-xs font-bold text-ink-1 truncate">
+                          {s.reference}
+                        </span>
+                        <ShipmentStatusChip status={s.status} />
+                      </div>
+
+                      {/* Origin ── Ship ── Dest mini track */}
+                      <div className="flex items-center gap-2 text-[11px] font-mono">
+                        <span className="font-bold text-ink-1">{origin.code}</span>
+                        <div className="flex-1 flex items-center gap-1.5">
+                          <span className="flex-1 h-px bg-line-strong" />
+                          <Ship className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784] shrink-0" />
+                          <span className="px-1.5 py-0.5 rounded bg-surface-1 border border-line text-[10px] text-ink-2">
+                            {dLeft === null
+                              ? 'TBD'
+                              : dLeft < 0
+                                ? `${Math.abs(dLeft)}d late`
+                                : `${dLeft}d`}
+                          </span>
+                          <span className="flex-1 h-px bg-line-strong" />
+                        </div>
+                        <span className="font-bold text-ink-1">{dest.code}</span>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 text-[11px]">
+                        <div className="min-w-0">
+                          <div className="font-medium text-ink-1 truncate">{origin.label}</div>
+                          <div className="text-ink-3 truncate font-bengali">
+                            {s.buyer_name || 'Buyer not set'}
+                          </div>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <div className="font-medium text-ink-1 truncate max-w-[130px]">
+                            {dest.label}
+                          </div>
+                          <div className="text-ink-3 font-mono">
+                            Cut-off {formatDhakaDate(s.planned_ship_date)}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 pt-2 border-t border-line/70 text-[10px] font-mono">
+                        <span className="text-ink-3 truncate">
+                          {s.lc_number ? `LC ${s.lc_number}` : 'No LC linked'} · {s.docs_confirmed}/{s.docs_total} docs
+                        </span>
+                        <div className="flex items-center gap-1 shrink-0">
+                          {s.open_errors > 0 ? (
+                            <span className="px-1.5 py-0.5 rounded bg-[#DD5555]/15 text-[#DD5555] font-semibold">
+                              {s.open_errors} ERR
+                            </span>
+                          ) : (
+                            <span className="px-1.5 py-0.5 rounded bg-[#41B784]/15 text-[#165144] dark:text-[#41B784] font-semibold">
+                              0 ERR
+                            </span>
+                          )}
+                          {s.open_warnings > 0 && (
+                            <span className="px-1.5 py-0.5 rounded bg-[#EFC352]/25 text-[#9a6b00] dark:text-[#EFC352] font-semibold">
+                              {s.open_warnings} W
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </div>
+
+          {/* Right Pane: Live Global Export Map + Selected Shipment Detail Summary */}
+          <div className="lg:col-span-7 xl:col-span-8 space-y-4 min-w-0">
+            {selected ? (
+              (() => {
+                const origin = resolvePortPoint(selected.port_of_loading, true);
+                const dest = resolvePortPoint(selected.port_of_discharge, false);
+                const dLeft = daysUntilDhaka(selected.planned_ship_date);
+                const routePct = progressPctFor(selected.status);
+
+                return (
+                  <>
+                    <ExportRouteMap
+                      portOfLoading={selected.port_of_loading}
+                      portOfDischarge={selected.port_of_discharge}
+                      status={selected.status}
+                      openErrors={selected.open_errors}
+                      reference={selected.reference}
+                      daysLeft={dLeft}
+                    />
+
+                    {/* Bottom Selected Shipment Live Card (matching Image 2) */}
+                    <div className="rounded-2xl bg-surface-1 border border-line p-5 space-y-5">
+                      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <h2 className="text-lg font-bold font-mono text-ink-1">
+                            {selected.reference}
+                          </h2>
+                          <ShipmentStatusChip status={selected.status} />
+                          {selected.lc_number && (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-surface-2 border border-line text-xs font-mono text-ink-2">
+                              <Landmark className="w-3 h-3 text-[#165144] dark:text-[#41B784]" />
+                              <span>{selected.lc_number}</span>
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Link
+                            href={`/shipments/${selected.id}/report`}
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-surface-2 hover:bg-surface-1 px-3 py-1.5 text-xs font-medium text-ink-1 transition-colors"
+                          >
+                            <Printer className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784]" />
+                            <span>Bank Pack (PDF)</span>
+                          </Link>
+                          <Link
+                            href={`/shipments/${selected.id}`}
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0b1612] font-semibold text-xs px-3.5 py-1.5 transition-colors"
+                          >
+                            <span>Open Full Workspace</span>
+                            <ArrowUpRight className="w-3.5 h-3.5" />
+                          </Link>
+                        </div>
+                      </div>
+
+                      {/* Route Progress + Estimate + Compliance Cards */}
+                      <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+                        {/* Route Progress Track */}
+                        <div className="md:col-span-7 space-y-3">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="font-semibold text-ink-1">Export Route &amp; Readiness</span>
+                            <span className="font-mono text-[11px] text-ink-3">
+                              {selected.buyer_name || 'Buyer not assigned'}
+                            </span>
+                          </div>
+
+                          <div className="h-2 w-full rounded-full bg-surface-2 overflow-hidden flex gap-1">
+                            <div
+                              className="h-full rounded-full transition-all"
+                              style={{
+                                width: `${routePct}%`,
+                                backgroundColor:
+                                  selected.open_errors > 0
+                                    ? '#DD5555'
+                                    : selected.status === 'ready_to_ship' || selected.status === 'shipped'
+                                      ? '#41B784'
+                                      : '#EFC352',
+                              }}
+                            />
+                          </div>
+
+                          <div className="flex items-start justify-between gap-4 text-xs">
+                            <div>
+                              <div className="font-mono font-bold text-ink-1 flex items-center gap-1.5">
+                                <span className="w-2 h-2 rounded-full bg-[#D2E3AA] border border-[#165144]" />
+                                <span>{origin.code}</span>
+                              </div>
+                              <div className="text-[11px] text-ink-3 mt-0.5">{origin.label}</div>
+                            </div>
+                            <div className="text-right">
+                              <div className="font-mono font-bold text-ink-1 inline-flex items-center gap-1.5">
+                                <span>{dest.code}</span>
+                                <span className="w-2 h-2 rounded-full bg-[#41B784]" />
+                              </div>
+                              <div className="text-[11px] text-ink-3 mt-0.5">{dest.label}</div>
+                            </div>
+                          </div>
+
+                          {selected.po_numbers.length > 0 && (
+                            <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                              {selected.po_numbers.map((po) => (
+                                <span
+                                  key={po}
+                                  className="px-2 py-0.5 rounded-md bg-surface-2 border border-line font-mono text-[10px] text-ink-2"
+                                >
+                                  PO {po}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Right 2 Status Cards (matching Image 2 Estimate & Cost cards) */}
+                        <div className="md:col-span-5 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 gap-2.5">
+                          <div className="rounded-xl bg-surface-2/70 border border-line p-3.5 flex items-center justify-between gap-3">
+                            <div>
+                              <div className="text-[11px] text-ink-3 flex items-center gap-1.5">
+                                <Clock className="w-3.5 h-3.5" />
+                                <span>Planned Cut-Off</span>
+                              </div>
+                              <div className="mt-1 font-mono text-xs font-bold text-ink-1">
+                                {formatDhakaDate(selected.planned_ship_date)}
+                              </div>
+                            </div>
+                            <span
+                              className={`text-xs font-semibold font-mono ${
+                                dLeft !== null && dLeft < 0
+                                  ? 'text-[#DD5555]'
+                                  : dLeft !== null && dLeft <= 5
+                                    ? 'text-[#9a6b00] dark:text-[#EFC352]'
+                                    : 'text-[#165144] dark:text-[#41B784]'
+                              }`}
+                            >
+                              {dLeft === null
+                                ? 'Unscheduled'
+                                : dLeft < 0
+                                  ? 'Overdue'
+                                  : `${dLeft}d left`}
+                            </span>
+                          </div>
+
+                          <div className="rounded-xl bg-surface-2/70 border border-line p-3.5 flex items-center justify-between gap-3">
+                            <div>
+                              <div className="text-[11px] text-ink-3 flex items-center gap-1.5">
+                                <FileCheck2 className="w-3.5 h-3.5" />
+                                <span>Docs &amp; Checks</span>
+                              </div>
+                              <div className="mt-1 font-mono text-xs font-bold text-ink-1">
+                                {selected.docs_confirmed}/{selected.docs_total} confirmed
+                              </div>
+                            </div>
+                            {selected.open_errors > 0 ? (
+                              <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#DD5555]">
+                                <AlertOctagon className="w-3.5 h-3.5" />
+                                <span>{selected.open_errors} err</span>
+                              </span>
+                            ) : selected.open_warnings > 0 ? (
+                              <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#9a6b00] dark:text-[#EFC352]">
+                                <AlertTriangle className="w-3.5 h-3.5" />
+                                <span>{selected.open_warnings} warn</span>
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#165144] dark:text-[#41B784]">
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                <span>Clear</span>
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </>
+                );
+              })()
+            ) : null}
           </div>
         </div>
       ) : (
-        <>
-          {/* Desktop table */}
-          <div className="hidden md:block rounded-2xl border border-line overflow-hidden bg-surface-1">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-surface-2/80 text-[11px] uppercase tracking-wider text-ink-3 border-b border-line">
+        /* ── Classic Full Table View ── */
+        <div className="rounded-2xl bg-surface-1 border border-line overflow-hidden">
+          <div className="p-4 border-b border-line flex flex-col sm:flex-row gap-3">
+            <div className="relative flex-1">
+              <Search className="w-4 h-4 text-ink-3 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search by reference, buyer, PO, LC, or port..."
+                className="w-full rounded-xl bg-surface-2 border border-line-strong pl-10 pr-3.5 py-2 text-sm text-ink-1 placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-[#165144]/30"
+              />
+            </div>
+            <select
+              aria-label="Filter shipments by status"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2 text-sm text-ink-1"
+            >
+              <option value="all">All statuses ({stats.total})</option>
+              <option value="errors">Open errors ({stats.withErrors})</option>
+              <option value="draft">Draft</option>
+              <option value="in_progress">In progress</option>
+              <option value="ready_to_ship">Ready to ship</option>
+              <option value="shipped">Shipped</option>
+              <option value="closed">Closed</option>
+            </select>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-surface-2/60 text-xs text-ink-3 border-b border-line">
                 <tr>
-                  <th className="px-4 py-3.5 font-semibold">Reference</th>
-                  <th className="px-4 py-3.5 font-semibold">Buyer</th>
-                  <th className="px-4 py-3.5 font-semibold">LC</th>
-                  <th className="px-4 py-3.5 font-semibold">Planned ship</th>
-                  <th className="px-4 py-3.5 font-semibold">Status</th>
-                  <th className="px-4 py-3.5 font-semibold">Documents</th>
-                  <th className="px-4 py-3.5 w-8" aria-label="Open" />
+                  <th className="text-left px-5 py-3 font-medium">Reference</th>
+                  <th className="text-left px-5 py-3 font-medium">Buyer &amp; Route</th>
+                  <th className="text-left px-5 py-3 font-medium">LC</th>
+                  <th className="text-left px-5 py-3 font-medium">Ship Date</th>
+                  <th className="text-left px-5 py-3 font-medium">Status</th>
+                  <th className="text-left px-5 py-3 font-medium">Docs / Checks</th>
+                  <th className="text-right px-5 py-3 font-medium">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
                 {filtered.map((s) => (
-                  <tr key={s.id} className="group hover:bg-white/[0.025] transition-colors">
-                    <td className="px-4 py-3.5 font-medium">
+                  <tr key={s.id} className="hover:bg-surface-2/50 transition-colors">
+                    <td className="px-5 py-3.5">
                       <Link
                         href={`/shipments/${s.id}`}
-                        className="text-emerald-400 group-hover:text-emerald-300 hover:underline font-mono font-semibold"
+                        className="font-mono font-semibold text-[#165144] dark:text-[#41B784] hover:underline"
                       >
                         {s.reference}
                       </Link>
                       {s.po_numbers.length > 0 && (
-                        <div className="text-[11px] text-ink-3 mt-0.5 inline-flex items-center gap-1 ml-0 block">
-                          <Tag className="w-3 h-3 inline mr-1 opacity-70" />
-                          <span>PO: {s.po_numbers.join(', ')}</span>
+                        <div className="text-[11px] text-ink-3 font-mono mt-0.5 flex items-center gap-1">
+                          <Tag className="w-3 h-3" />
+                          <span>{s.po_numbers.slice(0, 3).join(', ')}</span>
                         </div>
                       )}
                     </td>
-                    <td className="px-4 py-3.5 text-ink-2 font-bengali">
-                      {s.buyer_name || '—'}
+                    <td className="px-5 py-3.5">
+                      <div className="font-medium text-ink-1 font-bengali flex items-center gap-1.5">
+                        <Building2 className="w-3.5 h-3.5 text-ink-3 shrink-0" />
+                        <span>{s.buyer_name || '—'}</span>
+                      </div>
+                      <div className="text-[11px] text-ink-3 mt-0.5">
+                        {s.port_of_loading || 'TBD'} → {s.port_of_discharge || 'TBD'}
+                      </div>
                     </td>
-                    <td className="px-4 py-3.5 font-mono text-xs text-ink-2">
-                      {s.lc_number ? (
-                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-surface-2 border border-line">
-                          <Landmark className="w-3 h-3 text-emerald-400" />
-                          <span>{s.lc_number}</span>
-                        </span>
-                      ) : (
-                        '—'
-                      )}
+                    <td className="px-5 py-3.5 font-mono text-xs text-ink-2">
+                      {s.lc_number || '—'}
                     </td>
-                    <td className="px-4 py-3.5 text-ink-2 text-xs">
-                      <span className="inline-flex items-center gap-1.5">
+                    <td className="px-5 py-3.5 text-xs text-ink-2">
+                      <span className="inline-flex items-center gap-1">
                         <Calendar className="w-3.5 h-3.5 text-ink-3" />
-                        <span>{formatDhakaDate(s.planned_ship_date)}</span>
+                        {formatDhakaDate(s.planned_ship_date)}
                       </span>
                     </td>
-                    <td className="px-4 py-3.5">
+                    <td className="px-5 py-3.5">
                       <ShipmentStatusChip status={s.status} />
                     </td>
-                    <td className="px-4 py-3.5 font-mono text-xs text-ink-2">
-                      <span className="inline-flex items-center gap-1.5">
-                        <FileCheck2
-                          className={`w-3.5 h-3.5 ${
-                            s.docs_total > 0 && s.docs_confirmed === s.docs_total
-                              ? 'text-emerald-400'
-                              : 'text-ink-3'
-                          }`}
-                        />
-                        <span>
-                          {s.docs_confirmed}/{s.docs_total} confirmed
-                        </span>
+                    <td className="px-5 py-3.5 text-xs font-mono">
+                      <span className="text-ink-2">
+                        {s.docs_confirmed}/{s.docs_total}
                       </span>
+                      {s.open_errors > 0 && (
+                        <span className="ml-2 px-1.5 py-0.5 rounded bg-[#DD5555]/15 text-[#DD5555] font-semibold">
+                          {s.open_errors}E
+                        </span>
+                      )}
                     </td>
-                    <td className="px-4 py-3.5 text-right">
+                    <td className="px-5 py-3.5 text-right">
                       <Link
                         href={`/shipments/${s.id}`}
-                        aria-label={`Open shipment ${s.reference}`}
-                        className="inline-flex p-1 text-ink-3 group-hover:text-emerald-400"
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#165144] dark:text-[#41B784] hover:underline"
                       >
-                        <ChevronRight className="w-4 h-4" />
+                        <span>Open</span>
+                        <ChevronRight className="w-3.5 h-3.5" />
                       </Link>
                     </td>
                   </tr>
@@ -330,39 +663,23 @@ export default function ShipmentsListClient({
               </tbody>
             </table>
           </div>
+        </div>
+      )}
 
-          {/* Mobile stacked cards */}
-          <div className="md:hidden space-y-3">
-            {filtered.map((s) => (
-              <Link
-                key={s.id}
-                href={`/shipments/${s.id}`}
-                className="block rounded-2xl bg-surface-1 border border-line hover:border-line-strong p-4 space-y-2.5 transition-colors"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono font-semibold text-emerald-400">{s.reference}</span>
-                  <ShipmentStatusChip status={s.status} />
-                </div>
-                <div className="text-sm text-ink-2 flex items-center gap-1.5 font-bengali">
-                  <Building2 className="w-3.5 h-3.5 text-ink-3 shrink-0" />
-                  <span className="truncate">{s.buyer_name || 'No buyer set'}</span>
-                </div>
-                <div className="flex items-center justify-between text-xs text-ink-3 pt-1 border-t border-line/70">
-                  <span className="inline-flex items-center gap-1">
-                    <Calendar className="w-3.5 h-3.5" />
-                    <span>{formatDhakaDate(s.planned_ship_date)}</span>
-                  </span>
-                  <span className="font-mono inline-flex items-center gap-1">
-                    <FileCheck2 className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>
-                      {s.docs_confirmed}/{s.docs_total} confirmed
-                    </span>
-                  </span>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </>
+      {/* Subtle footer summary */}
+      {initialShipments.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-3 px-1">
+          <span className="inline-flex items-center gap-1.5">
+            <Package className="w-3.5 h-3.5" />
+            <span>
+              Showing {filtered.length} of {stats.total} shipments
+            </span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <PackageCheck className="w-3.5 h-3.5 text-[#41B784]" />
+            <span>{stats.ready} ready to ship · {stats.withErrors} with open errors</span>
+          </span>
+        </div>
       )}
     </div>
   );
