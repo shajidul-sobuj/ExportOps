@@ -36,6 +36,7 @@ import {
 import type { MemberRole } from '@/lib/auth/roles';
 import BrandLogo from '@/components/domain/BrandLogo';
 import { LanguageProvider, LanguageToggle, useLanguage } from '@/components/domain/LanguageContext';
+import { ToastProvider } from '@/components/domain/ToastContext';
 import ThemeToggle from '@/components/domain/ThemeToggle';
 import CommandPalette from '@/components/workspace/CommandPalette';
 import NotificationBell from '@/components/workspace/NotificationBell';
@@ -106,7 +107,9 @@ function RoleIcon({ role }: { role: MemberRole }) {
 export default function WorkspaceShell(props: WorkspaceShellProps) {
   return (
     <LanguageProvider>
-      <WorkspaceShellInner {...props} />
+      <ToastProvider>
+        <WorkspaceShellInner {...props} />
+      </ToastProvider>
     </LanguageProvider>
   );
 }

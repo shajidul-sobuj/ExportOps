@@ -1,15 +1,14 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   AlertOctagon,
-  Anchor,
   Building2,
   Calendar,
+  Compass,
   Hash,
-  MapPin,
   PackagePlus,
   Plus,
   StickyNote,
@@ -17,19 +16,48 @@ import {
   X,
 } from 'lucide-react';
 import Breadcrumbs from '@/components/domain/Breadcrumbs';
+import { useToast } from '@/components/domain/ToastContext';
+import PortCombobox from '@/components/workspace/PortCombobox';
+import { buildMaritimeCorridor, getPortByLocode, resolveWorldPort } from '@/lib/ports';
 
-export default function NewShipmentPage() {
+function NewShipmentFormInner() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const { notify } = useToast();
+
   const [reference, setReference] = useState('');
   const [buyerName, setBuyerName] = useState('');
   const [poInput, setPoInput] = useState('');
   const [poNumbers, setPoNumbers] = useState<string[]>([]);
-  const [portOfLoading, setPortOfLoading] = useState('Chattogram');
+  const [portOfLoading, setPortOfLoading] = useState('Chattogram, Bangladesh');
   const [portOfDischarge, setPortOfDischarge] = useState('');
   const [plannedShipDate, setPlannedShipDate] = useState('');
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Support pre-filling route from /ports explorer (?pol=BDCGP&pod=DEHAM)
+  useEffect(() => {
+    const pol = searchParams.get('pol');
+    const pod = searchParams.get('pod');
+    if (pol) {
+      const p = getPortByLocode(pol);
+      setPortOfLoading(p ? `${p.city}, ${p.country}` : pol);
+    }
+    if (pod) {
+      const p = getPortByLocode(pod);
+      setPortOfDischarge(p ? `${p.city}, ${p.country}` : pod);
+    }
+  }, [searchParams]);
+
+  const seaLanePreview = useMemo(() => {
+    if (!portOfLoading.trim() || !portOfDischarge.trim()) return null;
+    const origin = resolveWorldPort(portOfLoading, true);
+    const dest = resolveWorldPort(portOfDischarge, false);
+    if (origin.locode === dest.locode) return null;
+    const corridor = buildMaritimeCorridor(origin, dest);
+    return { origin, dest, corridor };
+  }, [portOfLoading, portOfDischarge]);
 
   function addPoNumber() {
     const cleaned = poInput.trim();
@@ -78,6 +106,7 @@ export default function NewShipmentPage() {
         return;
       }
 
+      notify(`Shipment ${reference.trim()} created — upload your documents now.`, 'success');
       router.push(`/shipments/${json.shipment.id}?focus=upload`);
       router.refresh();
     } catch {
@@ -88,7 +117,7 @@ export default function NewShipmentPage() {
   }
 
   return (
-    <div className="max-w-2xl space-y-6">
+    <div className="max-w-3xl space-y-6">
       <Breadcrumbs
         items={[
           { label: 'Shipments', href: '/shipments' },
@@ -97,13 +126,13 @@ export default function NewShipmentPage() {
       />
 
       <div className="flex items-start gap-3.5">
-        <div className="w-11 h-11 rounded-2xl bg-emerald-500/12 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+        <div className="w-11 h-11 rounded-2xl bg-[#D2E3AA]/60 dark:bg-[#165144]/40 border border-[#165144]/20 flex items-center justify-center text-[#165144] dark:text-[#D2E3AA] shrink-0">
           <PackagePlus className="w-5 h-5" />
         </div>
         <div>
           <h1 className="text-2xl font-bold font-display text-ink-1">New shipment</h1>
           <p className="mt-0.5 text-sm text-ink-3">
-            Create a shipment workspace, then upload your invoice and packing list.
+            Create a shipment workspace with UN/LOCODE port routing, then upload your invoice, packing list, B/L, or UD.
           </p>
         </div>
       </div>
@@ -111,9 +140,9 @@ export default function NewShipmentPage() {
       {error && (
         <div
           role="alert"
-          className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200 flex items-center gap-2.5"
+          className="rounded-xl border border-rose-500/35 bg-rose-500/10 px-4 py-3 text-sm text-rose-700 dark:text-rose-200 flex items-center gap-2.5"
         >
-          <AlertOctagon className="w-4 h-4 shrink-0 text-rose-400" />
+          <AlertOctagon className="w-4 h-4 shrink-0 text-rose-600 dark:text-rose-400" />
           <span>{error}</span>
         </div>
       )}
@@ -128,9 +157,9 @@ export default function NewShipmentPage() {
               htmlFor="reference"
               className="flex items-center gap-1.5 text-xs font-medium text-ink-2 mb-1.5"
             >
-              <Hash className="w-3.5 h-3.5 text-emerald-400" />
+              <Hash className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784]" />
               <span>
-                Shipment reference <span className="text-rose-400">*</span>
+                Shipment reference <span className="text-[#DD5555]">*</span>
               </span>
             </label>
             <input
@@ -140,7 +169,7 @@ export default function NewShipmentPage() {
               value={reference}
               onChange={(e) => setReference(e.target.value)}
               placeholder="e.g. EXP-2026-045"
-              className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 font-mono placeholder:text-ink-3/60 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+              className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 font-mono placeholder:text-ink-3/60 focus:outline-none focus:ring-2 focus:ring-[#165144]/40"
             />
           </div>
 
@@ -158,7 +187,7 @@ export default function NewShipmentPage() {
               value={buyerName}
               onChange={(e) => setBuyerName(e.target.value)}
               placeholder="e.g. Northwind Retail GmbH"
-              className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 placeholder:text-ink-3/60 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+              className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 placeholder:text-ink-3/60 focus:outline-none focus:ring-2 focus:ring-[#165144]/40"
             />
           </div>
         </div>
@@ -184,14 +213,14 @@ export default function NewShipmentPage() {
                 }
               }}
               placeholder="Add PO number (e.g. 4471) and press Enter"
-              className="flex-1 rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 font-mono placeholder:text-ink-3/60 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+              className="flex-1 rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 font-mono placeholder:text-ink-3/60 focus:outline-none focus:ring-2 focus:ring-[#165144]/40"
             />
             <button
               type="button"
               onClick={addPoNumber}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-surface-2 px-3.5 py-2 text-xs font-medium text-ink-1 hover:bg-white/[0.06] transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-surface-2 hover:bg-surface-1 px-3.5 py-2 text-xs font-semibold text-ink-1 transition-colors"
             >
-              <Plus className="w-3.5 h-3.5 text-emerald-400" />
+              <Plus className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784]" />
               <span>Add</span>
             </button>
           </div>
@@ -200,7 +229,7 @@ export default function NewShipmentPage() {
               {poNumbers.map((po) => (
                 <span
                   key={po}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-xs font-mono text-emerald-300"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#D2E3AA]/60 dark:bg-[#165144]/45 border border-[#165144]/25 text-xs font-mono text-[#165144] dark:text-[#D2E3AA]"
                 >
                   <Tag className="w-3 h-3" />
                   <span>{po}</span>
@@ -208,7 +237,7 @@ export default function NewShipmentPage() {
                     type="button"
                     aria-label={`Remove PO ${po}`}
                     onClick={() => setPoNumbers((prev) => prev.filter((item) => item !== po))}
-                    className="hover:text-white"
+                    className="hover:opacity-70"
                   >
                     <X className="w-3 h-3" />
                   </button>
@@ -218,58 +247,60 @@ export default function NewShipmentPage() {
           )}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t border-line">
-          <div>
-            <label
-              htmlFor="portOfLoading"
-              className="flex items-center gap-1.5 text-xs font-medium text-ink-2 mb-1.5"
-            >
-              <Anchor className="w-3.5 h-3.5 text-ink-3" />
-              <span>Port of loading</span>
-            </label>
-            <input
+        {/* UN/LOCODE World Port Selectors + Planned Ship Date */}
+        <div className="space-y-3 pt-4 border-t border-line">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <PortCombobox
               id="portOfLoading"
-              type="text"
+              label="Port of loading (POL)"
               value={portOfLoading}
-              onChange={(e) => setPortOfLoading(e.target.value)}
-              className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+              onChange={setPortOfLoading}
+              placeholder="Search Chattogram, Mongla..."
+              isOrigin
             />
-          </div>
 
-          <div>
-            <label
-              htmlFor="portOfDischarge"
-              className="flex items-center gap-1.5 text-xs font-medium text-ink-2 mb-1.5"
-            >
-              <MapPin className="w-3.5 h-3.5 text-ink-3" />
-              <span>Port of discharge</span>
-            </label>
-            <input
+            <PortCombobox
               id="portOfDischarge"
-              type="text"
+              label="Port of discharge (POD)"
               value={portOfDischarge}
-              onChange={(e) => setPortOfDischarge(e.target.value)}
-              placeholder="e.g. Hamburg"
-              className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 placeholder:text-ink-3/60 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+              onChange={setPortOfDischarge}
+              placeholder="Search Hamburg, Felixstowe, NYC..."
             />
+
+            <div>
+              <label
+                htmlFor="plannedShipDate"
+                className="flex items-center gap-1.5 text-xs font-medium text-ink-2 mb-1.5"
+              >
+                <Calendar className="w-3.5 h-3.5 text-ink-3" />
+                <span>Planned ship date</span>
+              </label>
+              <input
+                id="plannedShipDate"
+                type="date"
+                value={plannedShipDate}
+                onChange={(e) => setPlannedShipDate(e.target.value)}
+                className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 focus:outline-none focus:ring-2 focus:ring-[#165144]/40"
+              />
+            </div>
           </div>
 
-          <div>
-            <label
-              htmlFor="plannedShipDate"
-              className="flex items-center gap-1.5 text-xs font-medium text-ink-2 mb-1.5"
-            >
-              <Calendar className="w-3.5 h-3.5 text-ink-3" />
-              <span>Planned ship date</span>
-            </label>
-            <input
-              id="plannedShipDate"
-              type="date"
-              value={plannedShipDate}
-              onChange={(e) => setPlannedShipDate(e.target.value)}
-              className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
-            />
-          </div>
+          {seaLanePreview && (
+            <div className="rounded-xl bg-[#D2E3AA]/35 dark:bg-[#165144]/35 border border-[#165144]/20 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="inline-flex items-center gap-2 text-ink-1 font-medium">
+                <Compass className="w-4 h-4 text-[#165144] dark:text-[#41B784] shrink-0" />
+                <span className="font-mono font-bold">
+                  {seaLanePreview.origin.locode} → {seaLanePreview.dest.locode}
+                </span>
+                <span className="text-ink-3">·</span>
+                <span>{seaLanePreview.corridor.corridorName}</span>
+              </div>
+              <div className="font-mono text-[11px] text-[#165144] dark:text-[#D2E3AA] font-semibold">
+                {seaLanePreview.corridor.seaDistanceNm.toLocaleString()} nm ·{' '}
+                {seaLanePreview.dest.transitFromCgp}
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="pt-4 border-t border-line">
@@ -286,7 +317,7 @@ export default function NewShipmentPage() {
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Optional vessel cut-off or C&F notes"
-            className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 placeholder:text-ink-3/60 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+            className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 placeholder:text-ink-3/60 focus:outline-none focus:ring-2 focus:ring-[#165144]/40"
           />
         </div>
 
@@ -300,7 +331,7 @@ export default function NewShipmentPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-semibold text-sm px-5 py-2.5 transition-colors"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] disabled:opacity-50 text-white dark:text-[#0b1612] font-semibold text-sm px-5 py-2.5 transition-colors shadow-sm"
           >
             <PackagePlus className="w-4 h-4" />
             <span>{submitting ? 'Creating...' : 'Create shipment'}</span>
@@ -308,5 +339,13 @@ export default function NewShipmentPage() {
         </div>
       </form>
     </div>
+  );
+}
+
+export default function NewShipmentPage() {
+  return (
+    <Suspense fallback={<div className="text-sm text-ink-3 p-6">Loading shipment form...</div>}>
+      <NewShipmentFormInner />
+    </Suspense>
   );
 }

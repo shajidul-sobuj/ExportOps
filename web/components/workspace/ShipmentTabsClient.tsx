@@ -572,7 +572,14 @@ export default function ShipmentTabsClient({
       )}
 
       {tab === 'discrepancies' && (
-        <ShipmentDiscrepanciesPanel shipmentId={shipment.id} initialFindings={discrepancies} />
+        <ShipmentDiscrepanciesPanel
+          shipmentId={shipment.id}
+          initialFindings={discrepancies}
+          reference={shipment.reference}
+          buyerName={shipment.buyer_name}
+          lcNumber={shipment.lc_number}
+          plannedShipDate={shipment.planned_ship_date}
+        />
       )}
 
           {tab === 'timeline' && (

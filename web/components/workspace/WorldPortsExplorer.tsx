@@ -110,11 +110,11 @@ export default function WorldPortsExplorer({
             <strong className="text-[#165144] dark:text-[#41B784]">{bdGatewayCount}</strong> BD Origin Gateways
           </span>
           <Link
-            href="/shipments/new"
+            href={`/shipments/new?pol=${encodeURIComponent(originPort.locode)}&pod=${encodeURIComponent(destPort.locode)}`}
             className="inline-flex items-center gap-1.5 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0b1612] font-semibold text-xs px-4 py-2 transition-colors shadow-sm"
           >
             <PackagePlus className="w-4 h-4" />
-            <span>New Shipment</span>
+            <span>Create Shipment on Route</span>
           </Link>
         </div>
       </div>

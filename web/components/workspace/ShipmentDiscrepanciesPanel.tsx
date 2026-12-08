@@ -8,10 +8,12 @@ import {
   CheckCircle2,
   Filter,
   Grid2x2Check,
+  Mail,
   RefreshCw,
   X,
 } from 'lucide-react';
 import FindingCard, { type DiscrepancyItem } from '@/components/domain/FindingCard';
+import DiscrepancyDraftModal from '@/components/workspace/DiscrepancyDraftModal';
 
 const SEV_ORDER: Record<string, number> = { error: 0, warning: 1, info: 2 };
 const STATUS_ORDER: Record<string, number> = { open: 0, acknowledged: 1, resolved: 2 };
@@ -21,14 +23,23 @@ const ALL_RULE_IDS = Array.from({ length: 28 }, (_, i) => `R${String(i + 1).padS
 export default function ShipmentDiscrepanciesPanel({
   shipmentId,
   initialFindings,
+  reference = 'SHIPMENT',
+  buyerName = null,
+  lcNumber = null,
+  plannedShipDate = null,
 }: {
   shipmentId: string;
   initialFindings: DiscrepancyItem[];
+  reference?: string;
+  buyerName?: string | null;
+  lcNumber?: string | null;
+  plannedShipDate?: string | null;
 }) {
   const router = useRouter();
   const [findings, setFindings] = useState<DiscrepancyItem[]>(initialFindings);
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [selectedRuleId, setSelectedRuleId] = useState<string | null>(null);
+  const [draftOpen, setDraftOpen] = useState(false);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -207,15 +218,25 @@ export default function ShipmentDiscrepanciesPanel({
           </div>
         </div>
 
-        <button
-          type="button"
-          disabled={running}
-          onClick={() => void handleRerun()}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0b1612] font-semibold px-3.5 py-2 text-xs transition-colors"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${running ? 'animate-spin' : ''}`} />
-          <span>{running ? 'Running checks...' : 'Re-run checks'}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setDraftOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-surface-2 hover:bg-surface-1 text-ink-1 font-semibold px-3 py-2 text-xs transition-colors"
+          >
+            <Mail className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784]" />
+            <span>Draft Amendment Notice</span>
+          </button>
+          <button
+            type="button"
+            disabled={running}
+            onClick={() => void handleRerun()}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0b1612] font-semibold px-3.5 py-2 text-xs transition-colors"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${running ? 'animate-spin' : ''}`} />
+            <span>{running ? 'Running checks...' : 'Re-run checks'}</span>
+          </button>
+        </div>
       </div>
 
       {error && (
@@ -266,6 +287,15 @@ export default function ShipmentDiscrepanciesPanel({
           ))}
         </div>
       )}
+      <DiscrepancyDraftModal
+        open={draftOpen}
+        onClose={() => setDraftOpen(false)}
+        reference={reference}
+        buyerName={buyerName}
+        lcNumber={lcNumber}
+        plannedShipDate={plannedShipDate}
+        findings={findings}
+      />
     </section>
   );
 }
