@@ -52,6 +52,32 @@ export interface TimelineEntry {
   created_at: string;
 }
 
+function humanizeAuditAction(action: string): string {
+  switch (action) {
+    case 'document.processed':
+      return 'AI extraction ready for review';
+    case 'document.confirm':
+      return 'Document confirmed';
+    case 'document.upload_init':
+      return 'Document uploaded';
+    case 'document.reopen':
+      return 'Document reopened for review';
+    case 'document.delete':
+      return 'Document deleted';
+    case 'shipment.create':
+      return 'Shipment created';
+    case 'shipment.update':
+      return 'Shipment details updated';
+    case 'discrepancy.status':
+      return 'Finding status updated';
+    default:
+      return action
+        .replaceAll('.', ' · ')
+        .replaceAll('_', ' ')
+        .replace(/^\w/, (c) => c.toUpperCase());
+  }
+}
+
 export default function ShipmentTabsClient({
   companyId,
   shipment,
@@ -315,8 +341,16 @@ export default function ShipmentTabsClient({
                     <ExternalLink className="w-3 h-3 shrink-0" />
                   </Link>
                   {shipment.lc_remaining !== null && (
-                    <span className="text-[11px] font-mono text-ink-3">
-                      ({formatMoney(shipment.lc_remaining, shipment.lc_currency)} left)
+                    <span
+                      className={`text-[11px] font-mono ${
+                        shipment.lc_remaining < 0
+                          ? 'text-[#DD5555] font-semibold'
+                          : 'text-ink-3'
+                      }`}
+                    >
+                      {shipment.lc_remaining < 0
+                        ? `(Over by ${formatMoney(Math.abs(shipment.lc_remaining), shipment.lc_currency)})`
+                        : `(${formatMoney(shipment.lc_remaining, shipment.lc_currency)} left)`}
                     </span>
                   )}
                 </div>
@@ -631,12 +665,12 @@ export default function ShipmentTabsClient({
                 );
               }
               return (
-                <div className="relative pl-5 space-y-4 before:content-[''] before:absolute before:left-[8px] before:top-2 before:bottom-2 before:border-l before:border-dashed before:border-line-strong">
+                <div className="relative pl-5 space-y-4 before:content-[''] before:absolute before:left-[7px] before:top-2 before:bottom-2 before:border-l before:border-dashed before:border-line-strong">
                   {filtered.map((ev) => (
-                    <div key={ev.id} className="relative text-xs space-y-1">
-                      <span className="absolute -left-5 top-0.5 w-4 h-4 rounded-full bg-surface-1 border-2 border-[#165144] dark:border-[#41B784]" />
+                    <div key={ev.id} className="relative text-xs space-y-0.5">
+                      <span className="absolute -left-5 top-0.5 w-3.5 h-3.5 rounded-full bg-surface-1 border-2 border-[#165144] dark:border-[#41B784]" />
                       <div className="font-medium text-ink-1 leading-snug">
-                        {ev.action.replaceAll('.', ' › ')}
+                        {humanizeAuditAction(ev.action)}
                       </div>
                       <div className="text-[11px] text-ink-3 font-mono">
                         {formatDhakaDate(ev.created_at)}
@@ -663,8 +697,17 @@ export default function ShipmentTabsClient({
                       <span className="truncate font-medium text-ink-1">
                         {doc.original_filename}
                       </span>
-                      <span className="text-[10px] font-mono text-ink-3 uppercase shrink-0">
-                        {doc.status.replace('_', ' ')}
+                      <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase shrink-0">
+                        <span
+                          className={`w-1.5 h-1.5 rounded-full ${
+                            doc.status === 'confirmed'
+                              ? 'bg-[#41B784]'
+                              : doc.status === 'failed'
+                                ? 'bg-[#DD5555]'
+                                : 'bg-[#EFC352]'
+                          }`}
+                        />
+                        <span className="text-ink-3">{doc.status.replace('_', ' ')}</span>
                       </span>
                     </Link>
                   ))}
