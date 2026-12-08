@@ -29,11 +29,15 @@ function buildChecklist(
         : String(item ?? '').trim();
     if (!label) continue;
     const lower = label.toLowerCase();
-    const extractableType = lower.includes('invoice')
+    const extractableType: RequiredDocChecklistRow['extractableType'] = lower.includes('invoice')
       ? 'invoice'
       : lower.includes('packing')
         ? 'packing_list'
-        : null;
+        : lower.includes('lading') || lower.includes('b/l') || lower.includes('air waybill')
+          ? 'bill_of_lading'
+          : lower.includes('utilization declaration') || /\bud\b/.test(lower)
+            ? 'utilization_declaration'
+            : null;
     rows.push({ label, extractableType });
   }
   return rows.length > 0

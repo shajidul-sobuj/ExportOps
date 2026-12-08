@@ -48,6 +48,8 @@ EXPECTED_FIELDS: dict[str, tuple[str, ...]] = {
     "invoice": ("invoice_number", "invoice_date", "total_amount", "currency", "lc_number"),
     "packing_list": ("invoice_number", "total_quantity", "total_cartons"),
     "letter_of_credit": ("lc_number", "amount", "currency", "expiry_date", "latest_shipment_date"),
+    "bill_of_lading": ("bl_number", "on_board_date", "port_of_loading", "port_of_discharge"),
+    "utilization_declaration": ("ud_number", "issuer", "lc_number", "allowed_qty"),
 }
 
 
@@ -193,14 +195,15 @@ def postprocess_extraction(
             warnings.append(curr_warn)
 
     # Normalise ID fields (convert Bengali digits -> Latin digits)
-    for id_field in ("invoice_number", "lc_number", "packing_list_number"):
+    for id_field in ("invoice_number", "lc_number", "packing_list_number", "bl_number", "ud_number"):
         if isinstance(data.get(id_field), str):
             data[id_field] = normalize_digits(data[id_field]).strip() or None
 
-    if isinstance(data.get("po_numbers"), list):
-        data["po_numbers"] = [
-            normalize_digits(str(po)).strip() for po in data["po_numbers"] if str(po).strip()
-        ]
+    for list_field in ("po_numbers", "container_numbers"):
+        if isinstance(data.get(list_field), list):
+            data[list_field] = [
+                normalize_digits(str(item)).strip() for item in data[list_field] if str(item).strip()
+            ]
 
     # Normalise dates
     for date_field in (
@@ -210,6 +213,8 @@ def postprocess_extraction(
         "issue_date",
         "expiry_date",
         "latest_shipment_date",
+        "bl_date",
+        "on_board_date",
     ):
         if date_field in data and data[date_field] is not None:
             iso = to_iso_date(data[date_field])
@@ -238,6 +243,8 @@ def postprocess_extraction(
         "total_cbm",
         "tolerance_plus_percent",
         "tolerance_minus_percent",
+        "allowed_qty",
+        "garment_qty",
     ):
         if num_field in data and data[num_field] is not None:
             dec = to_number(data[num_field])

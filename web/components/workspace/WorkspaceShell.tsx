@@ -2,11 +2,14 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   Bell,
   Building2,
+  Check,
+  ChevronsUpDown,
   Crown,
+  FileText,
   Files,
   FlaskConical,
   HelpCircle,
@@ -17,6 +20,8 @@ import {
   PackagePlus,
   PanelLeftClose,
   PanelLeftOpen,
+  Plus,
+  Printer,
   ScanSearch,
   Search,
   Shield,
@@ -34,8 +39,17 @@ import ThemeToggle from '@/components/domain/ThemeToggle';
 import CommandPalette from '@/components/workspace/CommandPalette';
 import NotificationBell from '@/components/workspace/NotificationBell';
 
+export interface CompanyOption {
+  id: string;
+  name: string;
+  plan: string;
+  role: MemberRole;
+}
+
 export interface WorkspaceShellProps {
+  activeCompanyId?: string;
   companyName: string;
+  companies?: CompanyOption[];
   plan: string;
   role: MemberRole;
   userEmail: string;
@@ -68,11 +82,13 @@ const GROUP_KEYS: Record<NavItem['group'], string> = {
 
 function resolveHeaderContext(pathname: string): { titleKey: string; icon: LucideIcon } {
   if (pathname.startsWith('/shipments/new')) return { titleKey: 'header.new_shipment', icon: PackagePlus };
+  if (pathname.endsWith('/report')) return { titleKey: 'header.bank_pack', icon: Printer };
   if (pathname.startsWith('/shipments')) return { titleKey: 'nav.shipments', icon: Ship };
   if (pathname === '/documents') return { titleKey: 'header.document_hub', icon: Files };
   if (pathname.startsWith('/documents')) return { titleKey: 'header.review_studio', icon: ScanSearch };
   if (pathname.startsWith('/bonds')) return { titleKey: 'header.bondiq', icon: Landmark };
   if (pathname.startsWith('/notifications')) return { titleKey: 'nav.notifications', icon: Bell };
+  if (pathname.startsWith('/settings/invoices')) return { titleKey: 'header.invoice', icon: FileText };
   if (pathname.startsWith('/settings')) return { titleKey: 'nav.settings', icon: SlidersHorizontal };
   if (pathname.startsWith('/admin')) return { titleKey: 'header.admin', icon: ShieldCheck };
   return { titleKey: 'nav.dashboard', icon: LayoutDashboard };
@@ -93,7 +109,9 @@ export default function WorkspaceShell(props: WorkspaceShellProps) {
 }
 
 function WorkspaceShellInner({
+  activeCompanyId,
   companyName,
+  companies = [],
   plan,
   role,
   userEmail,
@@ -101,11 +119,35 @@ function WorkspaceShellInner({
   isDemoMode = false,
   children,
 }: WorkspaceShellProps) {
+  const router = useRouter();
   const { t, locale } = useLanguage();
   const pathname = usePathname() ?? '';
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [switcherOpen, setSwitcherOpen] = useState(false);
+  const [switchingId, setSwitchingId] = useState<string | null>(null);
+
+  async function handleSwitchCompany(targetId: string) {
+    if (targetId === activeCompanyId) {
+      setSwitcherOpen(false);
+      return;
+    }
+    setSwitchingId(targetId);
+    try {
+      const res = await fetch('/api/company/active', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ company_id: targetId }),
+      });
+      if (res.ok) {
+        setSwitcherOpen(false);
+        router.refresh();
+      }
+    } finally {
+      setSwitchingId(null);
+    }
+  }
 
   // Global Cmd+K / Ctrl+K shortcut for CommandPalette
   useEffect(() => {
@@ -240,6 +282,71 @@ function WorkspaceShellInner({
             </button>
           )}
         </div>
+
+        {/* Company / Multi-Factory Switcher */}
+        {!collapsed && (
+          <div className="px-3 pt-3 relative">
+            <button
+              type="button"
+              onClick={() => setSwitcherOpen((prev) => !prev)}
+              aria-expanded={switcherOpen}
+              className="w-full flex items-center justify-between gap-2 rounded-xl bg-surface-2/80 hover:bg-surface-2 border border-line px-3 py-2 text-left transition-colors"
+            >
+              <div className="min-w-0 flex items-center gap-2">
+                <Building2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold text-ink-1 truncate">{companyName}</div>
+                  <div className="text-[10px] text-ink-3 capitalize truncate">
+                    {role} &middot; {plan}
+                  </div>
+                </div>
+              </div>
+              <ChevronsUpDown className="w-3.5 h-3.5 text-ink-3 shrink-0" />
+            </button>
+
+            {switcherOpen && (
+              <div className="absolute left-3 right-3 mt-1.5 z-40 rounded-xl bg-surface-1 border border-line-strong shadow-xl p-1.5 space-y-1">
+                <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-ink-3">
+                  {t('switcher.workspaces')}
+                </div>
+                {(companies.length > 0
+                  ? companies
+                  : [{ id: activeCompanyId ?? 'active', name: companyName, plan, role }]
+                ).map((c) => {
+                  const isCurrent = c.id === activeCompanyId || (!activeCompanyId && c.name === companyName);
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      disabled={switchingId !== null}
+                      onClick={() => void handleSwitchCompany(c.id)}
+                      className={`w-full flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-colors ${
+                        isCurrent
+                          ? 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-300 font-semibold'
+                          : 'text-ink-2 hover:bg-surface-2 hover:text-ink-1'
+                      }`}
+                    >
+                      <span className="truncate">{c.name}</span>
+                      {isCurrent && <Check className="w-3.5 h-3.5 shrink-0" />}
+                    </button>
+                  );
+                })}
+                {!isDemoMode && (
+                  <Link
+                    href="/onboarding"
+                    onClick={() => setSwitcherOpen(false)}
+                    className="flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs text-ink-3 hover:text-ink-1 hover:bg-surface-2 border-t border-line mt-1 pt-2 transition-colors"
+                  >
+                    <Plus className="w-3.5 h-3.5 text-emerald-500" />
+                    <span className={locale === 'bn' ? 'font-bengali' : ''}>
+                      {t('switcher.add_company')}
+                    </span>
+                  </Link>
+                )}
+              </div>
+            )}
+          </div>
+        )}
 
         {renderNavGroups(collapsed)}
 

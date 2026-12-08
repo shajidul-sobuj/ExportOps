@@ -10,7 +10,13 @@ from typing import Any
 
 SCHEMA_PATH = Path(__file__).resolve().parents[2] / "schemas" / "extraction_schemas.json"
 
-SUPPORTED_DOC_TYPES = ("invoice", "packing_list", "letter_of_credit")
+SUPPORTED_DOC_TYPES = (
+    "invoice",
+    "packing_list",
+    "letter_of_credit",
+    "bill_of_lading",
+    "utilization_declaration",
+)
 
 
 @lru_cache(maxsize=1)

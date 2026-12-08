@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { computeCompanyAlerts } from '@/lib/alerts/compute';
 import { reapStuckDocuments } from '@/lib/alerts/reaper';
+import { buildWhatsAppDigestText, sendWhatsAppAlert } from '@/lib/alerts/whatsapp';
 import { sendDigestEmail, type DigestAlertItem } from '@/lib/email/resend';
 import { todayDhakaIso } from '@/lib/format';
 import { apiError } from '@/lib/api/response';
@@ -45,16 +46,24 @@ export async function GET(request: NextRequest) {
     reapStuckDocuments(admin, undefined, now),
   ]);
 
-  const { data: companies } = await admin.from('companies').select('id, name');
+  const { data: companies } = await admin
+    .from('companies')
+    .select('id, name, preferred_locale, email_digest_enabled, whatsapp_alerts_enabled, whatsapp_phone');
   let alertsInserted = 0;
   let emailsSent = 0;
+  let whatsappSent = 0;
   let companyFailures = 0;
 
   const threeDaysAgoIso = new Date(now.getTime() - 3 * 86_400_000).toISOString();
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL?.trim() || 'http://localhost:3000';
 
   for (const company of companies ?? []) {
     const companyId = String(company.id);
     const companyName = String(company.name);
+    const locale: 'en' | 'bn' = company.preferred_locale === 'bn' ? 'bn' : 'en';
+    const emailEnabled = company.email_digest_enabled !== false;
+    const waEnabled = company.whatsapp_alerts_enabled === true;
+    const waPhone = (company.whatsapp_phone as string | null) ?? null;
 
     try {
       const [{ data: lcs }, { data: bondEntries }, { data: bondBalances }, { data: shipments }, { data: openErrs }] =
@@ -168,16 +177,36 @@ export async function GET(request: NextRequest) {
         if (u?.user?.email) recipientEmails.push(u.user.email);
       }
 
-      if (recipientEmails.length === 0) continue;
+      let dispatchedAny = false;
 
-      const result = await sendDigestEmail({
-        to: recipientEmails,
-        companyName,
-        alerts: pendingAlerts as DigestAlertItem[],
-      });
+      if (emailEnabled && recipientEmails.length > 0) {
+        const result = await sendDigestEmail({
+          to: recipientEmails,
+          companyName,
+          alerts: pendingAlerts as DigestAlertItem[],
+          locale,
+        });
+        if (result.sent) {
+          emailsSent += 1;
+          dispatchedAny = true;
+        }
+      }
 
-      if (result.sent) {
-        emailsSent += 1;
+      if (waEnabled && waPhone) {
+        const waBody = buildWhatsAppDigestText({
+          companyName,
+          alerts: pendingAlerts as DigestAlertItem[],
+          appUrl,
+          locale,
+        });
+        const waRes = await sendWhatsAppAlert({ to: waPhone, body: waBody });
+        if (waRes.sent) {
+          whatsappSent += 1;
+          dispatchedAny = true;
+        }
+      }
+
+      if (dispatchedAny) {
         await admin
           .from('alerts')
           .update({ email_sent_at: now.toISOString() })
@@ -198,6 +227,7 @@ export async function GET(request: NextRequest) {
     reaped_documents: reapedDocs,
     alerts_inserted: alertsInserted,
     emails_sent: emailsSent,
+    whatsapp_sent: whatsappSent,
     company_failures: companyFailures,
   });
 }

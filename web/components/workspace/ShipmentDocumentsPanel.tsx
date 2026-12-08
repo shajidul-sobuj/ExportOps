@@ -14,6 +14,8 @@ import {
   Receipt,
   RefreshCw,
   ScanSearch,
+  ShieldCheck,
+  Ship,
   Trash2,
   UploadCloud,
   type LucideIcon,
@@ -49,6 +51,10 @@ function docTypeIcon(type: DocType): LucideIcon {
       return ClipboardList;
     case 'letter_of_credit':
       return Landmark;
+    case 'bill_of_lading':
+      return Ship;
+    case 'utilization_declaration':
+      return ShieldCheck;
     default:
       return FileText;
   }

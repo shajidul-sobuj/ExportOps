@@ -9,7 +9,14 @@ export const ALLOWED_UPLOAD_MIMES = [
 
 export type AllowedUploadMime = (typeof ALLOWED_UPLOAD_MIMES)[number];
 
-export const DOC_TYPES = ['invoice', 'packing_list', 'letter_of_credit', 'other'] as const;
+export const DOC_TYPES = [
+  'invoice',
+  'packing_list',
+  'letter_of_credit',
+  'bill_of_lading',
+  'utilization_declaration',
+  'other',
+] as const;
 export type DocType = (typeof DOC_TYPES)[number];
 
 export const DOC_STATUSES = [
@@ -114,5 +121,7 @@ export const DOC_TYPE_LABELS: Record<DocType, string> = {
   invoice: 'Commercial Invoice',
   packing_list: 'Packing List',
   letter_of_credit: 'Letter of Credit',
+  bill_of_lading: 'Bill of Lading (B/L)',
+  utilization_declaration: 'Utilization Declaration (UD)',
   other: 'Other Document',
 };

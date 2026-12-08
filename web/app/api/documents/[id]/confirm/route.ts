@@ -6,9 +6,11 @@ import {
   diffChangedFields,
   getExtractionSchema,
   getMissingConfirmFields,
+  type BillOfLadingExtraction,
   type InvoiceExtraction,
   type LetterOfCreditExtraction,
   type PackingListExtraction,
+  type UtilizationDeclarationExtraction,
 } from '@/lib/schemas/extraction';
 import { triggerWorkerValidateShipment } from '@/lib/worker/client';
 import { apiError } from '@/lib/api/response';
@@ -270,6 +272,59 @@ export async function POST(
         .update({ po_numbers: mergedPos })
         .eq('company_id', activeCompany.id)
         .eq('id', doc.shipment_id);
+    }
+  } else if (docType === 'bill_of_lading' && doc.shipment_id) {
+    const bl = parsed.data as BillOfLadingExtraction;
+    const { data: shipRow } = await supabase
+      .from('shipments')
+      .select('id, po_numbers, port_of_loading, port_of_discharge')
+      .eq('company_id', activeCompany.id)
+      .eq('id', doc.shipment_id)
+      .maybeSingle();
+
+    if (shipRow) {
+      const mergedPos = Array.from(
+        new Set([...(Array.isArray(shipRow.po_numbers) ? shipRow.po_numbers : []), ...bl.po_numbers])
+      );
+      const patch: Record<string, unknown> = { po_numbers: mergedPos };
+      if (!shipRow.port_of_loading && bl.port_of_loading) patch.port_of_loading = bl.port_of_loading;
+      if (!shipRow.port_of_discharge && bl.port_of_discharge) patch.port_of_discharge = bl.port_of_discharge;
+      await supabase
+        .from('shipments')
+        .update(patch)
+        .eq('company_id', activeCompany.id)
+        .eq('id', doc.shipment_id);
+    }
+  } else if (docType === 'utilization_declaration') {
+    const ud = parsed.data as UtilizationDeclarationExtraction;
+    const udNumber = (ud.ud_number ?? '').trim();
+    if (udNumber && typeof ud.allowed_qty === 'number') {
+      let linkedLcId: string | null = null;
+      if (ud.lc_number) {
+        const { data: matchedLc } = await supabase
+          .from('lcs')
+          .select('id')
+          .eq('company_id', activeCompany.id)
+          .eq('lc_number', ud.lc_number.trim())
+          .maybeSingle();
+        linkedLcId = matchedLc ? String(matchedLc.id) : null;
+      }
+
+      await supabase.from('bond_entries').upsert(
+        {
+          company_id: activeCompany.id,
+          kind: 'ud',
+          reference_no: udNumber,
+          issuer: ud.issuer ?? 'BGMEA',
+          material_description: ud.material_description,
+          allowed_qty: ud.allowed_qty,
+          unit: (ud.unit ?? 'KG').trim() || 'KG',
+          issue_date: ud.issue_date,
+          expiry_date: ud.expiry_date,
+          lc_id: linkedLcId,
+        },
+        { onConflict: 'company_id,kind,reference_no' }
+      );
     }
   }
 

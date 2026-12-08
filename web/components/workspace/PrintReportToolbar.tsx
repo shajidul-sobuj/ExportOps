@@ -7,19 +7,35 @@ import { ArrowLeft, Printer } from 'lucide-react';
 export default function PrintReportToolbar({
   shipmentId,
   reference,
+  backHref,
+  backLabel,
+  title,
 }: {
-  shipmentId: string;
-  reference: string;
+  shipmentId?: string;
+  reference?: string;
+  backHref?: string;
+  backLabel?: string;
+  title?: string;
 }) {
+  const href = backHref ?? (shipmentId ? `/shipments/${shipmentId}` : '/dashboard');
+  const label = backLabel ?? (reference ? `Back to ${reference}` : 'Back');
+
   return (
     <div className="print:hidden flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-line">
-      <Link
-        href={`/shipments/${shipmentId}`}
-        className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-3 hover:text-ink-1 transition-colors"
-      >
-        <ArrowLeft className="w-3.5 h-3.5" />
-        <span>Back to {reference}</span>
-      </Link>
+      <div className="flex items-center gap-3">
+        <Link
+          href={href}
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-3 hover:text-ink-1 transition-colors"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>{label}</span>
+        </Link>
+        {title && (
+          <span className="text-xs font-mono text-ink-2 border-l border-line pl-3 hidden sm:inline">
+            {title}
+          </span>
+        )}
+      </div>
 
       <div className="flex items-center gap-2">
         <span className="text-xs text-ink-3 hidden sm:inline">

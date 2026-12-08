@@ -103,11 +103,15 @@ export function buildDigestEmail(params: {
   alerts: DigestAlertItem[];
   appUrl: string;
   supportEmail?: string;
+  locale?: 'en' | 'bn';
 }) {
   const baseUrl = params.appUrl.replace(/\/+$/, '');
   const support = params.supportEmail || 'support@exportops.local';
   const count = params.alerts.length;
-  const subject = `ExportOps: ${count} item(s) need attention (${params.companyName})`;
+  const isBn = params.locale === 'bn';
+  const subject = isBn
+    ? `ExportOps: ${count}টি আইটেমে মনোযোগ প্রয়োজন (${params.companyName})`
+    : `ExportOps: ${count} item(s) need attention (${params.companyName})`;
 
   const linkFor = (a: DigestAlertItem) => {
     if (a.shipment_id) return `${baseUrl}/shipments/${a.shipment_id}`;
@@ -132,25 +136,32 @@ export function buildDigestEmail(params: {
   };
 
   const textLines: string[] = [
-    `Daily summary for ${params.companyName}:`,
+    isBn
+      ? `${params.companyName}-এর দৈনিক কমপ্লায়েন্স সারসংক্ষেপ:`
+      : `Daily summary for ${params.companyName}:`,
     '',
   ];
   if (errors.length > 0) {
-    textLines.push('ERRORS:');
+    textLines.push(isBn ? 'জরুরি ত্রুটি (ERRORS):' : 'ERRORS:');
     for (const a of errors) {
       textLines.push(`- ${a.message} (Due: ${formatDate(a.due_date)}) -> ${linkFor(a)}`);
     }
     textLines.push('');
   }
   if (warnings.length > 0) {
-    textLines.push('WARNINGS:');
+    textLines.push(isBn ? 'সতর্কতা (WARNINGS):' : 'WARNINGS:');
     for (const a of warnings) {
       textLines.push(`- ${a.message} (Due: ${formatDate(a.due_date)}) -> ${linkFor(a)}`);
     }
     textLines.push('');
   }
-  textLines.push(`${params.companyName} · Manage alerts in Settings: ${baseUrl}/settings · Support: ${support}`);
+  textLines.push(
+    isBn
+      ? `${params.companyName} · সেটিংস থেকে সতর্কতা পরিচালনা করুন: ${baseUrl}/settings · সাপোর্ট: ${support}`
+      : `${params.companyName} · Manage alerts in Settings: ${baseUrl}/settings · Support: ${support}`
+  );
 
+  const openLabel = isBn ? 'ExportOps-এ খুলুন' : 'Open in ExportOps';
   const renderGroupHtml = (title: string, color: string, items: DigestAlertItem[]) =>
     items.length === 0
       ? ''
@@ -159,20 +170,20 @@ export function buildDigestEmail(params: {
             (a) =>
               `<li style="margin-bottom:8px;">${escapeHtml(a.message)} <span style="color:#64748b;">(Due: ${escapeHtml(
                 formatDate(a.due_date)
-              )})</span> — <a href="${escapeHtml(linkFor(a))}">Open in ExportOps</a></li>`
+              )})</span> — <a href="${escapeHtml(linkFor(a))}">${openLabel}</a></li>`
           )
           .join('')}</ul>`;
 
   const html = `
-    <div style="font-family:Inter,system-ui,-apple-system,sans-serif;max-width:600px;margin:0 auto;color:#0f172a;line-height:1.5;">
-      <h2>ExportOps Daily Control Tower — ${escapeHtml(params.companyName)}</h2>
-      <p>${count} item(s) need attention today.</p>
-      ${renderGroupHtml('Errors', '#dc2626', errors)}
-      ${renderGroupHtml('Warnings', '#d97706', warnings)}
+    <div style="font-family:Inter,'Noto Sans Bengali',system-ui,-apple-system,sans-serif;max-width:600px;margin:0 auto;color:#0f172a;line-height:1.6;">
+      <h2>${isBn ? 'ExportOps দৈনিক কন্ট্রোল টাওয়ার' : 'ExportOps Daily Control Tower'} — ${escapeHtml(params.companyName)}</h2>
+      <p>${isBn ? `আজ ${count}টি আইটেমে মনোযোগ প্রয়োজন।` : `${count} item(s) need attention today.`}</p>
+      ${renderGroupHtml(isBn ? 'জরুরি ত্রুটি' : 'Errors', '#dc2626', errors)}
+      ${renderGroupHtml(isBn ? 'সতর্কতা' : 'Warnings', '#d97706', warnings)}
       <hr style="border:none;border-top:1px solid #e2e8f0;margin:24px 0;" />
       <p style="font-size:12px;color:#64748b;">
         ${escapeHtml(params.companyName)} &middot;
-        <a href="${escapeHtml(baseUrl)}/settings">Manage alerts in Settings</a> &middot;
+        <a href="${escapeHtml(baseUrl)}/settings">${isBn ? 'সেটিংসে সতর্কতা পরিচালনা করুন' : 'Manage alerts in Settings'}</a> &middot;
         ${escapeHtml(support)}
       </p>
     </div>
@@ -220,6 +231,7 @@ export async function sendDigestEmail(params: {
   to: string[];
   companyName: string;
   alerts: DigestAlertItem[];
+  locale?: 'en' | 'bn';
 }): Promise<EmailSendResult> {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL?.trim() || 'http://localhost:3000';
   const built = buildDigestEmail({
@@ -227,6 +239,7 @@ export async function sendDigestEmail(params: {
     alerts: params.alerts,
     appUrl,
     supportEmail: process.env.OPS_EMAIL?.trim(),
+    locale: params.locale,
   });
   return sendRawEmail({ to: params.to, subject: built.subject, html: built.html, text: built.text });
 }

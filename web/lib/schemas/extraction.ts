@@ -102,10 +102,54 @@ export const LetterOfCreditExtractionSchema = z.object({
   extraction_warnings: z.array(z.string()).default([]),
 });
 
+export const BillOfLadingExtractionSchema = z.object({
+  bl_number: nullableStr,
+  bl_date: nullableStr,
+  on_board_date: nullableStr,
+  shipper_name: nullableStr,
+  consignee_name: nullableStr,
+  notify_party: nullableStr,
+  vessel_name: nullableStr,
+  voyage_number: nullableStr,
+  port_of_loading: nullableStr,
+  port_of_discharge: nullableStr,
+  lc_number: nullableStr,
+  po_numbers: z.array(z.string()).default([]),
+  total_cartons: nullableInt,
+  gross_weight_kg: nullableNum,
+  container_numbers: z.array(z.string()).default([]),
+  freight_terms: nullableStr,
+  is_clean_on_board: nullableBool,
+  extraction_warnings: z.array(z.string()).default([]),
+});
+
+export const UtilizationDeclarationExtractionSchema = z.object({
+  ud_number: nullableStr,
+  issue_date: nullableStr,
+  expiry_date: nullableStr,
+  issuer: nullableStr,
+  exporter_name: nullableStr,
+  lc_number: nullableStr,
+  material_description: nullableStr,
+  allowed_qty: nullableNum,
+  unit: nullableStr,
+  garment_qty: nullableNum,
+  extraction_warnings: z.array(z.string()).default([]),
+});
+
 export type InvoiceExtraction = z.infer<typeof InvoiceExtractionSchema>;
 export type PackingListExtraction = z.infer<typeof PackingListExtractionSchema>;
 export type LetterOfCreditExtraction = z.infer<typeof LetterOfCreditExtractionSchema>;
-export type AnyExtraction = InvoiceExtraction | PackingListExtraction | LetterOfCreditExtraction;
+export type BillOfLadingExtraction = z.infer<typeof BillOfLadingExtractionSchema>;
+export type UtilizationDeclarationExtraction = z.infer<
+  typeof UtilizationDeclarationExtractionSchema
+>;
+export type AnyExtraction =
+  | InvoiceExtraction
+  | PackingListExtraction
+  | LetterOfCreditExtraction
+  | BillOfLadingExtraction
+  | UtilizationDeclarationExtraction;
 
 export interface FieldBox {
   page: number;
@@ -124,6 +168,10 @@ export function getExtractionSchema(docType: string) {
       return PackingListExtractionSchema;
     case 'letter_of_credit':
       return LetterOfCreditExtractionSchema;
+    case 'bill_of_lading':
+      return BillOfLadingExtractionSchema;
+    case 'utilization_declaration':
+      return UtilizationDeclarationExtractionSchema;
     default:
       return null;
   }
@@ -173,6 +221,43 @@ export function emptyExtractionFor(docType: string): Record<string, unknown> {
       port_of_loading: null,
       port_of_discharge: null,
       carton_lines: [],
+      extraction_warnings: [],
+    };
+  }
+  if (docType === 'bill_of_lading') {
+    return {
+      bl_number: null,
+      bl_date: null,
+      on_board_date: null,
+      shipper_name: null,
+      consignee_name: null,
+      notify_party: null,
+      vessel_name: null,
+      voyage_number: null,
+      port_of_loading: null,
+      port_of_discharge: null,
+      lc_number: null,
+      po_numbers: [],
+      total_cartons: null,
+      gross_weight_kg: null,
+      container_numbers: [],
+      freight_terms: null,
+      is_clean_on_board: true,
+      extraction_warnings: [],
+    };
+  }
+  if (docType === 'utilization_declaration') {
+    return {
+      ud_number: null,
+      issue_date: null,
+      expiry_date: null,
+      issuer: 'BGMEA',
+      exporter_name: null,
+      lc_number: null,
+      material_description: null,
+      allowed_qty: null,
+      unit: 'KG',
+      garment_qty: null,
       extraction_warnings: [],
     };
   }
@@ -226,6 +311,11 @@ export function getMissingConfirmFields(
     if (!hasNum('amount')) missing.push('amount');
     if (!hasStr('currency')) missing.push('currency');
     if (!hasStr('expiry_date')) missing.push('expiry_date');
+  } else if (docType === 'bill_of_lading') {
+    if (!hasStr('bl_number')) missing.push('bl_number');
+  } else if (docType === 'utilization_declaration') {
+    if (!hasStr('ud_number')) missing.push('ud_number');
+    if (!hasNum('allowed_qty')) missing.push('allowed_qty');
   }
   return missing;
 }

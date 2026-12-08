@@ -38,6 +38,13 @@ from app.rules.rules_lc import (
     r11_port_mismatch,
     r23_partial_shipment,
 )
+from app.rules.rules_shipping_ud import (
+    r24_bl_after_latest_shipment,
+    r25_bl_port_mismatch,
+    r26_bl_vs_packing_list_totals,
+    r27_bl_lc_and_clean_status,
+    r28_ud_validity_and_lc_match,
+)
 
 RuleFn = Callable[[RuleContext], list[Finding]]
 
@@ -65,6 +72,11 @@ ALL_RULES: tuple[RuleFn, ...] = (
     r21_missing_required_documents,
     r22_date_sanity,
     r23_partial_shipment,
+    r24_bl_after_latest_shipment,
+    r25_bl_port_mismatch,
+    r26_bl_vs_packing_list_totals,
+    r27_bl_lc_and_clean_status,
+    r28_ud_validity_and_lc_match,
 )
 
 
@@ -160,8 +172,12 @@ def sync_discrepancies_for_shipment(
 
     inv_doc = latest_by_type.get("invoice")
     pl_doc = latest_by_type.get("packing_list")
+    bl_doc = latest_by_type.get("bill_of_lading")
+    ud_doc = latest_by_type.get("utilization_declaration")
     invoice_json = _load_reviewed(inv_doc)
     pl_json = _load_reviewed(pl_doc)
+    bl_json = _load_reviewed(bl_doc)
+    ud_json = _load_reviewed(ud_doc)
 
     # Load other confirmed invoices on other shipments linked to the same LC
     other_invoices: list[dict[str, Any]] = []
@@ -201,8 +217,12 @@ def sync_discrepancies_for_shipment(
         lc=lc,
         invoice=invoice_json,
         packing_list=pl_json,
+        bill_of_lading=bl_json,
+        utilization_declaration=ud_json,
         invoice_doc_id=str(inv_doc["id"]) if inv_doc else None,
         packing_list_doc_id=str(pl_doc["id"]) if pl_doc else None,
+        bill_of_lading_doc_id=str(bl_doc["id"]) if bl_doc else None,
+        ud_doc_id=str(ud_doc["id"]) if ud_doc else None,
         lc_doc_id=str(lc["document_id"]) if (lc and lc.get("document_id")) else None,
         other_invoices_on_lc=other_invoices,
         confirmed_doc_types=set(latest_by_type.keys()),

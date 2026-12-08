@@ -19,8 +19,12 @@ export const UI_STRINGS: Record<UiLocale, Record<string, string>> = {
     'header.review_studio': 'Review Studio',
     'header.bondiq': 'BondIQ — LCs & Bonds',
     'header.admin': 'Platform Admin',
+    'header.invoice': 'Billing Invoice',
+    'header.bank_pack': 'Bank Submission Pack',
     'header.search_placeholder': 'Search shipments, LCs...',
     'settings.language_label': 'Interface language:',
+    'switcher.workspaces': 'Switch workspace',
+    'switcher.add_company': 'Add factory / client',
   },
   bn: {
     'nav.dashboard': 'কন্ট্রোল টাওয়ার',
@@ -40,8 +44,12 @@ export const UI_STRINGS: Record<UiLocale, Record<string, string>> = {
     'header.review_studio': 'রিভিউ স্টুডিও',
     'header.bondiq': 'বন্ডআইকিউ — এলসি ও বন্ড',
     'header.admin': 'প্ল্যাটফর্ম অ্যাডমিন',
+    'header.invoice': 'বিলিং ইনভয়েস',
+    'header.bank_pack': 'ব্যাংক সাবমিশন প্যাক',
     'header.search_placeholder': 'শিপমেন্ট বা এলসি খুঁজুন...',
     'settings.language_label': 'ইন্টারফেস ভাষা:',
+    'switcher.workspaces': 'কোম্পানি পরিবর্তন করুন',
+    'switcher.add_company': 'নতুন ফ্যাক্টরি / ক্লায়েন্ট যোগ করুন',
   },
 };
 

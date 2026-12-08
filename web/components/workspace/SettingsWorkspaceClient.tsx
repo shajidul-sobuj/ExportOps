@@ -1,19 +1,26 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   AlertOctagon,
   AlertTriangle,
   ArrowUpRight,
+  BellRing,
   Building2,
   CheckCircle2,
   CreditCard,
   Database,
   Download,
+  FileText,
   Globe,
+  Mail,
+  MessageCircle,
   Phone,
+  Receipt,
   Save,
+  Send,
   Sparkles,
   Trash2,
   User,
@@ -21,8 +28,26 @@ import {
 } from 'lucide-react';
 import BalanceBar from '@/components/domain/BalanceBar';
 import { useLanguage } from '@/components/domain/LanguageContext';
-import { formatDhakaDate } from '@/lib/format';
+import { formatDhakaDate, formatMoney } from '@/lib/format';
+import {
+  DEFAULT_PLAN_PRICES,
+  type BillingCurrency,
+  type PaidPlan,
+  type PaymentMethod,
+} from '@/lib/billing/sslcommerz';
 import type { MemberRole } from '@/lib/auth/roles';
+
+export interface BillingInvoiceRow {
+  id: string;
+  invoice_number: string;
+  plan: string;
+  currency: string;
+  amount: number;
+  payment_method: string;
+  status: string;
+  issued_at: string;
+  paid_at: string | null;
+}
 
 export default function SettingsWorkspaceClient({
   profile,
@@ -32,6 +57,8 @@ export default function SettingsWorkspaceClient({
   limits,
   seatsUsed,
   pilotExpired,
+  initialInvoices = [],
+  sslcommerzEnabled = false,
 }: {
   profile: { full_name: string; phone: string };
   company: {
@@ -40,12 +67,20 @@ export default function SettingsWorkspaceClient({
     legal_name: string;
     plan: string;
     plan_expires_at: string | null;
+    preferred_locale?: 'en' | 'bn';
+    whatsapp_phone?: string;
+    whatsapp_alerts_enabled?: boolean;
+    email_digest_enabled?: boolean;
+    billing_email?: string;
+    bin_vat_number?: string;
   };
   role: MemberRole;
   usage: { docs_processed: number; shipments_created: number };
   limits: { shipmentsPerMonth: number | null; docsPerMonth: number | null; seats: number | null };
   seatsUsed: number;
   pilotExpired: boolean;
+  initialInvoices?: BillingInvoiceRow[];
+  sslcommerzEnabled?: boolean;
 }) {
   const router = useRouter();
   const { locale, setLocale } = useLanguage();
@@ -53,10 +88,27 @@ export default function SettingsWorkspaceClient({
   const [phone, setPhone] = useState(profile.phone);
   const [companyName, setCompanyName] = useState(company.name);
   const [legalName, setLegalName] = useState(company.legal_name);
+  const [billingEmail, setBillingEmail] = useState(company.billing_email ?? '');
+  const [binVatNumber, setBinVatNumber] = useState(company.bin_vat_number ?? '');
+  const [preferredLocale, setPreferredLocale] = useState<'en' | 'bn'>(
+    company.preferred_locale === 'bn' ? 'bn' : 'en'
+  );
+  const [emailDigestEnabled, setEmailDigestEnabled] = useState(
+    company.email_digest_enabled !== false
+  );
+  const [whatsappEnabled, setWhatsappEnabled] = useState(Boolean(company.whatsapp_alerts_enabled));
+  const [whatsappPhone, setWhatsappPhone] = useState(company.whatsapp_phone ?? '');
+  const [testingWa, setTestingWa] = useState(false);
   const [saving, setSaving] = useState(false);
 
+  const [invoices, setInvoices] = useState<BillingInvoiceRow[]>(initialInvoices);
   const [upgradeOpen, setUpgradeOpen] = useState(false);
-  const [reqPlan, setReqPlan] = useState<'starter' | 'growth' | 'enterprise'>('starter');
+  const [reqPlan, setReqPlan] = useState<PaidPlan>('starter');
+  const [reqCurrency, setReqCurrency] = useState<BillingCurrency>('BDT');
+  const [reqMethod, setReqMethod] = useState<PaymentMethod>(
+    sslcommerzEnabled ? 'sslcommerz' : 'bank_transfer'
+  );
+  const [reqRef, setReqRef] = useState('');
   const [reqMsg, setReqMsg] = useState('');
   const [submittingReq, setSubmittingReq] = useState(false);
 
@@ -79,6 +131,12 @@ export default function SettingsWorkspaceClient({
       if (canEditCompany) {
         payload.company_name = companyName;
         payload.legal_name = legalName || null;
+        payload.billing_email = billingEmail.trim() || null;
+        payload.bin_vat_number = binVatNumber.trim() || null;
+        payload.preferred_locale = preferredLocale;
+        payload.email_digest_enabled = emailDigestEnabled;
+        payload.whatsapp_alerts_enabled = whatsappEnabled;
+        payload.whatsapp_phone = whatsappPhone.trim() || null;
       }
       const res = await fetch('/api/profile', {
         method: 'PATCH',
@@ -90,10 +148,35 @@ export default function SettingsWorkspaceClient({
         setError(json.error?.message ?? 'Could not save settings.');
         return;
       }
-      setFeedback('Settings updated.');
+      setFeedback('Settings and alert preferences updated.');
       router.refresh();
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleTestWhatsApp() {
+    if (!whatsappPhone.trim()) {
+      setError('Enter a WhatsApp number (e.g. +88017XXXXXXXX) before testing.');
+      return;
+    }
+    setTestingWa(true);
+    setError(null);
+    setFeedback(null);
+    try {
+      const res = await fetch('/api/alerts/test-whatsapp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: whatsappPhone.trim(), locale: preferredLocale }),
+      });
+      const json = (await res.json()) as { message?: string; error?: { message?: string } };
+      if (!res.ok) {
+        setError(json.error?.message ?? 'WhatsApp test failed.');
+        return;
+      }
+      setFeedback(json.message ?? 'Test WhatsApp alert processed.');
+    } finally {
+      setTestingWa(false);
     }
   }
 
@@ -103,19 +186,42 @@ export default function SettingsWorkspaceClient({
     setError(null);
     setFeedback(null);
     try {
-      const res = await fetch('/api/plan-requests', {
+      const res = await fetch('/api/billing/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ requested_plan: reqPlan, message: reqMsg.trim() || undefined }),
+        body: JSON.stringify({
+          plan: reqPlan,
+          currency: reqCurrency,
+          payment_method: reqMethod,
+          payment_reference: reqRef.trim() || undefined,
+          notes: reqMsg.trim() || undefined,
+        }),
       });
+      const json = (await res.json()) as {
+        invoice?: BillingInvoiceRow;
+        gateway_url?: string | null;
+        notice?: string | null;
+        error?: { message?: string };
+      };
       if (!res.ok) {
-        const json = (await res.json()) as { error?: { message?: string } };
         setError(json.error?.message ?? 'Could not submit upgrade request.');
         return;
       }
+      if (json.invoice) {
+        setInvoices((prev) => [json.invoice!, ...prev]);
+      }
       setUpgradeOpen(false);
       setReqMsg('');
-      setFeedback('We received your request and will contact you within 1 business day.');
+      setReqRef('');
+      if (json.gateway_url) {
+        window.location.href = json.gateway_url;
+        return;
+      }
+      setFeedback(
+        json.notice ??
+          `Proforma invoice ${json.invoice?.invoice_number ?? ''} generated! We will confirm your upgrade within 1 business day.`
+      );
+      router.refresh();
     } finally {
       setSubmittingReq(false);
     }
@@ -277,6 +383,112 @@ export default function SettingsWorkspaceClient({
               className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
             />
           </div>
+          <div>
+            <label
+              htmlFor="binVat"
+              className="flex items-center gap-1.5 text-xs font-medium text-ink-3 mb-1.5"
+            >
+              <Receipt className="w-3.5 h-3.5" />
+              <span>BIN / VAT Registration No. (for Tax Invoices)</span>
+            </label>
+            <input
+              id="binVat"
+              disabled={!canEditCompany}
+              placeholder="e.g. 001234567-0101"
+              value={binVatNumber}
+              onChange={(e) => setBinVatNumber(e.target.value)}
+              className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm font-mono text-ink-1 disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+            />
+          </div>
+          <div>
+            <label
+              htmlFor="billingEmail"
+              className="flex items-center gap-1.5 text-xs font-medium text-ink-3 mb-1.5"
+            >
+              <Mail className="w-3.5 h-3.5" />
+              <span>Billing &amp; Accounts Email</span>
+            </label>
+            <input
+              id="billingEmail"
+              type="email"
+              disabled={!canEditCompany}
+              placeholder="accounts@yourfactory.com"
+              value={billingEmail}
+              onChange={(e) => setBillingEmail(e.target.value)}
+              className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+            />
+          </div>
+        </div>
+
+        {/* Multi-Channel Daily Alert Preferences */}
+        <div className="pt-4 border-t border-line space-y-4">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-ink-3">
+            <BellRing className="w-3.5 h-3.5 text-emerald-500" />
+            <span>Alert Channels &amp; Daily 09:00 Asia/Dhaka Digest</span>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="rounded-xl bg-surface-2/60 border border-line p-4 space-y-3">
+              <label className="flex items-center justify-between gap-3 cursor-pointer">
+                <span className="text-xs font-medium text-ink-1">Daily Email Digest (Resend)</span>
+                <input
+                  type="checkbox"
+                  disabled={!canEditCompany}
+                  checked={emailDigestEnabled}
+                  onChange={(e) => setEmailDigestEnabled(e.target.checked)}
+                  className="h-4 w-4 rounded border-line-strong text-emerald-600 focus:ring-emerald-500"
+                />
+              </label>
+              <div className="flex items-center justify-between gap-2 text-xs text-ink-3">
+                <span>Digest &amp; alert language:</span>
+                <select
+                  disabled={!canEditCompany}
+                  value={preferredLocale}
+                  onChange={(e) => setPreferredLocale(e.target.value as 'en' | 'bn')}
+                  className="rounded-lg bg-surface-1 border border-line-strong px-2.5 py-1 text-xs text-ink-1"
+                >
+                  <option value="en">English</option>
+                  <option value="bn">বাংলা (Bengali)</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="rounded-xl bg-surface-2/60 border border-line p-4 space-y-3">
+              <label className="flex items-center justify-between gap-3 cursor-pointer">
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-1">
+                  <MessageCircle className="w-3.5 h-3.5 text-emerald-500" />
+                  <span>WhatsApp Business Alerts (Meta Cloud API)</span>
+                </span>
+                <input
+                  type="checkbox"
+                  disabled={!canEditCompany}
+                  checked={whatsappEnabled}
+                  onChange={(e) => setWhatsappEnabled(e.target.checked)}
+                  className="h-4 w-4 rounded border-line-strong text-emerald-600 focus:ring-emerald-500"
+                />
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  type="tel"
+                  disabled={!canEditCompany}
+                  placeholder="+88017XXXXXXXX"
+                  value={whatsappPhone}
+                  onChange={(e) => setWhatsappPhone(e.target.value)}
+                  className="flex-1 rounded-lg bg-surface-1 border border-line-strong px-2.5 py-1.5 text-xs font-mono text-ink-1"
+                />
+                {canEditCompany && (
+                  <button
+                    type="button"
+                    disabled={testingWa}
+                    onClick={() => void handleTestWhatsApp()}
+                    className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 px-2.5 py-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-300 transition-colors"
+                  >
+                    <Send className="w-3 h-3" />
+                    <span>{testingWa ? 'Testing...' : 'Test'}</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-line">
@@ -372,6 +584,77 @@ export default function SettingsWorkspaceClient({
               label={`Seats: ${seatsUsed} / ${limits.seats ?? '∞'}`}
             />
           </div>
+        </div>
+
+        {/* Billing & Proforma Invoices */}
+        <div className="pt-4 border-t border-line space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-3 flex items-center gap-1.5">
+              <FileText className="w-3.5 h-3.5 text-emerald-500" />
+              <span>Billing &amp; Proforma Invoices ({invoices.length})</span>
+            </h3>
+            <span className="text-[11px] text-ink-3">
+              {sslcommerzEnabled ? 'SSLCommerz Online + Bank / bKash' : 'Bank Transfer / bKash Settlement'}
+            </span>
+          </div>
+          {invoices.length === 0 ? (
+            <p className="text-xs text-ink-3">
+              No invoices issued yet. Click &ldquo;Request upgrade&rdquo; to generate a proforma invoice or pay online.
+            </p>
+          ) : (
+            <div className="overflow-x-auto rounded-xl border border-line">
+              <table className="w-full text-xs">
+                <thead className="bg-surface-2 text-ink-3 border-b border-line">
+                  <tr>
+                    <th className="text-left px-3 py-2 font-medium">Invoice #</th>
+                    <th className="text-left px-3 py-2 font-medium">Plan</th>
+                    <th className="text-right px-3 py-2 font-medium">Amount</th>
+                    <th className="text-left px-3 py-2 font-medium">Method</th>
+                    <th className="text-left px-3 py-2 font-medium">Status</th>
+                    <th className="text-left px-3 py-2 font-medium">Issued</th>
+                    <th className="text-right px-3 py-2 font-medium">Receipt</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {invoices.map((inv) => (
+                    <tr key={inv.id} className="hover:bg-surface-2/50">
+                      <td className="px-3 py-2.5 font-mono font-semibold text-ink-1">
+                        {inv.invoice_number}
+                      </td>
+                      <td className="px-3 py-2.5 capitalize text-ink-2">{inv.plan}</td>
+                      <td className="px-3 py-2.5 text-right font-mono text-ink-1">
+                        {formatMoney(Number(inv.amount), inv.currency)}
+                      </td>
+                      <td className="px-3 py-2.5 text-ink-3 uppercase text-[11px]">
+                        {inv.payment_method.replace('_', ' ')}
+                      </td>
+                      <td className="px-3 py-2.5">
+                        <span
+                          className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium border ${
+                            inv.status === 'paid'
+                              ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
+                              : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30'
+                          }`}
+                        >
+                          {inv.status}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2.5 text-ink-3">{formatDhakaDate(inv.issued_at)}</td>
+                      <td className="px-3 py-2.5 text-right">
+                        <Link
+                          href={`/settings/invoices/${inv.id}`}
+                          className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 hover:underline font-medium"
+                        >
+                          <span>Print / PDF</span>
+                          <ArrowUpRight className="w-3 h-3" />
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       </section>
 
@@ -502,18 +785,62 @@ export default function SettingsWorkspaceClient({
               <label className="block text-xs font-medium text-ink-3 mb-1.5">Plan</label>
               <select
                 value={reqPlan}
-                onChange={(e) => setReqPlan(e.target.value as 'starter' | 'growth' | 'enterprise')}
+                onChange={(e) => setReqPlan(e.target.value as PaidPlan)}
                 className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1"
               >
-                <option value="starter">Starter (100 shipments / 500 docs / 5 seats)</option>
-                <option value="growth">Growth (500 shipments / 2,500 docs / 15 seats)</option>
-                <option value="enterprise">Enterprise / C&amp;F Agents (Custom)</option>
+                <option value="starter">
+                  Starter — {reqCurrency === 'BDT' ? `BDT ${DEFAULT_PLAN_PRICES.starter.monthlyBdt.toLocaleString()}` : `USD ${DEFAULT_PLAN_PRICES.starter.monthlyUsd}`}/mo (100 shipments · 500 docs)
+                </option>
+                <option value="growth">
+                  Growth — {reqCurrency === 'BDT' ? `BDT ${DEFAULT_PLAN_PRICES.growth.monthlyBdt.toLocaleString()}` : `USD ${DEFAULT_PLAN_PRICES.growth.monthlyUsd}`}/mo (500 shipments · 2,500 docs)
+                </option>
+                <option value="enterprise">
+                  Enterprise / C&amp;F Agents — {reqCurrency === 'BDT' ? `BDT ${DEFAULT_PLAN_PRICES.enterprise.monthlyBdt.toLocaleString()}` : `USD ${DEFAULT_PLAN_PRICES.enterprise.monthlyUsd}`}/mo (Unlimited)
+                </option>
               </select>
             </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-ink-3 mb-1.5">Currency</label>
+                <select
+                  value={reqCurrency}
+                  onChange={(e) => setReqCurrency(e.target.value as BillingCurrency)}
+                  className="w-full rounded-xl bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1"
+                >
+                  <option value="BDT">BDT (৳)</option>
+                  <option value="USD">USD ($)</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-ink-3 mb-1.5">Payment Method</label>
+                <select
+                  value={reqMethod}
+                  onChange={(e) => setReqMethod(e.target.value as PaymentMethod)}
+                  className="w-full rounded-xl bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1"
+                >
+                  <option value="sslcommerz">SSLCommerz (Card / bKash / Nagad)</option>
+                  <option value="bkash">bKash Merchant Transfer</option>
+                  <option value="bank_transfer">Bank Wire / EFT Proforma</option>
+                </select>
+              </div>
+            </div>
+            {reqMethod !== 'sslcommerz' && (
+              <div>
+                <label className="block text-xs font-medium text-ink-3 mb-1.5">
+                  bKash TrxID or Bank Reference (optional)
+                </label>
+                <input
+                  value={reqRef}
+                  onChange={(e) => setReqRef(e.target.value)}
+                  placeholder="e.g. BKS849201 or EFT-2026-091"
+                  className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2 text-sm font-mono text-ink-1"
+                />
+              </div>
+            )}
             <div>
               <label className="block text-xs font-medium text-ink-3 mb-1.5">Notes (optional)</label>
               <textarea
-                rows={3}
+                rows={2}
                 value={reqMsg}
                 onChange={(e) => setReqMsg(e.target.value)}
                 placeholder="Preferred billing contact or phone number"
@@ -533,7 +860,11 @@ export default function SettingsWorkspaceClient({
                 disabled={submittingReq}
                 className="rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs px-4 py-2 transition-colors"
               >
-                {submittingReq ? 'Sending...' : 'Submit request'}
+                {submittingReq
+                  ? 'Processing...'
+                  : reqMethod === 'sslcommerz' && sslcommerzEnabled
+                    ? 'Pay via SSLCommerz'
+                    : 'Generate Proforma Invoice'}
               </button>
             </div>
           </form>

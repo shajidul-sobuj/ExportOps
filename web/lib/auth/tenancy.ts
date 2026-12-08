@@ -19,6 +19,12 @@ export interface CompanySummary {
   plan: 'pilot' | 'starter' | 'growth' | 'enterprise';
   plan_expires_at: string | null;
   created_at: string;
+  preferred_locale?: 'en' | 'bn';
+  whatsapp_phone?: string | null;
+  whatsapp_alerts_enabled?: boolean;
+  email_digest_enabled?: boolean;
+  billing_email?: string | null;
+  bin_vat_number?: string | null;
 }
 
 export interface MembershipWithCompany {
@@ -73,7 +79,7 @@ export async function getAuthContext(): Promise<AuthContext | null> {
   const { data: rows } = await supabase
     .from('memberships')
     .select(
-      'company_id, role, companies ( id, name, legal_name, country, plan, plan_expires_at, created_at )'
+      'company_id, role, companies ( id, name, legal_name, country, plan, plan_expires_at, created_at, preferred_locale, whatsapp_phone, whatsapp_alerts_enabled, email_digest_enabled, billing_email, bin_vat_number )'
     )
     .eq('user_id', user.id)
     .order('created_at', { ascending: true });

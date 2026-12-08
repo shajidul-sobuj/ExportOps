@@ -17,7 +17,14 @@ export default async function WorkspaceLayout({
 
   return (
     <WorkspaceShell
+      activeCompanyId={ctx.activeCompany.id}
       companyName={ctx.activeCompany.name}
+      companies={ctx.memberships.map((m) => ({
+        id: m.company_id,
+        name: m.company.name,
+        plan: m.company.plan,
+        role: m.role,
+      }))}
       plan={ctx.activeCompany.plan}
       role={ctx.role}
       userEmail={ctx.user.email ?? ''}

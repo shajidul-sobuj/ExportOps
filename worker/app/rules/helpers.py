@@ -226,8 +226,12 @@ class RuleContext:
     lc: dict[str, Any] | None = None
     invoice: dict[str, Any] | None = None
     packing_list: dict[str, Any] | None = None
+    bill_of_lading: dict[str, Any] | None = None
+    utilization_declaration: dict[str, Any] | None = None
     invoice_doc_id: str | None = None
     packing_list_doc_id: str | None = None
+    bill_of_lading_doc_id: str | None = None
+    ud_doc_id: str | None = None
     lc_doc_id: str | None = None
     other_invoices_on_lc: list[dict[str, Any]] = field(default_factory=list)
     confirmed_doc_types: set[str] = field(default_factory=set)

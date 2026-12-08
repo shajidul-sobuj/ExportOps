@@ -58,6 +58,12 @@ function buildDemoTables(): TableMap {
     plan: 'pilot',
     plan_expires_at: isoTsOffset(24 * 25),
     created_at: isoTsOffset(-24 * 5),
+    preferred_locale: 'en',
+    whatsapp_phone: '+8801711000000',
+    whatsapp_alerts_enabled: true,
+    email_digest_enabled: true,
+    billing_email: 'accounts@samplegarments.bd',
+    bin_vat_number: '001928374-0101',
   };
 
   const lc = {
@@ -538,6 +544,24 @@ function buildDemoTables(): TableMap {
       },
     ],
     plan_requests: [],
+    billing_invoices: [
+      {
+        id: '00000000-0000-4000-8000-000000000901',
+        company_id: DEMO_COMPANY_ID,
+        invoice_number: 'EO-INV-202612-DEMO01',
+        plan: 'starter',
+        currency: 'BDT',
+        amount: 15000,
+        payment_method: 'bank_transfer',
+        payment_reference: 'DEMO-PILOT-SAMPLE',
+        gateway_tran_id: null,
+        status: 'pending',
+        notes: 'Sample proforma invoice for testing print/PDF output.',
+        requested_by: DEMO_USER_ID,
+        issued_at: isoTsOffset(-24 * 2),
+        paid_at: null,
+      },
+    ],
   };
 }
 

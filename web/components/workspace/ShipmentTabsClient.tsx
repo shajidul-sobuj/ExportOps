@@ -40,7 +40,7 @@ import type { ShipmentStatus } from '@/lib/documents/constants';
 
 export interface RequiredDocChecklistRow {
   label: string;
-  extractableType: 'invoice' | 'packing_list' | null;
+  extractableType: 'invoice' | 'packing_list' | 'bill_of_lading' | 'utilization_declaration' | null;
 }
 
 export interface TimelineEntry {

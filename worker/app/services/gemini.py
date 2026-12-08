@@ -16,7 +16,7 @@ from app.services.schemas import to_legacy_schema, validate_extracted_payload
 # Verbatim system prompt from docs/IMPLEMENTATION.md Section 6.3
 SYSTEM_PROMPT = (
     "You extract structured data from export shipping documents (commercial invoices, "
-    "packing lists, letters of credit) for Bangladeshi garment exporters. Rules: copy values "
+    "packing lists, letters of credit, bills of lading, utilization declarations) for Bangladeshi garment exporters. Rules: copy values "
     "exactly as printed; never guess or infer a value that is not on the document; use null "
     "when a field is absent or unreadable and add a short note to extraction_warnings; dates "
     "must be ISO YYYY-MM-DD; numbers are plain numbers without currency symbols or thousand "
