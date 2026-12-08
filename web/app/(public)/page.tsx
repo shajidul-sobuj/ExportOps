@@ -32,6 +32,54 @@ import ProductTour from '@/components/public/ProductTour';
 import RuleCatalogueExplorer from '@/components/public/RuleCatalogueExplorer';
 import FaqAccordion from '@/components/public/FaqAccordion';
 import ExportRouteMap from '@/components/workspace/ExportRouteMap';
+import VesselTelemetryView, {
+  type VesselTelemetryShipment,
+} from '@/components/workspace/VesselTelemetryView';
+
+const SAMPLE_TELEMETRY_SHIPMENTS: VesselTelemetryShipment[] = [
+  {
+    id: 'preview-ship-002',
+    reference: 'SAMPLE-SHIP-002',
+    buyer_name: 'Northwind Retail GmbH',
+    status: 'in_progress',
+    port_of_loading: 'Chattogram, Bangladesh',
+    port_of_discharge: 'Hamburg, Germany',
+    planned_ship_date: '2026-12-13',
+    lc_number: 'LC-2026-0457',
+    docs_confirmed: 2,
+    docs_total: 3,
+    open_errors: 2,
+    open_warnings: 1,
+  },
+  {
+    id: 'preview-ship-001',
+    reference: 'SAMPLE-SHIP-001',
+    buyer_name: 'Nordic Apparel AB',
+    status: 'ready_to_ship',
+    port_of_loading: 'Chattogram, Bangladesh',
+    port_of_discharge: 'Rotterdam, Netherlands',
+    planned_ship_date: '2026-12-18',
+    lc_number: 'LC-2026-0412',
+    docs_confirmed: 4,
+    docs_total: 4,
+    open_errors: 0,
+    open_warnings: 0,
+  },
+  {
+    id: 'preview-ship-003',
+    reference: 'SAMPLE-SHIP-003',
+    buyer_name: 'Thames Knitwear UK',
+    status: 'in_progress',
+    port_of_loading: 'Mongla, Bangladesh',
+    port_of_discharge: 'London / Felixstowe, UK',
+    planned_ship_date: '2026-12-21',
+    lc_number: 'LC-2026-0489',
+    docs_confirmed: 2,
+    docs_total: 4,
+    open_errors: 0,
+    open_warnings: 1,
+  },
+];
 
 const SUPPORTED_DOCS = [
   { name: 'Commercial Invoice', detail: 'Line items, totals & LC math', icon: Receipt },
@@ -446,22 +494,26 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* 5. Waypoint Dark Global Trade Corridor Band */}
-      <section id="corridors" className="bg-[#111316] text-white py-16 sm:py-20">
+      {/* 5. Deep-Teal Vessel Deck Telemetry & Global Trade Corridor Band */}
+      <section id="corridors" className="bg-[#06181a] text-white py-16 sm:py-20 border-y border-white/10">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-10">
           <div className="text-center max-w-2xl mx-auto space-y-3">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-semibold uppercase tracking-wider text-[#D2E3AA]">
-              <span>Global Export Corridors</span>
+              <span>Vessel Telemetry &amp; Global Corridors</span>
             </span>
             <h2 className="text-3xl sm:text-4xl font-bold font-display tracking-tight">
-              Everything you need to clear freight{' '}
-              <span className="text-[#41B784]">with confidence.</span>
+              Built for export teams.{' '}
+              <span className="text-[#41B784]">Ready for every vessel cut-off.</span>
             </h2>
-            <p className="text-sm text-white/70">
-              Visualise every Bangladesh RMG shipment from Chattogram, Mongla, and Dhaka to EU, UK,
-              and US buyer ports — linked live to LC headroom and R01–R28 checks.
+            <p className="text-sm text-white/75">
+              Inspect live pre-shipment discrepancy pins on the container deck, tick-mark readiness
+              schedules, and global routes from Chattogram and Mongla to EU, UK, and US buyer ports.
             </p>
           </div>
+
+          <Reveal>
+            <VesselTelemetryView shipments={SAMPLE_TELEMETRY_SHIPMENTS} previewMode />
+          </Reveal>
 
           <ExportRouteMap
             portOfLoading="Chattogram, Bangladesh"
@@ -651,16 +703,16 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* 8. Cinematic Ocean Final CTA Band (Waypoint Bottom Banner) */}
-      <section className="relative overflow-hidden bg-[#0c1c26] text-white py-20 sm:py-24">
+      {/* 8. Deep-Teal Aerial Ocean Final CTA Band (Hydraoo × Waypoint Banner) */}
+      <section className="relative overflow-hidden bg-[#051d20] text-white py-20 sm:py-24">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/images/hero-vessel.jpg"
+          src="/images/vessel-telemetry.jpg"
           alt=""
           aria-hidden="true"
-          className="absolute inset-0 w-full h-full object-cover object-bottom opacity-45"
+          className="absolute inset-0 w-full h-full object-cover object-center opacity-55"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#09151d]/90 via-[#0c1c26]/70 to-[#0c1c26]/85" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#041719]/92 via-[#051e20]/65 to-[#041719]/85" />
 
         <div className="relative z-10 max-w-3xl mx-auto px-4 sm:px-6 text-center space-y-5">
           <h2 className="text-3xl sm:text-4xl font-bold font-display tracking-tight">

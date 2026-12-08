@@ -10,6 +10,7 @@ import {
   Ship,
 } from 'lucide-react';
 import type { ShipmentDocumentItem } from '@/components/workspace/ShipmentDocumentsPanel';
+import { TickProgressBar } from '@/components/workspace/VesselTelemetryView';
 import type { DocType } from '@/lib/documents/constants';
 
 interface BaySlot {
@@ -52,7 +53,7 @@ export default function CargoBayBoard({
   const cleanPct = openErrors > 0 ? Math.max(15, 100 - openErrors * 30) : openWarnings > 0 ? 85 : 100;
 
   return (
-    <section className="rounded-2xl bg-[#121720] dark:bg-[#14171f] border border-white/10 text-white p-5 space-y-5 shadow-md overflow-hidden">
+    <section className="rounded-2xl bg-[#051e20] border border-[#165144]/45 text-white p-5 space-y-5 shadow-md overflow-hidden">
       {/* Header matching Arvion Dock Operations */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -83,7 +84,7 @@ export default function CargoBayBoard({
       </div>
 
       {/* Top-down Vessel Hull Bay Plan */}
-      <div className="relative rounded-2xl bg-[#0b0f16] border border-white/10 p-4 overflow-x-auto">
+      <div className="relative rounded-2xl bg-[#041517] border border-white/10 p-4 overflow-x-auto">
         <div className="min-w-[540px] flex items-center gap-3">
           {/* Stylized vessel bow */}
           <div
@@ -162,25 +163,24 @@ export default function CargoBayBoard({
         </div>
       </div>
 
-      {/* Bottom Balance & Flow Telemetry Strip (Arvion Load Balance pattern) */}
+      {/* Bottom Balance & Flow Telemetry Strip (Tick-Mark Meters) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-        <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3.5 space-y-2">
+        <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3.5 space-y-2.5">
           <div className="flex items-center justify-between">
             <span className="text-white/70">Document Pack Loaded</span>
             <span className="font-mono font-bold text-[#D2E3AA]">{loadedPct}%</span>
           </div>
-          <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
-            <div
-              className="h-full rounded-full bg-gradient-to-r from-[#D2E3AA] to-[#41B784] transition-all"
-              style={{ width: `${Math.max(8, loadedPct)}%` }}
-            />
-          </div>
+          <TickProgressBar
+            percent={Math.max(8, loadedPct)}
+            tone={loadedPct >= 75 ? 'ok' : 'warn'}
+            ticks={28}
+          />
           <div className="text-[11px] text-white/55 font-mono">
             {confirmedCount} confirmed · {documents.length} total attached
           </div>
         </div>
 
-        <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3.5 space-y-2">
+        <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3.5 space-y-2.5">
           <div className="flex items-center justify-between">
             <span className="text-white/70">Compliance Balance</span>
             <span
@@ -192,16 +192,11 @@ export default function CargoBayBoard({
               {cleanPct}%
             </span>
           </div>
-          <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
-            <div
-              className="h-full rounded-full transition-all"
-              style={{
-                width: `${cleanPct}%`,
-                backgroundColor:
-                  openErrors > 0 ? '#DD5555' : openWarnings > 0 ? '#EFC352' : '#41B784',
-              }}
-            />
-          </div>
+          <TickProgressBar
+            percent={cleanPct}
+            tone={openErrors > 0 ? 'err' : openWarnings > 0 ? 'warn' : 'ok'}
+            ticks={28}
+          />
           <div className="text-[11px] text-white/55 font-mono">
             {openErrors} open error{openErrors === 1 ? '' : 's'} · {openWarnings} warning
             {openWarnings === 1 ? '' : 's'} (R01–R28)

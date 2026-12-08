@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import { ShipmentStatusChip } from '@/components/domain/StatusChip';
 import ExportRouteMap, { resolvePortPoint } from '@/components/workspace/ExportRouteMap';
+import VesselTelemetryView from '@/components/workspace/VesselTelemetryView';
 import { daysUntilDhaka, formatDhakaDate } from '@/lib/format';
 import { sanitizeCsvCell } from '@/lib/security/csv';
 import type { ShipmentStatus } from '@/lib/documents/constants';
@@ -70,7 +71,7 @@ export default function ShipmentsListClient({
 }: {
   initialShipments: ShipmentListRow[];
 }) {
-  const [viewMode, setViewMode] = useState<'tracking' | 'grid' | 'table'>('tracking');
+  const [viewMode, setViewMode] = useState<'tracking' | 'vessel' | 'grid' | 'table'>('tracking');
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [selectedId, setSelectedId] = useState<string>(initialShipments[0]?.id ?? '');
@@ -194,6 +195,18 @@ export default function ShipmentsListClient({
             >
               <Globe2 className="w-3.5 h-3.5" />
               <span>Map View</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('vessel')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-medium transition-colors ${
+                viewMode === 'vessel'
+                  ? 'bg-[#165144] text-white dark:bg-[#41B784] dark:text-[#0b1612] shadow-sm'
+                  : 'text-ink-3 hover:text-ink-1'
+              }`}
+            >
+              <Ship className="w-3.5 h-3.5" />
+              <span>Vessel</span>
             </button>
             <button
               type="button"
@@ -571,6 +584,56 @@ export default function ShipmentsListClient({
               })()
             ) : null}
           </div>
+        </div>
+      ) : viewMode === 'vessel' ? (
+        /* ── Deep-Teal 3D Vessel Telemetry & Tick-Mark Readiness Schedule ── */
+        <div className="space-y-4">
+          <div className="rounded-2xl bg-surface-1 border border-line p-3.5 flex flex-col md:flex-row md:items-center gap-3">
+            <div className="relative flex-1">
+              <Search className="w-4 h-4 text-ink-3 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Filter vessels by reference, buyer, LC, or port..."
+                className="w-full rounded-xl bg-surface-2 border border-line pl-10 pr-3.5 py-2 text-xs text-ink-1 placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-[#165144]/30"
+              />
+            </div>
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-[11px]">
+              {[
+                { id: 'all', label: `All (${stats.total})` },
+                { id: 'errors', label: `Errors (${stats.withErrors})` },
+                { id: 'in_progress', label: 'In Progress' },
+                { id: 'ready_to_ship', label: `Ready (${stats.ready})` },
+                { id: 'shipped', label: 'Shipped' },
+              ].map((pill) => (
+                <button
+                  key={`v-${pill.id}`}
+                  type="button"
+                  onClick={() => setStatusFilter(pill.id)}
+                  className={`px-2.5 py-1.5 rounded-lg font-semibold whitespace-nowrap transition-colors ${
+                    statusFilter === pill.id
+                      ? 'bg-[#165144] text-white dark:bg-white dark:text-[#141517]'
+                      : 'bg-surface-2 text-ink-3 hover:text-ink-1'
+                  }`}
+                >
+                  {pill.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {filtered.length === 0 ? (
+            <div className="rounded-2xl bg-surface-1 border border-line p-10 text-center text-xs text-ink-3">
+              No shipments match your current search or filter.
+            </div>
+          ) : (
+            <VesselTelemetryView
+              shipments={filtered}
+              selectedId={selected?.id}
+              onSelectId={setSelectedId}
+            />
+          )}
         </div>
       ) : viewMode === 'grid' ? (
         /* ── MarineX Fleet Card Grid View ── */
