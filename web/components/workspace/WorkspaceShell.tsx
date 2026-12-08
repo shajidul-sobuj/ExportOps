@@ -253,35 +253,83 @@ function WorkspaceShellInner({
 
   return (
     <div className="min-h-screen bg-app text-ink-1 flex">
-      {/* Desktop sidebar */}
-      <aside
-        className={`print:hidden hidden lg:flex lg:flex-col shrink-0 border-r border-line bg-surface-1/95 backdrop-blur transition-all duration-200 sticky top-0 h-screen ${
-          collapsed ? 'w-[76px]' : 'w-64'
-        }`}
-      >
-        <div className="h-16 px-4 border-b border-line flex items-center justify-between gap-2">
+      {/* Far-left Branded Forest Icon Rail (Executive Dual-Rail Pattern) */}
+      <div className="print:hidden hidden lg:flex lg:flex-col items-center w-[58px] shrink-0 bg-[#165144] text-white/80 py-3.5 justify-between sticky top-0 h-screen z-40">
+        <div className="flex flex-col items-center gap-3 w-full">
           <Link
             href="/dashboard"
-            className={`min-w-0 flex items-center ${collapsed ? 'mx-auto' : ''}`}
+            title="ExportOps Control Tower"
+            className="w-9 h-9 rounded-xl bg-white/12 hover:bg-white/20 border border-white/15 flex items-center justify-center transition-colors"
           >
-            <BrandLogo
-              size="sm"
-              showWordmark={!collapsed}
-              subtitle={collapsed ? undefined : companyName}
-            />
+            <BrandLogo size="sm" showWordmark={false} />
           </Link>
-          {!collapsed && (
-            <button
-              type="button"
-              onClick={() => setCollapsed(true)}
-              aria-label="Collapse sidebar"
-              title="Collapse sidebar"
-              className="p-1.5 rounded-lg text-ink-3 hover:text-ink-1 hover:bg-white/[0.05] transition-colors shrink-0"
-            >
-              <PanelLeftClose className="w-4 h-4" />
-            </button>
-          )}
+
+          <div className="w-7 h-px bg-white/15 my-0.5" />
+
+          <div className="flex flex-col items-center gap-1.5 w-full px-2">
+            {items.map((item) => {
+              const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+              const Icon = item.icon;
+              const label = t(item.labelKey);
+              return (
+                <Link
+                  key={`rail-${item.href}`}
+                  href={item.href}
+                  title={label}
+                  aria-label={label}
+                  className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all ${
+                    active
+                      ? 'bg-white text-[#165144] shadow-sm'
+                      : 'text-white/75 hover:text-white hover:bg-white/12'
+                  }`}
+                >
+                  <Icon className="w-[18px] h-[18px]" />
+                </Link>
+              );
+            })}
+          </div>
         </div>
+
+        <div className="flex flex-col items-center gap-2.5 w-full px-2">
+          <button
+            type="button"
+            onClick={() => setCollapsed((c) => !c)}
+            aria-label={collapsed ? 'Expand sidebar panel' : 'Collapse sidebar panel'}
+            title={collapsed ? 'Expand navigation panel' : 'Collapse navigation panel'}
+            className="w-9 h-9 rounded-xl text-white/75 hover:text-white hover:bg-white/12 flex items-center justify-center transition-colors"
+          >
+            {collapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
+          </button>
+          <Link
+            href="/help"
+            title="Help & Guides"
+            className="w-9 h-9 rounded-xl text-white/75 hover:text-white hover:bg-white/12 flex items-center justify-center transition-colors"
+          >
+            <HelpCircle className="w-4 h-4" />
+          </Link>
+          <div
+            title={`${userEmail} (${role})`}
+            className="w-8 h-8 rounded-full bg-[#D2E3AA] text-[#165144] font-bold text-xs flex items-center justify-center border border-white/30"
+          >
+            {userInitial}
+          </div>
+        </div>
+      </div>
+
+      {/* Secondary Collapsible Sidebar Panel */}
+      {!collapsed && (
+        <aside className="print:hidden hidden lg:flex lg:flex-col w-60 shrink-0 border-r border-line bg-surface-1 sticky top-0 h-screen">
+          <div className="h-16 px-4 border-b border-line flex items-center justify-between gap-2">
+            <Link href="/dashboard" className="min-w-0 flex items-center">
+              <span className="text-base font-bold font-display tracking-tight text-ink-1">
+                Export<span className="text-[#165144] dark:text-[#41B784]">Ops</span>
+              </span>
+            </Link>
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#D2E3AA]/55 dark:bg-[#41B784]/15 text-[#165144] dark:text-[#41B784] text-[10px] font-semibold">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#41B784]" />
+              <span>Live</span>
+            </span>
+          </div>
 
         {/* Company / Multi-Factory Switcher */}
         {!collapsed && (
@@ -348,53 +396,39 @@ function WorkspaceShellInner({
           </div>
         )}
 
-        {renderNavGroups(collapsed)}
+        {renderNavGroups(false)}
 
         <div className="p-3 border-t border-line space-y-2">
-          {collapsed ? (
-            <button
-              type="button"
-              onClick={() => setCollapsed(false)}
-              aria-label="Expand sidebar"
-              title="Expand sidebar"
-              className="w-10 h-10 mx-auto flex items-center justify-center rounded-xl text-ink-3 hover:text-ink-1 hover:bg-white/[0.05] transition-colors"
-            >
-              <PanelLeftOpen className="w-4 h-4" />
-            </button>
-          ) : (
-            <div className="p-2.5 rounded-xl bg-surface-2/80 border border-line flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-semibold text-xs flex items-center justify-center shrink-0">
-                {userInitial}
+          <div className="p-2.5 rounded-xl bg-surface-2/80 border border-line flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-full bg-[#165144] text-[#D2E3AA] font-semibold text-xs flex items-center justify-center shrink-0">
+              {userInitial}
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="text-xs font-medium text-ink-1 truncate" title={userEmail}>
+                {userEmail}
               </div>
-              <div className="min-w-0 flex-1">
-                <div className="text-xs font-medium text-ink-1 truncate" title={userEmail}>
-                  {userEmail}
-                </div>
-                <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-ink-3 capitalize">
-                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-surface-1 border border-line text-[10px] font-medium text-ink-2">
-                    <RoleIcon role={role} />
-                    <span>{role}</span>
-                  </span>
-                  <span className="truncate">{plan}</span>
-                </div>
+              <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-ink-3 capitalize">
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-surface-1 border border-line text-[10px] font-medium text-ink-2">
+                  <RoleIcon role={role} />
+                  <span>{role}</span>
+                </span>
+                <span className="truncate">{plan}</span>
               </div>
             </div>
-          )}
+          </div>
 
           <form action="/auth/signout" method="post">
             <button
               type="submit"
-              title={collapsed ? 'Sign out' : undefined}
-              className={`flex items-center justify-center gap-2 rounded-xl text-xs font-medium text-ink-3 hover:text-rose-300 hover:bg-rose-500/10 transition-colors ${
-                collapsed ? 'w-10 h-10 mx-auto' : 'w-full px-3 py-2'
-              }`}
+              className="w-full px-3 py-2 flex items-center justify-center gap-2 rounded-xl text-xs font-medium text-ink-3 hover:text-[#DD5555] hover:bg-rose-500/10 transition-colors"
             >
               <LogOut className="w-3.5 h-3.5 shrink-0" />
-              {!collapsed && <span>{t('nav.sign_out')}</span>}
+              <span>{t('nav.sign_out')}</span>
             </button>
           </form>
         </div>
       </aside>
+      )}
 
       {/* Mobile slide-over drawer */}
       {mobileOpen && (

@@ -27,13 +27,13 @@ export default function BrandLogo({
   return (
     <span className={`inline-flex items-center gap-2.5 min-w-0 ${className}`}>
       <span
-        className={`${cfg.box} shrink-0 relative flex items-center justify-center bg-gradient-to-br from-emerald-400/20 via-emerald-500/10 to-teal-500/20 border border-emerald-400/35 shadow-[0_0_20px_rgba(16,185,129,0.16)]`}
+        className={`${cfg.box} shrink-0 relative flex items-center justify-center bg-[#165144] border border-[#165144] dark:bg-[#1e6a59] dark:border-[#41b784]/40 shadow-sm`}
       >
         <svg
           viewBox="0 0 24 24"
           fill="none"
           aria-hidden="true"
-          className={`${cfg.svg} text-emerald-400`}
+          className={`${cfg.svg} text-[#D2E3AA]`}
         >
           {/* Outer hexagonal trade-container frame */}
           <path
@@ -68,7 +68,7 @@ export default function BrandLogo({
           <span
             className={`${cfg.title} font-bold font-display tracking-tight text-ink-1 leading-tight truncate`}
           >
-            Export<span className="text-emerald-400">Ops</span>
+            Export<span className="text-[#165144] dark:text-[#41B784]">Ops</span>
           </span>
           {subtitle && (
             <span className="text-[11px] text-ink-3 leading-tight truncate mt-0.5">

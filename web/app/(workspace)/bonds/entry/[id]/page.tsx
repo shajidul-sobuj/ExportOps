@@ -6,12 +6,13 @@ import { getAuthContext } from '@/lib/auth/tenancy';
 import { canDeleteData } from '@/lib/auth/roles';
 import BalanceBar from '@/components/domain/BalanceBar';
 import Breadcrumbs from '@/components/domain/Breadcrumbs';
+import CircularRing from '@/components/domain/CircularRing';
 import { LcBondStatusChip } from '@/components/domain/StatusChip';
 import {
   BondCloseButton,
   DeleteUtilizationButton,
 } from '@/components/workspace/BondDetailActions';
-import { formatDhakaDate } from '@/lib/format';
+import { daysUntilDhaka, formatDhakaDate } from '@/lib/format';
 
 export default async function BondEntryDetailPage({
   params,
@@ -47,6 +48,8 @@ export default async function BondEntryDetailPage({
   const used = Number(balance?.used ?? 0);
   const remaining = Number(balance?.remaining ?? allowed - used);
   const isAdmin = canDeleteData(ctx.role);
+  const usedPct = allowed > 0 ? Math.round((used / allowed) * 100) : 0;
+  const expiryDays = daysUntilDhaka(entry.expiry_date as string | null);
 
   return (
     <div className="space-y-6">
@@ -81,28 +84,51 @@ export default async function BondEntryDetailPage({
         <BondCloseButton bondId={String(entry.id)} status={String(entry.status)} />
       </div>
 
-      <section className="rounded-2xl bg-surface-1 border border-line-strong p-5 sm:p-6 space-y-5">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
-          <div className="rounded-xl bg-surface-2/60 border border-line p-3.5">
-            <div className="text-xs text-ink-3">Allowed</div>
-            <div className="mt-1 font-mono font-semibold text-ink-1">
-              {allowed} {entry.unit}
+      <section className="rounded-3xl bg-surface-1 border border-line p-5 sm:p-6 space-y-5">
+        <div className="flex flex-col md:flex-row items-start md:items-center gap-6">
+          <div className="flex items-center gap-5 shrink-0">
+            <div className="flex flex-col items-center gap-1">
+              <CircularRing
+                percent={usedPct}
+                centerText={`${usedPct}%`}
+                subText="used"
+                tone={remaining < 0 ? 'err' : usedPct >= 90 ? 'warn' : 'ok'}
+              />
+              <span className="text-[11px] font-medium text-ink-3">Entitlement</span>
+            </div>
+            <div className="flex flex-col items-center gap-1">
+              <CircularRing
+                percent={expiryDays === null ? 50 : Math.max(5, Math.min(100, Math.round((expiryDays / 90) * 100)))}
+                centerText={expiryDays === null ? '—' : expiryDays < 0 ? '0d' : `${expiryDays}d`}
+                subText={expiryDays !== null && expiryDays < 0 ? 'expired' : 'left'}
+                tone={expiryDays !== null && expiryDays <= 7 ? 'err' : expiryDays !== null && expiryDays <= 14 ? 'warn' : 'forest'}
+              />
+              <span className="text-[11px] font-medium text-ink-3">UD Validity</span>
             </div>
           </div>
-          <div className="rounded-xl bg-surface-2/60 border border-line p-3.5">
-            <div className="text-xs text-ink-3">Used</div>
-            <div className="mt-1 font-mono font-semibold text-ink-1">
-              {used} {entry.unit}
+
+          <div className="flex-1 w-full grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
+            <div className="rounded-2xl bg-surface-2/60 border border-line p-3.5">
+              <div className="text-xs text-ink-3">Allowed</div>
+              <div className="mt-1 font-mono font-semibold text-ink-1">
+                {allowed} {entry.unit}
+              </div>
             </div>
-          </div>
-          <div className="rounded-xl bg-surface-2/60 border border-line p-3.5">
-            <div className="text-xs text-ink-3">Remaining</div>
-            <div
-              className={`mt-1 font-mono font-semibold ${
-                remaining < 0 ? 'text-rose-400' : 'text-emerald-300'
-              }`}
-            >
-              {remaining} {entry.unit}
+            <div className="rounded-2xl bg-surface-2/60 border border-line p-3.5">
+              <div className="text-xs text-ink-3">Used</div>
+              <div className="mt-1 font-mono font-semibold text-ink-1">
+                {used} {entry.unit}
+              </div>
+            </div>
+            <div className="rounded-2xl bg-surface-2/60 border border-line p-3.5">
+              <div className="text-xs text-ink-3">Remaining</div>
+              <div
+                className={`mt-1 font-mono font-semibold ${
+                  remaining < 0 ? 'text-[#DD5555]' : 'text-[#165144] dark:text-[#41B784]'
+                }`}
+              >
+                {remaining} {entry.unit}
+              </div>
             </div>
           </div>
         </div>

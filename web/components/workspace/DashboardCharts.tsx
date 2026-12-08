@@ -1,292 +1,282 @@
 import React from 'react';
 import Link from 'next/link';
-import { ArrowRight, BarChart3, Landmark, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Landmark, ShieldCheck, Ship } from 'lucide-react';
 import { formatMoney } from '@/lib/format';
 
 export interface DashboardChartsProps {
-  compliance: {
-    clearCount: number;
-    warningOnlyCount: number;
-    errorCount: number;
-  };
-  lcPortfolio: {
-    currency: string;
-    totalLimit: number;
-    totalLimitWithTol: number;
-    totalUsed: number;
-    openCount: number;
-  };
-  pipeline: {
-    draft: number;
-    inProgress: number;
-    readyToShip: number;
-    shippedOrClosed: number;
-  };
+  totalShipments: number;
+  readyCount: number;
+  inProgressCount: number;
+  draftCount: number;
+  shippedCount: number;
+  errorShipmentCount: number;
+  lcTotalLimit: number;
+  lcTotalUsed: number;
+  lcCurrency: string;
+  openLcCount: number;
+  lcTopBars?: {
+    id: string;
+    lc_number: string;
+    pct: number;
+    remainingLabel: string;
+    overLimit: boolean;
+  }[];
+  recentActivities?: {
+    id: string;
+    text: string;
+    dateLabel: string;
+  }[];
 }
 
 export default function DashboardCharts({
-  compliance,
-  lcPortfolio,
-  pipeline,
+  totalShipments,
+  readyCount,
+  inProgressCount,
+  draftCount,
+  shippedCount,
+  errorShipmentCount,
+  lcTotalLimit,
+  lcTotalUsed,
+  lcCurrency,
+  openLcCount,
+  lcTopBars = [],
+  recentActivities = [],
 }: DashboardChartsProps) {
-  const totalChecked =
-    compliance.clearCount + compliance.warningOnlyCount + compliance.errorCount;
-  const clearPct =
-    totalChecked > 0 ? Math.round((compliance.clearCount / totalChecked) * 100) : 100;
-
-  // SVG Donut ring geometry (r = 38, circumference = 2 * pi * 38 ≈ 238.76)
-  const C = 238.76;
-  const clearLen = totalChecked > 0 ? (compliance.clearCount / totalChecked) * C : C;
-  const warnLen = totalChecked > 0 ? (compliance.warningOnlyCount / totalChecked) * C : 0;
-  const errLen = totalChecked > 0 ? (compliance.errorCount / totalChecked) * C : 0;
+  const activeTotal = Math.max(totalShipments, 1);
+  const cleanCount = Math.max(0, totalShipments - errorShipmentCount);
+  const compliancePct =
+    totalShipments === 0 ? 100 : Math.round((cleanCount / totalShipments) * 100);
 
   const lcUtilPct =
-    lcPortfolio.totalLimit > 0
-      ? Math.round((lcPortfolio.totalUsed / lcPortfolio.totalLimit) * 100)
-      : 0;
-  const lcRemaining = lcPortfolio.totalLimit - lcPortfolio.totalUsed;
-  const lcBarPct = Math.min(
-    100,
-    lcPortfolio.totalLimitWithTol > 0
-      ? (lcPortfolio.totalUsed / lcPortfolio.totalLimitWithTol) * 100
-      : 0
-  );
+    lcTotalLimit > 0 ? Math.min(100, Math.round((lcTotalUsed / lcTotalLimit) * 100)) : 0;
+  const lcOver = lcTotalLimit > 0 && lcTotalUsed > lcTotalLimit;
 
-  const totalShipments =
-    pipeline.draft + pipeline.inProgress + pipeline.readyToShip + pipeline.shippedOrClosed;
+  const radius = 38;
+  const circumference = 2 * Math.PI * radius;
+  const lcDashOffset = circumference * (1 - lcUtilPct / 100);
+  const lcRingStroke = lcOver ? '#DD5555' : lcUtilPct >= 85 ? '#EFC352' : '#41B784';
 
-  const pipeSegments = [
-    { key: 'Draft', count: pipeline.draft, color: 'bg-slate-400', dot: 'bg-slate-400' },
-    { key: 'In progress', count: pipeline.inProgress, color: 'bg-amber-400', dot: 'bg-amber-500' },
-    {
-      key: 'Ready to ship',
-      count: pipeline.readyToShip,
-      color: 'bg-emerald-500',
-      dot: 'bg-emerald-500',
-    },
-    {
-      key: 'Shipped / Closed',
-      count: pipeline.shippedOrClosed,
-      color: 'bg-sky-500',
-      dot: 'bg-sky-500',
-    },
+  const compDashOffset = circumference * (1 - compliancePct / 100);
+  const compRingStroke =
+    compliancePct >= 85 ? '#41B784' : compliancePct >= 60 ? '#EFC352' : '#DD5555';
+
+  const stages = [
+    { label: 'Ready to Ship', count: readyCount, color: '#41B784' },
+    { label: 'In Progress', count: inProgressCount, color: '#EFC352' },
+    { label: 'Draft / New', count: draftCount, color: '#94A3B8' },
+    { label: 'Shipped / Closed', count: shippedCount, color: '#165144' },
   ];
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-      {/* 1. Compliance Health Donut */}
-      <section className="rounded-2xl bg-surface-1 border border-line p-5 flex flex-col justify-between gap-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-ink-1 flex items-center gap-2">
-            <span className="w-7 h-7 rounded-lg bg-emerald-500/12 border border-emerald-500/30 flex items-center justify-center text-emerald-500">
-              <ShieldCheck className="w-4 h-4" />
-            </span>
-            <span>Compliance Health</span>
-          </h2>
-          <span className="text-[11px] font-mono text-ink-3">{totalChecked} active</span>
-        </div>
-
-        <div className="flex items-center gap-5">
-          <div className="relative w-24 h-24 shrink-0">
-            <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90" aria-hidden="true">
-              <circle
-                cx="50"
-                cy="50"
-                r="38"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="11"
-                className="text-slate-200 dark:text-slate-800"
-              />
-              {clearLen > 0 && (
-                <circle
-                  cx="50"
-                  cy="50"
-                  r="38"
-                  fill="none"
-                  stroke="#10b981"
-                  strokeWidth="11"
-                  strokeDasharray={`${clearLen} ${C}`}
-                  strokeDashoffset="0"
-                />
-              )}
-              {warnLen > 0 && (
-                <circle
-                  cx="50"
-                  cy="50"
-                  r="38"
-                  fill="none"
-                  stroke="#f59e0b"
-                  strokeWidth="11"
-                  strokeDasharray={`${warnLen} ${C}`}
-                  strokeDashoffset={`${-clearLen}`}
-                />
-              )}
-              {errLen > 0 && (
-                <circle
-                  cx="50"
-                  cy="50"
-                  r="38"
-                  fill="none"
-                  stroke="#f43f5e"
-                  strokeWidth="11"
-                  strokeDasharray={`${errLen} ${C}`}
-                  strokeDashoffset={`${-(clearLen + warnLen)}`}
-                />
-              )}
-            </svg>
-            <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <span className="text-lg font-bold font-mono text-ink-1 leading-none">
-                {clearPct}%
-              </span>
-              <span className="text-[10px] text-ink-3 mt-0.5">clear</span>
-            </div>
-          </div>
-
-          <div className="flex-1 space-y-2 text-xs">
-            <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-2 text-ink-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-                <span>Clear of errors</span>
-              </span>
-              <span className="font-mono font-semibold text-ink-1">{compliance.clearCount}</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-2 text-ink-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-amber-500" />
-                <span>Warnings only</span>
-              </span>
-              <span className="font-mono font-semibold text-ink-1">
-                {compliance.warningOnlyCount}
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-2 text-ink-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-rose-500" />
-                <span>Open errors</span>
-              </span>
-              <span className="font-mono font-semibold text-rose-500">{compliance.errorCount}</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 2. LC Portfolio Exposure */}
-      <section className="rounded-2xl bg-surface-1 border border-line p-5 flex flex-col justify-between gap-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-ink-1 flex items-center gap-2">
-            <span className="w-7 h-7 rounded-lg bg-emerald-500/12 border border-emerald-500/30 flex items-center justify-center text-emerald-500">
-              <Landmark className="w-4 h-4" />
-            </span>
-            <span>LC Portfolio Exposure</span>
-          </h2>
-          <Link
-            href="/bonds"
-            className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400 hover:underline"
-          >
-            <span>BondIQ</span>
-            <ArrowRight className="w-3 h-3" />
-          </Link>
-        </div>
-
-        <div className="space-y-3">
-          <div className="flex items-baseline justify-between gap-2">
-            <div>
-              <div className="text-[11px] text-ink-3">Confirmed invoices drawn</div>
-              <div className="text-xl font-bold font-mono text-ink-1">
-                {formatMoney(lcPortfolio.totalUsed, lcPortfolio.currency)}
-              </div>
-            </div>
-            <span
-              className={`px-2 py-0.5 rounded-md border text-xs font-mono font-semibold ${
-                lcUtilPct > 100
-                  ? 'bg-rose-500/15 border-rose-500/30 text-rose-400'
-                  : lcUtilPct >= 85
-                    ? 'bg-amber-500/15 border-amber-500/30 text-amber-400'
-                    : 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400'
-              }`}
+      {/* 1. Performance / LC Utilization Bars (thin horizontal progress bars) */}
+      <div className="rounded-3xl bg-surface-1 border border-line p-5 flex flex-col justify-between gap-4">
+        <div>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-ink-1">LC Utilization &amp; Headroom</h2>
+            <Link
+              href="/bonds"
+              className="text-xs font-medium text-[#165144] dark:text-[#41B784] hover:underline"
             >
-              {lcUtilPct}% drawn
-            </span>
+              BondIQ →
+            </Link>
           </div>
-
-          <div className="h-2.5 w-full rounded-full bg-surface-2 overflow-hidden border border-line">
-            <div
-              className={`h-full rounded-full transition-all ${
-                lcPortfolio.totalUsed > lcPortfolio.totalLimitWithTol
-                  ? 'bg-rose-500'
-                  : lcPortfolio.totalUsed > lcPortfolio.totalLimit
-                    ? 'bg-amber-500'
-                    : 'bg-emerald-500'
-              }`}
-              style={{ width: `${lcBarPct}%` }}
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-2 pt-1 text-xs">
-            <div className="rounded-lg bg-surface-2 border border-line px-2.5 py-1.5">
-              <div className="text-[10px] text-ink-3">Open LC Total ({lcPortfolio.openCount})</div>
-              <div className="font-mono font-semibold text-ink-1">
-                {formatMoney(lcPortfolio.totalLimit, lcPortfolio.currency)}
-              </div>
-            </div>
-            <div className="rounded-lg bg-surface-2 border border-line px-2.5 py-1.5">
-              <div className="text-[10px] text-ink-3">Net Remaining</div>
-              <div
-                className={`font-mono font-semibold ${
-                  lcRemaining < 0 ? 'text-rose-500' : 'text-emerald-600 dark:text-emerald-400'
-                }`}
-              >
-                {formatMoney(lcRemaining, lcPortfolio.currency)}
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 3. Shipment Pipeline */}
-      <section className="rounded-2xl bg-surface-1 border border-line p-5 flex flex-col justify-between gap-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-ink-1 flex items-center gap-2">
-            <span className="w-7 h-7 rounded-lg bg-sky-500/12 border border-sky-500/30 flex items-center justify-center text-sky-500">
-              <BarChart3 className="w-4 h-4" />
-            </span>
-            <span>Shipment Pipeline</span>
-          </h2>
-          <span className="text-[11px] font-mono text-ink-3">{totalShipments} total</span>
+          <p className="text-[11px] text-ink-3 mt-0.5">
+            {openLcCount} open LC{openLcCount === 1 ? '' : 's'} tracked against base + tolerance
+          </p>
         </div>
 
-        <div className="space-y-3">
-          <div className="h-3 w-full rounded-full bg-surface-2 overflow-hidden flex border border-line">
-            {totalShipments > 0 &&
-              pipeSegments.map((seg) =>
-                seg.count > 0 ? (
-                  <div
-                    key={seg.key}
-                    title={`${seg.key}: ${seg.count}`}
-                    className={`${seg.color} h-full transition-all`}
-                    style={{ width: `${(seg.count / totalShipments) * 100}%` }}
+        <div className="space-y-3.5">
+          {lcTopBars.length === 0 ? (
+            <div className="py-6 text-center text-xs text-ink-3">
+              No open LCs yet. Confirm an LC PDF to track balances automatically.
+            </div>
+          ) : (
+            lcTopBars.slice(0, 5).map((lc) => {
+              const fill = lc.overLimit
+                ? '#DD5555'
+                : lc.pct >= 85
+                  ? '#EFC352'
+                  : '#41B784';
+              return (
+                <Link key={lc.id} href={`/bonds/lc/${lc.id}`} className="block group space-y-1.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-mono font-semibold text-ink-1 group-hover:text-[#165144] dark:group-hover:text-[#41B784] truncate">
+                      {lc.lc_number}
+                    </span>
+                    <span className="font-mono font-semibold text-ink-2 tabular-nums">
+                      {lc.pct}%
+                    </span>
+                  </div>
+                  <div className="h-1.5 w-full rounded-full bg-surface-2 overflow-hidden">
+                    <div
+                      className="h-full rounded-full transition-all"
+                      style={{ width: `${Math.min(100, Math.max(4, lc.pct))}%`, backgroundColor: fill }}
+                    />
+                  </div>
+                  <div className="text-[10px] text-ink-3 font-mono">{lc.remainingLabel}</div>
+                </Link>
+              );
+            })
+          )}
+        </div>
+      </div>
+
+      {/* 2. Dotted-Line Live Audit Activities */}
+      <div className="rounded-3xl bg-surface-1 border border-line p-5 flex flex-col justify-between gap-4">
+        <div>
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-ink-1">Recent Activities</h2>
+            <span className="text-[11px] font-mono text-ink-3">Audit Trail</span>
+          </div>
+          <p className="text-[11px] text-ink-3 mt-0.5">
+            Latest document confirmations, rule checks &amp; updates
+          </p>
+        </div>
+
+        {recentActivities.length === 0 ? (
+          <div className="py-6 text-center text-xs text-ink-3">
+            No workspace activity recorded yet.
+          </div>
+        ) : (
+          <div className="relative pl-5 space-y-3.5 before:content-[''] before:absolute before:left-[9px] before:top-2 before:bottom-2 before:border-l before:border-dashed before:border-line-strong">
+            {recentActivities.slice(0, 5).map((act) => (
+              <div key={act.id} className="relative flex items-start gap-2.5 text-xs">
+                <span className="absolute -left-5 top-0.5 w-4 h-4 rounded-full bg-surface-1 border-2 border-[#165144] dark:border-[#41B784] flex items-center justify-center" />
+                <div className="min-w-0">
+                  <div className="text-ink-1 font-medium leading-snug">{act.text}</div>
+                  <div className="text-[10px] text-ink-3 mt-0.5">{act.dateLabel}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* 3. Objectives / Shipment Pipeline + Dual Readiness Rings */}
+      <div className="rounded-3xl bg-surface-1 border border-line p-5 flex flex-col justify-between gap-5">
+        <div>
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-ink-1 flex items-center gap-1.5">
+              <Ship className="w-4 h-4 text-[#165144] dark:text-[#41B784]" />
+              <span>Shipment Pipeline</span>
+            </h2>
+            <span className="text-sm font-bold font-mono text-ink-1 tabular-nums">
+              {totalShipments}
+            </span>
+          </div>
+          {/* Multi-segment stacked bar (Executive Objectives pattern) */}
+          <div className="mt-3 h-2.5 w-full rounded-full bg-surface-2 overflow-hidden flex gap-0.5">
+            {stages.map((st) => {
+              const pct = (st.count / activeTotal) * 100;
+              if (pct <= 0) return null;
+              return (
+                <div
+                  key={st.label}
+                  style={{ width: `${pct}%`, backgroundColor: st.color }}
+                  className="h-full first:rounded-l-full last:rounded-r-full"
+                  title={`${st.label}: ${st.count}`}
+                />
+              );
+            })}
+          </div>
+          <div className="mt-3 space-y-1.5 text-xs">
+            {stages.map((st) => (
+              <div key={st.label} className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-2 text-ink-2">
+                  <span
+                    className="w-2 h-2 rounded-full shrink-0"
+                    style={{ backgroundColor: st.color }}
                   />
-                ) : null
-              )}
-          </div>
-
-          <div className="grid grid-cols-2 gap-2 text-xs">
-            {pipeSegments.map((seg) => (
-              <div
-                key={seg.key}
-                className="flex items-center justify-between rounded-lg bg-surface-2 border border-line px-2.5 py-1.5"
-              >
-                <span className="inline-flex items-center gap-1.5 text-ink-2 truncate">
-                  <span className={`w-2 h-2 rounded-full shrink-0 ${seg.dot}`} />
-                  <span className="truncate">{seg.key}</span>
+                  <span>{st.label}</span>
                 </span>
-                <span className="font-mono font-semibold text-ink-1 ml-1">{seg.count}</span>
+                <span className="font-mono font-semibold text-ink-1 tabular-nums">{st.count}</span>
               </div>
             ))}
           </div>
         </div>
-      </section>
+
+        {/* Brainie / Executive Dual Circular Readiness Rings */}
+        <div className="pt-4 border-t border-line grid grid-cols-2 gap-3">
+          <div className="rounded-2xl bg-surface-2/60 border border-line p-3 flex flex-col items-center text-center">
+            <div className="relative w-20 h-20">
+              <svg viewBox="0 0 96 96" className="w-full h-full -rotate-90" aria-hidden="true">
+                <circle
+                  cx="48"
+                  cy="48"
+                  r={radius}
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="7"
+                  className="text-line"
+                />
+                <circle
+                  cx="48"
+                  cy="48"
+                  r={radius}
+                  fill="none"
+                  stroke={compRingStroke}
+                  strokeWidth="7"
+                  strokeLinecap="round"
+                  strokeDasharray={circumference}
+                  strokeDashoffset={compDashOffset}
+                />
+              </svg>
+              <div className="absolute inset-0 flex items-center justify-center font-mono text-sm font-bold text-ink-1">
+                {compliancePct}%
+              </div>
+            </div>
+            <div className="mt-1.5 text-[11px] font-semibold text-ink-1 flex items-center gap-1">
+              <ShieldCheck className="w-3 h-3 text-[#41B784]" />
+              <span>Clean Rate</span>
+            </div>
+          </div>
+
+          <div className="rounded-2xl bg-surface-2/60 border border-line p-3 flex flex-col items-center text-center">
+            <div className="relative w-20 h-20">
+              <svg viewBox="0 0 96 96" className="w-full h-full -rotate-90" aria-hidden="true">
+                <circle
+                  cx="48"
+                  cy="48"
+                  r={radius}
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="7"
+                  className="text-line"
+                />
+                <circle
+                  cx="48"
+                  cy="48"
+                  r={radius}
+                  fill="none"
+                  stroke={lcRingStroke}
+                  strokeWidth="7"
+                  strokeLinecap="round"
+                  strokeDasharray={circumference}
+                  strokeDashoffset={lcDashOffset}
+                />
+              </svg>
+              <div className="absolute inset-0 flex items-center justify-center font-mono text-sm font-bold text-ink-1">
+                {lcUtilPct}%
+              </div>
+            </div>
+            <div className="mt-1.5 text-[11px] font-semibold text-ink-1 flex items-center gap-1">
+              <Landmark className="w-3 h-3 text-[#165144] dark:text-[#41B784]" />
+              <span>LC Used</span>
+            </div>
+          </div>
+        </div>
+
+        <Link
+          href="/bonds"
+          className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0b1612] font-semibold text-xs py-2.5 px-4 transition-colors"
+        >
+          <span>
+            {formatMoney(lcTotalUsed, lcCurrency)} Utilized · Open BondIQ
+          </span>
+          <ArrowRight className="w-3.5 h-3.5" />
+        </Link>
+      </div>
     </div>
   );
 }

@@ -7,12 +7,16 @@ import {
   AlertTriangle,
   CheckCircle2,
   Filter,
+  Grid2x2Check,
   RefreshCw,
+  X,
 } from 'lucide-react';
 import FindingCard, { type DiscrepancyItem } from '@/components/domain/FindingCard';
 
 const SEV_ORDER: Record<string, number> = { error: 0, warning: 1, info: 2 };
 const STATUS_ORDER: Record<string, number> = { open: 0, acknowledged: 1, resolved: 2 };
+
+const ALL_RULE_IDS = Array.from({ length: 28 }, (_, i) => `R${String(i + 1).padStart(2, '0')}`);
 
 export default function ShipmentDiscrepanciesPanel({
   shipmentId,
@@ -24,6 +28,7 @@ export default function ShipmentDiscrepanciesPanel({
   const router = useRouter();
   const [findings, setFindings] = useState<DiscrepancyItem[]>(initialFindings);
   const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [selectedRuleId, setSelectedRuleId] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -40,15 +45,42 @@ export default function ShipmentDiscrepanciesPanel({
     return { openErrors, openWarnings, resolved };
   }, [findings]);
 
+  // Rule status lookup for the compact R01-R28 matrix (Brainie numbered map pattern)
+  const ruleStateMap = useMemo(() => {
+    const map = new Map<string, 'error' | 'warning' | 'resolved' | 'pass'>();
+    for (const f of findings) {
+      const id = f.rule_id.toUpperCase();
+      if (f.status === 'open') {
+        if (f.severity === 'error') {
+          map.set(id, 'error');
+        } else if (map.get(id) !== 'error') {
+          map.set(id, 'warning');
+        }
+      } else if (!map.has(id)) {
+        map.set(id, 'resolved');
+      }
+    }
+    return map;
+  }, [findings]);
+
+  const passedRulesCount = useMemo(() => {
+    let flagged = 0;
+    for (const state of ruleStateMap.values()) {
+      if (state === 'error' || state === 'warning') flagged += 1;
+    }
+    return ALL_RULE_IDS.length - flagged;
+  }, [ruleStateMap]);
+
   const sorted = useMemo(() => {
     return findings
       .filter((f) => statusFilter === 'all' || f.status === statusFilter)
+      .filter((f) => !selectedRuleId || f.rule_id.toUpperCase() === selectedRuleId)
       .sort(
         (a, b) =>
           (SEV_ORDER[a.severity] ?? 9) - (SEV_ORDER[b.severity] ?? 9) ||
           (STATUS_ORDER[a.status] ?? 9) - (STATUS_ORDER[b.status] ?? 9)
       );
-  }, [findings, statusFilter]);
+  }, [findings, statusFilter, selectedRuleId]);
 
   async function handleRerun() {
     setError(null);
@@ -81,18 +113,70 @@ export default function ShipmentDiscrepanciesPanel({
 
   return (
     <section className="space-y-4">
-      <div className="rounded-xl bg-surface-1 border border-line p-3.5 flex flex-wrap items-center justify-between gap-3">
+      {/* Compact R01-R28 Compliance Rule Map (Brainie Numbered Matrix pattern) */}
+      <div className="rounded-2xl bg-surface-1 border border-line p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-xs font-semibold text-ink-1">
+            <Grid2x2Check className="w-4 h-4 text-[#165144] dark:text-[#41B784]" />
+            <span>28-Rule Compliance Matrix (R01–R28)</span>
+            <span className="px-2 py-0.5 rounded-full bg-[#D2E3AA]/60 dark:bg-[#165144]/40 text-[#165144] dark:text-[#D2E3AA] font-mono text-[11px]">
+              {passedRulesCount}/28 Clear
+            </span>
+          </div>
+          {selectedRuleId && (
+            <button
+              type="button"
+              onClick={() => setSelectedRuleId(null)}
+              className="inline-flex items-center gap-1 text-[11px] font-medium text-[#165144] dark:text-[#41B784] hover:underline"
+            >
+              <X className="w-3 h-3" />
+              <span>Clear filter ({selectedRuleId})</span>
+            </button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-7 sm:grid-cols-[repeat(14,minmax(0,1fr))] gap-1.5">
+          {ALL_RULE_IDS.map((rid) => {
+            const state = ruleStateMap.get(rid) ?? 'pass';
+            const isSelected = selectedRuleId === rid;
+            const tileClass =
+              state === 'error'
+                ? 'bg-[#DD5555] text-white border-[#DD5555] font-bold shadow-sm'
+                : state === 'warning'
+                  ? 'bg-[#EFC352] text-[#212121] border-[#EFC352] font-bold shadow-sm'
+                  : state === 'resolved'
+                    ? 'bg-[#D2E3AA]/70 text-[#165144] border-[#165144]/25 font-semibold'
+                    : 'bg-surface-2/80 text-ink-3 border-line hover:border-line-strong';
+            return (
+              <button
+                key={rid}
+                type="button"
+                onClick={() => setSelectedRuleId((prev) => (prev === rid ? null : rid))}
+                title={`${rid}: ${state === 'pass' ? 'Clear' : state}`}
+                className={`h-8 rounded-lg border text-[10px] font-mono flex items-center justify-center transition-all ${tileClass} ${
+                  isSelected ? 'ring-2 ring-[#165144] dark:ring-white ring-offset-1 ring-offset-surface-1 scale-105' : ''
+                }`}
+              >
+                {rid}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Filter & Action Toolbar */}
+      <div className="rounded-2xl bg-surface-1 border border-line p-3.5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2 text-xs">
-            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-300 font-mono">
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#DD5555]/12 border border-[#DD5555]/30 text-[#DD5555] font-mono font-semibold">
               <AlertOctagon className="w-3.5 h-3.5" />
               <span>{counts.openErrors} err</span>
             </span>
-            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 font-mono">
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#EFC352]/20 border border-[#EFC352]/40 text-[#9a6b00] dark:text-[#EFC352] font-mono font-semibold">
               <AlertTriangle className="w-3.5 h-3.5" />
               <span>{counts.openWarnings} warn</span>
             </span>
-            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 font-mono">
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#D2E3AA]/55 dark:bg-[#41B784]/15 border border-[#165144]/20 text-[#165144] dark:text-[#41B784] font-mono font-semibold">
               <CheckCircle2 className="w-3.5 h-3.5" />
               <span>{counts.resolved} resolved</span>
             </span>
@@ -107,7 +191,7 @@ export default function ShipmentDiscrepanciesPanel({
               id="findingFilter"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="rounded-lg bg-surface-2 border border-line-strong pl-8 pr-3 py-1.5 text-xs text-ink-1"
+              className="rounded-xl bg-surface-2 border border-line-strong pl-8 pr-3 py-1.5 text-xs text-ink-1"
             >
               <option value="all">All ({findings.length})</option>
               <option value="open">
@@ -127,7 +211,7 @@ export default function ShipmentDiscrepanciesPanel({
           type="button"
           disabled={running}
           onClick={() => void handleRerun()}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/20 px-3.5 py-2 text-xs font-medium text-emerald-200 transition-colors"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0b1612] font-semibold px-3.5 py-2 text-xs transition-colors"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${running ? 'animate-spin' : ''}`} />
           <span>{running ? 'Running checks...' : 'Re-run checks'}</span>
@@ -137,9 +221,9 @@ export default function ShipmentDiscrepanciesPanel({
       {error && (
         <div
           role="alert"
-          className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-200 flex items-center gap-2"
+          className="rounded-xl border border-[#DD5555]/30 bg-[#DD5555]/10 px-4 py-3 text-xs text-[#b83232] dark:text-rose-200 flex items-center gap-2"
         >
-          <AlertOctagon className="w-4 h-4 shrink-0 text-rose-400" />
+          <AlertOctagon className="w-4 h-4 shrink-0 text-[#DD5555]" />
           <span>{error}</span>
         </div>
       )}
@@ -147,23 +231,25 @@ export default function ShipmentDiscrepanciesPanel({
       {notice && (
         <div
           role="status"
-          className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-200 flex items-center gap-2"
+          className="rounded-xl border border-[#165144]/25 bg-[#D2E3AA]/40 dark:bg-[#165144]/30 px-4 py-3 text-xs text-[#165144] dark:text-[#D2E3AA] flex items-center gap-2"
         >
-          <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{notice}</span>
         </div>
       )}
 
       {sorted.length === 0 ? (
         <div className="rounded-2xl bg-surface-1 border border-line p-10 text-center space-y-2.5">
-          <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 mx-auto">
+          <div className="w-12 h-12 rounded-2xl bg-[#D2E3AA]/60 dark:bg-[#165144]/40 flex items-center justify-center text-[#165144] dark:text-[#41B784] mx-auto">
             <CheckCircle2 className="w-6 h-6" />
           </div>
           <p className="text-sm font-semibold text-ink-1">
-            No problems found. Documents agree with each other and with the LC.
+            {selectedRuleId
+              ? `Rule ${selectedRuleId} passed with no active discrepancies.`
+              : 'No problems found. Documents agree with each other and with the LC.'}
           </p>
           <p className="text-xs text-ink-3">
-            Deterministic rules R01–R23 re-run automatically whenever you confirm a document.
+            Deterministic rules R01–R28 re-run automatically whenever you confirm a document.
           </p>
         </div>
       ) : (
