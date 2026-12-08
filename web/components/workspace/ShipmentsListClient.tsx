@@ -162,7 +162,7 @@ export default function ShipmentsListClient({
   return (
     <div className="space-y-5">
       {/* Top Action Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3.5">
         <div className="flex items-start gap-3">
           <div className="w-10 h-10 rounded-xl bg-[#D2E3AA]/60 dark:bg-[#165144]/40 border border-[#165144]/20 flex items-center justify-center text-[#165144] dark:text-[#D2E3AA] shrink-0">
             <Ship className="w-5 h-5" />
@@ -176,8 +176,8 @@ export default function ShipmentsListClient({
                 {stats.total} shipments
               </span>
             </div>
-            <p className="text-xs sm:text-sm text-ink-3 mt-0.5">
-              Track global export routes, vessel cut-offs, and pre-shipment document compliance.
+            <p className="text-xs text-ink-3 mt-0.5">
+              Track global export routes, vessel cut-offs, and pre-shipment compliance.
             </p>
           </div>
         </div>
@@ -305,8 +305,8 @@ export default function ShipmentsListClient({
               />
             </div>
 
-            {/* Filter Pills */}
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-[11px]">
+            {/* Filter Pills (wraps cleanly with zero edge clipping) */}
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
               {[
                 { id: 'all', label: `All (${stats.total})` },
                 { id: 'errors', label: `Errors (${stats.withErrors})` },
@@ -318,7 +318,7 @@ export default function ShipmentsListClient({
                   key={pill.id}
                   type="button"
                   onClick={() => setStatusFilter(pill.id)}
-                  className={`px-2.5 py-1.5 rounded-lg font-semibold whitespace-nowrap transition-colors ${
+                  className={`px-2.5 py-1 rounded-lg font-semibold whitespace-nowrap transition-colors ${
                     statusFilter === pill.id
                       ? 'bg-[#165144] text-white dark:bg-white dark:text-[#141517] shadow-sm'
                       : 'bg-surface-2 text-ink-3 hover:text-ink-1'

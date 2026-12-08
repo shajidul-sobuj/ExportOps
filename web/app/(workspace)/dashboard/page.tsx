@@ -320,10 +320,11 @@ export default async function DashboardPage() {
             }
           : null;
 
-  // 6-Tile Pastel Circular KPI Strip (Executive Dual-Mode Dashboard pattern)
+  // 6-Tile Pastel Circular KPI Strip (MarineX 2x3 cluster)
   const sixTiles = [
     {
       label: 'Active Shipments',
+      sub: activeShipments.length === 1 ? '1 active order' : `${activeShipments.length} in pipeline`,
       count: activeShipments.length,
       href: '/shipments',
       icon: Ship,
@@ -331,6 +332,7 @@ export default async function DashboardPage() {
     },
     {
       label: 'Open Errors',
+      sub: shipmentsWithErrors.length > 0 ? 'Action required' : 'All checks clear',
       count: shipmentsWithErrors.length,
       href: '/shipments',
       icon: AlertOctagon,
@@ -338,6 +340,7 @@ export default async function DashboardPage() {
     },
     {
       label: 'Needs Review',
+      sub: pendingDocs.length > 0 ? 'Review Studio' : 'Queue clear',
       count: pendingDocs.length,
       href: '/documents',
       icon: ScanSearch,
@@ -345,6 +348,7 @@ export default async function DashboardPage() {
     },
     {
       label: 'LCs ≤ 14 Days',
+      sub: 'Expiring soon',
       count: lcsExpiring14.length,
       href: '/bonds',
       icon: Landmark,
@@ -352,6 +356,7 @@ export default async function DashboardPage() {
     },
     {
       label: 'Bonds ≤ 14 Days',
+      sub: 'UD / Bond ledger',
       count: bondsExpiring14.length,
       href: '/bonds',
       icon: Scale,
@@ -359,6 +364,7 @@ export default async function DashboardPage() {
     },
     {
       label: 'Bank-Ready',
+      sub: 'Cleared R01–R28',
       count: readyShipments.length,
       href: '/shipments',
       icon: ShieldCheck,
@@ -389,7 +395,7 @@ export default async function DashboardPage() {
       subtitle: `${s.reference} · ${s.buyer_name || 'Export Shipment'}`,
       badge: 'High Risk',
       tone: 'err',
-      primaryCta: { label: 'Inspect Findings', href: `/shipments/${s.id}` },
+      primaryCta: { label: 'Inspect', href: `/shipments/${s.id}` },
       secondaryCta: { label: 'Bank Pack', href: `/shipments/${s.id}/report` },
     });
   }
@@ -503,8 +509,11 @@ export default async function DashboardPage() {
                       <Icon className="w-3.5 h-3.5" />
                     </span>
                   </div>
-                  <div className="text-2xl font-bold font-mono text-ink-1 tabular-nums leading-none">
-                    {tile.count}
+                  <div>
+                    <div className="text-3xl font-bold font-mono text-ink-1 tabular-nums leading-none">
+                      {tile.count}
+                    </div>
+                    <div className="text-[11px] text-ink-3 mt-1.5 truncate">{tile.sub}</div>
                   </div>
                 </Link>
               );
@@ -530,6 +539,7 @@ export default async function DashboardPage() {
 
             <div className="flex-1 flex flex-col justify-center">
               <ExportRouteMap
+                compact
                 portOfLoading={focusShipment?.port_of_loading ?? 'Chattogram, Bangladesh'}
                 portOfDischarge={focusShipment?.port_of_discharge ?? 'Hamburg, Germany'}
                 status={focusShipment?.status ?? 'in_progress'}
