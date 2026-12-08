@@ -34,12 +34,16 @@ const FAQS = [
   },
 ];
 
-export default function FaqAccordion() {
+export default function FaqAccordion({
+  items = FAQS,
+}: {
+  items?: { q: string; a: string }[];
+}) {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   return (
     <div className="space-y-3">
-      {FAQS.map((item, idx) => {
+      {items.map((item, idx) => {
         const isOpen = openIndex === idx;
         return (
           <div

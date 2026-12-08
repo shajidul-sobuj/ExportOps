@@ -27,6 +27,16 @@ const RULE_GROUPS: Record<string, { label: string; rules: RuleCard[] }> = {
       { id: 'R23', title: 'Partial shipment check', severity: 'warning', detail: 'Flags short invoices when LC prohibits partial shipments.' },
     ],
   },
+  bl_ud: {
+    label: 'B/L & UD Compliance (5)',
+    rules: [
+      { id: 'R24', title: 'Late B/L on-board date', severity: 'error', detail: 'Flags when B/L shipped on-board date exceeds LC latest shipment date.' },
+      { id: 'R25', title: 'B/L port mismatch', severity: 'error', detail: 'Compares B/L port of loading and discharge against LC ports.' },
+      { id: 'R26', title: 'B/L vs Packing List totals', severity: 'error', detail: 'Verifies B/L total cartons and gross weight (±2%) against Packing List.' },
+      { id: 'R27', title: 'Clean on-board & LC ref', severity: 'warning', detail: 'Flags claused/unclean B/Ls (UCP 600 Art. 27) and LC number mismatches.' },
+      { id: 'R28', title: 'UD validity & LC match', severity: 'warning', detail: 'Checks BGMEA/BKMEA UD expiry against ship date and linked LC.' },
+    ],
+  },
   cross: {
     label: 'Invoice vs Packing List (4)',
     rules: [
@@ -67,10 +77,10 @@ export default function RuleCatalogueExplorer() {
             key={key}
             type="button"
             onClick={() => setGroupKey(key)}
-            className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all border ${
+            className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors border ${
               groupKey === key
-                ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40 shadow-[0_0_20px_rgba(16,185,129,0.15)]'
-                : 'bg-surface-1 text-ink-3 border-line hover:text-ink-1 hover:border-line-strong'
+                ? 'bg-emerald-600 text-white border-emerald-600 dark:bg-emerald-500 dark:text-slate-950 dark:border-emerald-500 shadow-sm'
+                : 'bg-surface-1 text-ink-2 border-line hover:text-ink-1 hover:border-line-strong'
             }`}
           >
             {grp.label}
@@ -78,26 +88,28 @@ export default function RuleCatalogueExplorer() {
         ))}
       </div>
 
-      <div key={groupKey} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 animate-fade-in">
+      <div key={groupKey} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
         {activeGroup.rules.map((rule) => (
           <div
             key={rule.id}
-            className="hover-card-lift rounded-xl bg-surface-1 border border-line hover:border-emerald-500/35 p-4 space-y-1.5"
+            className="rounded-xl bg-surface-1 border border-line hover:border-line-strong p-4 space-y-1.5 transition-colors"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-xs font-bold text-emerald-400">{rule.id}</span>
+              <span className="font-mono text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                {rule.id}
+              </span>
               <span
-                className={`px-2 py-0.5 rounded-full text-[10px] font-mono uppercase border ${
+                className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold uppercase border ${
                   rule.severity === 'error'
-                    ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
-                    : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                    ? 'bg-rose-500/12 text-rose-700 dark:text-rose-300 border-rose-500/30'
+                    : 'bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/30'
                 }`}
               >
                 {rule.severity}
               </span>
             </div>
             <h3 className="text-sm font-semibold text-ink-1">{rule.title}</h3>
-            <p className="text-xs text-ink-3 leading-relaxed">{rule.detail}</p>
+            <p className="text-xs text-ink-2 leading-relaxed">{rule.detail}</p>
           </div>
         ))}
       </div>

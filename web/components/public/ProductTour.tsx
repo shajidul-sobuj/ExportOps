@@ -41,13 +41,13 @@ const TABS: {
   {
     id: 'discrepancies',
     label: 'Discrepancies',
-    shortDesc: 'Side-by-side R01–R23 findings with doc links',
+    shortDesc: 'Side-by-side R01–R28 findings with doc links',
     icon: ShieldAlert,
   },
   {
     id: 'bondiq',
-    label: 'BondIQ',
-    shortDesc: 'LC ± tolerance balances & UD utilization',
+    label: 'BondIQ & PDF Pack',
+    shortDesc: 'LC ± tolerance balances, UD auto-sync & Bank Pack',
     icon: Landmark,
   },
 ];
@@ -73,24 +73,24 @@ export default function ProductTour() {
               role="tab"
               aria-selected={isSelected}
               onClick={() => setActive(t.id)}
-              className={`rounded-2xl border p-4 text-left transition-all ${
+              className={`rounded-xl border p-4 text-left transition-colors ${
                 isSelected
-                  ? 'bg-emerald-500/12 border-emerald-500/45 shadow-[0_0_24px_rgba(16,185,129,0.14)]'
+                  ? 'bg-emerald-500/10 border-emerald-500/45 shadow-sm'
                   : 'bg-surface-1 border-line hover:border-line-strong hover:bg-surface-2/50'
               }`}
             >
               <div className="flex items-center gap-2.5">
                 <span
-                  className={`w-8 h-8 rounded-xl border flex items-center justify-center shrink-0 ${
+                  className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 ${
                     isSelected
-                      ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300'
+                      ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-300'
                       : 'bg-surface-2 border-line text-ink-3'
                   }`}
                 >
                   <Icon className="w-4 h-4" />
                 </span>
                 <span
-                  className={`text-sm font-semibold ${isSelected ? 'text-emerald-300' : 'text-ink-1'}`}
+                  className={`text-sm font-semibold ${isSelected ? 'text-emerald-700 dark:text-emerald-300' : 'text-ink-1'}`}
                 >
                   {t.label}
                 </span>

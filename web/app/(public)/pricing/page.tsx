@@ -20,7 +20,7 @@ const TIERS = [
       '20 shipments / month',
       '100 documents / month',
       '3 team seats',
-      'Full R01–R23 rule engine & BondIQ',
+      'Full R01–R28 engine, B/L & UD OCR, BondIQ',
     ],
     cta: 'Start free 30-day pilot',
     href: '/signup',
@@ -36,7 +36,8 @@ const TIERS = [
       '100 shipments / month',
       '500 documents / month',
       '5 team seats',
-      'Daily email deadline digests',
+      'Daily EN / বাংলা email & WhatsApp alerts',
+      'Printable A4 Bank Submission Pack (PDF)',
     ],
     cta: 'Request Starter plan',
     href: '/signup',
@@ -51,6 +52,7 @@ const TIERS = [
       '500 shipments / month',
       '2,500 documents / month',
       '15 team seats',
+      'Multi-factory / C&F workspace switcher',
       'Priority onboarding support',
     ],
     cta: 'Request Growth plan',
@@ -80,9 +82,9 @@ export default function PricingPage() {
         <h1 className="text-3xl sm:text-4xl font-extrabold font-display text-ink-1">
           Simple, predictable pricing
         </h1>
-        <p className="text-sm sm:text-base text-ink-3">
-          Start with a free 30-day pilot. Upgrade anytime from Settings via manual invoice (bank
-          transfer or bKash).
+        <p className="text-sm sm:text-base text-ink-2">
+          Start with a free 30-day pilot. Upgrade anytime from Settings via SSLCommerz (Card /
+          bKash / Nagad) or printable A4 Proforma Invoice (bank transfer or bKash).
         </p>
       </div>
 
@@ -92,10 +94,10 @@ export default function PricingPage() {
           return (
             <div
               key={t.name}
-              className={`relative rounded-2xl p-6 flex flex-col justify-between space-y-6 border transition-all hover-card-lift ${
+              className={`relative rounded-2xl p-6 flex flex-col justify-between space-y-6 border transition-colors ${
                 t.highlight
-                  ? 'bg-emerald-500/[0.06] border-emerald-500/45 shadow-[0_0_32px_rgba(16,185,129,0.12)]'
-                  : 'bg-surface-1 border-line'
+                  ? 'bg-surface-1 border-emerald-500/60 shadow-md ring-1 ring-emerald-500/20'
+                  : 'bg-surface-1 border-line hover:border-line-strong'
               }`}
             >
               <div className="space-y-4">
@@ -136,10 +138,10 @@ export default function PricingPage() {
 
               <Link
                 href={t.href}
-                className={`inline-flex items-center justify-center gap-1.5 rounded-xl py-2.5 px-4 text-xs font-semibold transition-colors ${
+                className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2.5 px-4 text-xs font-semibold transition-colors ${
                   t.highlight
-                    ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'
-                    : 'border border-line-strong bg-surface-2 hover:bg-white/[0.06] text-ink-1'
+                    ? 'bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-slate-950'
+                    : 'border border-line-strong bg-surface-2 hover:bg-surface-1 text-ink-1'
                 }`}
               >
                 <span>{t.cta}</span>
@@ -152,12 +154,13 @@ export default function PricingPage() {
 
       <section className="rounded-2xl bg-surface-1 border border-line p-6 space-y-2.5 text-sm text-ink-3">
         <h2 className="text-base font-semibold text-ink-1 flex items-center gap-2">
-          <Landmark className="w-4 h-4 text-emerald-400" />
-          <span>Manual billing &amp; payment instructions (v1)</span>
+          <Landmark className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+          <span>Billing &amp; payment instructions</span>
         </h2>
         <p>
-          To upgrade, click <strong className="text-ink-1">Request upgrade</strong> in Settings. We
-          will confirm within 1 business day and issue an invoice payable via bank transfer or bKash.
+          To upgrade, click <strong className="text-ink-1">Request upgrade</strong> in Settings to
+          pay via SSLCommerz or generate an instant A4 Proforma / Tax Invoice (with your BIN/VAT
+          number) for bank transfer or bKash settlement.
         </p>
         <p className="text-xs text-amber-300 font-mono">
           [FILL: bank transfer account details, bKash merchant number, and invoicing process]

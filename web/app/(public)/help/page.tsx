@@ -21,8 +21,8 @@ const ARTICLES = [
   },
   {
     icon: ShieldAlert,
-    title: '3. Understanding discrepancies and severities',
-    body: 'Error findings (red) flag bank-rejection risks such as amount over LC limit (R02/R03), expired LC (R04/R22), quantity mismatch (R13), or gross weight below net weight (R20). Warning findings (amber) highlight items that need attention such as tolerance usage, missing LC quote (R09), or PO differences (R14). You can acknowledge a finding with a short note or resolve it by uploading a corrected document.',
+    title: '3. Understanding discrepancies and severities (R01–R28)',
+    body: 'Error findings (red) flag bank-rejection risks such as amount over LC limit (R02/R03), expired LC (R04/R22), quantity mismatch (R13), gross weight below net weight (R20), or late B/L on-board dates and carton mismatches (R24–R26). Warning findings (amber) highlight items needing attention such as missing LC quote (R09), PO differences (R14), unclean B/L (R27), or expiring UDs (R28).',
   },
   {
     icon: Landmark,
@@ -36,8 +36,8 @@ const ARTICLES = [
   },
   {
     icon: CreditCard,
-    title: '6. Plans, limits, and upgrading',
-    body: 'The free 30-day Pilot includes 20 shipments, 100 documents, and 3 seats. Track monthly usage in Settings. To upgrade to Starter, Growth, or Enterprise, submit an upgrade request in Settings — our team responds within 1 business day with invoice and bank/bKash instructions.',
+    title: '6. Plans, alerts, and upgrading',
+    body: 'The free 30-day Pilot includes 20 shipments, 100 documents, and 3 seats. Configure English or বাংলা email digests and WhatsApp Business alerts in Settings. Upgrade anytime via SSLCommerz or generate an instant A4 Proforma / Tax Invoice for bank transfer or bKash.',
   },
 ];
 

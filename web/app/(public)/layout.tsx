@@ -10,48 +10,73 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
 
       <main className="flex-1">{children}</main>
 
-      <footer className="border-t border-line bg-surface-1/70">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 text-xs text-ink-3">
-          <div className="space-y-2">
+      <footer className="border-t border-line bg-surface-1">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 grid grid-cols-1 md:grid-cols-12 gap-8 text-xs text-ink-3">
+          <div className="md:col-span-5 space-y-3">
             <BrandLogo size="sm" />
-            <p className="text-ink-3 max-w-sm">
-              AI document control tower for garment exporters in Bangladesh — English &amp; বাংলা extraction, deterministic R01–R23 checks, and BondIQ.
+            <p className="text-ink-2 max-w-sm leading-relaxed">
+              Pre-shipment export document control tower for garment exporters in Bangladesh — English &amp; বাংলা AI OCR, 28 deterministic compliance rules (R01–R28), BondIQ, and WhatsApp alerts.
             </p>
             <p className="inline-flex items-center gap-1.5 text-ink-3">
-              <Mail className="w-3.5 h-3.5 text-emerald-400" />
+              <Mail className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
               <span>Support: [FILL: support email]</span>
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-5">
-            <Link
-              href="/pricing"
-              className="inline-flex items-center gap-1.5 hover:text-ink-1 transition-colors"
-            >
-              <CreditCard className="w-3.5 h-3.5" />
-              <span>Pricing</span>
-            </Link>
-            <Link
-              href="/help"
-              className="inline-flex items-center gap-1.5 hover:text-ink-1 transition-colors"
-            >
-              <BookOpen className="w-3.5 h-3.5" />
-              <span>Help</span>
-            </Link>
-            <Link
-              href="/terms"
-              className="inline-flex items-center gap-1.5 hover:text-ink-1 transition-colors"
-            >
-              <FileText className="w-3.5 h-3.5" />
-              <span>Terms of Service</span>
-            </Link>
-            <Link
-              href="/privacy"
-              className="inline-flex items-center gap-1.5 hover:text-ink-1 transition-colors"
-            >
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Privacy Policy</span>
-            </Link>
+
+          <div className="md:col-span-3 space-y-2.5">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-ink-1">Product</div>
+            <ul className="space-y-2">
+              <li>
+                <Link href="/#product-tour" className="hover:text-ink-1 transition-colors">
+                  Interactive Tour
+                </Link>
+              </li>
+              <li>
+                <Link href="/#rules" className="hover:text-ink-1 transition-colors">
+                  28 Compliance Rules (R01–R28)
+                </Link>
+              </li>
+              <li>
+                <Link href="/pricing" className="inline-flex items-center gap-1.5 hover:text-ink-1 transition-colors">
+                  <CreditCard className="w-3.5 h-3.5" />
+                  <span>Pricing &amp; Plans</span>
+                </Link>
+              </li>
+              <li>
+                <Link href="/login" className="hover:text-ink-1 transition-colors">
+                  Try Interactive Demo
+                </Link>
+              </li>
+            </ul>
           </div>
+
+          <div className="md:col-span-4 space-y-2.5">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-ink-1">Resources &amp; Legal</div>
+            <ul className="space-y-2">
+              <li>
+                <Link href="/help" className="inline-flex items-center gap-1.5 hover:text-ink-1 transition-colors">
+                  <BookOpen className="w-3.5 h-3.5" />
+                  <span>Help Center &amp; Guides</span>
+                </Link>
+              </li>
+              <li>
+                <Link href="/terms" className="inline-flex items-center gap-1.5 hover:text-ink-1 transition-colors">
+                  <FileText className="w-3.5 h-3.5" />
+                  <span>Terms of Service</span>
+                </Link>
+              </li>
+              <li>
+                <Link href="/privacy" className="inline-flex items-center gap-1.5 hover:text-ink-1 transition-colors">
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  <span>Privacy Policy</span>
+                </Link>
+              </li>
+            </ul>
+          </div>
+        </div>
+        <div className="border-t border-line py-4 px-4 sm:px-6 text-[11px] text-ink-3 max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+          <span>ExportOps · Built for Bangladesh RMG &amp; Export Compliance Teams</span>
+          <span>All timestamps in Asia/Dhaka (BST) · UTF-8 English &amp; বাংলা</span>
         </div>
       </footer>
     </div>
