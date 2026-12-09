@@ -13,6 +13,7 @@ import {
   Loader2,
   PackagePlus,
   Scale,
+  ScanText,
   Search,
   ShieldCheck,
   Ship,
@@ -102,6 +103,14 @@ export default function CommandPalette({
         href: '/bonds',
         group: 'Navigation',
         icon: Landmark,
+      },
+      {
+        id: 'nav-research',
+        label: 'Trade Research & Bengali OCR',
+        sublabel: 'Google Web Search & Tesseract EN + বাংলা OCR',
+        href: '/research',
+        group: 'Navigation',
+        icon: ScanText,
       },
       {
         id: 'nav-notifications',

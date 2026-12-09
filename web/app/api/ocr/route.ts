@@ -1,0 +1,143 @@
+import { NextResponse } from 'next/server';
+import { getAuthContext } from '@/lib/auth/tenancy';
+import { hasDemoSessionCookie } from '@/lib/auth/demo';
+import { enforceRateLimit } from '@/lib/security/rate-limit';
+
+const MAX_BYTES = 10 * 1024 * 1024; // 10 MB
+const ALLOWED_LANGS = new Set(['eng', 'ben', 'eng+ben', 'ben+eng']);
+const ALLOWED_MIME = new Set([
+  'application/pdf',
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+]);
+
+export async function POST(request: Request) {
+  const ctx = await getAuthContext();
+  if (!ctx || !ctx.activeCompany) {
+    return NextResponse.json(
+      { error: { code: 'unauthorized', message: 'Sign in to run OCR.' } },
+      { status: 401 }
+    );
+  }
+
+  const rateLimited = enforceRateLimit(ctx.user.id, 'ocr', 20);
+  if (rateLimited) return rateLimited;
+
+  let formData: FormData;
+  try {
+    formData = await request.formData();
+  } catch {
+    return NextResponse.json(
+      { error: { code: 'invalid_form', message: 'Expected multipart/form-data with file and lang.' } },
+      { status: 400 }
+    );
+  }
+
+  const file = formData.get('file');
+  const rawLang = String(formData.get('lang') ?? 'eng+ben').trim().toLowerCase();
+
+  if (!ALLOWED_LANGS.has(rawLang)) {
+    return NextResponse.json(
+      {
+        error: {
+          code: 'invalid_language',
+          message: 'Language must be one of: eng+ben, ben, eng.',
+        },
+      },
+      { status: 400 }
+    );
+  }
+
+  if (!(file instanceof Blob) || file.size === 0) {
+    return NextResponse.json(
+      { error: { code: 'missing_file', message: 'Upload a PDF, JPEG, PNG, or WebP file.' } },
+      { status: 400 }
+    );
+  }
+
+  if (file.size > MAX_BYTES) {
+    return NextResponse.json(
+      { error: { code: 'file_too_large', message: 'File exceeds the 10 MB OCR limit.' } },
+      { status: 413 }
+    );
+  }
+
+  const mime = file.type || '';
+  if (mime && !ALLOWED_MIME.has(mime)) {
+    return NextResponse.json(
+      { error: { code: 'unsupported_type', message: `Unsupported file type: ${mime}` } },
+      { status: 400 }
+    );
+  }
+
+  const workerUrl = process.env.WORKER_URL?.trim();
+  const workerSecret = process.env.WORKER_SECRET?.trim();
+  const filename = 'name' in file && typeof file.name === 'string' ? file.name : 'document';
+
+  if (!workerUrl || !workerSecret) {
+    if (await hasDemoSessionCookie()) {
+      return NextResponse.json({
+        ok: true,
+        engine: 'tesseract_demo_preview',
+        language: rawLang,
+        page_count: 1,
+        text:
+          rawLang === 'ben'
+            ? `ডেমো প্রিভিউ (${filename})\nরপ্তানিকারক: স্যাম্পল গার্মেন্টস লিমিটেড, ঢাকা, বাংলাদেশ\nক্রেতা: নর্থউইন্ড রিটেইল জিএমবিএইচ\nচালান নং: INV-2026/045\nএলসি নং: LC-2026-0457\nমোট পরিমাণ: ৬,০০০ পিস (২০০ কার্টন)`
+            : `Demo OCR Preview (${filename})\nExporter: স্যাম্পল গার্মেন্টস লিমিটেড (Sample Garments Ltd), Dhaka, Bangladesh\nBuyer: Northwind Retail GmbH, Hamburg, Germany\nCommercial Invoice: INV-2026/045 | LC: LC-2026-0457\nPort of Loading: Chattogram (BDCGP) -> Port of Discharge: Hamburg (DEHAM)\nTotal Quantity: 6,000 PCS | Gross Weight: 1,840 KG | Amount: USD 52,000.00`,
+        pages: [{ page: 1, word_count: 42, width: 1200, height: 1600 }],
+      });
+    }
+
+    return NextResponse.json(
+      {
+        error: {
+          code: 'worker_not_configured',
+          message:
+            'Self-hosted Tesseract OCR worker is not configured yet. Set WORKER_URL and WORKER_SECRET in web/.env.local (worker Dockerfile includes tesseract-ocr-eng + tesseract-ocr-ben).',
+        },
+      },
+      { status: 503 }
+    );
+  }
+
+  const forward = new FormData();
+  forward.append('file', file, filename);
+  forward.append('lang', rawLang);
+
+  try {
+    const res = await fetch(`${workerUrl.replace(/\/+$/, '')}/v1/ocr`, {
+      method: 'POST',
+      headers: { 'X-Worker-Secret': workerSecret },
+      body: forward,
+      signal: AbortSignal.timeout(90_000),
+    });
+
+    const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    if (!res.ok) {
+      return NextResponse.json(
+        {
+          error: {
+            code: 'ocr_failed',
+            message:
+              typeof json.detail === 'string' ? json.detail : `OCR worker error (HTTP ${res.status}).`,
+          },
+        },
+        { status: res.status >= 400 && res.status < 600 ? res.status : 502 }
+      );
+    }
+
+    return NextResponse.json(json);
+  } catch (err) {
+    return NextResponse.json(
+      {
+        error: {
+          code: 'worker_unreachable',
+          message: err instanceof Error ? err.message : 'Could not reach OCR worker.',
+        },
+      },
+      { status: 502 }
+    );
+  }
+}

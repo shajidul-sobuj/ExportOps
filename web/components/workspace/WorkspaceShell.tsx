@@ -24,6 +24,7 @@ import {
   Plus,
   Printer,
   ScanSearch,
+  ScanText,
   Search,
   Shield,
   ShieldCheck,
@@ -73,6 +74,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: '/ports', labelKey: 'nav.ports', icon: Globe2, group: 'operations' },
   { href: '/documents', labelKey: 'nav.documents', icon: Files, group: 'operations' },
   { href: '/bonds', labelKey: 'nav.bonds', icon: Landmark, group: 'operations' },
+  { href: '/research', labelKey: 'nav.research', icon: ScanText, group: 'operations' },
   { href: '/notifications', labelKey: 'nav.notifications', icon: Bell, group: 'monitoring' },
   { href: '/settings', labelKey: 'nav.settings', icon: SlidersHorizontal, group: 'workspace' },
 ];
@@ -91,6 +93,7 @@ function resolveHeaderContext(pathname: string): { titleKey: string; icon: Lucid
   if (pathname === '/documents') return { titleKey: 'header.document_hub', icon: Files };
   if (pathname.startsWith('/documents')) return { titleKey: 'header.review_studio', icon: ScanSearch };
   if (pathname.startsWith('/bonds')) return { titleKey: 'header.bondiq', icon: Landmark };
+  if (pathname.startsWith('/research')) return { titleKey: 'header.research', icon: ScanText };
   if (pathname.startsWith('/notifications')) return { titleKey: 'nav.notifications', icon: Bell };
   if (pathname.startsWith('/settings/invoices')) return { titleKey: 'header.invoice', icon: FileText };
   if (pathname.startsWith('/settings')) return { titleKey: 'nav.settings', icon: SlidersHorizontal };

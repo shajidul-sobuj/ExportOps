@@ -11,7 +11,7 @@ from typing import AsyncIterator
 from fastapi import FastAPI
 
 from app.config import APP_VERSION, Settings, load_settings
-from app.routers import health, locate, process, validate
+from app.routers import health, locate, ocr, process, validate
 from app.services.pipeline import process_document_job
 from app.services.storage import SupabaseWorkerRepository
 
@@ -89,6 +89,7 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
     application.include_router(health.router)
+    application.include_router(ocr.router)
     application.include_router(process.router)
     application.include_router(locate.router)
     application.include_router(validate.router)
