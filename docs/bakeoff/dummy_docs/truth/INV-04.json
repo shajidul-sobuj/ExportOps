@@ -1,0 +1,45 @@
+{
+  "invoice_number": "MKI/EXP/2026/0937",
+  "invoice_date": "2026-12-01",
+  "seller_name": "Meghna Knitwear Industries Ltd",
+  "seller_address": "House 22, Road 5, Sector 3, Uttara, Dhaka 1230, Bangladesh",
+  "buyer_name": "Harbor & Pine Apparel Co.",
+  "buyer_address": "410 Pier Avenue, Boston, MA 02110, USA",
+  "consignee_name": "Harbor & Pine Distribution LLC",
+  "currency": "USD",
+  "total_amount": 75600.0,
+  "incoterm": "CIF New York",
+  "payment_terms": "L/C at sight",
+  "lc_number": "LC-2026-0512",
+  "lc_date": "2026-11-02",
+  "po_numbers": [
+    "HP-55012",
+    "HP-55013"
+  ],
+  "port_of_loading": "Chattogram, Bangladesh",
+  "port_of_discharge": "New York, USA",
+  "country_of_origin": "Bangladesh",
+  "total_quantity": 5600,
+  "quantity_unit": "PCS",
+  "line_items": [
+    {
+      "description": "Women's knitted cardigan",
+      "style_number": "WC-410",
+      "hs_code": "6110.30",
+      "quantity": 3200,
+      "unit": "PCS",
+      "unit_price": 14.25,
+      "amount": 45600.0
+    },
+    {
+      "description": "Women's knitted pullover",
+      "style_number": "WP-415",
+      "hs_code": "6110.30",
+      "quantity": 2400,
+      "unit": "PCS",
+      "unit_price": 12.5,
+      "amount": 30000.0
+    }
+  ],
+  "extraction_warnings": []
+}

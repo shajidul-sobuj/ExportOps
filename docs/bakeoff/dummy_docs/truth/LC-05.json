@@ -1,0 +1,55 @@
+{
+  "lc_number": "LC-2026-0588",
+  "form_of_credit": "IRREVOCABLE",
+  "issue_date": "2026-11-25",
+  "expiry_date": "2027-03-25",
+  "expiry_place": "Chattogram, Bangladesh",
+  "latest_shipment_date": "2027-02-25",
+  "presentation_period_days": 21,
+  "applicant_name": "Northwind Retail GmbH",
+  "beneficiary_name": "Padma Fashions Ltd",
+  "issuing_bank": "Rhein Handelsbank AG, Hamburg",
+  "advising_bank": "Chattogram Mercantile Bank Ltd, Agrabad Branch, Chattogram",
+  "currency": "USD",
+  "amount": 150000.0,
+  "tolerance_plus_percent": 5,
+  "tolerance_minus_percent": 5,
+  "partial_shipments_allowed": true,
+  "transhipment_allowed": true,
+  "port_of_loading": "Chattogram, Bangladesh",
+  "port_of_discharge": "Hamburg, Germany",
+  "incoterm": "FOB Chattogram",
+  "goods_description": "Ladies' cotton knitted blouses as per PO 4490",
+  "required_documents": [
+    {
+      "document": "Commercial Invoice",
+      "originals": 3,
+      "copies": 2
+    },
+    {
+      "document": "Packing List",
+      "originals": 3,
+      "copies": 2
+    },
+    {
+      "document": "Bill of Lading",
+      "originals": 3,
+      "copies": 3
+    },
+    {
+      "document": "Certificate of Origin",
+      "originals": 1,
+      "copies": 1
+    },
+    {
+      "document": "Inspection Certificate",
+      "originals": 1,
+      "copies": 0
+    }
+  ],
+  "additional_conditions": [
+    "Inspection certificate issued by buyer's nominated agent.",
+    "All documents must quote the L/C number."
+  ],
+  "extraction_warnings": []
+}

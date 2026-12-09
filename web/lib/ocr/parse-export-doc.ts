@@ -216,18 +216,23 @@ export function evaluateSheetRow(row: Omit<ComplianceSheetRow, 'status' | 'note'
       const first = nums[0];
       const allEqual = nums.every((n) => Math.abs(n - first) < 0.01);
       if (row.key === 'total_amount' && row.lc.trim() && row.invoice.trim()) {
+        const invCur = row.invoice.match(/\b(USD|EUR|GBP|BDT)\b/i)?.[1]?.toUpperCase();
+        const lcCur = row.lc.match(/\b(USD|EUR|GBP|BDT)\b/i)?.[1]?.toUpperCase();
+        if (invCur && lcCur && invCur !== lcCur) {
+          return { ...row, status: 'mismatch', note: `R02: Currency mismatch (${invCur} vs ${lcCur})` };
+        }
         const invAmt = normalizeNumeric(row.invoice);
         const lcAmt = normalizeNumeric(row.lc);
         if (invAmt !== null && lcAmt !== null) {
           if (invAmt <= lcAmt * 1.05) {
             return { ...row, status: 'match', note: 'Within LC ceiling (+5% tol)' };
           }
-          return { ...row, status: 'mismatch', note: 'Invoice exceeds LC limit!' };
+          return { ...row, status: 'mismatch', note: 'R03: Invoice exceeds LC limit!' };
         }
       }
       return allEqual
         ? { ...row, status: 'match', note: 'Exact match across docs' }
-        : { ...row, status: 'mismatch', note: 'Discrepancy detected — review' };
+        : { ...row, status: 'mismatch', note: 'R13/R14: Quantity/weight mismatch — review' };
     }
     return { ...row, status: 'info', note: '1 document scanned — add cross-check doc' };
   }
@@ -237,7 +242,8 @@ export function evaluateSheetRow(row: Omit<ComplianceSheetRow, 'status' | 'note'
     row.key === 'lc_number' ||
     row.key === 'port_of_loading' ||
     row.key === 'port_of_discharge' ||
-    row.key === 'buyer_name'
+    row.key === 'buyer_name' ||
+    row.key === 'exporter_name'
   ) {
     if (row.key === 'lc_number' && row.lc.trim() && !row.invoice.trim()) {
       return { ...row, status: 'mismatch', note: 'R09: LC number missing on Invoice' };
@@ -393,8 +399,8 @@ export function buildComplianceSheetRows(params: {
     },
     {
       key: 'total_amount',
-      label: 'Total Value (USD)',
-      labelBn: 'মোট মূল্য (USD)',
+      label: 'Total Value (Currency)',
+      labelBn: 'মোট মূল্য',
       invoice: invoice?.totalAmountUsd || '',
       packingList: '',
       lc: lc?.totalAmountUsd || '',

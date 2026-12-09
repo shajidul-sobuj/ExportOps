@@ -1,0 +1,35 @@
+{
+  "invoice_number": "INV-SG-2026/052",
+  "invoice_date": "2026-12-05",
+  "seller_name": "স্যাম্পল গার্মেন্টস লিমিটেড (Sample Garments Ltd)",
+  "seller_address": "Plot 14, BSCIC Industrial Estate, Chattogram 4211, Bangladesh",
+  "buyer_name": "Northwind Retail GmbH",
+  "buyer_address": "Hafenstrasse 12, 20457 Hamburg, Germany",
+  "consignee_name": null,
+  "currency": "USD",
+  "total_amount": 41250.0,
+  "incoterm": "FOB Chattogram",
+  "payment_terms": "By irrevocable L/C at sight",
+  "lc_number": "LC-2026-0457",
+  "lc_date": "2026-10-20",
+  "po_numbers": [
+    "4473"
+  ],
+  "port_of_loading": "Chattogram, Bangladesh",
+  "port_of_discharge": "Hamburg, Germany",
+  "country_of_origin": "Bangladesh",
+  "total_quantity": 2750,
+  "quantity_unit": "PCS",
+  "line_items": [
+    {
+      "description": "Men's cotton knitted polo shirt, green",
+      "style_number": "PL-230",
+      "hs_code": "6105.10",
+      "quantity": 2750,
+      "unit": "PCS",
+      "unit_price": 15.0,
+      "amount": 41250.0
+    }
+  ],
+  "extraction_warnings": []
+}

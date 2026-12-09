@@ -1,0 +1,49 @@
+{
+  "packing_list_number": "PF/PL/2026/118",
+  "packing_list_date": "2026-11-30",
+  "invoice_number": "INV-PF-2026/118",
+  "exporter_name": "Padma Fashions Ltd",
+  "consignee_name": "Lindqvist Fashion AB",
+  "po_numbers": [
+    "SE-77120"
+  ],
+  "total_cartons": 85,
+  "total_quantity": 850,
+  "quantity_unit": "DOZ",
+  "gross_weight_kg": 1003.0,
+  "net_weight_kg": 901.0,
+  "total_cbm": 14.28,
+  "shipping_marks": "LINDQVIST / SE-77120 / GOTHENBURG / C/NO 1-85",
+  "port_of_loading": "Chattogram, Bangladesh",
+  "port_of_discharge": "Gothenburg, Sweden",
+  "carton_lines": [
+    {
+      "carton_from": 1,
+      "carton_to": 30,
+      "style_number": "KD-301",
+      "color": "Assorted",
+      "quantity_pcs": 300,
+      "gross_weight_kg": 354.0,
+      "net_weight_kg": 318.0
+    },
+    {
+      "carton_from": 31,
+      "carton_to": 55,
+      "style_number": "KD-302",
+      "color": "Stripe",
+      "quantity_pcs": 250,
+      "gross_weight_kg": 295.0,
+      "net_weight_kg": 265.0
+    },
+    {
+      "carton_from": 56,
+      "carton_to": 85,
+      "style_number": "KD-305",
+      "color": "Solid",
+      "quantity_pcs": 300,
+      "gross_weight_kg": 354.0,
+      "net_weight_kg": 318.0
+    }
+  ],
+  "extraction_warnings": []
+}

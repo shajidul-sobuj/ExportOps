@@ -1,0 +1,45 @@
+{
+  "lc_number": "LC-2026-0604",
+  "form_of_credit": "IRREVOCABLE",
+  "issue_date": "2026-11-30",
+  "expiry_date": "2027-03-31",
+  "expiry_place": "Dhaka, Bangladesh",
+  "latest_shipment_date": "2027-03-01",
+  "presentation_period_days": 15,
+  "applicant_name": "Harbor & Pine Apparel Co.",
+  "beneficiary_name": "স্যাম্পল গার্মেন্টস লিমিটেড (Sample Garments Ltd)",
+  "issuing_bank": "First Atlantic Bank, Boston",
+  "advising_bank": "Dhaka Commercial Bank Ltd, Motijheel Branch, Dhaka",
+  "currency": "USD",
+  "amount": 99750.0,
+  "tolerance_plus_percent": 0,
+  "tolerance_minus_percent": 0,
+  "partial_shipments_allowed": false,
+  "transhipment_allowed": false,
+  "port_of_loading": "Chattogram, Bangladesh",
+  "port_of_discharge": "Boston, USA",
+  "incoterm": "FOB Chattogram",
+  "goods_description": "Boys' cotton knitted shorts as per PO HP-60077",
+  "required_documents": [
+    {
+      "document": "Commercial Invoice",
+      "originals": 3,
+      "copies": 1
+    },
+    {
+      "document": "Packing List",
+      "originals": 2,
+      "copies": 1
+    },
+    {
+      "document": "Bill of Lading",
+      "originals": 3,
+      "copies": 0
+    }
+  ],
+  "additional_conditions": [
+    "Quantity and amount tolerance not allowed.",
+    "Presentation must be made at issuing bank's counter."
+  ],
+  "extraction_warnings": []
+}

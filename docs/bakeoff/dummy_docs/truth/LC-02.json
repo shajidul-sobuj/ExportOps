@@ -1,0 +1,50 @@
+{
+  "lc_number": "LC-2026-0512",
+  "form_of_credit": "IRREVOCABLE",
+  "issue_date": "2026-11-02",
+  "expiry_date": "2027-02-28",
+  "expiry_place": "Chattogram, Bangladesh",
+  "latest_shipment_date": "2027-01-31",
+  "presentation_period_days": 15,
+  "applicant_name": "Harbor & Pine Apparel Co.",
+  "beneficiary_name": "Meghna Knitwear Industries Ltd",
+  "issuing_bank": "First Atlantic Bank, Boston",
+  "advising_bank": "Chattogram Mercantile Bank Ltd, Agrabad Branch, Chattogram",
+  "currency": "USD",
+  "amount": 245500.5,
+  "tolerance_plus_percent": 10,
+  "tolerance_minus_percent": 10,
+  "partial_shipments_allowed": false,
+  "transhipment_allowed": true,
+  "port_of_loading": "Chattogram, Bangladesh",
+  "port_of_discharge": "New York, USA",
+  "incoterm": "CIF New York",
+  "goods_description": "Women's knitted cardigans and pullovers as per PO HP-55012 and HP-55013",
+  "required_documents": [
+    {
+      "document": "Commercial Invoice",
+      "originals": 3,
+      "copies": 1
+    },
+    {
+      "document": "Packing List",
+      "originals": 3,
+      "copies": 1
+    },
+    {
+      "document": "Full set of Bill of Lading",
+      "originals": 3,
+      "copies": 2
+    },
+    {
+      "document": "Insurance Certificate",
+      "originals": 1,
+      "copies": 1
+    }
+  ],
+  "additional_conditions": [
+    "Insurance covering 110 percent of invoice value.",
+    "Documents to be presented in English."
+  ],
+  "extraction_warnings": []
+}

@@ -1,0 +1,44 @@
+{
+  "invoice_number": "MKI/EXP/2026/0941",
+  "invoice_date": "2026-12-02",
+  "seller_name": "Meghna Knitwear Industries Ltd",
+  "seller_address": "House 22, Road 5, Sector 3, Uttara, Dhaka 1230, Bangladesh",
+  "buyer_name": "Lindqvist Fashion AB",
+  "buyer_address": "Storgatan 8, 411 38 Gothenburg, Sweden",
+  "consignee_name": null,
+  "currency": "EUR",
+  "total_amount": 19940.0,
+  "incoterm": "FCA Dhaka",
+  "payment_terms": "T/T 30 days after B/L date",
+  "lc_number": null,
+  "lc_date": null,
+  "po_numbers": [
+    "SE-77201"
+  ],
+  "port_of_loading": "Dhaka, Bangladesh",
+  "port_of_discharge": "Gothenburg, Sweden",
+  "country_of_origin": "Bangladesh",
+  "total_quantity": 2000,
+  "quantity_unit": "PCS",
+  "line_items": [
+    {
+      "description": "Unisex cotton jersey t-shirt",
+      "style_number": "UT-501",
+      "hs_code": "6109.10",
+      "quantity": 1160,
+      "unit": "PCS",
+      "unit_price": 8.5,
+      "amount": 9860.0
+    },
+    {
+      "description": "Unisex cotton fleece pullover",
+      "style_number": "UF-505",
+      "hs_code": "6110.20",
+      "quantity": 840,
+      "unit": "PCS",
+      "unit_price": 12.0,
+      "amount": 10080.0
+    }
+  ],
+  "extraction_warnings": []
+}

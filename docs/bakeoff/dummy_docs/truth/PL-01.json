@@ -1,0 +1,49 @@
+{
+  "packing_list_number": "PL-2026/041",
+  "packing_list_date": "2026-11-24",
+  "invoice_number": "INV-2026/041",
+  "exporter_name": "Sample Garments Ltd",
+  "consignee_name": "Northwind Retail GmbH",
+  "po_numbers": [
+    "4471"
+  ],
+  "total_cartons": 250,
+  "total_quantity": 6000,
+  "quantity_unit": "PCS",
+  "gross_weight_kg": 3250.0,
+  "net_weight_kg": 2900.0,
+  "total_cbm": 38.5,
+  "shipping_marks": "NORTHWIND / PO 4471 / HAMBURG / CTN 1-250",
+  "port_of_loading": "Chattogram, Bangladesh",
+  "port_of_discharge": "Hamburg, Germany",
+  "carton_lines": [
+    {
+      "carton_from": 1,
+      "carton_to": 100,
+      "style_number": "PL-210",
+      "color": "Navy",
+      "quantity_pcs": 2400,
+      "gross_weight_kg": 1300.0,
+      "net_weight_kg": 1160.0
+    },
+    {
+      "carton_from": 101,
+      "carton_to": 200,
+      "style_number": "PL-211",
+      "color": "White",
+      "quantity_pcs": 2400,
+      "gross_weight_kg": 1300.0,
+      "net_weight_kg": 1160.0
+    },
+    {
+      "carton_from": 201,
+      "carton_to": 250,
+      "style_number": "PL-214",
+      "color": "Grey",
+      "quantity_pcs": 1200,
+      "gross_weight_kg": 650.0,
+      "net_weight_kg": 580.0
+    }
+  ],
+  "extraction_warnings": []
+}

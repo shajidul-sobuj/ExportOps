@@ -1,0 +1,40 @@
+{
+  "packing_list_number": "MKI/PL/2026/0941",
+  "packing_list_date": "2026-12-02",
+  "invoice_number": "MKI/EXP/2026/0941",
+  "exporter_name": "Meghna Knitwear Industries Ltd",
+  "consignee_name": "Lindqvist Fashion AB",
+  "po_numbers": [
+    "SE-77201"
+  ],
+  "total_cartons": 100,
+  "total_quantity": 2000,
+  "quantity_unit": "PCS",
+  "gross_weight_kg": 1050.0,
+  "net_weight_kg": 920.0,
+  "total_cbm": 15.0,
+  "shipping_marks": "LINDQVIST / SE-77201 / GOTHENBURG / CTN 1-100",
+  "port_of_loading": "Dhaka, Bangladesh",
+  "port_of_discharge": "Gothenburg, Sweden",
+  "carton_lines": [
+    {
+      "carton_from": 1,
+      "carton_to": 58,
+      "style_number": "UT-501",
+      "color": "Mixed",
+      "quantity_pcs": 1160,
+      "gross_weight_kg": 609.0,
+      "net_weight_kg": 533.6
+    },
+    {
+      "carton_from": 59,
+      "carton_to": 100,
+      "style_number": "UF-505",
+      "color": "Mixed",
+      "quantity_pcs": 840,
+      "gross_weight_kg": 441.0,
+      "net_weight_kg": 386.4
+    }
+  ],
+  "extraction_warnings": []
+}

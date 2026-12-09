@@ -1,0 +1,45 @@
+{
+  "invoice_number": "INV-2026/045",
+  "invoice_date": "2026-12-04",
+  "seller_name": "Sample Garments Ltd",
+  "seller_address": "Plot 14, BSCIC Industrial Estate, Chattogram 4211, Bangladesh",
+  "buyer_name": "Northwind Retail GmbH",
+  "buyer_address": "Hafenstrasse 12, 20457 Hamburg, Germany",
+  "consignee_name": null,
+  "currency": "USD",
+  "total_amount": 52000.0,
+  "incoterm": "FOB Chattogram",
+  "payment_terms": "By irrevocable L/C at sight",
+  "lc_number": null,
+  "lc_date": null,
+  "po_numbers": [
+    "4471",
+    "4472"
+  ],
+  "port_of_loading": "Chattogram, Bangladesh",
+  "port_of_discharge": "Hamburg, Germany",
+  "country_of_origin": "Bangladesh",
+  "total_quantity": 6000,
+  "quantity_unit": "PCS",
+  "line_items": [
+    {
+      "description": "Men's cotton knitted polo shirt, black",
+      "style_number": "PL-220",
+      "hs_code": "6105.10",
+      "quantity": 4000,
+      "unit": "PCS",
+      "unit_price": 8.0,
+      "amount": 32000.0
+    },
+    {
+      "description": "Men's cotton knitted polo shirt, red",
+      "style_number": "PL-221",
+      "hs_code": "6105.10",
+      "quantity": 2000,
+      "unit": "PCS",
+      "unit_price": 10.0,
+      "amount": 20000.0
+    }
+  ],
+  "extraction_warnings": []
+}

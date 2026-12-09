@@ -1,0 +1,40 @@
+{
+  "packing_list_number": "PF/PL/2026/121",
+  "packing_list_date": "2026-12-03",
+  "invoice_number": "INV-PF-2026/121",
+  "exporter_name": "পদ্মা ফ্যাশনস লিমিটেড (Padma Fashions Ltd)",
+  "consignee_name": "Eastgate Retail Ltd",
+  "po_numbers": [
+    "EG-9021"
+  ],
+  "total_cartons": 200,
+  "total_quantity": 4800,
+  "quantity_unit": "PCS",
+  "gross_weight_kg": 2700.0,
+  "net_weight_kg": 2400.0,
+  "total_cbm": 36.0,
+  "shipping_marks": "EASTGATE / EG-9021 / FELIXSTOWE / CTN 1-200",
+  "port_of_loading": "Chattogram, Bangladesh",
+  "port_of_discharge": "Felixstowe, United Kingdom",
+  "carton_lines": [
+    {
+      "carton_from": 1,
+      "carton_to": 125,
+      "style_number": "SW-120",
+      "color": "Mixed",
+      "quantity_pcs": 3000,
+      "gross_weight_kg": 1687.5,
+      "net_weight_kg": 1500.0
+    },
+    {
+      "carton_from": 126,
+      "carton_to": 200,
+      "style_number": "HD-125",
+      "color": "Mixed",
+      "quantity_pcs": 1800,
+      "gross_weight_kg": 1012.5,
+      "net_weight_kg": 900.0
+    }
+  ],
+  "extraction_warnings": []
+}

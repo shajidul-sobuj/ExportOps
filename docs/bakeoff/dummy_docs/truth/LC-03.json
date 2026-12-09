@@ -1,0 +1,50 @@
+{
+  "lc_number": "LC-2026-0533",
+  "form_of_credit": "IRREVOCABLE",
+  "issue_date": "2026-11-12",
+  "expiry_date": "2027-02-15",
+  "expiry_place": "Dhaka, Bangladesh",
+  "latest_shipment_date": "2027-01-15",
+  "presentation_period_days": 14,
+  "applicant_name": "Lindqvist Fashion AB",
+  "beneficiary_name": "Padma Fashions Ltd",
+  "issuing_bank": "Nordlys Bank AB, Gothenburg",
+  "advising_bank": "Dhaka Commercial Bank Ltd, Motijheel Branch, Dhaka",
+  "currency": "EUR",
+  "amount": 88400.0,
+  "tolerance_plus_percent": 5,
+  "tolerance_minus_percent": 5,
+  "partial_shipments_allowed": true,
+  "transhipment_allowed": true,
+  "port_of_loading": "Chattogram, Bangladesh",
+  "port_of_discharge": "Gothenburg, Sweden",
+  "incoterm": "FOB Chattogram",
+  "goods_description": "Kids' cotton knitted t-shirts as per PO SE-77120",
+  "required_documents": [
+    {
+      "document": "Commercial Invoice",
+      "originals": 2,
+      "copies": 2
+    },
+    {
+      "document": "Packing List",
+      "originals": 2,
+      "copies": 2
+    },
+    {
+      "document": "Bill of Lading",
+      "originals": 3,
+      "copies": 0
+    },
+    {
+      "document": "GSP Certificate of Origin Form A",
+      "originals": 1,
+      "copies": 1
+    }
+  ],
+  "additional_conditions": [
+    "All documents must show PO number SE-77120.",
+    "A discrepancy fee of EUR 60 applies for each set."
+  ],
+  "extraction_warnings": []
+}

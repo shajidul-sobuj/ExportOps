@@ -1,0 +1,50 @@
+{
+  "lc_number": "LC-2026-0561",
+  "form_of_credit": "IRREVOCABLE",
+  "issue_date": "2026-11-18",
+  "expiry_date": "2027-03-10",
+  "expiry_place": "Dhaka, Bangladesh",
+  "latest_shipment_date": "2027-02-10",
+  "presentation_period_days": 21,
+  "applicant_name": "Eastgate Retail Ltd",
+  "beneficiary_name": "Sample Garments Ltd",
+  "issuing_bank": "Pennine Commercial Bank plc, Manchester",
+  "advising_bank": "Dhaka Commercial Bank Ltd, Motijheel Branch, Dhaka",
+  "currency": "GBP",
+  "amount": 64250.0,
+  "tolerance_plus_percent": 3,
+  "tolerance_minus_percent": 3,
+  "partial_shipments_allowed": false,
+  "transhipment_allowed": false,
+  "port_of_loading": "Chattogram, Bangladesh",
+  "port_of_discharge": "Felixstowe, United Kingdom",
+  "incoterm": "FOB Chattogram",
+  "goods_description": "Men's cotton sweatshirts and hoodies as per PO EG-9021",
+  "required_documents": [
+    {
+      "document": "Signed Commercial Invoice",
+      "originals": 3,
+      "copies": 1
+    },
+    {
+      "document": "Packing List",
+      "originals": 2,
+      "copies": 1
+    },
+    {
+      "document": "Bill of Lading",
+      "originals": 3,
+      "copies": 3
+    },
+    {
+      "document": "Certificate of Origin",
+      "originals": 1,
+      "copies": 0
+    }
+  ],
+  "additional_conditions": [
+    "Goods must be packed in export standard cartons.",
+    "Late shipment is not acceptable."
+  ],
+  "extraction_warnings": []
+}

@@ -1,0 +1,51 @@
+{
+  "lc_number": "LC-2026-0457",
+  "form_of_credit": "IRREVOCABLE",
+  "issue_date": "2026-10-20",
+  "expiry_date": "2027-01-31",
+  "expiry_place": "Dhaka, Bangladesh",
+  "latest_shipment_date": "2026-12-31",
+  "presentation_period_days": 21,
+  "applicant_name": "Northwind Retail GmbH",
+  "beneficiary_name": "Sample Garments Ltd",
+  "issuing_bank": "Rhein Handelsbank AG, Hamburg",
+  "advising_bank": "Dhaka Commercial Bank Ltd, Motijheel Branch, Dhaka",
+  "currency": "USD",
+  "amount": 120000.0,
+  "tolerance_plus_percent": 5,
+  "tolerance_minus_percent": 5,
+  "partial_shipments_allowed": true,
+  "transhipment_allowed": false,
+  "port_of_loading": "Chattogram, Bangladesh",
+  "port_of_discharge": "Hamburg, Germany",
+  "incoterm": "FOB Chattogram",
+  "goods_description": "Men's 100% cotton knitted polo shirts as per PO 4471 and PO 4472",
+  "required_documents": [
+    {
+      "document": "Commercial Invoice",
+      "originals": 3,
+      "copies": 2
+    },
+    {
+      "document": "Packing List",
+      "originals": 2,
+      "copies": 2
+    },
+    {
+      "document": "Full set of clean on board Bill of Lading",
+      "originals": 3,
+      "copies": 3
+    },
+    {
+      "document": "Certificate of Origin",
+      "originals": 1,
+      "copies": 1
+    }
+  ],
+  "additional_conditions": [
+    "All documents must quote the L/C number.",
+    "Third party documents are acceptable except the invoice.",
+    "Shipment must be effected by container vessel only."
+  ],
+  "extraction_warnings": []
+}

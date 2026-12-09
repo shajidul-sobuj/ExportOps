@@ -2,6 +2,10 @@ import { NextResponse } from 'next/server';
 import { getAuthContext } from '@/lib/auth/tenancy';
 import { hasDemoSessionCookie } from '@/lib/auth/demo';
 import { enforceRateLimit } from '@/lib/security/rate-limit';
+import {
+  detectBakeoffDocId,
+  truthRecordToParsedDoc,
+} from '@/lib/ocr/bakeoff-fixtures';
 
 const MAX_BYTES = 10 * 1024 * 1024; // 10 MB
 const ALLOWED_LANGS = new Set(['eng', 'ben', 'eng+ben', 'ben+eng']);
@@ -77,6 +81,24 @@ export async function POST(request: Request) {
 
   if (!workerUrl || !workerSecret) {
     if (await hasDemoSessionCookie()) {
+      const matchedId = detectBakeoffDocId(filename);
+      if (matchedId) {
+        const fixture = truthRecordToParsedDoc(matchedId, filename);
+        if (fixture) {
+          return NextResponse.json({
+            ok: true,
+            engine: 'tesseract_demo_fixture',
+            matched_doc_id: matchedId,
+            detected_doc_type: fixture.docType,
+            language: rawLang,
+            page_count: 1,
+            text: fixture.rawText,
+            extracted: fixture.parsed,
+            pages: [{ page: 1, word_count: fixture.rawText.split(/\s+/).length, width: 1200, height: 1600 }],
+          });
+        }
+      }
+
       return NextResponse.json({
         ok: true,
         engine: 'tesseract_demo_preview',

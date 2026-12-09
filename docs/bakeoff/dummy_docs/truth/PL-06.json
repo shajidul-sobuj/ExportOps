@@ -1,0 +1,31 @@
+{
+  "packing_list_number": "SG/PL/2026/052",
+  "packing_list_date": "2026-12-05",
+  "invoice_number": "INV-SG-2026/052",
+  "exporter_name": "স্যাম্পল গার্মেন্টস লিমিটেড (Sample Garments Ltd)",
+  "consignee_name": "Northwind Retail GmbH",
+  "po_numbers": [
+    "4473"
+  ],
+  "total_cartons": 110,
+  "total_quantity": 2750,
+  "quantity_unit": "PCS",
+  "gross_weight_kg": 1540.0,
+  "net_weight_kg": 1364.0,
+  "total_cbm": 18.7,
+  "shipping_marks": "NORTHWIND / PO 4473 / HAMBURG / CTN 1-110",
+  "port_of_loading": "Chattogram, Bangladesh",
+  "port_of_discharge": "Hamburg, Germany",
+  "carton_lines": [
+    {
+      "carton_from": 1,
+      "carton_to": 110,
+      "style_number": "PL-230",
+      "color": "Green",
+      "quantity_pcs": 2750,
+      "gross_weight_kg": 1540.0,
+      "net_weight_kg": 1364.0
+    }
+  ],
+  "extraction_warnings": []
+}

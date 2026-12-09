@@ -1,0 +1,53 @@
+{
+  "invoice_number": "INV-PF-2026/118",
+  "invoice_date": "2026-11-30",
+  "seller_name": "Padma Fashions Ltd",
+  "seller_address": "Plot 7, Savar EPZ, Dhaka 1349, Bangladesh",
+  "buyer_name": "Lindqvist Fashion AB",
+  "buyer_address": "Storgatan 8, 411 38 Gothenburg, Sweden",
+  "consignee_name": null,
+  "currency": "EUR",
+  "total_amount": 88200.0,
+  "incoterm": "FOB Chattogram",
+  "payment_terms": "L/C at sight",
+  "lc_number": "LC-2026-0533",
+  "lc_date": "2026-11-12",
+  "po_numbers": [
+    "SE-77120"
+  ],
+  "port_of_loading": "Chattogram, Bangladesh",
+  "port_of_discharge": "Gothenburg, Sweden",
+  "country_of_origin": "Bangladesh",
+  "total_quantity": 850,
+  "quantity_unit": "DOZ",
+  "line_items": [
+    {
+      "description": "Kids' cotton t-shirt, assorted prints",
+      "style_number": "KD-301",
+      "hs_code": "6109.10",
+      "quantity": 300,
+      "unit": "DOZ",
+      "unit_price": 96.0,
+      "amount": 28800.0
+    },
+    {
+      "description": "Kids' cotton t-shirt, stripes",
+      "style_number": "KD-302",
+      "hs_code": "6109.10",
+      "quantity": 250,
+      "unit": "DOZ",
+      "unit_price": 108.0,
+      "amount": 27000.0
+    },
+    {
+      "description": "Kids' cotton t-shirt, solid colours",
+      "style_number": "KD-305",
+      "hs_code": "6109.10",
+      "quantity": 300,
+      "unit": "DOZ",
+      "unit_price": 108.0,
+      "amount": 32400.0
+    }
+  ],
+  "extraction_warnings": []
+}

@@ -1,0 +1,44 @@
+{
+  "invoice_number": "INV-PF-2026/121",
+  "invoice_date": "2026-12-03",
+  "seller_name": "পদ্মা ফ্যাশনস লিমিটেড (Padma Fashions Ltd)",
+  "seller_address": "Plot 7, Savar EPZ, Dhaka 1349, Bangladesh",
+  "buyer_name": "Eastgate Retail Ltd",
+  "buyer_address": "18 Canal Street, Manchester M1 3EZ, United Kingdom",
+  "consignee_name": null,
+  "currency": "GBP",
+  "total_amount": 31080.0,
+  "incoterm": "FOB Chattogram",
+  "payment_terms": "L/C at sight",
+  "lc_number": "LC-2026-0561",
+  "lc_date": "2026-11-18",
+  "po_numbers": [
+    "EG-9021"
+  ],
+  "port_of_loading": "Chattogram, Bangladesh",
+  "port_of_discharge": "Felixstowe, United Kingdom",
+  "country_of_origin": "Bangladesh",
+  "total_quantity": 4800,
+  "quantity_unit": "PCS",
+  "line_items": [
+    {
+      "description": "Men's crew-neck sweatshirt",
+      "style_number": "SW-120",
+      "hs_code": "6110.20",
+      "quantity": 3000,
+      "unit": "PCS",
+      "unit_price": 7.0,
+      "amount": 21000.0
+    },
+    {
+      "description": "Men's hooded sweatshirt",
+      "style_number": "HD-125",
+      "hs_code": "6110.20",
+      "quantity": 1800,
+      "unit": "PCS",
+      "unit_price": 5.6,
+      "amount": 10080.0
+    }
+  ],
+  "extraction_warnings": []
+}

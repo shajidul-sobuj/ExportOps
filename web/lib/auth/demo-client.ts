@@ -1028,34 +1028,19 @@ export function createDemoSupabaseClient(overlay?: DemoOverlayState | null): Sup
           },
           async createSignedUrl(path: string) {
             if (path.includes(DEMO_DOC_PL2_ID)) {
-              return {
-                data: {
-                  signedUrl: makePreviewSvgDataUrl('PACKING LIST · PL-2026/045', [
-                    'Packing List No: PL-2026/045  |  Invoice: INV-2026/045',
-                    'Exporter: স্যাম্পল গার্মেন্টস লিমিটেড (Sample Garments Ltd)',
-                    'Consignee: Northwind Retail GmbH, Hamburg',
-                    'Total Quantity: 5,940 PCS  (198 Cartons)',
-                    'Gross Weight: 1,920 KG  |  Net Weight: 1,740 KG',
-                    'PO Numbers: 4471, 4472  |  Port: Chattogram -> Hamburg',
-                  ]),
-                },
-                error: null,
-              };
+              return { data: { signedUrl: '/sample-docs/PL-02.pdf' }, error: null };
+            }
+            if (path.includes(DEMO_DOC_PL1_ID)) {
+              return { data: { signedUrl: '/sample-docs/PL-01.pdf' }, error: null };
             }
             if (path.includes(DEMO_DOC_LC_ID)) {
-              return {
-                data: {
-                  signedUrl: makePreviewSvgDataUrl('IRREVOCABLE LETTER OF CREDIT · MT700', [
-                    'LC Number: LC-2026-0457  |  Currency: USD',
-                    'Amount: USD 120,000.00  (Tolerance: +5% / -5%)',
-                    'Applicant: Northwind Retail GmbH',
-                    'Beneficiary: Sample Garments Ltd, Dhaka, Bangladesh',
-                    'Incoterm: FOB Chattogram  |  Partial Shipments: Allowed',
-                    'Required Docs: Commercial Invoice, Packing List, B/L',
-                  ]),
-                },
-                error: null,
-              };
+              return { data: { signedUrl: '/sample-docs/LC-01.pdf' }, error: null };
+            }
+            if (path.includes(DEMO_DOC_INV1_ID)) {
+              return { data: { signedUrl: '/sample-docs/INV-01.pdf' }, error: null };
+            }
+            if (path.includes(DEMO_DOC_INV2_ID)) {
+              return { data: { signedUrl: '/sample-docs/INV-02.pdf' }, error: null };
             }
             return {
               data: {

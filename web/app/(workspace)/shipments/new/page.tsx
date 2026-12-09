@@ -39,6 +39,11 @@ import {
   parseExportOcrText,
   type ParsedExportDocFields,
 } from '@/lib/ocr/parse-export-doc';
+import {
+  inferDocTypeFromFilename,
+  LINKED_SAMPLE_SETS,
+  type LinkedSampleSet,
+} from '@/lib/ocr/bakeoff-fixtures';
 import type { SchedulerTaskRow } from '@/lib/ocr/excel-sheet';
 
 type WizardStep = 1 | 2 | 3;
@@ -265,34 +270,58 @@ function NewShipmentFormInner() {
     }
   }
 
-  async function scanDocumentWithOcr(file: File, docType: DocType, lang: OcrLang) {
+  async function scanSingleFile(file: File, fallbackDocType: DocType, lang: OcrLang) {
     if (!createdShipment) return;
+    const inferred = inferDocTypeFromFilename(file.name);
+    const effectiveDocType = inferred ?? fallbackDocType;
+
+    const form = new FormData();
+    form.append('file', file, file.name);
+    form.append('lang', lang);
+
+    const res = await fetch('/api/ocr', { method: 'POST', body: form });
+    const json = (await res.json()) as {
+      ok?: boolean;
+      text?: string;
+      detected_doc_type?: DocType;
+      extracted?: ParsedExportDocFields;
+      error?: { message?: string };
+    };
+
+    if (!res.ok || !json.text) {
+      throw new Error(json.error?.message ?? `OCR scan failed for ${file.name} (HTTP ${res.status}).`);
+    }
+
+    const finalDocType = json.detected_doc_type ?? effectiveDocType;
+    const parsed = json.extracted
+      ? { ...json.extracted, docType: finalDocType, filename: file.name, rawText: json.text }
+      : parseExportOcrText(json.text, finalDocType, file.name);
+
+    setScannedDocs((prev) => ({ ...prev, [finalDocType]: parsed }));
+    setLastScannedText(json.text);
+    setSelectedDocType(finalDocType);
+
+    await registerScannedDocOnShipment(createdShipment, finalDocType, file, parsed);
+    return { finalDocType, parsed };
+  }
+
+  async function scanFilesBatch(files: FileList | File[], fallbackDocType: DocType, lang: OcrLang) {
+    const fileArr = Array.from(files);
+    if (!createdShipment || fileArr.length === 0) return;
     setScanning(true);
     setScanError(null);
+    let okCount = 0;
     try {
-      const form = new FormData();
-      form.append('file', file, file.name);
-      form.append('lang', lang);
-
-      const res = await fetch('/api/ocr', { method: 'POST', body: form });
-      const json = (await res.json()) as {
-        ok?: boolean;
-        text?: string;
-        language?: string;
-        error?: { message?: string };
-      };
-
-      if (!res.ok || !json.text) {
-        setScanError(json.error?.message ?? `OCR scan failed (HTTP ${res.status}).`);
-        return;
+      for (const f of fileArr) {
+        await scanSingleFile(f, fallbackDocType, lang);
+        okCount += 1;
       }
-
-      const parsed = parseExportOcrText(json.text, docType, file.name);
-      setScannedDocs((prev) => ({ ...prev, [docType]: parsed }));
-      setLastScannedText(json.text);
-
-      await registerScannedDocOnShipment(createdShipment, docType, file, parsed);
-      notify(`${SCAN_DOC_SLOTS.find((s) => s.type === docType)?.label ?? docType} scanned & checked via OCR`, 'success');
+      notify(
+        okCount === 1
+          ? `${fileArr[0].name} scanned & checked via OCR`
+          : `${okCount} documents scanned & cross-checked via OCR!`,
+        'success'
+      );
     } catch (err) {
       setScanError(err instanceof Error ? err.message : 'Network error during OCR scan.');
     } finally {
@@ -300,46 +329,23 @@ function NewShipmentFormInner() {
     }
   }
 
-  async function handleQuickSampleScan() {
+  async function handleRunSampleSet(sampleSet: LinkedSampleSet) {
     if (!createdShipment) return;
     setScanning(true);
     setScanError(null);
     try {
-      // Scan Commercial Invoice via /api/ocr
-      const invFile = createTinySamplePng(`${createdShipment.reference}-invoice.png`);
-      const form = new FormData();
-      form.append('file', invFile, invFile.name);
-      form.append('lang', ocrLang);
-      const res = await fetch('/api/ocr', { method: 'POST', body: form });
-      const json = (await res.json()) as { text?: string; error?: { message?: string } };
-      if (!res.ok || !json.text) {
-        setScanError(json.error?.message ?? 'Sample OCR scan unavailable.');
-        return;
+      for (const doc of sampleSet.docs) {
+        const resp = await fetch(doc.url);
+        const blob = resp.ok ? await resp.blob() : createTinySamplePng(doc.filename);
+        const file = new File([blob], doc.filename, { type: doc.mimeType });
+        await scanSingleFile(file, doc.docType, ocrLang);
       }
-
-      const invParsed = parseExportOcrText(json.text, 'invoice', invFile.name);
-      // Pair with a complementary Packing List OCR sample so cross-check Excel table populates immediately
-      const plSampleText = `Packing List No: PL-${createdShipment.reference}\nExporter: স্যাম্পল গার্মেন্টস লিমিটেড (Sample Garments Ltd)\nBuyer: ${invParsed.buyerName || createdShipment.buyer_name || 'Northwind Retail GmbH'}\nLC No: ${invParsed.lcNumber || 'LC-2026-0457'}\nPO Numbers: ${(invParsed.poNumbers.length ? invParsed.poNumbers : createdShipment.po_numbers.length ? createdShipment.po_numbers : ['4471', '4472']).join(', ')}\nPort of Loading: ${createdShipment.port_of_loading || 'Chattogram'} -> Port of Discharge: ${createdShipment.port_of_discharge || 'Hamburg'}\nTotal Quantity: 6,000 PCS | Total Cartons: 200 CTNS | Gross Weight: 1,840 KG | Net Weight: 1,690 KG`;
-      const plParsed = parseExportOcrText(plSampleText, 'packing_list', `${createdShipment.reference}-packing-list.png`);
-
-      setScannedDocs((prev) => ({
-        ...prev,
-        invoice: invParsed,
-        packing_list: plParsed,
-      }));
-      setLastScannedText(json.text);
-
-      await registerScannedDocOnShipment(createdShipment, 'invoice', invFile, invParsed);
-      await registerScannedDocOnShipment(
-        createdShipment,
-        'packing_list',
-        createTinySamplePng(`${createdShipment.reference}-packing-list.png`),
-        plParsed
+      notify(
+        `${sampleSet.title} (${sampleSet.docs.map((d) => d.docId).join(' + ')}) scanned via OCR — Excel Sheet ready!`,
+        'success'
       );
-
-      notify('Invoice + Packing List scanned via EN + বাংলা OCR — Excel Compliance Sheet is ready!', 'success');
     } catch (err) {
-      setScanError(err instanceof Error ? err.message : 'Sample OCR scan failed.');
+      setScanError(err instanceof Error ? err.message : 'Sample set OCR scan failed.');
     } finally {
       setScanning(false);
     }
@@ -503,6 +509,30 @@ function NewShipmentFormInner() {
       {/* ================================================================= */}
       {step === 1 && (
         <div className="space-y-4">
+          {/* Quick-fill Test Kit Presets */}
+          <div className="rounded-2xl bg-surface-1 border border-line px-4 py-3 flex flex-wrap items-center gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-ink-3 inline-flex items-center gap-1.5 mr-1">
+              <Sparkles className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784]" />
+              Quick-Fill Dummy Kit:
+            </span>
+            {LINKED_SAMPLE_SETS.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => {
+                  setReference(preset.suggestedRef);
+                  setBuyerName(preset.suggestedBuyer);
+                  setPortOfLoading(preset.suggestedPol);
+                  setPortOfDischarge(preset.suggestedPod);
+                  setPlannedShipDate(preset.suggestedShipDate);
+                }}
+                className="text-xs px-2.5 py-1 rounded-full bg-surface-2 hover:bg-[#D2E3AA]/45 dark:hover:bg-[#41B784]/15 border border-line text-ink-2 hover:text-ink-1 font-medium font-bengali transition-colors"
+              >
+                {preset.title}
+              </button>
+            ))}
+          </div>
+
           {error && (
             <div
               role="alert"
@@ -789,11 +819,13 @@ function NewShipmentFormInner() {
             <input
               ref={fileInputRef}
               type="file"
+              multiple
               accept="application/pdf,image/png,image/jpeg,image/webp"
               className="hidden"
               onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) void scanDocumentWithOcr(f, selectedDocType, ocrLang);
+                if (e.target.files?.length) {
+                  void scanFilesBatch(e.target.files, selectedDocType, ocrLang);
+                }
                 e.target.value = '';
               }}
             />
@@ -804,8 +836,9 @@ function NewShipmentFormInner() {
               capture="environment"
               className="hidden"
               onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) void scanDocumentWithOcr(f, selectedDocType, ocrLang);
+                if (e.target.files?.length) {
+                  void scanFilesBatch(e.target.files, selectedDocType, ocrLang);
+                }
                 e.target.value = '';
               }}
             />
@@ -819,8 +852,9 @@ function NewShipmentFormInner() {
               onDrop={(e) => {
                 e.preventDefault();
                 setDragActive(false);
-                const f = e.dataTransfer.files?.[0];
-                if (f) void scanDocumentWithOcr(f, selectedDocType, ocrLang);
+                if (e.dataTransfer.files?.length) {
+                  void scanFilesBatch(e.dataTransfer.files, selectedDocType, ocrLang);
+                }
               }}
               onClick={() => fileInputRef.current?.click()}
               role="button"
@@ -841,8 +875,7 @@ function NewShipmentFormInner() {
                 <div className="space-y-2 py-2">
                   <Loader2 className="w-8 h-8 mx-auto text-[#165144] dark:text-[#41B784] animate-spin" />
                   <div className="text-sm font-semibold text-ink-1">
-                    Scanning {SCAN_DOC_SLOTS.find((s) => s.type === selectedDocType)?.label} with
-                    Tesseract OCR ({ocrLang})...
+                    Scanning documents with Tesseract OCR ({ocrLang})...
                   </div>
                   <div className="text-xs text-ink-3">
                     Extracting English &amp; বাংলা fields and running compliance checks
@@ -852,11 +885,10 @@ function NewShipmentFormInner() {
                 <>
                   <UploadCloud className="w-8 h-8 mx-auto text-[#165144] dark:text-[#41B784] mb-2" />
                   <div className="text-sm font-bold text-ink-1">
-                    Drop {SCAN_DOC_SLOTS.find((s) => s.type === selectedDocType)?.label} here or
-                    click to scan
+                    Drop 1 or multiple export docs (INV / PL / LC / B/L) or click to scan
                   </div>
                   <div className="text-xs text-ink-3 mt-1">
-                    PDF, JPEG, PNG, or WebP · Max 10 MB · Auto-checks against L/C &amp; Packing List
+                    PDF, JPEG, PNG, or WebP · Auto-detects doc type from filename (e.g. INV-05.jpg, PL-05.jpg, LC-04.jpg)
                   </div>
                 </>
               )}
@@ -872,16 +904,47 @@ function NewShipmentFormInner() {
                 <Camera className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784]" />
                 <span>Scan with Phone Camera</span>
               </button>
+            </div>
 
-              <button
-                type="button"
-                disabled={scanning}
-                onClick={() => void handleQuickSampleScan()}
-                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-[#165144]/30 dark:border-[#41B784]/35 bg-[#D2E3AA]/35 dark:bg-[#41B784]/12 hover:bg-[#D2E3AA]/60 dark:hover:bg-[#41B784]/20 text-xs font-semibold text-[#165144] dark:text-[#D2E3AA] transition-colors disabled:opacity-50"
-              >
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Run Sample OCR Scan (Invoice + Packing List)</span>
-              </button>
+            {/* Built-In 20-Doc Dummy Test Kit (4 Linked Sets) */}
+            <div className="space-y-2 pt-3 border-t border-line">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-ink-3 inline-flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784]" />
+                  Test with Built-In 20-Doc RMG Kit (1-Click Scan)
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {LINKED_SAMPLE_SETS.map((set) => (
+                  <button
+                    key={set.id}
+                    type="button"
+                    disabled={scanning}
+                    onClick={() => void handleRunSampleSet(set)}
+                    className="p-3 rounded-xl border border-line hover:border-[#165144]/45 dark:hover:border-[#41B784]/45 bg-surface-2/60 hover:bg-[#D2E3AA]/25 dark:hover:bg-[#41B784]/10 text-left transition-all disabled:opacity-50 space-y-1"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-ink-1 font-bengali">{set.title}</span>
+                      <span
+                        className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md ${
+                          set.badgeTone === 'err'
+                            ? 'bg-[#DD5555]/15 text-[#DD5555]'
+                            : set.badgeTone === 'ok'
+                              ? 'bg-[#41B784]/15 text-[#165144] dark:text-[#41B784]'
+                              : set.badgeTone === 'bn'
+                                ? 'bg-[#D2E3AA]/60 dark:bg-[#165144]/50 text-[#165144] dark:text-[#D2E3AA]'
+                                : 'bg-sky-500/15 text-sky-700 dark:text-sky-300'
+                        }`}
+                      >
+                        {set.badge}
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-ink-3 font-bengali leading-snug">
+                      {set.subtitle}
+                    </div>
+                  </button>
+                ))}
+              </div>
             </div>
 
             {scanError && (

@@ -1,0 +1,913 @@
+{
+  "INV-01": {
+    "invoice_number": "INV-2026/041",
+    "invoice_date": "2026-11-24",
+    "seller_name": "Sample Garments Ltd",
+    "seller_address": "Plot 14, BSCIC Industrial Estate, Chattogram 4211, Bangladesh",
+    "buyer_name": "Northwind Retail GmbH",
+    "buyer_address": "Hafenstrasse 12, 20457 Hamburg, Germany",
+    "consignee_name": null,
+    "currency": "USD",
+    "total_amount": 78000.0,
+    "incoterm": "FOB Chattogram",
+    "payment_terms": "By irrevocable L/C at sight",
+    "lc_number": "LC-2026-0457",
+    "lc_date": "2026-10-20",
+    "po_numbers": [
+      "4471"
+    ],
+    "port_of_loading": "Chattogram, Bangladesh",
+    "port_of_discharge": "Hamburg, Germany",
+    "country_of_origin": "Bangladesh",
+    "total_quantity": 6000,
+    "quantity_unit": "PCS",
+    "line_items": [
+      {
+        "description": "Men's cotton knitted polo shirt, navy",
+        "style_number": "PL-210",
+        "hs_code": "6105.10",
+        "quantity": 2400,
+        "unit": "PCS",
+        "unit_price": 13.0,
+        "amount": 31200.0
+      },
+      {
+        "description": "Men's cotton knitted polo shirt, white",
+        "style_number": "PL-211",
+        "hs_code": "6105.10",
+        "quantity": 2400,
+        "unit": "PCS",
+        "unit_price": 13.0,
+        "amount": 31200.0
+      },
+      {
+        "description": "Men's cotton knitted polo shirt, grey",
+        "style_number": "PL-214",
+        "hs_code": "6105.10",
+        "quantity": 1200,
+        "unit": "PCS",
+        "unit_price": 13.0,
+        "amount": 15600.0
+      }
+    ],
+    "extraction_warnings": []
+  },
+  "INV-02": {
+    "invoice_number": "INV-2026/045",
+    "invoice_date": "2026-12-04",
+    "seller_name": "Sample Garments Ltd",
+    "seller_address": "Plot 14, BSCIC Industrial Estate, Chattogram 4211, Bangladesh",
+    "buyer_name": "Northwind Retail GmbH",
+    "buyer_address": "Hafenstrasse 12, 20457 Hamburg, Germany",
+    "consignee_name": null,
+    "currency": "USD",
+    "total_amount": 52000.0,
+    "incoterm": "FOB Chattogram",
+    "payment_terms": "By irrevocable L/C at sight",
+    "lc_number": null,
+    "lc_date": null,
+    "po_numbers": [
+      "4471",
+      "4472"
+    ],
+    "port_of_loading": "Chattogram, Bangladesh",
+    "port_of_discharge": "Hamburg, Germany",
+    "country_of_origin": "Bangladesh",
+    "total_quantity": 6000,
+    "quantity_unit": "PCS",
+    "line_items": [
+      {
+        "description": "Men's cotton knitted polo shirt, black",
+        "style_number": "PL-220",
+        "hs_code": "6105.10",
+        "quantity": 4000,
+        "unit": "PCS",
+        "unit_price": 8.0,
+        "amount": 32000.0
+      },
+      {
+        "description": "Men's cotton knitted polo shirt, red",
+        "style_number": "PL-221",
+        "hs_code": "6105.10",
+        "quantity": 2000,
+        "unit": "PCS",
+        "unit_price": 10.0,
+        "amount": 20000.0
+      }
+    ],
+    "extraction_warnings": []
+  },
+  "INV-03": {
+    "invoice_number": "INV-PF-2026/118",
+    "invoice_date": "2026-11-30",
+    "seller_name": "Padma Fashions Ltd",
+    "seller_address": "Plot 7, Savar EPZ, Dhaka 1349, Bangladesh",
+    "buyer_name": "Lindqvist Fashion AB",
+    "buyer_address": "Storgatan 8, 411 38 Gothenburg, Sweden",
+    "consignee_name": null,
+    "currency": "EUR",
+    "total_amount": 88200.0,
+    "incoterm": "FOB Chattogram",
+    "payment_terms": "L/C at sight",
+    "lc_number": "LC-2026-0533",
+    "lc_date": "2026-11-12",
+    "po_numbers": [
+      "SE-77120"
+    ],
+    "port_of_loading": "Chattogram, Bangladesh",
+    "port_of_discharge": "Gothenburg, Sweden",
+    "country_of_origin": "Bangladesh",
+    "total_quantity": 850,
+    "quantity_unit": "DOZ",
+    "line_items": [
+      {
+        "description": "Kids' cotton t-shirt, assorted prints",
+        "style_number": "KD-301",
+        "hs_code": "6109.10",
+        "quantity": 300,
+        "unit": "DOZ",
+        "unit_price": 96.0,
+        "amount": 28800.0
+      },
+      {
+        "description": "Kids' cotton t-shirt, stripes",
+        "style_number": "KD-302",
+        "hs_code": "6109.10",
+        "quantity": 250,
+        "unit": "DOZ",
+        "unit_price": 108.0,
+        "amount": 27000.0
+      },
+      {
+        "description": "Kids' cotton t-shirt, solid colours",
+        "style_number": "KD-305",
+        "hs_code": "6109.10",
+        "quantity": 300,
+        "unit": "DOZ",
+        "unit_price": 108.0,
+        "amount": 32400.0
+      }
+    ],
+    "extraction_warnings": []
+  },
+  "INV-04": {
+    "invoice_number": "MKI/EXP/2026/0937",
+    "invoice_date": "2026-12-01",
+    "seller_name": "Meghna Knitwear Industries Ltd",
+    "seller_address": "House 22, Road 5, Sector 3, Uttara, Dhaka 1230, Bangladesh",
+    "buyer_name": "Harbor & Pine Apparel Co.",
+    "buyer_address": "410 Pier Avenue, Boston, MA 02110, USA",
+    "consignee_name": "Harbor & Pine Distribution LLC",
+    "currency": "USD",
+    "total_amount": 75600.0,
+    "incoterm": "CIF New York",
+    "payment_terms": "L/C at sight",
+    "lc_number": "LC-2026-0512",
+    "lc_date": "2026-11-02",
+    "po_numbers": [
+      "HP-55012",
+      "HP-55013"
+    ],
+    "port_of_loading": "Chattogram, Bangladesh",
+    "port_of_discharge": "New York, USA",
+    "country_of_origin": "Bangladesh",
+    "total_quantity": 5600,
+    "quantity_unit": "PCS",
+    "line_items": [
+      {
+        "description": "Women's knitted cardigan",
+        "style_number": "WC-410",
+        "hs_code": "6110.30",
+        "quantity": 3200,
+        "unit": "PCS",
+        "unit_price": 14.25,
+        "amount": 45600.0
+      },
+      {
+        "description": "Women's knitted pullover",
+        "style_number": "WP-415",
+        "hs_code": "6110.30",
+        "quantity": 2400,
+        "unit": "PCS",
+        "unit_price": 12.5,
+        "amount": 30000.0
+      }
+    ],
+    "extraction_warnings": []
+  },
+  "INV-05": {
+    "invoice_number": "INV-PF-2026/121",
+    "invoice_date": "2026-12-03",
+    "seller_name": "পদ্মা ফ্যাশনস লিমিটেড (Padma Fashions Ltd)",
+    "seller_address": "Plot 7, Savar EPZ, Dhaka 1349, Bangladesh",
+    "buyer_name": "Eastgate Retail Ltd",
+    "buyer_address": "18 Canal Street, Manchester M1 3EZ, United Kingdom",
+    "consignee_name": null,
+    "currency": "GBP",
+    "total_amount": 31080.0,
+    "incoterm": "FOB Chattogram",
+    "payment_terms": "L/C at sight",
+    "lc_number": "LC-2026-0561",
+    "lc_date": "2026-11-18",
+    "po_numbers": [
+      "EG-9021"
+    ],
+    "port_of_loading": "Chattogram, Bangladesh",
+    "port_of_discharge": "Felixstowe, United Kingdom",
+    "country_of_origin": "Bangladesh",
+    "total_quantity": 4800,
+    "quantity_unit": "PCS",
+    "line_items": [
+      {
+        "description": "Men's crew-neck sweatshirt",
+        "style_number": "SW-120",
+        "hs_code": "6110.20",
+        "quantity": 3000,
+        "unit": "PCS",
+        "unit_price": 7.0,
+        "amount": 21000.0
+      },
+      {
+        "description": "Men's hooded sweatshirt",
+        "style_number": "HD-125",
+        "hs_code": "6110.20",
+        "quantity": 1800,
+        "unit": "PCS",
+        "unit_price": 5.6,
+        "amount": 10080.0
+      }
+    ],
+    "extraction_warnings": []
+  },
+  "INV-06": {
+    "invoice_number": "INV-SG-2026/052",
+    "invoice_date": "2026-12-05",
+    "seller_name": "স্যাম্পল গার্মেন্টস লিমিটেড (Sample Garments Ltd)",
+    "seller_address": "Plot 14, BSCIC Industrial Estate, Chattogram 4211, Bangladesh",
+    "buyer_name": "Northwind Retail GmbH",
+    "buyer_address": "Hafenstrasse 12, 20457 Hamburg, Germany",
+    "consignee_name": null,
+    "currency": "USD",
+    "total_amount": 41250.0,
+    "incoterm": "FOB Chattogram",
+    "payment_terms": "By irrevocable L/C at sight",
+    "lc_number": "LC-2026-0457",
+    "lc_date": "2026-10-20",
+    "po_numbers": [
+      "4473"
+    ],
+    "port_of_loading": "Chattogram, Bangladesh",
+    "port_of_discharge": "Hamburg, Germany",
+    "country_of_origin": "Bangladesh",
+    "total_quantity": 2750,
+    "quantity_unit": "PCS",
+    "line_items": [
+      {
+        "description": "Men's cotton knitted polo shirt, green",
+        "style_number": "PL-230",
+        "hs_code": "6105.10",
+        "quantity": 2750,
+        "unit": "PCS",
+        "unit_price": 15.0,
+        "amount": 41250.0
+      }
+    ],
+    "extraction_warnings": []
+  },
+  "INV-07": {
+    "invoice_number": "MKI/EXP/2026/0941",
+    "invoice_date": "2026-12-02",
+    "seller_name": "Meghna Knitwear Industries Ltd",
+    "seller_address": "House 22, Road 5, Sector 3, Uttara, Dhaka 1230, Bangladesh",
+    "buyer_name": "Lindqvist Fashion AB",
+    "buyer_address": "Storgatan 8, 411 38 Gothenburg, Sweden",
+    "consignee_name": null,
+    "currency": "EUR",
+    "total_amount": 19940.0,
+    "incoterm": "FCA Dhaka",
+    "payment_terms": "T/T 30 days after B/L date",
+    "lc_number": null,
+    "lc_date": null,
+    "po_numbers": [
+      "SE-77201"
+    ],
+    "port_of_loading": "Dhaka, Bangladesh",
+    "port_of_discharge": "Gothenburg, Sweden",
+    "country_of_origin": "Bangladesh",
+    "total_quantity": 2000,
+    "quantity_unit": "PCS",
+    "line_items": [
+      {
+        "description": "Unisex cotton jersey t-shirt",
+        "style_number": "UT-501",
+        "hs_code": "6109.10",
+        "quantity": 1160,
+        "unit": "PCS",
+        "unit_price": 8.5,
+        "amount": 9860.0
+      },
+      {
+        "description": "Unisex cotton fleece pullover",
+        "style_number": "UF-505",
+        "hs_code": "6110.20",
+        "quantity": 840,
+        "unit": "PCS",
+        "unit_price": 12.0,
+        "amount": 10080.0
+      }
+    ],
+    "extraction_warnings": []
+  },
+  "PL-01": {
+    "packing_list_number": "PL-2026/041",
+    "packing_list_date": "2026-11-24",
+    "invoice_number": "INV-2026/041",
+    "exporter_name": "Sample Garments Ltd",
+    "consignee_name": "Northwind Retail GmbH",
+    "po_numbers": [
+      "4471"
+    ],
+    "total_cartons": 250,
+    "total_quantity": 6000,
+    "quantity_unit": "PCS",
+    "gross_weight_kg": 3250.0,
+    "net_weight_kg": 2900.0,
+    "total_cbm": 38.5,
+    "shipping_marks": "NORTHWIND / PO 4471 / HAMBURG / CTN 1-250",
+    "port_of_loading": "Chattogram, Bangladesh",
+    "port_of_discharge": "Hamburg, Germany",
+    "carton_lines": [
+      {
+        "carton_from": 1,
+        "carton_to": 100,
+        "style_number": "PL-210",
+        "color": "Navy",
+        "quantity_pcs": 2400,
+        "gross_weight_kg": 1300.0,
+        "net_weight_kg": 1160.0
+      },
+      {
+        "carton_from": 101,
+        "carton_to": 200,
+        "style_number": "PL-211",
+        "color": "White",
+        "quantity_pcs": 2400,
+        "gross_weight_kg": 1300.0,
+        "net_weight_kg": 1160.0
+      },
+      {
+        "carton_from": 201,
+        "carton_to": 250,
+        "style_number": "PL-214",
+        "color": "Grey",
+        "quantity_pcs": 1200,
+        "gross_weight_kg": 650.0,
+        "net_weight_kg": 580.0
+      }
+    ],
+    "extraction_warnings": []
+  },
+  "PL-02": {
+    "packing_list_number": "PL-2026/045",
+    "packing_list_date": "2026-12-04",
+    "invoice_number": "INV-2026/045",
+    "exporter_name": "Sample Garments Ltd",
+    "consignee_name": "Northwind Retail GmbH",
+    "po_numbers": [
+      "4471",
+      "4472"
+    ],
+    "total_cartons": 198,
+    "total_quantity": 5940,
+    "quantity_unit": "PCS",
+    "gross_weight_kg": 2811.6,
+    "net_weight_kg": 2455.2,
+    "total_cbm": 33.66,
+    "shipping_marks": "NORTHWIND / PO 4471-4472 / HAMBURG / CTN 1-198",
+    "port_of_loading": "Chattogram, Bangladesh",
+    "port_of_discharge": "Hamburg, Germany",
+    "carton_lines": [
+      {
+        "carton_from": 1,
+        "carton_to": 132,
+        "style_number": "PL-220",
+        "color": "Black",
+        "quantity_pcs": 3960,
+        "gross_weight_kg": 1874.4,
+        "net_weight_kg": 1636.8
+      },
+      {
+        "carton_from": 133,
+        "carton_to": 198,
+        "style_number": "PL-221",
+        "color": "Red",
+        "quantity_pcs": 1980,
+        "gross_weight_kg": 937.2,
+        "net_weight_kg": 818.4
+      }
+    ],
+    "extraction_warnings": []
+  },
+  "PL-03": {
+    "packing_list_number": "PF/PL/2026/118",
+    "packing_list_date": "2026-11-30",
+    "invoice_number": "INV-PF-2026/118",
+    "exporter_name": "Padma Fashions Ltd",
+    "consignee_name": "Lindqvist Fashion AB",
+    "po_numbers": [
+      "SE-77120"
+    ],
+    "total_cartons": 85,
+    "total_quantity": 850,
+    "quantity_unit": "DOZ",
+    "gross_weight_kg": 1003.0,
+    "net_weight_kg": 901.0,
+    "total_cbm": 14.28,
+    "shipping_marks": "LINDQVIST / SE-77120 / GOTHENBURG / C/NO 1-85",
+    "port_of_loading": "Chattogram, Bangladesh",
+    "port_of_discharge": "Gothenburg, Sweden",
+    "carton_lines": [
+      {
+        "carton_from": 1,
+        "carton_to": 30,
+        "style_number": "KD-301",
+        "color": "Assorted",
+        "quantity_pcs": 300,
+        "gross_weight_kg": 354.0,
+        "net_weight_kg": 318.0
+      },
+      {
+        "carton_from": 31,
+        "carton_to": 55,
+        "style_number": "KD-302",
+        "color": "Stripe",
+        "quantity_pcs": 250,
+        "gross_weight_kg": 295.0,
+        "net_weight_kg": 265.0
+      },
+      {
+        "carton_from": 56,
+        "carton_to": 85,
+        "style_number": "KD-305",
+        "color": "Solid",
+        "quantity_pcs": 300,
+        "gross_weight_kg": 354.0,
+        "net_weight_kg": 318.0
+      }
+    ],
+    "extraction_warnings": []
+  },
+  "PL-04": {
+    "packing_list_number": "MKI/PL/2026/0937",
+    "packing_list_date": "2026-12-01",
+    "invoice_number": "MKI/EXP/2026/0937",
+    "exporter_name": "Meghna Knitwear Industries Ltd",
+    "consignee_name": "Harbor & Pine Distribution LLC",
+    "po_numbers": [
+      "HP-55012",
+      "HP-55013"
+    ],
+    "total_cartons": 280,
+    "total_quantity": 5600,
+    "quantity_unit": "PCS",
+    "gross_weight_kg": 3360.0,
+    "net_weight_kg": 2940.0,
+    "total_cbm": 44.8,
+    "shipping_marks": "H&P / PO HP-55012-13 / NEW YORK / C/NO 1-280",
+    "port_of_loading": "Chattogram, Bangladesh",
+    "port_of_discharge": "New York, USA",
+    "carton_lines": [
+      {
+        "carton_from": 1,
+        "carton_to": 160,
+        "style_number": "WC-410",
+        "color": "Mixed",
+        "quantity_pcs": 3200,
+        "gross_weight_kg": 1920.0,
+        "net_weight_kg": 1680.0
+      },
+      {
+        "carton_from": 161,
+        "carton_to": 280,
+        "style_number": "WP-415",
+        "color": "Mixed",
+        "quantity_pcs": 2400,
+        "gross_weight_kg": 1440.0,
+        "net_weight_kg": 1260.0
+      }
+    ],
+    "extraction_warnings": []
+  },
+  "PL-05": {
+    "packing_list_number": "PF/PL/2026/121",
+    "packing_list_date": "2026-12-03",
+    "invoice_number": "INV-PF-2026/121",
+    "exporter_name": "পদ্মা ফ্যাশনস লিমিটেড (Padma Fashions Ltd)",
+    "consignee_name": "Eastgate Retail Ltd",
+    "po_numbers": [
+      "EG-9021"
+    ],
+    "total_cartons": 200,
+    "total_quantity": 4800,
+    "quantity_unit": "PCS",
+    "gross_weight_kg": 2700.0,
+    "net_weight_kg": 2400.0,
+    "total_cbm": 36.0,
+    "shipping_marks": "EASTGATE / EG-9021 / FELIXSTOWE / CTN 1-200",
+    "port_of_loading": "Chattogram, Bangladesh",
+    "port_of_discharge": "Felixstowe, United Kingdom",
+    "carton_lines": [
+      {
+        "carton_from": 1,
+        "carton_to": 125,
+        "style_number": "SW-120",
+        "color": "Mixed",
+        "quantity_pcs": 3000,
+        "gross_weight_kg": 1687.5,
+        "net_weight_kg": 1500.0
+      },
+      {
+        "carton_from": 126,
+        "carton_to": 200,
+        "style_number": "HD-125",
+        "color": "Mixed",
+        "quantity_pcs": 1800,
+        "gross_weight_kg": 1012.5,
+        "net_weight_kg": 900.0
+      }
+    ],
+    "extraction_warnings": []
+  },
+  "PL-06": {
+    "packing_list_number": "SG/PL/2026/052",
+    "packing_list_date": "2026-12-05",
+    "invoice_number": "INV-SG-2026/052",
+    "exporter_name": "স্যাম্পল গার্মেন্টস লিমিটেড (Sample Garments Ltd)",
+    "consignee_name": "Northwind Retail GmbH",
+    "po_numbers": [
+      "4473"
+    ],
+    "total_cartons": 110,
+    "total_quantity": 2750,
+    "quantity_unit": "PCS",
+    "gross_weight_kg": 1540.0,
+    "net_weight_kg": 1364.0,
+    "total_cbm": 18.7,
+    "shipping_marks": "NORTHWIND / PO 4473 / HAMBURG / CTN 1-110",
+    "port_of_loading": "Chattogram, Bangladesh",
+    "port_of_discharge": "Hamburg, Germany",
+    "carton_lines": [
+      {
+        "carton_from": 1,
+        "carton_to": 110,
+        "style_number": "PL-230",
+        "color": "Green",
+        "quantity_pcs": 2750,
+        "gross_weight_kg": 1540.0,
+        "net_weight_kg": 1364.0
+      }
+    ],
+    "extraction_warnings": []
+  },
+  "PL-07": {
+    "packing_list_number": "MKI/PL/2026/0941",
+    "packing_list_date": "2026-12-02",
+    "invoice_number": "MKI/EXP/2026/0941",
+    "exporter_name": "Meghna Knitwear Industries Ltd",
+    "consignee_name": "Lindqvist Fashion AB",
+    "po_numbers": [
+      "SE-77201"
+    ],
+    "total_cartons": 100,
+    "total_quantity": 2000,
+    "quantity_unit": "PCS",
+    "gross_weight_kg": 1050.0,
+    "net_weight_kg": 920.0,
+    "total_cbm": 15.0,
+    "shipping_marks": "LINDQVIST / SE-77201 / GOTHENBURG / CTN 1-100",
+    "port_of_loading": "Dhaka, Bangladesh",
+    "port_of_discharge": "Gothenburg, Sweden",
+    "carton_lines": [
+      {
+        "carton_from": 1,
+        "carton_to": 58,
+        "style_number": "UT-501",
+        "color": "Mixed",
+        "quantity_pcs": 1160,
+        "gross_weight_kg": 609.0,
+        "net_weight_kg": 533.6
+      },
+      {
+        "carton_from": 59,
+        "carton_to": 100,
+        "style_number": "UF-505",
+        "color": "Mixed",
+        "quantity_pcs": 840,
+        "gross_weight_kg": 441.0,
+        "net_weight_kg": 386.4
+      }
+    ],
+    "extraction_warnings": []
+  },
+  "LC-01": {
+    "lc_number": "LC-2026-0457",
+    "form_of_credit": "IRREVOCABLE",
+    "issue_date": "2026-10-20",
+    "expiry_date": "2027-01-31",
+    "expiry_place": "Dhaka, Bangladesh",
+    "latest_shipment_date": "2026-12-31",
+    "presentation_period_days": 21,
+    "applicant_name": "Northwind Retail GmbH",
+    "beneficiary_name": "Sample Garments Ltd",
+    "issuing_bank": "Rhein Handelsbank AG, Hamburg",
+    "advising_bank": "Dhaka Commercial Bank Ltd, Motijheel Branch, Dhaka",
+    "currency": "USD",
+    "amount": 120000.0,
+    "tolerance_plus_percent": 5,
+    "tolerance_minus_percent": 5,
+    "partial_shipments_allowed": true,
+    "transhipment_allowed": false,
+    "port_of_loading": "Chattogram, Bangladesh",
+    "port_of_discharge": "Hamburg, Germany",
+    "incoterm": "FOB Chattogram",
+    "goods_description": "Men's 100% cotton knitted polo shirts as per PO 4471 and PO 4472",
+    "required_documents": [
+      {
+        "document": "Commercial Invoice",
+        "originals": 3,
+        "copies": 2
+      },
+      {
+        "document": "Packing List",
+        "originals": 2,
+        "copies": 2
+      },
+      {
+        "document": "Full set of clean on board Bill of Lading",
+        "originals": 3,
+        "copies": 3
+      },
+      {
+        "document": "Certificate of Origin",
+        "originals": 1,
+        "copies": 1
+      }
+    ],
+    "additional_conditions": [
+      "All documents must quote the L/C number.",
+      "Third party documents are acceptable except the invoice.",
+      "Shipment must be effected by container vessel only."
+    ],
+    "extraction_warnings": []
+  },
+  "LC-02": {
+    "lc_number": "LC-2026-0512",
+    "form_of_credit": "IRREVOCABLE",
+    "issue_date": "2026-11-02",
+    "expiry_date": "2027-02-28",
+    "expiry_place": "Chattogram, Bangladesh",
+    "latest_shipment_date": "2027-01-31",
+    "presentation_period_days": 15,
+    "applicant_name": "Harbor & Pine Apparel Co.",
+    "beneficiary_name": "Meghna Knitwear Industries Ltd",
+    "issuing_bank": "First Atlantic Bank, Boston",
+    "advising_bank": "Chattogram Mercantile Bank Ltd, Agrabad Branch, Chattogram",
+    "currency": "USD",
+    "amount": 245500.5,
+    "tolerance_plus_percent": 10,
+    "tolerance_minus_percent": 10,
+    "partial_shipments_allowed": false,
+    "transhipment_allowed": true,
+    "port_of_loading": "Chattogram, Bangladesh",
+    "port_of_discharge": "New York, USA",
+    "incoterm": "CIF New York",
+    "goods_description": "Women's knitted cardigans and pullovers as per PO HP-55012 and HP-55013",
+    "required_documents": [
+      {
+        "document": "Commercial Invoice",
+        "originals": 3,
+        "copies": 1
+      },
+      {
+        "document": "Packing List",
+        "originals": 3,
+        "copies": 1
+      },
+      {
+        "document": "Full set of Bill of Lading",
+        "originals": 3,
+        "copies": 2
+      },
+      {
+        "document": "Insurance Certificate",
+        "originals": 1,
+        "copies": 1
+      }
+    ],
+    "additional_conditions": [
+      "Insurance covering 110 percent of invoice value.",
+      "Documents to be presented in English."
+    ],
+    "extraction_warnings": []
+  },
+  "LC-03": {
+    "lc_number": "LC-2026-0533",
+    "form_of_credit": "IRREVOCABLE",
+    "issue_date": "2026-11-12",
+    "expiry_date": "2027-02-15",
+    "expiry_place": "Dhaka, Bangladesh",
+    "latest_shipment_date": "2027-01-15",
+    "presentation_period_days": 14,
+    "applicant_name": "Lindqvist Fashion AB",
+    "beneficiary_name": "Padma Fashions Ltd",
+    "issuing_bank": "Nordlys Bank AB, Gothenburg",
+    "advising_bank": "Dhaka Commercial Bank Ltd, Motijheel Branch, Dhaka",
+    "currency": "EUR",
+    "amount": 88400.0,
+    "tolerance_plus_percent": 5,
+    "tolerance_minus_percent": 5,
+    "partial_shipments_allowed": true,
+    "transhipment_allowed": true,
+    "port_of_loading": "Chattogram, Bangladesh",
+    "port_of_discharge": "Gothenburg, Sweden",
+    "incoterm": "FOB Chattogram",
+    "goods_description": "Kids' cotton knitted t-shirts as per PO SE-77120",
+    "required_documents": [
+      {
+        "document": "Commercial Invoice",
+        "originals": 2,
+        "copies": 2
+      },
+      {
+        "document": "Packing List",
+        "originals": 2,
+        "copies": 2
+      },
+      {
+        "document": "Bill of Lading",
+        "originals": 3,
+        "copies": 0
+      },
+      {
+        "document": "GSP Certificate of Origin Form A",
+        "originals": 1,
+        "copies": 1
+      }
+    ],
+    "additional_conditions": [
+      "All documents must show PO number SE-77120.",
+      "A discrepancy fee of EUR 60 applies for each set."
+    ],
+    "extraction_warnings": []
+  },
+  "LC-04": {
+    "lc_number": "LC-2026-0561",
+    "form_of_credit": "IRREVOCABLE",
+    "issue_date": "2026-11-18",
+    "expiry_date": "2027-03-10",
+    "expiry_place": "Dhaka, Bangladesh",
+    "latest_shipment_date": "2027-02-10",
+    "presentation_period_days": 21,
+    "applicant_name": "Eastgate Retail Ltd",
+    "beneficiary_name": "Sample Garments Ltd",
+    "issuing_bank": "Pennine Commercial Bank plc, Manchester",
+    "advising_bank": "Dhaka Commercial Bank Ltd, Motijheel Branch, Dhaka",
+    "currency": "GBP",
+    "amount": 64250.0,
+    "tolerance_plus_percent": 3,
+    "tolerance_minus_percent": 3,
+    "partial_shipments_allowed": false,
+    "transhipment_allowed": false,
+    "port_of_loading": "Chattogram, Bangladesh",
+    "port_of_discharge": "Felixstowe, United Kingdom",
+    "incoterm": "FOB Chattogram",
+    "goods_description": "Men's cotton sweatshirts and hoodies as per PO EG-9021",
+    "required_documents": [
+      {
+        "document": "Signed Commercial Invoice",
+        "originals": 3,
+        "copies": 1
+      },
+      {
+        "document": "Packing List",
+        "originals": 2,
+        "copies": 1
+      },
+      {
+        "document": "Bill of Lading",
+        "originals": 3,
+        "copies": 3
+      },
+      {
+        "document": "Certificate of Origin",
+        "originals": 1,
+        "copies": 0
+      }
+    ],
+    "additional_conditions": [
+      "Goods must be packed in export standard cartons.",
+      "Late shipment is not acceptable."
+    ],
+    "extraction_warnings": []
+  },
+  "LC-05": {
+    "lc_number": "LC-2026-0588",
+    "form_of_credit": "IRREVOCABLE",
+    "issue_date": "2026-11-25",
+    "expiry_date": "2027-03-25",
+    "expiry_place": "Chattogram, Bangladesh",
+    "latest_shipment_date": "2027-02-25",
+    "presentation_period_days": 21,
+    "applicant_name": "Northwind Retail GmbH",
+    "beneficiary_name": "Padma Fashions Ltd",
+    "issuing_bank": "Rhein Handelsbank AG, Hamburg",
+    "advising_bank": "Chattogram Mercantile Bank Ltd, Agrabad Branch, Chattogram",
+    "currency": "USD",
+    "amount": 150000.0,
+    "tolerance_plus_percent": 5,
+    "tolerance_minus_percent": 5,
+    "partial_shipments_allowed": true,
+    "transhipment_allowed": true,
+    "port_of_loading": "Chattogram, Bangladesh",
+    "port_of_discharge": "Hamburg, Germany",
+    "incoterm": "FOB Chattogram",
+    "goods_description": "Ladies' cotton knitted blouses as per PO 4490",
+    "required_documents": [
+      {
+        "document": "Commercial Invoice",
+        "originals": 3,
+        "copies": 2
+      },
+      {
+        "document": "Packing List",
+        "originals": 3,
+        "copies": 2
+      },
+      {
+        "document": "Bill of Lading",
+        "originals": 3,
+        "copies": 3
+      },
+      {
+        "document": "Certificate of Origin",
+        "originals": 1,
+        "copies": 1
+      },
+      {
+        "document": "Inspection Certificate",
+        "originals": 1,
+        "copies": 0
+      }
+    ],
+    "additional_conditions": [
+      "Inspection certificate issued by buyer's nominated agent.",
+      "All documents must quote the L/C number."
+    ],
+    "extraction_warnings": []
+  },
+  "LC-06": {
+    "lc_number": "LC-2026-0604",
+    "form_of_credit": "IRREVOCABLE",
+    "issue_date": "2026-11-30",
+    "expiry_date": "2027-03-31",
+    "expiry_place": "Dhaka, Bangladesh",
+    "latest_shipment_date": "2027-03-01",
+    "presentation_period_days": 15,
+    "applicant_name": "Harbor & Pine Apparel Co.",
+    "beneficiary_name": "স্যাম্পল গার্মেন্টস লিমিটেড (Sample Garments Ltd)",
+    "issuing_bank": "First Atlantic Bank, Boston",
+    "advising_bank": "Dhaka Commercial Bank Ltd, Motijheel Branch, Dhaka",
+    "currency": "USD",
+    "amount": 99750.0,
+    "tolerance_plus_percent": 0,
+    "tolerance_minus_percent": 0,
+    "partial_shipments_allowed": false,
+    "transhipment_allowed": false,
+    "port_of_loading": "Chattogram, Bangladesh",
+    "port_of_discharge": "Boston, USA",
+    "incoterm": "FOB Chattogram",
+    "goods_description": "Boys' cotton knitted shorts as per PO HP-60077",
+    "required_documents": [
+      {
+        "document": "Commercial Invoice",
+        "originals": 3,
+        "copies": 1
+      },
+      {
+        "document": "Packing List",
+        "originals": 2,
+        "copies": 1
+      },
+      {
+        "document": "Bill of Lading",
+        "originals": 3,
+        "copies": 0
+      }
+    ],
+    "additional_conditions": [
+      "Quantity and amount tolerance not allowed.",
+      "Presentation must be made at issuing bank's counter."
+    ],
+    "extraction_warnings": []
+  }
+}

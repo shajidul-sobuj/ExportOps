@@ -1,0 +1,41 @@
+{
+  "packing_list_number": "MKI/PL/2026/0937",
+  "packing_list_date": "2026-12-01",
+  "invoice_number": "MKI/EXP/2026/0937",
+  "exporter_name": "Meghna Knitwear Industries Ltd",
+  "consignee_name": "Harbor & Pine Distribution LLC",
+  "po_numbers": [
+    "HP-55012",
+    "HP-55013"
+  ],
+  "total_cartons": 280,
+  "total_quantity": 5600,
+  "quantity_unit": "PCS",
+  "gross_weight_kg": 3360.0,
+  "net_weight_kg": 2940.0,
+  "total_cbm": 44.8,
+  "shipping_marks": "H&P / PO HP-55012-13 / NEW YORK / C/NO 1-280",
+  "port_of_loading": "Chattogram, Bangladesh",
+  "port_of_discharge": "New York, USA",
+  "carton_lines": [
+    {
+      "carton_from": 1,
+      "carton_to": 160,
+      "style_number": "WC-410",
+      "color": "Mixed",
+      "quantity_pcs": 3200,
+      "gross_weight_kg": 1920.0,
+      "net_weight_kg": 1680.0
+    },
+    {
+      "carton_from": 161,
+      "carton_to": 280,
+      "style_number": "WP-415",
+      "color": "Mixed",
+      "quantity_pcs": 2400,
+      "gross_weight_kg": 1440.0,
+      "net_weight_kg": 1260.0
+    }
+  ],
+  "extraction_warnings": []
+}
