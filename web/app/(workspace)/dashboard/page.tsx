@@ -25,6 +25,9 @@ import ControlTowerTimeline, {
 } from '@/components/workspace/ControlTowerTimeline';
 import DashboardCharts from '@/components/workspace/DashboardCharts';
 import ExportRouteMap from '@/components/workspace/ExportRouteMap';
+import ShipmentProgressScheduler, {
+  type ScheduledShipmentRow,
+} from '@/components/workspace/ShipmentProgressScheduler';
 import { daysUntilDhaka, formatDhakaDate, formatMoney } from '@/lib/format';
 import { DOC_TYPE_LABELS, type DocType, type ShipmentStatus } from '@/lib/documents/constants';
 
@@ -75,7 +78,7 @@ export default async function DashboardPage() {
     supabase
       .from('shipments')
       .select(
-        'id, reference, buyer_name, status, port_of_loading, port_of_discharge, planned_ship_date, lc_id, documents ( doc_type, status )'
+        'id, reference, buyer_name, status, port_of_loading, port_of_discharge, planned_ship_date, lc_id, manual_checklist, documents ( doc_type, status )'
       )
       .eq('company_id', companyId)
       .order('planned_ship_date', { ascending: true })
@@ -130,17 +133,59 @@ export default async function DashboardPage() {
   const enrichedShipments = shipmentRows.map((s) => {
     const sid = String(s.id);
     const docs = Array.isArray(s.documents) ? s.documents : [];
+    const manualChecklist =
+      (s.manual_checklist as Record<string, boolean> | null) ?? {};
     const confirmedTypes = new Set(
       docs
         .filter((d) => (d as { status?: string }).status === 'confirmed')
         .map((d) => String((d as { doc_type?: string }).doc_type))
     );
+    const scannedOrUploadedTypes = new Set(
+      docs.map((d) => String((d as { doc_type?: string }).doc_type))
+    );
     const missing: string[] = [];
-    if (!confirmedTypes.has('invoice')) missing.push('Invoice');
-    if (!confirmedTypes.has('packing_list')) missing.push('Packing List');
+    if (!confirmedTypes.has('invoice') && !manualChecklist['Commercial Invoice']) {
+      missing.push('Invoice');
+    }
+    if (!confirmedTypes.has('packing_list') && !manualChecklist['Packing List']) {
+      missing.push('Packing List');
+    }
     const errors = errCountByShip.get(sid) ?? 0;
     const warnings = warnCountByShip.get(sid) ?? 0;
     const daysLeft = daysUntilDhaka(s.planned_ship_date as string | null);
+
+    const hasInvoice =
+      scannedOrUploadedTypes.has('invoice') || Boolean(manualChecklist['Commercial Invoice']);
+    const hasPackingList =
+      scannedOrUploadedTypes.has('packing_list') || Boolean(manualChecklist['Packing List']);
+    const hasLc = Boolean(s.lc_id) || Boolean(manualChecklist['Letter of Credit']);
+    const hasBl =
+      scannedOrUploadedTypes.has('bill_of_lading') || Boolean(manualChecklist['Bill of Lading']);
+
+    const completedSteps: string[] = ['Shipment Created'];
+    const remainingSteps: string[] = [];
+
+    if (hasInvoice) completedSteps.push('Invoice OCR ✓');
+    else remainingSteps.push('Scan Invoice');
+
+    if (hasPackingList) completedSteps.push('Packing List OCR ✓');
+    else remainingSteps.push('Scan Packing List');
+
+    if (hasLc) completedSteps.push('L/C Linked ✓');
+    else remainingSteps.push('Link / Scan L/C');
+
+    if (hasBl) completedSteps.push('B/L Verified ✓');
+    else remainingSteps.push('Upload B/L');
+
+    if (errors > 0) {
+      remainingSteps.push(`Fix ${errors} Rule Error${errors > 1 ? 's' : ''}`);
+    } else if (hasInvoice && hasPackingList) {
+      completedSteps.push('OCR Checks Clear ✓');
+    }
+
+    const totalTasks = completedSteps.length + remainingSteps.length;
+    const progressPercent = totalTasks > 0 ? Math.round((completedSteps.length / totalTasks) * 100) : 0;
+
     return {
       id: sid,
       reference: String(s.reference),
@@ -153,6 +198,9 @@ export default async function DashboardPage() {
       errors,
       warnings,
       missing,
+      completedSteps,
+      remainingSteps,
+      progressPercent,
     };
   });
 
@@ -685,6 +733,28 @@ export default async function DashboardPage() {
         </section>
       ) : (
         <>
+          {/* 1.5 Control Tower Shipment OCR Tracker & Scheduler (Completed vs Remaining) */}
+          {activeShipments.length > 0 && (
+            <ShipmentProgressScheduler
+              shipments={activeShipments.map(
+                (s): ScheduledShipmentRow => ({
+                  id: s.id,
+                  reference: s.reference,
+                  buyerName: s.buyer_name,
+                  status: s.status,
+                  portOfLoading: s.port_of_loading,
+                  portOfDischarge: s.port_of_discharge,
+                  plannedShipDate: s.planned_ship_date,
+                  daysLeft: s.daysLeft,
+                  completedSteps: s.completedSteps,
+                  remainingSteps: s.remainingSteps,
+                  openErrors: s.errors,
+                  progressPercent: s.progressPercent,
+                })
+              )}
+            />
+          )}
+
           {/* 2. OrchestrateIQ Live Shipment & Deadline Timeline */}
           <ControlTowerTimeline
             companyName={ctx.activeCompany.name}

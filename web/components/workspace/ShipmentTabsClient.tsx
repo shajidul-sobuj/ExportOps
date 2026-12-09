@@ -12,6 +12,7 @@ import {
   CheckSquare,
   ClipboardCheck,
   ExternalLink,
+  FileSpreadsheet,
   Files,
   History,
   Landmark,
@@ -37,7 +38,10 @@ import ShipmentDocumentsPanel, {
   type ShipmentDocumentItem,
 } from '@/components/workspace/ShipmentDocumentsPanel';
 import ShipmentDiscrepanciesPanel from '@/components/workspace/ShipmentDiscrepanciesPanel';
+import ShipmentExcelSheet from '@/components/workspace/ShipmentExcelSheet';
 import type { DiscrepancyItem } from '@/components/domain/FindingCard';
+import type { ComplianceSheetRow } from '@/lib/ocr/parse-export-doc';
+import type { SchedulerTaskRow } from '@/lib/ocr/excel-sheet';
 import { daysUntilDhaka, formatDhakaDate, formatMoney } from '@/lib/format';
 import type { ShipmentStatus } from '@/lib/documents/constants';
 
@@ -88,6 +92,8 @@ export default function ShipmentTabsClient({
   timeline,
   requiredChecklist,
   autoFocusUpload = false,
+  initialTab,
+  initialSheetRows = [],
   canDeleteDocs = false,
 }: {
   companyId: string;
@@ -113,11 +119,13 @@ export default function ShipmentTabsClient({
   timeline: TimelineEntry[];
   requiredChecklist: RequiredDocChecklistRow[];
   autoFocusUpload?: boolean;
+  initialTab?: 'overview' | 'documents' | 'sheet' | 'discrepancies' | 'timeline';
+  initialSheetRows?: ComplianceSheetRow[];
   canDeleteDocs?: boolean;
 }) {
   const router = useRouter();
-  const [tab, setTab] = useState<'overview' | 'documents' | 'discrepancies' | 'timeline'>(
-    autoFocusUpload ? 'documents' : 'overview'
+  const [tab, setTab] = useState<'overview' | 'documents' | 'sheet' | 'discrepancies' | 'timeline'>(
+    initialTab ?? (autoFocusUpload ? 'documents' : 'overview')
   );
   const [checklist, setChecklist] = useState<Record<string, boolean>>(
     shipment.manual_checklist ?? {}
@@ -185,7 +193,8 @@ export default function ShipmentTabsClient({
 
   const tabs = [
     { id: 'overview' as const, label: 'Overview', icon: LayoutGrid, count: null },
-    { id: 'documents' as const, label: 'Documents', icon: Files, count: documents.length },
+    { id: 'documents' as const, label: 'Docs & OCR', icon: Files, count: documents.length },
+    { id: 'sheet' as const, label: 'Excel Sheet', icon: FileSpreadsheet, count: null },
     {
       id: 'discrepancies' as const,
       label: 'Discrepancies',
@@ -194,6 +203,35 @@ export default function ShipmentTabsClient({
       alertTone: openErrors > 0 ? 'error' : openWarnings > 0 ? 'warning' : 'neutral',
     },
     { id: 'timeline' as const, label: 'Timeline', icon: History, count: timeline.length },
+  ];
+
+  const schedulerTasks: SchedulerTaskRow[] = [
+    {
+      title: `Shipment ${shipment.reference} created in Control Tower`,
+      done: true,
+      dueLabel: 'Done',
+    },
+    ...requiredChecklist.map((req) => {
+      const matchedDoc = req.extractableType
+        ? documents.find((d) => d.doc_type === req.extractableType)
+        : null;
+      const done = matchedDoc
+        ? matchedDoc.status === 'confirmed' || matchedDoc.status === 'needs_review'
+        : Boolean(checklist[req.label]);
+      return {
+        title: `${req.label} ${done ? 'scanned / verified' : 'missing — upload & OCR scan'}`,
+        done,
+        dueLabel: shipment.planned_ship_date ? formatDhakaDate(shipment.planned_ship_date) : 'Pending',
+      };
+    }),
+    {
+      title:
+        openErrors > 0
+          ? `Resolve ${openErrors} open compliance error(s) before vessel cut-off`
+          : 'All deterministic compliance checks clear',
+      done: openErrors === 0 && documents.length > 0,
+      dueLabel: shipment.planned_ship_date ? formatDhakaDate(shipment.planned_ship_date) : 'TBD',
+    },
   ];
 
   return (
@@ -568,6 +606,16 @@ export default function ShipmentTabsClient({
           initialDocuments={documents}
           autoFocusUpload={autoFocusUpload}
           canDelete={canDeleteDocs}
+        />
+      )}
+
+      {tab === 'sheet' && (
+        <ShipmentExcelSheet
+          shipmentRef={shipment.reference}
+          buyerName={shipment.buyer_name}
+          plannedShipDate={shipment.planned_ship_date}
+          initialRows={initialSheetRows}
+          tasks={schedulerTasks}
         />
       )}
 

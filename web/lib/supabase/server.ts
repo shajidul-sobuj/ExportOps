@@ -2,6 +2,7 @@ import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
 import { hasDemoSessionCookie } from '@/lib/auth/demo';
 import { createDemoSupabaseClient } from '@/lib/auth/demo-client';
+import { readDemoOverlayFromCookies } from '@/lib/auth/demo-state';
 
 export function isSupabaseServerConfigured(): boolean {
   return Boolean(
@@ -12,7 +13,8 @@ export function isSupabaseServerConfigured(): boolean {
 
 export async function createClient() {
   if (await hasDemoSessionCookie()) {
-    return createDemoSupabaseClient();
+    const overlay = await readDemoOverlayFromCookies();
+    return createDemoSupabaseClient(overlay);
   }
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();

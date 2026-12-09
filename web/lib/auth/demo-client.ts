@@ -1,5 +1,10 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { DEMO_COMPANY_ID, DEMO_EMAIL, DEMO_USER_ID } from '@/lib/auth/demo';
+import type {
+  DemoOverlayDocument,
+  DemoOverlayShipment,
+  DemoOverlayState,
+} from '@/lib/auth/demo-state';
 
 const DEMO_LC_ID = '00000000-0000-4000-8000-000000000201';
 const DEMO_SHIP_1_ID = '00000000-0000-4000-8000-000000000301';
@@ -576,6 +581,102 @@ export function resetDemoTables(): void {
   globalThis.__exportOpsDemoTables = buildDemoTables();
 }
 
+const SEEDED_SHIPMENT_IDS = new Set([DEMO_SHIP_1_ID, DEMO_SHIP_2_ID]);
+const SEEDED_DOC_IDS = new Set([
+  DEMO_DOC_LC_ID,
+  DEMO_DOC_INV1_ID,
+  DEMO_DOC_PL1_ID,
+  DEMO_DOC_INV2_ID,
+  DEMO_DOC_PL2_ID,
+]);
+
+export function hydrateDemoOverlay(overlay: DemoOverlayState | null): void {
+  if (!overlay) return;
+  const store = getStore();
+
+  for (const s of overlay.shipments) {
+    const idx = store.shipments.findIndex((row) => row.id === s.id);
+    const record: Record<string, unknown> = {
+      id: s.id,
+      company_id: DEMO_COMPANY_ID,
+      reference: s.reference,
+      buyer_name: s.buyer_name,
+      po_numbers: s.po_numbers,
+      lc_id: s.lc_id,
+      status: s.status,
+      port_of_loading: s.port_of_loading,
+      port_of_discharge: s.port_of_discharge,
+      planned_ship_date: s.planned_ship_date,
+      notes: s.notes,
+      manual_checklist: s.manual_checklist ?? {},
+      created_at: s.created_at,
+    };
+    if (idx >= 0) {
+      store.shipments[idx] = { ...store.shipments[idx], ...record };
+    } else {
+      store.shipments.unshift(record);
+    }
+  }
+
+  for (const d of overlay.documents) {
+    const idx = store.documents.findIndex((row) => row.id === d.id);
+    const record: Record<string, unknown> = {
+      id: d.id,
+      company_id: DEMO_COMPANY_ID,
+      shipment_id: d.shipment_id,
+      doc_type: d.doc_type,
+      status: d.status,
+      original_filename: d.original_filename,
+      storage_path: `${DEMO_COMPANY_ID}/${d.id}/original`,
+      mime_type: d.mime_type,
+      size_bytes: d.size_bytes,
+      page_count: 1,
+      error_message: null,
+      created_at: d.created_at,
+    };
+    if (idx >= 0) {
+      store.documents[idx] = { ...store.documents[idx], ...record };
+    } else {
+      store.documents.unshift(record);
+    }
+  }
+}
+
+export function exportDemoOverlay(): DemoOverlayState {
+  const store = getStore();
+  const shipments: DemoOverlayShipment[] = (store.shipments ?? [])
+    .filter((s) => !SEEDED_SHIPMENT_IDS.has(String(s.id)))
+    .map((s) => ({
+      id: String(s.id),
+      reference: String(s.reference ?? ''),
+      buyer_name: (s.buyer_name as string | null) ?? null,
+      po_numbers: Array.isArray(s.po_numbers) ? (s.po_numbers as string[]) : [],
+      lc_id: (s.lc_id as string | null) ?? null,
+      status: String(s.status ?? 'draft'),
+      port_of_loading: (s.port_of_loading as string | null) ?? null,
+      port_of_discharge: (s.port_of_discharge as string | null) ?? null,
+      planned_ship_date: (s.planned_ship_date as string | null) ?? null,
+      notes: s.notes ? String(s.notes).slice(0, 220) : null,
+      manual_checklist: (s.manual_checklist as Record<string, boolean> | null) ?? {},
+      created_at: String(s.created_at ?? new Date().toISOString()),
+    }));
+
+  const documents: DemoOverlayDocument[] = (store.documents ?? [])
+    .filter((d) => !SEEDED_DOC_IDS.has(String(d.id)))
+    .map((d) => ({
+      id: String(d.id),
+      shipment_id: (d.shipment_id as string | null) ?? null,
+      doc_type: String(d.doc_type ?? 'invoice'),
+      status: String(d.status ?? 'uploaded'),
+      original_filename: String(d.original_filename ?? 'document.pdf').slice(0, 80),
+      mime_type: String(d.mime_type ?? 'application/pdf'),
+      size_bytes: Number(d.size_bytes ?? 0),
+      created_at: String(d.created_at ?? new Date().toISOString()),
+    }));
+
+  return { shipments, documents };
+}
+
 /**
  * Dynamically hydrate views (`lc_balances`, `bond_balances`) and common PostgREST joins.
  */
@@ -880,7 +981,10 @@ class DemoQueryBuilder {
   }
 }
 
-export function createDemoSupabaseClient(): SupabaseClient {
+export function createDemoSupabaseClient(overlay?: DemoOverlayState | null): SupabaseClient {
+  if (overlay) {
+    hydrateDemoOverlay(overlay);
+  }
   const store = getStore();
 
   const demoClient = {

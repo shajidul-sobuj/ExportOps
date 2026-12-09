@@ -13,6 +13,8 @@ import {
   buildOriginalStoragePath,
 } from '@/lib/documents/constants';
 import { apiError } from '@/lib/api/response';
+import { exportDemoOverlay } from '@/lib/auth/demo-client';
+import { attachDemoOverlayCookie } from '@/lib/auth/demo-state';
 
 const UploadUrlSchema = z.object({
   shipment_id: z.string().uuid().nullable().optional(),
@@ -138,7 +140,7 @@ export async function POST(request: NextRequest) {
     },
   });
 
-  return NextResponse.json(
+  const response = NextResponse.json(
     {
       document_id: documentId,
       upload_url: signed.signedUrl,
@@ -147,4 +149,5 @@ export async function POST(request: NextRequest) {
     },
     { status: 201 }
   );
+  return attachDemoOverlayCookie(response, exportDemoOverlay());
 }

@@ -6,6 +6,8 @@ import { enforceRateLimit, RATE_LIMIT_MUTATION } from '@/lib/security/rate-limit
 import { getPlanLimits, isPilotExpired } from '@/lib/plans';
 import { getMonthlyUsage, incrementShipmentsCreated } from '@/lib/usage';
 import { apiError } from '@/lib/api/response';
+import { exportDemoOverlay } from '@/lib/auth/demo-client';
+import { attachDemoOverlayCookie } from '@/lib/auth/demo-state';
 
 const CreateShipmentSchema = z.object({
   reference: z
@@ -155,5 +157,6 @@ export async function POST(request: NextRequest) {
     after: { reference: shipment.reference, buyer_name: shipment.buyer_name },
   });
 
-  return NextResponse.json({ shipment }, { status: 201 });
+  const response = NextResponse.json({ shipment }, { status: 201 });
+  return attachDemoOverlayCookie(response, exportDemoOverlay());
 }

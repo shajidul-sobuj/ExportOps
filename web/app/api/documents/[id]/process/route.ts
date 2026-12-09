@@ -5,6 +5,8 @@ import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
 import { enforceRateLimit, RATE_LIMIT_UPLOAD_PROCESS } from '@/lib/security/rate-limit';
 import { detectMimeFromMagicBytes } from '@/lib/documents/constants';
 import { apiError } from '@/lib/api/response';
+import { exportDemoOverlay } from '@/lib/auth/demo-client';
+import { attachDemoOverlayCookie } from '@/lib/auth/demo-state';
 
 const UuidSchema = z.string().uuid();
 
@@ -92,7 +94,8 @@ export async function POST(
       warnings: ['Demo mode synthetic extraction — review and confirm fields.'],
     });
 
-    return NextResponse.json({ accepted: true, status: 'needs_review' }, { status: 202 });
+    const response = NextResponse.json({ accepted: true, status: 'needs_review' }, { status: 202 });
+    return attachDemoOverlayCookie(response, exportDemoOverlay());
   }
 
   // Verify magic bytes server-side before queueing worker extraction (Section 7.2 & 15.1)

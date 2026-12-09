@@ -5,6 +5,8 @@ import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
 import { SHIPMENT_STATUSES } from '@/lib/documents/constants';
 import { triggerWorkerValidateShipment } from '@/lib/worker/client';
 import { apiError } from '@/lib/api/response';
+import { exportDemoOverlay } from '@/lib/auth/demo-client';
+import { attachDemoOverlayCookie } from '@/lib/auth/demo-state';
 
 const UuidSchema = z.string().uuid();
 
@@ -129,5 +131,6 @@ export async function PATCH(
     await triggerWorkerValidateShipment(id, activeCompany.id);
   }
 
-  return NextResponse.json({ shipment: updated });
+  const response = NextResponse.json({ shipment: updated });
+  return attachDemoOverlayCookie(response, exportDemoOverlay());
 }
