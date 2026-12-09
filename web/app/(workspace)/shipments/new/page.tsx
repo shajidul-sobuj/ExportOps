@@ -14,6 +14,7 @@ import {
   Clock,
   Compass,
   FileSpreadsheet,
+  FileStack,
   FileText,
   Hash,
   Languages,
@@ -22,7 +23,6 @@ import {
   PackagePlus,
   Plus,
   ScanText,
-  Sparkles,
   StickyNote,
   Tag,
   UploadCloud,
@@ -512,8 +512,8 @@ function NewShipmentFormInner() {
           {/* Quick-fill Test Kit Presets */}
           <div className="rounded-2xl bg-surface-1 border border-line px-4 py-3 flex flex-wrap items-center gap-2">
             <span className="text-[11px] font-bold uppercase tracking-wider text-ink-3 inline-flex items-center gap-1.5 mr-1">
-              <Sparkles className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784]" />
-              Quick-Fill Dummy Kit:
+              <FileStack className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784]" />
+              Sample presets:
             </span>
             {LINKED_SAMPLE_SETS.map((preset) => (
               <button
@@ -910,8 +910,8 @@ function NewShipmentFormInner() {
             <div className="space-y-2 pt-3 border-t border-line">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-ink-3 inline-flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784]" />
-                  Test with Built-In 20-Doc RMG Kit (1-Click Scan)
+                  <FileStack className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784]" />
+                  Sample Document Sets (20-File Reference Kit)
                 </span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">

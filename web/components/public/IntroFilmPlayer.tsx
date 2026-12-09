@@ -53,10 +53,9 @@ export default function IntroFilmPlayer() {
         className="w-full h-full object-cover pointer-events-none select-none"
       />
 
-      {/* Subtle corner badge */}
-      <div className="pointer-events-none absolute top-4 left-4 hidden sm:inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/50 backdrop-blur-md border border-white/15 text-[11px] font-mono text-white/85">
-        <span className="w-1.5 h-1.5 rounded-full bg-[#41B784] animate-pulse" />
-        <span>Product Film · 120 BPM</span>
+      {/* Subtle corner label */}
+      <div className="pointer-events-none absolute top-4 left-4 hidden sm:inline-flex items-center gap-2 px-3 py-1 rounded-md bg-black/60 backdrop-blur-sm border border-white/15 text-[11px] font-mono text-white/85">
+        <span>Platform Overview</span>
       </div>
 
       {/* ONLY interactive control: Sound On / Off pill (no play/pause controls) */}
@@ -75,12 +74,7 @@ export default function IntroFilmPlayer() {
         ) : (
           <>
             <Volume2 className="w-4 h-4 text-[#41B784]" />
-            <span>Sound Active</span>
-            <span className="inline-flex items-end gap-0.5 h-3 ml-0.5" aria-hidden="true">
-              <span className="w-0.5 h-2 bg-[#41B784] rounded-full animate-pulse" />
-              <span className="w-0.5 h-3 bg-[#D2E3AA] rounded-full animate-pulse" />
-              <span className="w-0.5 h-1.5 bg-[#41B784] rounded-full animate-pulse" />
-            </span>
+            <span>Mute Sound</span>
           </>
         )}
       </button>

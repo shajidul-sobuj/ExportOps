@@ -60,7 +60,7 @@ export interface TimelineEntry {
 function humanizeAuditAction(action: string): string {
   switch (action) {
     case 'document.processed':
-      return 'AI extraction ready for review';
+      return 'Document extraction ready for review';
     case 'document.confirm':
       return 'Document confirmed';
     case 'document.upload_init':

@@ -15,7 +15,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
           <div className="md:col-span-5 space-y-3">
             <BrandLogo size="sm" />
             <p className="text-ink-2 max-w-sm leading-relaxed">
-              Pre-shipment export document control tower for garment exporters in Bangladesh — English &amp; বাংলা AI OCR, 28 deterministic compliance rules (R01–R28), BondIQ, and WhatsApp alerts.
+              Pre-shipment export document control tower for garment exporters in Bangladesh — English &amp; বাংলা document OCR, 28 deterministic compliance rules (R01–R28), BondIQ, and WhatsApp alerts.
             </p>
             <p className="inline-flex items-center gap-1.5 text-ink-3">
               <Mail className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784]" />

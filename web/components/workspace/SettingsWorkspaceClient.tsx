@@ -21,7 +21,6 @@ import {
   Receipt,
   Save,
   Send,
-  Sparkles,
   Trash2,
   User,
   X,
@@ -555,9 +554,9 @@ export default function SettingsWorkspaceClient({
           <button
             type="button"
             onClick={() => setUpgradeOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs px-4 py-2.5 transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0b1612] font-semibold text-xs px-4 py-2.5 transition-colors"
           >
-            <Sparkles className="w-3.5 h-3.5" />
+            <ArrowUpRight className="w-3.5 h-3.5" />
             <span>Request upgrade</span>
           </button>
         </div>
@@ -678,7 +677,7 @@ export default function SettingsWorkspaceClient({
             onClick={() => void handleSampleData('POST')}
             className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 px-4 py-2 text-xs font-medium text-emerald-200 transition-colors"
           >
-            <Sparkles className="w-3.5 h-3.5" />
+            <Database className="w-3.5 h-3.5" />
             <span>Load sample data</span>
           </button>
           {canEditCompany && (
@@ -769,7 +768,7 @@ export default function SettingsWorkspaceClient({
           >
             <div className="flex items-center justify-between">
               <h2 className="text-base font-semibold text-ink-1 flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-emerald-400" />
+                <ArrowUpRight className="w-4 h-4 text-[#165144] dark:text-[#41B784]" />
                 <span>Request plan upgrade</span>
               </h2>
               <button

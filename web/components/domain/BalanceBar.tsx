@@ -25,16 +25,16 @@ export default function BalanceBar({
   const isNearLimit = limit > 0 && used / limit >= 0.9;
 
   const barColor = isOverTolerance
-    ? 'bg-gradient-to-r from-rose-500 to-rose-400'
+    ? 'bg-[#DD5555]'
     : isOverBase || isNearLimit
-      ? 'bg-gradient-to-r from-amber-500 to-amber-400'
-      : 'bg-gradient-to-r from-emerald-500 to-teal-400';
+      ? 'bg-[#EFC352]'
+      : 'bg-[#165144] dark:bg-[#41B784]';
 
   const pctBadgeTone = isOverTolerance
-    ? 'text-rose-300 bg-rose-500/15 border-rose-500/30'
+    ? 'text-[#DD5555] bg-[#DD5555]/10 border-[#DD5555]/25'
     : isOverBase || isNearLimit
-      ? 'text-amber-300 bg-amber-500/15 border-amber-500/30'
-      : 'text-emerald-300 bg-emerald-500/10 border-emerald-500/25';
+      ? 'text-amber-800 dark:text-[#EFC352] bg-[#EFC352]/12 border-[#EFC352]/30'
+      : 'text-[#165144] dark:text-[#41B784] bg-[#165144]/10 dark:bg-[#41B784]/12 border-[#165144]/20 dark:border-[#41B784]/25';
 
   return (
     <div className="space-y-2">
@@ -64,7 +64,7 @@ export default function BalanceBar({
         {baseLimitPct !== null && (
           <div
             title="Base LC amount (before tolerance)"
-            className="absolute top-0 bottom-0 w-0.5 bg-white/80 shadow-[0_0_6px_rgba(255,255,255,0.6)]"
+            className="absolute top-0 bottom-0 w-0.5 bg-ink-1/70"
             style={{ left: `${baseLimitPct}%` }}
           />
         )}

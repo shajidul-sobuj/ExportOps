@@ -1,19 +1,19 @@
 import Link from 'next/link';
 import {
   ArrowRight,
+  Briefcase,
   Building2,
   Check,
   CreditCard,
   Factory,
   Landmark,
-  Rocket,
-  Sparkles,
+  Package,
 } from 'lucide-react';
 
 const TIERS = [
   {
     name: 'Pilot',
-    icon: Rocket,
+    icon: Package,
     price: 'Free for 30 days',
     description: 'Try ExportOps with your own shipping documents before committing.',
     features: [
@@ -28,7 +28,7 @@ const TIERS = [
   },
   {
     name: 'Starter',
-    icon: Sparkles,
+    icon: Briefcase,
     badge: 'Most popular',
     price: '[FILL: Starter price — proposed USD 49/mo]',
     description: 'For small garment exporters shipping regularly against LCs.',

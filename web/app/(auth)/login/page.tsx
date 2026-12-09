@@ -13,7 +13,7 @@ import {
   KeyRound,
   Lock,
   Mail,
-  Wand2,
+  Send,
 } from 'lucide-react';
 import { createClient, isSupabaseBrowserConfigured } from '@/lib/supabase/client';
 import { sanitizeRedirectPath } from '@/lib/auth/roles';
@@ -241,8 +241,8 @@ function LoginForm() {
               : 'text-ink-3 hover:text-ink-1'
           }`}
         >
-          <Wand2 className="w-3.5 h-3.5" />
-          <span>Magic Link</span>
+          <Send className="w-3.5 h-3.5" />
+          <span>Email Link</span>
         </button>
       </div>
 
@@ -328,13 +328,13 @@ function LoginForm() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-semibold text-sm py-2.5 px-4 transition-colors shadow-[0_0_20px_rgba(16,185,129,0.2)]"
+          className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] disabled:opacity-50 text-white dark:text-[#0b1612] font-semibold text-sm py-2.5 px-4 transition-colors"
         >
           <span>
             {loading
               ? 'Please wait...'
               : mode === 'magic'
-                ? 'Send magic link'
+                ? 'Send sign-in link'
                 : 'Sign in'}
           </span>
           {!loading && <ArrowRight className="w-4 h-4" />}

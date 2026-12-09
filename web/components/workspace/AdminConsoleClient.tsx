@@ -7,6 +7,7 @@ import {
   AlertOctagon,
   AlertTriangle,
   ArrowRight,
+  ArrowUpRight,
   Building2,
   CalendarPlus,
   CheckCircle2,
@@ -19,7 +20,6 @@ import {
   RefreshCw,
   Server,
   ShieldCheck,
-  Sparkles,
   XCircle,
 } from 'lucide-react';
 import { formatDhakaDate } from '@/lib/format';
@@ -354,7 +354,7 @@ export default function AdminConsoleClient({
       {/* Upgrade requests */}
       <section className="rounded-2xl bg-surface-1 border border-line overflow-hidden">
         <div className="px-5 py-4 border-b border-line bg-surface-2/40 flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-emerald-400" />
+          <ArrowUpRight className="w-4 h-4 text-[#165144] dark:text-[#41B784]" />
           <h2 className="text-sm font-semibold text-ink-1">
             Upgrade Requests ({planRequests.length})
           </h2>

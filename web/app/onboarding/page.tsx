@@ -7,9 +7,8 @@ import {
   ArrowRight,
   Building2,
   CheckCircle2,
+  Database,
   FolderPlus,
-  Rocket,
-  Sparkles,
 } from 'lucide-react';
 import BrandLogo from '@/components/domain/BrandLogo';
 
@@ -63,8 +62,7 @@ export default function OnboardingPage() {
   return (
     <div className="relative min-h-screen bg-canvas text-ink-1 flex flex-col justify-center px-4 py-12 overflow-hidden">
       <div aria-hidden="true" className="pointer-events-none fixed inset-0">
-        <div className="absolute inset-0 bg-dot-grid opacity-35" />
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[720px] h-[360px] rounded-full bg-emerald-500/[0.08] blur-[120px]" />
+        <div className="absolute inset-0 bg-dot-grid opacity-20" />
       </div>
 
       <div className="relative z-10 max-w-lg w-full mx-auto space-y-6">
@@ -93,7 +91,7 @@ export default function OnboardingPage() {
           </div>
         </div>
 
-        <div className="rounded-2xl bg-surface-1/95 backdrop-blur border border-line-strong p-6 sm:p-8 shadow-2xl">
+        <div className="rounded-2xl bg-surface-1 border border-line-strong p-6 sm:p-8 shadow-sm">
           {step === 1 ? (
             <div className="space-y-6">
               <div className="flex items-center gap-2 text-xs font-medium text-emerald-400">
@@ -156,7 +154,7 @@ export default function OnboardingPage() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-semibold text-sm py-2.5 px-4 transition-colors shadow-[0_0_20px_rgba(16,185,129,0.2)]"
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] disabled:opacity-50 text-white dark:text-[#0b1612] font-semibold text-sm py-2.5 px-4 transition-colors"
                 >
                   <span>{loading ? 'Creating workspace...' : 'Create company'}</span>
                   {!loading && <ArrowRight className="w-4 h-4" />}
@@ -171,8 +169,8 @@ export default function OnboardingPage() {
               </div>
 
               <div className="flex items-start gap-3">
-                <span className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0 mt-0.5">
-                  <Rocket className="w-5 h-5" />
+                <span className="w-10 h-10 rounded-xl bg-surface-2 border border-line flex items-center justify-center text-[#165144] dark:text-[#41B784] shrink-0 mt-0.5">
+                  <Building2 className="w-5 h-5" />
                 </span>
                 <div>
                   <h1 className="text-2xl font-bold font-display text-ink-1">
@@ -197,12 +195,12 @@ export default function OnboardingPage() {
                       router.refresh();
                     }
                   }}
-                  className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 disabled:opacity-50 p-4 text-left transition-all hover-card-lift"
+                  className="rounded-xl border border-[#165144]/35 dark:border-[#41B784]/40 bg-[#D2E3AA]/30 dark:bg-[#41B784]/10 hover:bg-[#D2E3AA]/50 dark:hover:bg-[#41B784]/15 disabled:opacity-50 p-4 text-left transition-colors"
                 >
-                  <div className="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/35 flex items-center justify-center text-emerald-300 mb-3">
-                    <Sparkles className="w-4 h-4" />
+                  <div className="w-8 h-8 rounded-lg bg-surface-1 border border-line flex items-center justify-center text-[#165144] dark:text-[#41B784] mb-3">
+                    <Database className="w-4 h-4" />
                   </div>
-                  <div className="text-sm font-semibold text-emerald-300">
+                  <div className="text-sm font-semibold text-[#165144] dark:text-[#D2E3AA]">
                     Start with sample data
                   </div>
                   <p className="mt-1.5 text-xs text-ink-3 leading-relaxed">
@@ -216,7 +214,7 @@ export default function OnboardingPage() {
                     router.push('/dashboard');
                     router.refresh();
                   }}
-                  className="rounded-xl border border-line-strong bg-surface-2 hover:bg-white/[0.06] p-4 text-left transition-all hover-card-lift"
+                  className="rounded-xl border border-line-strong bg-surface-2 hover:bg-surface-1 p-4 text-left transition-colors"
                 >
                   <div className="w-8 h-8 rounded-lg bg-surface-1 border border-line flex items-center justify-center text-ink-2 mb-3">
                     <FolderPlus className="w-4 h-4" />

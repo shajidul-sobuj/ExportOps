@@ -36,7 +36,7 @@ function describeAuditText(action: string, after: Record<string, unknown> | null
     case 'document.confirm':
       return `Confirmed document${after?.invoice_number ? ` ${after.invoice_number}` : after?.lc_number ? ` ${after.lc_number}` : ''}`;
     case 'document.processed':
-      return 'AI extraction completed and ready for review';
+      return 'Document extraction completed and ready for review';
     case 'shipment.create':
       return `Created shipment ${after?.reference ?? ''}`.trim();
     case 'lc.updated':
@@ -165,22 +165,22 @@ export default async function DashboardPage() {
     const completedSteps: string[] = ['Shipment Created'];
     const remainingSteps: string[] = [];
 
-    if (hasInvoice) completedSteps.push('Invoice OCR ✓');
+    if (hasInvoice) completedSteps.push('Invoice OCR');
     else remainingSteps.push('Scan Invoice');
 
-    if (hasPackingList) completedSteps.push('Packing List OCR ✓');
+    if (hasPackingList) completedSteps.push('Packing List OCR');
     else remainingSteps.push('Scan Packing List');
 
-    if (hasLc) completedSteps.push('L/C Linked ✓');
+    if (hasLc) completedSteps.push('L/C Linked');
     else remainingSteps.push('Link / Scan L/C');
 
-    if (hasBl) completedSteps.push('B/L Verified ✓');
+    if (hasBl) completedSteps.push('B/L Verified');
     else remainingSteps.push('Upload B/L');
 
     if (errors > 0) {
       remainingSteps.push(`Fix ${errors} Rule Error${errors > 1 ? 's' : ''}`);
     } else if (hasInvoice && hasPackingList) {
-      completedSteps.push('OCR Checks Clear ✓');
+      completedSteps.push('OCR Checks Clear');
     }
 
     const totalTasks = completedSteps.length + remainingSteps.length;
@@ -368,7 +368,7 @@ export default async function DashboardPage() {
             }
           : null;
 
-  // 6-Tile Pastel Circular KPI Strip (MarineX 2x3 cluster)
+  // 6-Tile KPI Cluster (disciplined neutral + semantic accents)
   const sixTiles = [
     {
       label: 'Active Shipments',
@@ -376,7 +376,7 @@ export default async function DashboardPage() {
       count: activeShipments.length,
       href: '/shipments',
       icon: Ship,
-      circle: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300',
+      circle: 'bg-surface-2 border border-line text-ink-2',
     },
     {
       label: 'Open Errors',
@@ -384,7 +384,10 @@ export default async function DashboardPage() {
       count: shipmentsWithErrors.length,
       href: '/shipments',
       icon: AlertOctagon,
-      circle: 'bg-rose-100 text-[#DD5555] dark:bg-rose-500/20 dark:text-rose-300',
+      circle:
+        shipmentsWithErrors.length > 0
+          ? 'bg-[#DD5555]/12 border border-[#DD5555]/25 text-[#DD5555]'
+          : 'bg-surface-2 border border-line text-ink-3',
     },
     {
       label: 'Needs Review',
@@ -392,7 +395,10 @@ export default async function DashboardPage() {
       count: pendingDocs.length,
       href: '/documents',
       icon: ScanSearch,
-      circle: 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-[#EFC352]',
+      circle:
+        pendingDocs.length > 0
+          ? 'bg-[#EFC352]/15 border border-[#EFC352]/30 text-amber-800 dark:text-[#EFC352]'
+          : 'bg-surface-2 border border-line text-ink-3',
     },
     {
       label: 'LCs ≤ 14 Days',
@@ -400,7 +406,7 @@ export default async function DashboardPage() {
       count: lcsExpiring14.length,
       href: '/bonds',
       icon: Landmark,
-      circle: 'bg-[#D2E3AA]/70 text-[#165144] dark:bg-[#165144]/40 dark:text-[#D2E3AA]',
+      circle: 'bg-surface-2 border border-line text-ink-2',
     },
     {
       label: 'Bonds ≤ 14 Days',
@@ -408,7 +414,7 @@ export default async function DashboardPage() {
       count: bondsExpiring14.length,
       href: '/bonds',
       icon: Scale,
-      circle: 'bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300',
+      circle: 'bg-surface-2 border border-line text-ink-2',
     },
     {
       label: 'Bank-Ready',
@@ -416,7 +422,7 @@ export default async function DashboardPage() {
       count: readyShipments.length,
       href: '/shipments',
       icon: ShieldCheck,
-      circle: 'bg-emerald-100 text-[#165144] dark:bg-[#41B784]/20 dark:text-[#41B784]',
+      circle: 'bg-[#165144]/10 dark:bg-[#41B784]/15 border border-[#165144]/20 dark:border-[#41B784]/30 text-[#165144] dark:text-[#41B784]',
     },
   ];
 

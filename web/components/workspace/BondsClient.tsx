@@ -359,7 +359,7 @@ export default function BondsClient({
             <Download className="w-4 h-4 text-emerald-500" />
             <span>Export CSV</span>
           </button>
-          <label className="cursor-pointer inline-flex items-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm px-4 py-2.5 transition-colors shadow-[0_0_20px_rgba(16,185,129,0.18)]">
+          <label className="cursor-pointer inline-flex items-center gap-2 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0b1612] font-semibold text-sm px-4 py-2.5 transition-colors">
             <FileUp className="w-4 h-4" />
             <span>{uploadingLc ? 'Uploading LC...' : 'Upload LC'}</span>
             <input

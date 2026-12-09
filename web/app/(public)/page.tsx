@@ -110,8 +110,8 @@ const FAQS = [
 export default function LandingPage() {
   return (
     <div className="bg-app text-ink-1">
-      {/* 1. Minimal Waypoint Maritime Hero */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-white via-[#f7faf8] to-[#eaf2ef] dark:from-[#121417] dark:via-[#14171a] dark:to-[#0d1919] pt-16 sm:pt-24">
+      {/* 1. Minimal Editorial Maritime Hero */}
+      <section className="relative overflow-hidden bg-white dark:bg-[#121417] pt-16 sm:pt-24">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center space-y-6 relative z-10">
           <Reveal y={10}>
             <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 dark:bg-white/[0.06] border border-line text-xs font-medium text-ink-2 shadow-sm">

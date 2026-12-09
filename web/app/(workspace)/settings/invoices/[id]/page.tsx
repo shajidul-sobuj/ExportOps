@@ -98,7 +98,7 @@ export default async function BillingInvoicePage({
             </p>
             <p className="font-semibold text-slate-900">ExportOps Compliance Platform</p>
             <p className="text-xs text-slate-600">Dhaka, Bangladesh</p>
-            <p className="text-xs text-slate-600">AI Pre-Shipment Document &amp; LC Control Tower</p>
+            <p className="text-xs text-slate-600">Pre-Shipment Export Document &amp; LC Platform</p>
           </div>
           <div className="space-y-1 sm:text-right">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">

@@ -386,7 +386,7 @@ export default function ProductTour() {
                   </div>
                 </div>
                 <div className="h-2.5 rounded-full bg-surface-2 overflow-hidden border border-line">
-                  <div className="h-full w-full bg-gradient-to-r from-rose-500 to-rose-400" />
+                  <div className="h-full w-full bg-[#DD5555]" />
                 </div>
               </div>
 
@@ -415,7 +415,7 @@ export default function ProductTour() {
                   </div>
                 </div>
                 <div className="h-2.5 rounded-full bg-surface-2 overflow-hidden border border-line">
-                  <div className="h-full w-[80%] bg-gradient-to-r from-emerald-500 to-teal-400" />
+                  <div className="h-full w-[80%] bg-[#165144] dark:bg-[#41B784]" />
                 </div>
               </div>
             </div>

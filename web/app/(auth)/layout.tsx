@@ -5,10 +5,9 @@ import BrandLogo from '@/components/domain/BrandLogo';
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="relative min-h-screen bg-canvas text-ink-1 flex flex-col justify-between px-4 py-8 overflow-hidden">
-      {/* Ambient backdrop */}
+      {/* Subtle clean background */}
       <div aria-hidden="true" className="pointer-events-none fixed inset-0">
-        <div className="absolute inset-0 bg-dot-grid opacity-35" />
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[720px] h-[360px] rounded-full bg-emerald-500/[0.08] blur-[120px]" />
+        <div className="absolute inset-0 bg-dot-grid opacity-20" />
       </div>
 
       <header className="relative z-10 max-w-md w-full mx-auto flex items-center justify-between">
@@ -25,7 +24,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       </header>
 
       <main className="relative z-10 max-w-md w-full mx-auto my-8">
-        <div className="rounded-2xl bg-surface-1/95 backdrop-blur border border-line-strong p-6 sm:p-8 shadow-2xl">
+        <div className="rounded-2xl bg-surface-1 border border-line-strong p-6 sm:p-8 shadow-sm">
           {children}
         </div>
       </main>

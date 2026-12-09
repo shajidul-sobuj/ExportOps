@@ -567,7 +567,7 @@ export default function ReviewForm({
                 </div>
                 <div className="h-1.5 w-full rounded-full bg-surface-1 overflow-hidden border border-line">
                   <div
-                    className="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full transition-all duration-300"
+                    className="h-full bg-[#165144] dark:bg-[#41B784] rounded-full transition-all duration-300"
                     style={{ width: `${reviewMetrics.pct}%` }}
                   />
                 </div>
@@ -1070,7 +1070,7 @@ export default function ReviewForm({
                   type="button"
                   disabled={confirming}
                   onClick={() => void handleConfirm()}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-semibold text-xs px-4 py-2.5 transition-colors shadow-[0_0_20px_rgba(16,185,129,0.2)]"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] disabled:opacity-50 text-white dark:text-[#0b1612] font-semibold text-xs px-4 py-2.5 transition-colors"
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   <span>{confirming ? 'Confirming...' : 'Confirm (Ctrl+Enter)'}</span>

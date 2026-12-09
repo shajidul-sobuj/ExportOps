@@ -72,7 +72,7 @@ export default function HeroSimulator() {
           <div className="flex items-center justify-between text-xs">
             <span className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 font-semibold">
               <ScanLine className="w-3.5 h-3.5" />
-              <span>AI OCR + Highlight Locator</span>
+              <span>Document OCR + Field Locator</span>
             </span>
             <span className="font-mono text-[11px] text-ink-3">INV-2026/045.pdf</span>
           </div>
@@ -152,7 +152,7 @@ export default function HeroSimulator() {
             >
               <div className="flex items-center justify-between text-[10px] font-medium text-ink-3">
                 <span>LETTER OF CREDIT REFERENCE</span>
-                <span className="font-mono">{fixed ? 'Quoted ✓' : 'Missing'}</span>
+                <span className="font-mono">{fixed ? 'Quoted' : 'Missing'}</span>
               </div>
               <div className="mt-1 text-xs font-mono text-ink-1">
                 {fixed ? 'LC-2026-0457' : '— (not printed on invoice)'}

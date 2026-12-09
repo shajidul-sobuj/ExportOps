@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Globe2, LayoutDashboard, ShieldCheck, Sparkles } from 'lucide-react';
+import { FileCheck2, Globe2, LayoutDashboard, ShieldCheck } from 'lucide-react';
 import HeroSimulator from '@/components/public/HeroSimulator';
 import ProductTour from '@/components/public/ProductTour';
 import RuleCatalogueExplorer from '@/components/public/RuleCatalogueExplorer';
@@ -20,7 +20,7 @@ const TABS: {
     id: 'simulator',
     label: 'Live Check',
     caption: 'Toggle Before Fix vs After Fix on a sample garment invoice against LC-2026-0457 (+5%).',
-    icon: Sparkles,
+    icon: FileCheck2,
   },
   {
     id: 'corridor',

@@ -56,8 +56,7 @@ export default function AcceptInvitePage() {
   return (
     <div className="relative min-h-screen bg-canvas text-ink-1 flex flex-col justify-center px-4 py-12 overflow-hidden">
       <div aria-hidden="true" className="pointer-events-none fixed inset-0">
-        <div className="absolute inset-0 bg-dot-grid opacity-35" />
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[720px] h-[360px] rounded-full bg-emerald-500/[0.08] blur-[120px]" />
+        <div className="absolute inset-0 bg-dot-grid opacity-20" />
       </div>
 
       <div className="relative z-10 max-w-md w-full mx-auto space-y-6">

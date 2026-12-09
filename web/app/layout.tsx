@@ -3,8 +3,8 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: {
-    default: 'ExportOps AI — RMG Pre-Shipment Control Tower',
-    template: '%s · ExportOps AI',
+    default: 'ExportOps — RMG Pre-Shipment Document & LC Control',
+    template: '%s · ExportOps',
   },
   description:
     'Validate export documents, reconcile bonded fabric, and clear Bangladesh RMG shipments before vessel cut-off.',

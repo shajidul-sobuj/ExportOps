@@ -16,7 +16,6 @@ import {
   ScanText,
   Search,
   Ship,
-  Sparkles,
   Tag,
   UploadCloud,
   X,
@@ -292,8 +291,8 @@ export default function TradeResearchClient({
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div className="space-y-1">
           <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#165144] dark:text-[#41B784]">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Export Intelligence &amp; Document Reader</span>
+            <BookOpenCheck className="w-3.5 h-3.5" />
+            <span>Trade Reference &amp; Document Reader</span>
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-ink-1">
             Trade Research &amp; Instant OCR
@@ -495,8 +494,8 @@ export default function TradeResearchClient({
                 <div className="rounded-2xl bg-surface-1 border border-[#165144]/25 dark:border-[#41B784]/35 p-5 space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#165144] dark:text-[#41B784]">
-                      <Sparkles className="w-3.5 h-3.5" />
-                      <span>Grounded Trade Summary</span>
+                      <FileText className="w-3.5 h-3.5" />
+                      <span>Search Summary</span>
                     </div>
                     <button
                       type="button"
@@ -552,7 +551,7 @@ export default function TradeResearchClient({
             <div className="rounded-2xl bg-surface-1 border border-line border-dashed p-8 text-center space-y-2">
               <Globe className="w-8 h-8 text-[#165144] dark:text-[#41B784] mx-auto opacity-80" />
               <div className="text-sm font-semibold text-ink-1">
-                Ready for Google Web &amp; Trade Intelligence
+                Ready for Google Web &amp; Trade Search
               </div>
               <p className="text-xs text-ink-3 max-w-md mx-auto">
                 Pick a preset above or click a quick lookup to verify HS codes, buyer issuing banks,
@@ -693,8 +692,8 @@ export default function TradeResearchClient({
                   disabled={ocrLoading}
                   className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-surface-2 hover:bg-surface-2/80 border border-line-strong text-xs font-semibold text-ink-1 transition-colors disabled:opacity-50"
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784]" />
-                  <span>Try Instant Sample (<span className="font-bengali">বাংলা</span> + EN Invoice)</span>
+                  <FileText className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784]" />
+                  <span>Load Sample (<span className="font-bengali">বাংলা</span> + EN Invoice)</span>
                 </button>
               )}
             </div>
