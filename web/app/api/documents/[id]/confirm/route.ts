@@ -14,6 +14,7 @@ import {
 } from '@/lib/schemas/extraction';
 import { triggerWorkerValidateShipment } from '@/lib/worker/client';
 import { apiError } from '@/lib/api/response';
+import { emitWorkspaceNotification } from '@/lib/alerts/emit';
 
 const UuidSchema = z.string().uuid();
 
@@ -346,6 +347,19 @@ export async function POST(
       shipmentStatus = shipRow ? String(shipRow.status) : null;
     }
   }
+
+  const confirmedFilename =
+    (updatedDoc as { original_filename?: string | null } | null)?.original_filename ?? 'document';
+
+  await emitWorkspaceNotification({
+    companyId: activeCompany.id,
+    kind: 'document_confirmed',
+    severity: 'info',
+    shipmentId: doc.shipment_id ? String(doc.shipment_id) : null,
+    lcId: upsertedLcId,
+    message: `${docType.replaceAll('_', ' ')} confirmed (${confirmedFilename}).`,
+    client: supabase,
+  });
 
   return NextResponse.json({
     document: updatedDoc,

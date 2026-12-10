@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { getAuthContext } from '@/lib/auth/tenancy';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { apiError } from '@/lib/api/response';
+import { emitWorkspaceNotification } from '@/lib/alerts/emit';
 
 const UuidSchema = z.string().uuid();
 
@@ -79,6 +80,14 @@ export async function POST(
     entity_id: companyId,
     before: existing,
     after: updated,
+  });
+
+  await emitWorkspaceNotification({
+    companyId,
+    kind: 'plan_updated',
+    severity: 'info',
+    message: `Workspace subscription updated to ${parsed.data.plan.toUpperCase()}${parsed.data.extend_days ? ` (+${parsed.data.extend_days}d)` : ''}.`,
+    client: admin,
   });
 
   return NextResponse.json({ company: updated });

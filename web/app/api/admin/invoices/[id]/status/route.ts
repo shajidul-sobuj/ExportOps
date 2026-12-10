@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { getAuthContext } from '@/lib/auth/tenancy';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { apiError } from '@/lib/api/response';
+import { emitWorkspaceNotification } from '@/lib/alerts/emit';
 
 const UuidSchema = z.string().uuid();
 
@@ -101,6 +102,17 @@ export async function POST(
       invoice_number: invoice.invoice_number,
       upgraded_plan: upgradedCompany ? invoice.plan : null,
     },
+  });
+
+  await emitWorkspaceNotification({
+    companyId: String(invoice.company_id),
+    kind: 'billing_update',
+    severity: 'info',
+    message:
+      parsed.data.status === 'paid'
+        ? `Invoice ${invoice.invoice_number} marked PAID — plan upgraded to ${String(invoice.plan).toUpperCase()}.`
+        : `Invoice ${invoice.invoice_number} status changed to ${parsed.data.status}.`,
+    client: admin,
   });
 
   return NextResponse.json({

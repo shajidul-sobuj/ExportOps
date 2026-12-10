@@ -25,6 +25,7 @@ import {
   PenLine,
   Play,
   Plus,
+  Radio,
   RefreshCw,
   RotateCcw,
   Search,
@@ -39,6 +40,7 @@ import {
 } from 'lucide-react';
 import { formatDhakaDate, formatMoney } from '@/lib/format';
 import { useToast } from '@/components/domain/ToastContext';
+import { useRealtime } from '@/components/workspace/RealtimeProvider';
 import {
   CompanyEditorDrawer,
   CreateCompanyModal,
@@ -231,6 +233,7 @@ export default function AdminConsoleClient({
 }) {
   const router = useRouter();
   const { notify } = useToast();
+  const { status: realtimeStatus } = useRealtime();
 
   const [tab, setTab] = useState<AdminTab>('overview');
   const [companies, setCompanies] = useState(initialCompanies);
@@ -734,6 +737,16 @@ export default function AdminConsoleClient({
               </h1>
               <span className="px-2 py-0.5 rounded-md bg-surface-2 border border-line text-[11px] font-mono text-ink-2">
                 {adminEmail}
+              </span>
+              <span
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold uppercase ${
+                  realtimeStatus === 'live'
+                    ? 'bg-[#41B784]/15 text-[#165144] dark:text-[#41B784]'
+                    : 'bg-surface-2 border border-line text-ink-3'
+                }`}
+              >
+                <Radio className="w-3 h-3" />
+                <span>{realtimeStatus === 'live' ? 'Real-Time Live' : realtimeStatus}</span>
               </span>
             </div>
             <p className="mt-0.5 text-sm text-ink-3">

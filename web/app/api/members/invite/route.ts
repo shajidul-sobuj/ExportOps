@@ -5,6 +5,7 @@ import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
 import { canAddSeat, isPilotExpired } from '@/lib/plans';
 import { sendInviteEmail } from '@/lib/email/resend';
 import { apiError } from '@/lib/api/response';
+import { emitWorkspaceNotification } from '@/lib/alerts/emit';
 
 const InviteSchema = z.object({
   email: z.string().trim().email('Enter a valid email address.').transform((s) => s.toLowerCase()),
@@ -101,6 +102,14 @@ export async function POST(request: NextRequest) {
     entity: 'invite',
     entityId: invite.id as string,
     after: { email: invite.email, role: invite.role, email_sent: emailResult.sent },
+  });
+
+  await emitWorkspaceNotification({
+    companyId: activeCompany.id,
+    kind: 'team_update',
+    severity: 'info',
+    message: `Invitation sent to ${String(invite.email)} (${String(invite.role)}).`,
+    client: supabase,
   });
 
   return NextResponse.json(

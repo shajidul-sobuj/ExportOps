@@ -41,6 +41,7 @@ import { ToastProvider } from '@/components/domain/ToastContext';
 import ThemeToggle from '@/components/domain/ThemeToggle';
 import CommandPalette from '@/components/workspace/CommandPalette';
 import NotificationBell from '@/components/workspace/NotificationBell';
+import { RealtimeProvider } from '@/components/workspace/RealtimeProvider';
 
 export interface CompanyOption {
   id: string;
@@ -112,7 +113,13 @@ export default function WorkspaceShell(props: WorkspaceShellProps) {
   return (
     <LanguageProvider>
       <ToastProvider>
-        <WorkspaceShellInner {...props} />
+        <RealtimeProvider
+          activeCompanyId={props.activeCompanyId}
+          isPlatformAdmin={props.isPlatformAdmin}
+          isDemoMode={props.isDemoMode}
+        >
+          <WorkspaceShellInner {...props} />
+        </RealtimeProvider>
       </ToastProvider>
     </LanguageProvider>
   );

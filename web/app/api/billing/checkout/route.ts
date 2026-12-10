@@ -12,6 +12,7 @@ import {
 } from '@/lib/billing/sslcommerz';
 import { sendUpgradeRequestEmails } from '@/lib/email/resend';
 import { apiError } from '@/lib/api/response';
+import { emitWorkspaceNotification } from '@/lib/alerts/emit';
 
 const CheckoutSchema = z.object({
   plan: z.enum(['starter', 'growth', 'enterprise']),
@@ -88,6 +89,14 @@ export async function POST(request: NextRequest) {
     entity: 'billing_invoice',
     entityId: String(invoice.id),
     after: { invoice_number: invoiceNumber, plan, currency, amount, payment_method },
+  });
+
+  await emitWorkspaceNotification({
+    companyId: activeCompany.id,
+    kind: 'billing_update',
+    severity: 'info',
+    message: `Proforma invoice ${invoiceNumber} issued for ${plan.toUpperCase()} (${currency} ${amount}).`,
+    client: supabase,
   });
 
   if (user.email) {

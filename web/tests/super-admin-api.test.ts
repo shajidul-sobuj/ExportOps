@@ -144,7 +144,8 @@ describe('Super Admin Control Portal APIs', () => {
             update: companyUpdate,
           };
         }
-        return { insert: auditInsert };
+        if (table === 'audit_log') return { insert: auditInsert };
+        return { insert: vi.fn().mockResolvedValue({ error: null }) };
       }),
     });
 
@@ -203,7 +204,8 @@ describe('Super Admin Control Portal APIs', () => {
             }),
           };
         }
-        return { insert: auditInsert };
+        if (table === 'audit_log') return { insert: auditInsert };
+        return { insert: vi.fn().mockResolvedValue({ error: null }) };
       }),
     });
 
@@ -318,7 +320,8 @@ describe('Super Admin Control Portal APIs', () => {
           };
         }
         if (table === 'memberships') return { upsert: membershipUpsert };
-        return { insert: auditInsert };
+        if (table === 'audit_log') return { insert: auditInsert };
+        return { insert: vi.fn().mockResolvedValue({ error: null }) };
       }),
     });
 
@@ -378,7 +381,8 @@ describe('Super Admin Control Portal APIs', () => {
             }),
           };
         }
-        return { insert: auditInsert };
+        if (table === 'audit_log') return { insert: auditInsert };
+        return { insert: vi.fn().mockResolvedValue({ error: null }) };
       }),
     });
 
@@ -466,7 +470,8 @@ describe('Super Admin Control Portal APIs', () => {
             delete: vi.fn().mockReturnValue({ eq: vi.fn().mockResolvedValue({ error: null }) }),
           };
         }
-        return { insert: auditInsert };
+        if (table === 'audit_log') return { insert: auditInsert };
+        return { insert: vi.fn().mockResolvedValue({ error: null }) };
       }),
     });
 
@@ -523,7 +528,8 @@ describe('Super Admin Control Portal APIs', () => {
             }),
           };
         }
-        return { insert: auditInsert };
+        if (table === 'audit_log') return { insert: auditInsert };
+        return { insert: vi.fn().mockResolvedValue({ error: null }) };
       }),
     });
 

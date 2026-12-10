@@ -6,6 +6,7 @@ import { enforceRateLimit, RATE_LIMIT_MUTATION } from '@/lib/security/rate-limit
 import { getPlanLimits, isPilotExpired } from '@/lib/plans';
 import { getMonthlyUsage, incrementShipmentsCreated } from '@/lib/usage';
 import { apiError } from '@/lib/api/response';
+import { emitWorkspaceNotification } from '@/lib/alerts/emit';
 import { exportDemoOverlay } from '@/lib/auth/demo-client';
 import { attachDemoOverlayCookie } from '@/lib/auth/demo-state';
 
@@ -155,6 +156,15 @@ export async function POST(request: NextRequest) {
     entity: 'shipment',
     entityId: String(shipment.id),
     after: { reference: shipment.reference, buyer_name: shipment.buyer_name },
+  });
+
+  await emitWorkspaceNotification({
+    companyId: activeCompany.id,
+    kind: 'shipment_created',
+    severity: 'info',
+    shipmentId: String(shipment.id),
+    message: `New shipment ${shipment.reference}${shipment.buyer_name ? ` for ${shipment.buyer_name}` : ''} created.`,
+    client: supabase,
   });
 
   const response = NextResponse.json({ shipment }, { status: 201 });

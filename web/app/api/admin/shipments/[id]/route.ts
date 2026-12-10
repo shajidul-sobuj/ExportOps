@@ -4,6 +4,7 @@ import { getAuthContext } from '@/lib/auth/tenancy';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { SHIPMENT_STATUSES } from '@/lib/documents/constants';
 import { apiError } from '@/lib/api/response';
+import { emitWorkspaceNotification } from '@/lib/alerts/emit';
 
 const UuidSchema = z.string().uuid();
 
@@ -74,6 +75,17 @@ export async function PATCH(
     before: { status: existing.status },
     after: parsed.data,
   });
+
+  if (parsed.data.status && parsed.data.status !== existing.status) {
+    await emitWorkspaceNotification({
+      companyId: String(existing.company_id),
+      kind: 'shipment_updated',
+      severity: 'info',
+      shipmentId: id,
+      message: `Shipment ${existing.reference} status updated to ${parsed.data.status.replaceAll('_', ' ')}.`,
+      client: admin,
+    });
+  }
 
   return NextResponse.json({ shipment: updated });
 }

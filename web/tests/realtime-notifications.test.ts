@@ -1,0 +1,260 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { NextRequest } from 'next/server';
+
+const mocks = vi.hoisted(() => ({
+  getAuthContext: vi.fn(),
+  createClient: vi.fn(),
+  createAdminClient: vi.fn(),
+}));
+
+vi.mock('@/lib/auth/tenancy', () => ({
+  getAuthContext: mocks.getAuthContext,
+}));
+
+vi.mock('@/lib/supabase/server', () => ({
+  createClient: mocks.createClient,
+}));
+
+vi.mock('@/lib/supabase/admin', () => ({
+  createAdminClient: mocks.createAdminClient,
+}));
+
+import { emitWorkspaceNotification } from '@/lib/alerts/emit';
+import { GET as getNotifications } from '@/app/api/notifications/route';
+import { GET as getAdminPulse } from '@/app/api/admin/pulse/route';
+import { formatRealtimeToast } from '@/components/workspace/RealtimeProvider';
+
+const COMPANY_ID = '22222222-2222-4222-8222-222222222222';
+
+describe('Real-Time Updates & Live Notifications', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('emitWorkspaceNotification inserts a real-time alert row with unique dedupe_key', async () => {
+    const insertMock = vi.fn().mockResolvedValue({ error: null });
+    const fakeClient = {
+      from: vi.fn().mockReturnValue({ insert: insertMock }),
+    };
+
+    const ok = await emitWorkspaceNotification({
+      companyId: COMPANY_ID,
+      kind: 'shipment_created',
+      severity: 'info',
+      shipmentId: '11111111-1111-4111-8111-111111111111',
+      message: 'New shipment EXP-100 created.',
+      client: fakeClient,
+    });
+
+    expect(ok).toBe(true);
+    expect(fakeClient.from).toHaveBeenCalledWith('alerts');
+    expect(insertMock).toHaveBeenCalledTimes(1);
+    const payload = insertMock.mock.calls[0]?.[0] as Record<string, unknown>;
+    expect(payload.company_id).toBe(COMPANY_ID);
+    expect(payload.kind).toBe('shipment_created');
+    expect(String(payload.dedupe_key)).toMatch(/^rt:shipment_created:/);
+  });
+
+  it('emitWorkspaceNotification fails gracefully without throwing if DB rejects', async () => {
+    const fakeClient = {
+      from: vi.fn().mockImplementation(() => {
+        throw new Error('connection dropped');
+      }),
+    };
+
+    const ok = await emitWorkspaceNotification({
+      companyId: COMPANY_ID,
+      kind: 'billing_update',
+      message: 'Invoice issued',
+      client: fakeClient,
+    });
+
+    expect(ok).toBe(false);
+  });
+
+  it('GET /api/notifications returns workspace alerts for company users', async () => {
+    mocks.getAuthContext.mockResolvedValue({
+      user: { id: 'u1', email: 'ops@factory.bd' },
+      activeCompany: { id: COMPANY_ID, name: 'Factory Ltd', plan: 'starter' },
+      role: 'owner',
+      isPlatformAdmin: false,
+    });
+
+    mocks.createClient.mockResolvedValue({
+      from: vi.fn().mockReturnValue({
+        select: vi.fn((cols: string) => {
+          if (cols === '*') {
+            return {
+              eq: vi.fn().mockReturnValue({
+                order: vi.fn().mockReturnValue({
+                  limit: vi.fn().mockResolvedValue({
+                    data: [
+                      {
+                        id: 'a1',
+                        kind: 'shipment_created',
+                        severity: 'info',
+                        message: 'New shipment EXP-1 created.',
+                        read_at: null,
+                        created_at: '2026-12-10T10:00:00Z',
+                      },
+                    ],
+                    error: null,
+                  }),
+                }),
+              }),
+            };
+          }
+          return {
+            eq: vi.fn().mockReturnValue({
+              is: vi.fn().mockResolvedValue({ count: 1 }),
+            }),
+          };
+        }),
+      }),
+    });
+
+    const res = await getNotifications();
+    const json = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(json.mode).toBe('workspace');
+    expect(json.unread_count).toBe(1);
+    expect(json.alerts).toHaveLength(1);
+  });
+
+  it('GET /api/notifications serves live platform governance feed for company-less Super Admin', async () => {
+    mocks.getAuthContext.mockResolvedValue({
+      user: { id: 'admin1', email: 'founder@exportops.app' },
+      activeCompany: null,
+      role: null,
+      isPlatformAdmin: true,
+    });
+
+    mocks.createAdminClient.mockReturnValue({
+      from: vi.fn((table: string) => {
+        if (table === 'billing_invoices') {
+          return {
+            select: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                order: vi.fn().mockReturnValue({
+                  limit: vi.fn().mockResolvedValue({
+                    data: [
+                      {
+                        id: 'inv1',
+                        invoice_number: 'EO-INV-1',
+                        plan: 'starter',
+                        currency: 'BDT',
+                        amount: 12000,
+                        issued_at: '2026-12-10T10:15:00Z',
+                      },
+                    ],
+                  }),
+                }),
+              }),
+            }),
+          };
+        }
+        return {
+          select: vi.fn().mockReturnValue({
+            eq: vi.fn().mockReturnValue({
+              order: vi.fn().mockReturnValue({
+                limit: vi.fn().mockResolvedValue({ data: [] }),
+              }),
+            }),
+            order: vi.fn().mockReturnValue({
+              limit: vi.fn().mockResolvedValue({ data: [] }),
+            }),
+          }),
+        };
+      }),
+    });
+
+    const res = await getNotifications();
+    const json = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(json.mode).toBe('platform_admin');
+    expect(json.unread_count).toBe(1);
+    expect(json.alerts[0].message).toContain('EO-INV-1');
+  });
+
+  it('GET /api/admin/pulse blocks non-admins with 403 and returns live fingerprint for admins', async () => {
+    mocks.getAuthContext.mockResolvedValue({
+      user: { id: 'u2', email: 'member@factory.bd' },
+      isPlatformAdmin: false,
+    });
+    const denied = await getAdminPulse();
+    expect(denied.status).toBe(403);
+
+    mocks.getAuthContext.mockResolvedValue({
+      user: { id: 'admin1', email: 'founder@exportops.app' },
+      isPlatformAdmin: true,
+    });
+    mocks.createAdminClient.mockReturnValue({
+      from: vi.fn((table: string) => {
+        if (table === 'audit_log') {
+          return {
+            select: vi.fn().mockReturnValue({
+              order: vi.fn().mockReturnValue({
+                limit: vi.fn().mockReturnValue({
+                  maybeSingle: vi.fn().mockResolvedValue({
+                    data: {
+                      id: 42,
+                      action: 'admin.company_create',
+                      entity: 'company',
+                      created_at: '2026-12-10T10:20:00Z',
+                    },
+                  }),
+                }),
+              }),
+            }),
+          };
+        }
+        return {
+          select: vi.fn().mockReturnValue({
+            eq: vi.fn().mockResolvedValue({ count: 2 }),
+            then: (resolve: (val: { count: number }) => void) => resolve({ count: 5 }),
+          }),
+        };
+      }),
+    });
+
+    const okRes = await getAdminPulse();
+    const json = await okRes.json();
+
+    expect(okRes.status).toBe(200);
+    expect(json.fingerprint).toBe('42:5:2:2:2:5');
+    expect(json.latest_audit.action).toBe('admin.company_create');
+  });
+
+  it('formatRealtimeToast produces clean messages for alert inserts and document OCR updates', () => {
+    expect(
+      formatRealtimeToast('alerts', 'INSERT', {
+        message: 'LC expires in 7 days',
+        severity: 'error',
+      })
+    ).toEqual({ message: 'LC expires in 7 days', tone: 'error' });
+
+    expect(
+      formatRealtimeToast('documents', 'UPDATE', {
+        status: 'needs_review',
+        original_filename: 'INV-01.pdf',
+      })
+    ).toEqual({
+      message: 'OCR complete — INV-01.pdf is ready for review',
+      tone: 'success',
+    });
+
+    expect(
+      formatRealtimeToast('documents', 'UPDATE', {
+        status: 'failed',
+        original_filename: 'BL-02.jpg',
+      })
+    ).toEqual({
+      message: 'OCR failed for BL-02.jpg',
+      tone: 'error',
+    });
+
+    expect(formatRealtimeToast('shipments', 'UPDATE', { status: 'draft' })).toBeNull();
+  });
+});
