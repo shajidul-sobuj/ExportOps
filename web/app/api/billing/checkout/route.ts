@@ -79,7 +79,7 @@ export async function POST(request: NextRequest) {
     requested_by: user.id,
     requested_plan: plan,
     message: `Invoice ${invoiceNumber} (${currency} ${amount} via ${payment_method})${notes ? ` — ${notes}` : ''}`,
-    status: 'pending',
+    status: 'new',
   });
 
   await writeAuditLog({

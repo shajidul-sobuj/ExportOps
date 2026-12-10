@@ -122,16 +122,44 @@ describe('Real-Time Updates & Live Notifications', () => {
     expect(json.alerts).toHaveLength(1);
   });
 
-  it('GET /api/notifications serves live platform governance feed for company-less Super Admin', async () => {
+  it('GET /api/notifications serves pending customer billing alerts to Platform Admin even when admin has a sandbox workspace', async () => {
     mocks.getAuthContext.mockResolvedValue({
       user: { id: 'admin1', email: 'founder@exportops.app' },
-      activeCompany: null,
-      role: null,
+      activeCompany: { id: COMPANY_ID, name: 'Admin Sandbox', plan: 'pilot' },
+      role: 'owner',
       isPlatformAdmin: true,
+    });
+
+    mocks.createClient.mockResolvedValue({
+      from: vi.fn().mockReturnValue({
+        select: vi.fn((cols: string) => {
+          if (cols === '*') {
+            return {
+              eq: vi.fn().mockReturnValue({
+                order: vi.fn().mockReturnValue({
+                  limit: vi.fn().mockResolvedValue({ data: [], error: null }),
+                }),
+              }),
+            };
+          }
+          return {
+            eq: vi.fn().mockReturnValue({
+              is: vi.fn().mockResolvedValue({ count: 0 }),
+            }),
+          };
+        }),
+      }),
     });
 
     mocks.createAdminClient.mockReturnValue({
       from: vi.fn((table: string) => {
+        if (table === 'companies') {
+          return {
+            select: vi.fn().mockResolvedValue({
+              data: [{ id: 'cust-1', name: 'Apex Knitwear Ltd' }],
+            }),
+          };
+        }
         if (table === 'billing_invoices') {
           return {
             select: vi.fn().mockReturnValue({
@@ -141,10 +169,12 @@ describe('Real-Time Updates & Live Notifications', () => {
                     data: [
                       {
                         id: 'inv1',
+                        company_id: 'cust-1',
                         invoice_number: 'EO-INV-1',
                         plan: 'starter',
                         currency: 'BDT',
                         amount: 12000,
+                        payment_method: 'bank_transfer',
                         issued_at: '2026-12-10T10:15:00Z',
                       },
                     ],
@@ -175,10 +205,12 @@ describe('Real-Time Updates & Live Notifications', () => {
     expect(res.status).toBe(200);
     expect(json.mode).toBe('platform_admin');
     expect(json.unread_count).toBe(1);
+    expect(json.alerts[0].message).toContain('Apex Knitwear Ltd');
     expect(json.alerts[0].message).toContain('EO-INV-1');
+    expect(json.alerts[0].href).toBe('/admin?tab=billing');
   });
 
-  it('GET /api/admin/pulse blocks non-admins with 403 and returns live fingerprint for admins', async () => {
+  it('GET /api/admin/pulse blocks non-admins with 403 and returns live billing fingerprint for admins', async () => {
     mocks.getAuthContext.mockResolvedValue({
       user: { id: 'u2', email: 'member@factory.bd' },
       isPlatformAdmin: false,
@@ -200,13 +232,59 @@ describe('Real-Time Updates & Live Notifications', () => {
                   maybeSingle: vi.fn().mockResolvedValue({
                     data: {
                       id: 42,
-                      action: 'admin.company_create',
-                      entity: 'company',
+                      action: 'billing.invoice_created',
+                      entity: 'billing_invoice',
                       created_at: '2026-12-10T10:20:00Z',
                     },
                   }),
                 }),
               }),
+            }),
+          };
+        }
+        if (table === 'billing_invoices') {
+          return {
+            select: vi.fn((_cols: string, opts?: { head?: boolean }) => {
+              if (opts?.head) {
+                return { eq: vi.fn().mockResolvedValue({ count: 2 }) };
+              }
+              return {
+                eq: vi.fn().mockReturnValue({
+                  order: vi.fn().mockReturnValue({
+                    limit: vi.fn().mockReturnValue({
+                      maybeSingle: vi.fn().mockResolvedValue({
+                        data: {
+                          id: 'inv-99',
+                          company_id: 'cust-1',
+                          invoice_number: 'EO-INV-99',
+                          plan: 'starter',
+                          currency: 'BDT',
+                          amount: 12000,
+                          issued_at: '2026-12-10T10:20:00Z',
+                        },
+                      }),
+                    }),
+                  }),
+                }),
+              };
+            }),
+          };
+        }
+        if (table === 'plan_requests') {
+          return {
+            select: vi.fn((_cols: string, opts?: { head?: boolean }) => {
+              if (opts?.head) {
+                return { eq: vi.fn().mockResolvedValue({ count: 1 }) };
+              }
+              return {
+                eq: vi.fn().mockReturnValue({
+                  order: vi.fn().mockReturnValue({
+                    limit: vi.fn().mockReturnValue({
+                      maybeSingle: vi.fn().mockResolvedValue({ data: null }),
+                    }),
+                  }),
+                }),
+              };
             }),
           };
         }
@@ -223,8 +301,9 @@ describe('Real-Time Updates & Live Notifications', () => {
     const json = await okRes.json();
 
     expect(okRes.status).toBe(200);
-    expect(json.fingerprint).toBe('42:5:2:2:2:5');
-    expect(json.latest_audit.action).toBe('admin.company_create');
+    expect(json.fingerprint).toBe('42:inv-99:0:5:2:1:2:5');
+    expect(json.latest_invoice_id).toBe('inv-99');
+    expect(json.headline).toContain('EO-INV-99');
   });
 
   it('formatRealtimeToast produces clean messages for alert inserts and document OCR updates', () => {

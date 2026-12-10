@@ -236,6 +236,24 @@ export default function AdminConsoleClient({
   const { status: realtimeStatus } = useRealtime();
 
   const [tab, setTab] = useState<AdminTab>('overview');
+
+  // Support deep links like /admin?tab=billing from live notifications
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const param = new URLSearchParams(window.location.search).get('tab');
+    const validTabs: AdminTab[] = [
+      'overview',
+      'companies',
+      'users',
+      'billing',
+      'operations',
+      'sandbox',
+      'audit',
+    ];
+    if (param && validTabs.includes(param as AdminTab)) {
+      setTab(param as AdminTab);
+    }
+  }, []);
   const [companies, setCompanies] = useState(initialCompanies);
   const [sandboxCompanies, setSandboxCompanies] = useState(initialSandboxCompanies);
   const [users, setUsers] = useState(initialUsers);

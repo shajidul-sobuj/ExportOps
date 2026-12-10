@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
 import { sendUpgradeRequestEmails } from '@/lib/email/resend';
 import { apiError } from '@/lib/api/response';
+import { emitWorkspaceNotification } from '@/lib/alerts/emit';
 
 const PlanRequestSchema = z.object({
   requested_plan: z.enum(['starter', 'growth', 'enterprise']),
@@ -60,6 +61,14 @@ export async function POST(request: NextRequest) {
     entity: 'plan_request',
     entityId: String(reqRow.id),
     after: { requested_plan: parsed.data.requested_plan },
+  });
+
+  await emitWorkspaceNotification({
+    companyId: activeCompany.id,
+    kind: 'plan_updated',
+    severity: 'info',
+    message: `Upgrade request submitted for ${parsed.data.requested_plan.toUpperCase()} plan.`,
+    client: supabase,
   });
 
   return NextResponse.json({ request: reqRow }, { status: 201 });

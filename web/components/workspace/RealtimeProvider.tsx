@@ -112,6 +112,8 @@ export function RealtimeProvider({
 
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastPulseFingerprintRef = useRef<string | null>(null);
+  const lastPulseInvoiceIdRef = useRef<string | null>(null);
+  const lastPulseRequestIdRef = useRef<string | null>(null);
   const browserAlertsEnabledRef = useRef(false);
 
   useEffect(() => {
@@ -375,11 +377,10 @@ export function RealtimeProvider({
     showDesktopNotification,
   ]);
 
-  // 2. Super Admin cross-tenant live pulse (when on /admin or company-less admin mode)
+  // 2. Super Admin cross-tenant live pulse (runs across ALL workspace pages so
+  // billing requests, upgrade requests, and failed OCR jobs notify immediately)
   useEffect(() => {
     if (isDemoMode || !isPlatformAdmin) return;
-    const shouldPulseAdmin = pathname.startsWith('/admin') || !activeCompanyId;
-    if (!shouldPulseAdmin) return;
 
     let cancelled = false;
 
@@ -390,6 +391,9 @@ export function RealtimeProvider({
         if (!res.ok || cancelled) return;
         const json = (await res.json()) as {
           fingerprint?: string;
+          headline?: string | null;
+          latest_invoice_id?: string;
+          latest_request_id?: string;
           latest_audit?: { action: string; entity: string } | null;
         };
         if (!json.fingerprint) return;
@@ -399,19 +403,38 @@ export function RealtimeProvider({
         }
         setLastSyncedAt(new Date().toISOString());
 
-        if (
-          lastPulseFingerprintRef.current !== null &&
-          lastPulseFingerprintRef.current !== json.fingerprint
-        ) {
+        const prevFp = lastPulseFingerprintRef.current;
+        if (prevFp !== null && prevFp !== json.fingerprint) {
           void refreshNotifications();
-          scheduleRouteRefresh();
-          if (json.latest_audit) {
+          if (pathname.startsWith('/admin') || pathname.startsWith('/notifications')) {
+            scheduleRouteRefresh();
+          }
+
+          const isNewInvoice =
+            json.latest_invoice_id &&
+            json.latest_invoice_id !== '0' &&
+            json.latest_invoice_id !== lastPulseInvoiceIdRef.current;
+          const isNewRequest =
+            json.latest_request_id &&
+            json.latest_request_id !== '0' &&
+            json.latest_request_id !== lastPulseRequestIdRef.current;
+
+          if (isNewInvoice && json.headline) {
+            notify(`New billing request — ${json.headline}`, 'info');
+            showDesktopNotification('ExportOps Billing Request', json.headline);
+          } else if (isNewRequest && json.headline) {
+            notify(json.headline, 'info');
+            showDesktopNotification('ExportOps Upgrade Request', json.headline);
+          } else if (json.latest_audit) {
             const msg = `Live update: ${json.latest_audit.action} (${json.latest_audit.entity})`;
             notify(msg, 'info');
             showDesktopNotification('ExportOps Super Admin', msg);
           }
         }
+
         lastPulseFingerprintRef.current = json.fingerprint;
+        lastPulseInvoiceIdRef.current = json.latest_invoice_id ?? '0';
+        lastPulseRequestIdRef.current = json.latest_request_id ?? '0';
       } catch {
         // Non-fatal
       }
@@ -420,11 +443,21 @@ export function RealtimeProvider({
     void pollAdminPulse();
     const interval = setInterval(() => {
       void pollAdminPulse();
-    }, 12_000);
+    }, 5_000);
+
+    function onResume() {
+      if (document.visibilityState === 'visible') {
+        void pollAdminPulse();
+      }
+    }
+    window.addEventListener('focus', onResume);
+    document.addEventListener('visibilitychange', onResume);
 
     return () => {
       cancelled = true;
       clearInterval(interval);
+      window.removeEventListener('focus', onResume);
+      document.removeEventListener('visibilitychange', onResume);
     };
   }, [
     activeCompanyId,

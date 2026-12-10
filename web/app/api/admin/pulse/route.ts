@@ -6,10 +6,10 @@ import { apiError } from '@/lib/api/response';
 export const dynamic = 'force-dynamic';
 
 /**
- * Lightweight live sync pulse for the Super Admin Control Portal.
- * Returns a compact cross-tenant state fingerprint so `/admin` can auto-refresh
- * whenever any new company, invoice, upgrade request, failed OCR job, or audit
- * event occurs across tenants while keeping RLS intact.
+ * Lightweight live sync pulse for Platform Admins across the entire app.
+ * Detects new pending billing invoices, plan upgrade requests, failed OCR jobs,
+ * new companies, shipments, and audit events across all tenants while keeping
+ * strict tenant RLS intact.
  */
 export async function GET() {
   const ctx = await getAuthContext();
@@ -20,6 +20,8 @@ export async function GET() {
 
   const [
     { data: latestAudit },
+    { data: latestPendingInvoice },
+    { data: latestPlanRequest },
     { count: companiesCount },
     { count: pendingInvoices },
     { count: newRequests },
@@ -30,6 +32,20 @@ export async function GET() {
       .from('audit_log')
       .select('id, action, entity, created_at')
       .order('id', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    admin
+      .from('billing_invoices')
+      .select('id, company_id, invoice_number, plan, currency, amount, issued_at')
+      .eq('status', 'pending')
+      .order('issued_at', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    admin
+      .from('plan_requests')
+      .select('id, company_id, requested_plan, created_at')
+      .eq('status', 'new')
+      .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle(),
     admin.from('companies').select('id', { count: 'exact', head: true }),
@@ -49,8 +65,13 @@ export async function GET() {
   ]);
 
   const latestAuditId = latestAudit ? String(latestAudit.id) : '0';
+  const latestInvId = latestPendingInvoice ? String(latestPendingInvoice.id) : '0';
+  const latestReqId = latestPlanRequest ? String(latestPlanRequest.id) : '0';
+
   const fingerprint = [
     latestAuditId,
+    latestInvId,
+    latestReqId,
     companiesCount ?? 0,
     pendingInvoices ?? 0,
     newRequests ?? 0,
@@ -58,8 +79,20 @@ export async function GET() {
     shipmentsCount ?? 0,
   ].join(':');
 
+  let headline: string | null = null;
+  if (latestPendingInvoice) {
+    headline = `Pending invoice ${latestPendingInvoice.invoice_number} (${String(latestPendingInvoice.plan).toUpperCase()} · ${latestPendingInvoice.currency} ${latestPendingInvoice.amount})`;
+  } else if (latestPlanRequest) {
+    headline = `New upgrade request to ${String(latestPlanRequest.requested_plan).toUpperCase()}`;
+  } else if (latestAudit) {
+    headline = `Live update: ${latestAudit.action} (${latestAudit.entity})`;
+  }
+
   return NextResponse.json({
     fingerprint,
+    headline,
+    latest_invoice_id: latestInvId,
+    latest_request_id: latestReqId,
     latest_audit: latestAudit
       ? {
           id: latestAuditId,

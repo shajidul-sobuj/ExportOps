@@ -38,6 +38,7 @@ export interface NotificationRow {
   message: string;
   read_at: string | null;
   created_at: string;
+  href?: string;
 }
 
 const KIND_META: Record<string, { label: string; icon: LucideIcon }> = {
@@ -59,6 +60,7 @@ const KIND_META: Record<string, { label: string; icon: LucideIcon }> = {
 };
 
 function linkFor(a: NotificationRow): string {
+  if (a.href) return a.href;
   if (a.shipment_id) return `/shipments/${a.shipment_id}`;
   if (a.lc_id) return `/bonds/lc/${a.lc_id}`;
   if (a.bond_entry_id) return `/bonds/entry/${a.bond_entry_id}`;

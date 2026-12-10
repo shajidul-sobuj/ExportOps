@@ -123,6 +123,8 @@ describe('Billing & Self-Serve Checkout APIs', () => {
       paid_at: null,
     };
 
+    const planRequestInsert = vi.fn().mockResolvedValue({ data: null, error: null });
+
     mocks.createClient.mockResolvedValue({
       from: vi.fn((table: string) => {
         if (table === 'billing_invoices') {
@@ -133,6 +135,9 @@ describe('Billing & Self-Serve Checkout APIs', () => {
               }),
             }),
           };
+        }
+        if (table === 'plan_requests') {
+          return { insert: planRequestInsert };
         }
         return {
           insert: vi.fn().mockResolvedValue({ data: null, error: null }),
@@ -158,6 +163,9 @@ describe('Billing & Self-Serve Checkout APIs', () => {
     expect(json.invoice_url).toBe('/settings/invoices/inv-123');
     expect(json.gateway_url).toBeNull();
     expect(json.notice).toContain('proforma invoice');
+    expect(planRequestInsert).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'new', requested_plan: 'growth' })
+    );
     expect(mocks.writeAuditLog).toHaveBeenCalledWith(
       expect.objectContaining({ action: 'billing.invoice_created', entityId: 'inv-123' })
     );
