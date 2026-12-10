@@ -27,7 +27,16 @@ vi.mock('@/app/api/cron/daily/route', () => ({
 import { POST as postInvoiceStatus } from '@/app/api/admin/invoices/[id]/status/route';
 import { POST as postDocRetry } from '@/app/api/admin/documents/[id]/retry/route';
 import { POST as postCronTrigger } from '@/app/api/admin/cron/trigger/route';
-import { DELETE as deleteCompanyAdmin } from '@/app/api/admin/companies/[id]/route';
+import { POST as postCreateCompanyAdmin } from '@/app/api/admin/companies/route';
+import {
+  PATCH as patchCompanyAdmin,
+  DELETE as deleteCompanyAdmin,
+} from '@/app/api/admin/companies/[id]/route';
+import {
+  PATCH as patchUserAdmin,
+  DELETE as deleteUserAdmin,
+} from '@/app/api/admin/users/[id]/route';
+import { PATCH as patchShipmentAdmin } from '@/app/api/admin/shipments/[id]/route';
 
 const ADMIN_CTX = {
   user: { id: '00000000-0000-4000-8000-000000000001', email: 'founder@exportops.app' },
@@ -281,5 +290,255 @@ describe('Super Admin Control Portal APIs', () => {
     expect(json.deleted).toBe(true);
     expect(removeStorage).toHaveBeenCalledWith([`${COMPANY_ID}/doc1/original.pdf`]);
     expect(deleteRow).toHaveBeenCalledTimes(1);
+  });
+
+  it('POST /api/admin/companies provisions a company and attaches matching owner email', async () => {
+    const membershipUpsert = vi.fn().mockResolvedValue({ error: null });
+    const auditInsert = vi.fn().mockResolvedValue({ error: null });
+
+    mocks.createAdminClient.mockReturnValue({
+      auth: {
+        admin: {
+          listUsers: vi.fn().mockResolvedValue({
+            data: { users: [{ id: VALID_ID, email: 'owner@factory.bd' }] },
+          }),
+        },
+      },
+      from: vi.fn((table: string) => {
+        if (table === 'companies') {
+          return {
+            insert: vi.fn().mockReturnValue({
+              select: vi.fn().mockReturnValue({
+                single: vi.fn().mockResolvedValue({
+                  data: { id: COMPANY_ID, name: 'Dhaka Knit Ltd', plan: 'starter' },
+                  error: null,
+                }),
+              }),
+            }),
+          };
+        }
+        if (table === 'memberships') return { upsert: membershipUpsert };
+        return { insert: auditInsert };
+      }),
+    });
+
+    const res = await postCreateCompanyAdmin(
+      new NextRequest('http://localhost/api/admin/companies', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: 'Dhaka Knit Ltd',
+          plan: 'starter',
+          country: 'bd',
+          owner_email: 'owner@factory.bd',
+        }),
+      })
+    );
+    const json = await res.json();
+
+    expect(res.status).toBe(201);
+    expect(json.company.name).toBe('Dhaka Knit Ltd');
+    expect(json.attached_owner).toBe(true);
+    expect(membershipUpsert).toHaveBeenCalledWith({
+      company_id: COMPANY_ID,
+      user_id: VALID_ID,
+      role: 'owner',
+    });
+    expect(auditInsert).toHaveBeenCalledTimes(1);
+  });
+
+  it('PATCH /api/admin/companies/[id] updates company details and logs audit event', async () => {
+    const auditInsert = vi.fn().mockResolvedValue({ error: null });
+
+    mocks.createAdminClient.mockReturnValue({
+      from: vi.fn((table: string) => {
+        if (table === 'companies') {
+          return {
+            select: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                maybeSingle: vi.fn().mockResolvedValue({
+                  data: { id: COMPANY_ID, name: 'Old Co', plan: 'pilot' },
+                }),
+              }),
+            }),
+            update: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                select: vi.fn().mockReturnValue({
+                  single: vi.fn().mockResolvedValue({
+                    data: {
+                      id: COMPANY_ID,
+                      name: 'New Knitwear Ltd',
+                      plan: 'growth',
+                      preferred_locale: 'bn',
+                    },
+                    error: null,
+                  }),
+                }),
+              }),
+            }),
+          };
+        }
+        return { insert: auditInsert };
+      }),
+    });
+
+    const res = await patchCompanyAdmin(
+      new NextRequest(`http://localhost/api/admin/companies/${COMPANY_ID}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: 'New Knitwear Ltd',
+          plan: 'growth',
+          preferred_locale: 'bn',
+          whatsapp_alerts_enabled: true,
+        }),
+      }),
+      { params: Promise.resolve({ id: COMPANY_ID }) }
+    );
+    const json = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(json.company.name).toBe('New Knitwear Ltd');
+    expect(json.company.preferred_locale).toBe('bn');
+    expect(auditInsert).toHaveBeenCalledTimes(1);
+  });
+
+  it('PATCH & DELETE /api/admin/users/[id] enforce self-protection and support access control', async () => {
+    const selfId = ADMIN_CTX.user.id;
+    mocks.createAdminClient.mockReturnValue({
+      auth: {
+        admin: {
+          getUserById: vi.fn().mockResolvedValue({
+            data: { user: { id: selfId, email: ADMIN_CTX.user.email, user_metadata: {} } },
+            error: null,
+          }),
+        },
+      },
+    });
+
+    const selfSuspendRes = await patchUserAdmin(
+      new NextRequest(`http://localhost/api/admin/users/${selfId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ suspended: true }),
+      }),
+      { params: Promise.resolve({ id: selfId }) }
+    );
+    expect(selfSuspendRes.status).toBe(400);
+
+    const selfDeleteRes = await deleteUserAdmin(
+      new NextRequest(`http://localhost/api/admin/users/${selfId}`, { method: 'DELETE' }),
+      { params: Promise.resolve({ id: selfId }) }
+    );
+    expect(selfDeleteRes.status).toBe(400);
+
+    // Valid target user: role upsert + recovery link + email verify
+    const updateUserById = vi.fn().mockResolvedValue({ error: null });
+    const generateLink = vi.fn().mockResolvedValue({
+      data: { properties: { action_link: 'https://exportops-blue.vercel.app/reset?token=abc' } },
+      error: null,
+    });
+    const membershipUpsert = vi.fn().mockResolvedValue({ error: null });
+    const auditInsert = vi.fn().mockResolvedValue({ error: null });
+
+    mocks.createAdminClient.mockReturnValue({
+      auth: {
+        admin: {
+          getUserById: vi.fn().mockResolvedValue({
+            data: { user: { id: VALID_ID, email: 'ops@factory.bd', user_metadata: {} } },
+            error: null,
+          }),
+          updateUserById,
+          generateLink,
+          deleteUser: vi.fn().mockResolvedValue({ error: null }),
+        },
+      },
+      from: vi.fn((table: string) => {
+        if (table === 'profiles') {
+          return {
+            upsert: vi.fn().mockResolvedValue({ error: null }),
+            delete: vi.fn().mockReturnValue({ eq: vi.fn().mockResolvedValue({ error: null }) }),
+          };
+        }
+        if (table === 'memberships') {
+          return {
+            upsert: membershipUpsert,
+            delete: vi.fn().mockReturnValue({ eq: vi.fn().mockResolvedValue({ error: null }) }),
+          };
+        }
+        return { insert: auditInsert };
+      }),
+    });
+
+    const patchRes = await patchUserAdmin(
+      new NextRequest(`http://localhost/api/admin/users/${VALID_ID}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          full_name: 'Karim Uddin',
+          confirm_email: true,
+          generate_recovery_link: true,
+          membership_action: { type: 'upsert', company_id: COMPANY_ID, role: 'admin' },
+        }),
+      }),
+      { params: Promise.resolve({ id: VALID_ID }) }
+    );
+    const patchJson = await patchRes.json();
+
+    expect(patchRes.status).toBe(200);
+    expect(patchJson.recovery_link).toBe('https://exportops-blue.vercel.app/reset?token=abc');
+    expect(updateUserById).toHaveBeenCalledTimes(1);
+    expect(membershipUpsert).toHaveBeenCalledTimes(1);
+    expect(auditInsert).toHaveBeenCalledTimes(1);
+
+    const delRes = await deleteUserAdmin(
+      new NextRequest(`http://localhost/api/admin/users/${VALID_ID}`, { method: 'DELETE' }),
+      { params: Promise.resolve({ id: VALID_ID }) }
+    );
+    expect(delRes.status).toBe(200);
+  });
+
+  it('PATCH /api/admin/shipments/[id] overrides shipment status and logs audit trail', async () => {
+    const auditInsert = vi.fn().mockResolvedValue({ error: null });
+    mocks.createAdminClient.mockReturnValue({
+      from: vi.fn((table: string) => {
+        if (table === 'shipments') {
+          return {
+            select: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                maybeSingle: vi.fn().mockResolvedValue({
+                  data: { id: VALID_ID, company_id: COMPANY_ID, reference: 'EXP-99', status: 'draft' },
+                }),
+              }),
+            }),
+            update: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                select: vi.fn().mockReturnValue({
+                  single: vi.fn().mockResolvedValue({
+                    data: { id: VALID_ID, reference: 'EXP-99', status: 'shipped' },
+                    error: null,
+                  }),
+                }),
+              }),
+            }),
+          };
+        }
+        return { insert: auditInsert };
+      }),
+    });
+
+    const res = await patchShipmentAdmin(
+      new NextRequest(`http://localhost/api/admin/shipments/${VALID_ID}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'shipped' }),
+      }),
+      { params: Promise.resolve({ id: VALID_ID }) }
+    );
+    const json = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(json.shipment.status).toBe('shipped');
+    expect(auditInsert).toHaveBeenCalledTimes(1);
   });
 });

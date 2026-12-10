@@ -1,0 +1,79 @@
+import { NextResponse, type NextRequest } from 'next/server';
+import { z } from 'zod';
+import { getAuthContext } from '@/lib/auth/tenancy';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { SHIPMENT_STATUSES } from '@/lib/documents/constants';
+import { apiError } from '@/lib/api/response';
+
+const UuidSchema = z.string().uuid();
+
+const PatchAdminShipmentSchema = z.object({
+  status: z.enum(SHIPMENT_STATUSES).optional(),
+  buyer_name: z.string().trim().max(160).nullable().optional(),
+  planned_ship_date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Ship date must be YYYY-MM-DD.')
+    .nullable()
+    .optional(),
+  notes: z.string().trim().max(2000).nullable().optional(),
+});
+
+export async function PATCH(
+  request: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  const ctx = await getAuthContext();
+  if (!ctx) return apiError(401, 'unauthenticated', 'Please sign in.');
+  if (!ctx.isPlatformAdmin) return apiError(403, 'forbidden', 'Admin access required.');
+
+  const { id } = await context.params;
+  if (!UuidSchema.safeParse(id).success) {
+    return apiError(400, 'invalid_id', 'Invalid shipment ID.');
+  }
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return apiError(400, 'invalid_json', 'Invalid JSON body.');
+  }
+
+  const parsed = PatchAdminShipmentSchema.safeParse(body);
+  if (!parsed.success) {
+    return apiError(400, 'validation_error', parsed.error.issues[0]?.message ?? 'Invalid input.');
+  }
+
+  const admin = createAdminClient();
+  const { data: existing } = await admin
+    .from('shipments')
+    .select('id, company_id, reference, status')
+    .eq('id', id)
+    .maybeSingle();
+
+  if (!existing) {
+    return apiError(404, 'not_found', 'Shipment not found.');
+  }
+
+  const { data: updated, error } = await admin
+    .from('shipments')
+    .update(parsed.data)
+    .eq('id', id)
+    .select('*')
+    .single();
+
+  if (error || !updated) {
+    return apiError(500, 'shipment_update_failed', 'Could not update shipment.');
+  }
+
+  await admin.from('audit_log').insert({
+    company_id: existing.company_id,
+    user_id: ctx.user.id,
+    action: 'admin.shipment_override',
+    entity: 'shipment',
+    entity_id: id,
+    before: { status: existing.status },
+    after: parsed.data,
+  });
+
+  return NextResponse.json({ shipment: updated });
+}

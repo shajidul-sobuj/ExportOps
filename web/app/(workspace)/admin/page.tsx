@@ -40,7 +40,9 @@ export default async function AdminPage() {
   ] = await Promise.all([
     admin
       .from('companies')
-      .select('id, name, country, plan, plan_expires_at, created_at')
+      .select(
+        'id, name, legal_name, country, plan, plan_expires_at, preferred_locale, billing_email, bin_vat_number, whatsapp_phone, whatsapp_alerts_enabled, email_digest_enabled, created_at'
+      )
       .order('created_at', { ascending: false }),
     admin.from('memberships').select('company_id, user_id, role'),
     admin.from('profiles').select('id, full_name, phone'),
@@ -63,21 +65,21 @@ export default async function AdminPage() {
       .from('audit_log')
       .select('id, company_id, user_id, action, entity, entity_id, after, created_at')
       .order('created_at', { ascending: false })
-      .limit(100),
+      .limit(120),
     admin
       .from('billing_invoices')
       .select(
         'id, company_id, invoice_number, plan, currency, amount, payment_method, payment_reference, status, issued_at, paid_at'
       )
       .order('issued_at', { ascending: false })
-      .limit(60),
+      .limit(80),
     admin
       .from('shipments')
       .select(
-        'id, company_id, reference, buyer_name, port_of_loading, port_of_discharge, planned_ship_date, status, created_at'
+        'id, company_id, reference, buyer_name, port_of_loading, port_of_discharge, planned_ship_date, status, notes, created_at'
       )
       .order('created_at', { ascending: false })
-      .limit(40),
+      .limit(60),
     admin.auth.admin.listUsers({ page: 1, perPage: 200 }).catch(() => ({
       data: { users: [] },
       error: null,
@@ -92,30 +94,54 @@ export default async function AdminPage() {
   const adminUserIds = new Set(
     authUsers.filter((u) => isAdminEmail(u.email)).map((u) => u.id)
   );
-  const memberIdsByCompany = new Map<string, string[]>();
-  const memCount = new Map<string, number>();
-  const membershipsByUser = new Map<string, Array<{ companyName: string; role: string }>>();
-  for (const m of memberships ?? []) {
-    const cid = String(m.company_id);
-    const uid = String(m.user_id);
-    memCount.set(cid, (memCount.get(cid) ?? 0) + 1);
-    const cidMembers = memberIdsByCompany.get(cid) ?? [];
-    cidMembers.push(uid);
-    memberIdsByCompany.set(cid, cidMembers);
-    const list = membershipsByUser.get(uid) ?? [];
-    list.push({
-      companyName: companyNameMap.get(cid) ?? cid.slice(0, 8),
-      role: String(m.role),
-    });
-    membershipsByUser.set(uid, list);
-  }
+  const userEmailMap = new Map(authUsers.map((u) => [u.id, u.email ?? '(no email)']));
 
   const profileMap = new Map(
     (profiles ?? []).map((p) => [
       String(p.id),
-      { fullName: (p.full_name as string | null) ?? null, phone: (p.phone as string | null) ?? null },
+      {
+        fullName: (p.full_name as string | null) ?? null,
+        phone: (p.phone as string | null) ?? null,
+      },
     ])
   );
+
+  const memberIdsByCompany = new Map<string, string[]>();
+  const membersDetailByCompany = new Map<
+    string,
+    Array<{ userId: string; email: string; fullName: string | null; role: string }>
+  >();
+  const membershipsByUser = new Map<
+    string,
+    Array<{ companyId: string; companyName: string; role: string }>
+  >();
+
+  for (const m of memberships ?? []) {
+    const cid = String(m.company_id);
+    const uid = String(m.user_id);
+    const role = String(m.role);
+
+    const cidMembers = memberIdsByCompany.get(cid) ?? [];
+    cidMembers.push(uid);
+    memberIdsByCompany.set(cid, cidMembers);
+
+    const detailList = membersDetailByCompany.get(cid) ?? [];
+    detailList.push({
+      userId: uid,
+      email: userEmailMap.get(uid) ?? uid.slice(0, 8),
+      fullName: profileMap.get(uid)?.fullName ?? null,
+      role,
+    });
+    membersDetailByCompany.set(cid, detailList);
+
+    const userList = membershipsByUser.get(uid) ?? [];
+    userList.push({
+      companyId: cid,
+      companyName: companyNameMap.get(cid) ?? cid.slice(0, 8),
+      role,
+    });
+    membershipsByUser.set(uid, userList);
+  }
 
   const usageMap = new Map(
     (usageRows ?? []).map((u) => [
@@ -134,16 +160,28 @@ export default async function AdminPage() {
       return {
         id: cid,
         name: String(c.name),
+        legal_name: (c.legal_name as string | null) ?? null,
         country: String(c.country ?? 'BD'),
         plan: String(c.plan),
         plan_expires_at: (c.plan_expires_at as string | null) ?? null,
+        preferred_locale: (c.preferred_locale === 'bn' ? 'bn' : 'en') as 'en' | 'bn',
+        billing_email: (c.billing_email as string | null) ?? null,
+        bin_vat_number: (c.bin_vat_number as string | null) ?? null,
+        whatsapp_phone: (c.whatsapp_phone as string | null) ?? null,
+        whatsapp_alerts_enabled: Boolean(c.whatsapp_alerts_enabled),
+        email_digest_enabled: c.email_digest_enabled !== false,
         created_at: String(c.created_at),
-        members_count: memCount.get(cid) ?? 0,
+        members_count: cidMembers.length,
+        members: membersDetailByCompany.get(cid) ?? [],
         docs_this_month: u.docs,
         shipments_this_month: u.ships,
         isAdminSandbox,
       };
     }
+  );
+
+  const customerCompanyIds = new Set(
+    allCompanyRows.filter((c) => !c.isAdminSandbox).map((c) => c.id)
   );
   const companyRows: AdminCompanyRow[] = allCompanyRows
     .filter((c) => !c.isAdminSandbox)
@@ -179,6 +217,13 @@ export default async function AdminPage() {
   const docRows = docs ?? [];
   const totalDocs = docRows.length;
   const failedDocsCount = docRows.filter((d) => d.status === 'failed').length;
+  const docPipeline = {
+    confirmed: docRows.filter((d) => d.status === 'confirmed').length,
+    needs_review: docRows.filter((d) => d.status === 'needs_review').length,
+    in_flight: docRows.filter((d) => d.status === 'queued' || d.status === 'processing' || d.status === 'uploaded').length,
+    failed: failedDocsCount,
+  };
+
   const problemDocs: AdminFailedDocRow[] = docRows
     .filter((d) => d.status === 'failed' || d.status === 'queued' || d.status === 'processing')
     .slice(0, 40)
@@ -201,16 +246,23 @@ export default async function AdminPage() {
     port_of_discharge: (s.port_of_discharge as string | null) ?? null,
     planned_ship_date: (s.planned_ship_date as string | null) ?? null,
     status: String(s.status),
+    notes: (s.notes as string | null) ?? null,
     created_at: String(s.created_at),
   }));
 
+  const nowMs = Date.now();
   const userRows: AdminUserRow[] = authUsers.map((u) => {
     const prof = profileMap.get(u.id);
+    const bannedUntil = (u as unknown as { banned_until?: string | null }).banned_until ?? null;
+    const isSuspended = Boolean(bannedUntil && Date.parse(bannedUntil) > nowMs);
     return {
       id: u.id,
       email: u.email ?? '(no email)',
       full_name: prof?.fullName || String(u.user_metadata?.full_name ?? '') || null,
+      phone: prof?.phone ?? null,
       email_confirmed: Boolean(u.email_confirmed_at),
+      suspended: isSuspended,
+      is_platform_admin: isAdminEmail(u.email),
       created_at: u.created_at,
       last_sign_in_at: u.last_sign_in_at ?? null,
       memberships: membershipsByUser.get(u.id) ?? [],
@@ -219,11 +271,13 @@ export default async function AdminPage() {
 
   const auditRows: AdminAuditRow[] = (recentAudits ?? []).map((a) => ({
     id: String(a.id),
-    company_name: a.company_id ? companyNameMap.get(String(a.company_id)) ?? String(a.company_id) : 'Platform',
+    company_name: a.company_id
+      ? companyNameMap.get(String(a.company_id)) ?? String(a.company_id)
+      : 'Platform',
     action: String(a.action),
     entity: String(a.entity),
     entity_id: a.entity_id ? String(a.entity_id) : null,
-    after_preview: a.after ? JSON.stringify(a.after).slice(0, 140) : null,
+    after_preview: a.after ? JSON.stringify(a.after).slice(0, 160) : null,
     created_at: String(a.created_at),
   }));
 
@@ -243,8 +297,11 @@ export default async function AdminPage() {
   const avgHumanEditedFields =
     editedCounts.length > 0 ? editedCounts.reduce((a, b) => a + b, 0) / editedCounts.length : 0;
 
+  // Only count active customer companies (exclude internal sandbox companies)
   const activeCompanies7d = new Set(
-    audits7d.map((a) => String(a.company_id)).filter(Boolean)
+    audits7d
+      .map((a) => String(a.company_id))
+      .filter((cid) => customerCompanyIds.has(cid))
   ).size;
 
   const integrations: AdminIntegrationItem[] = [
@@ -268,7 +325,7 @@ export default async function AdminPage() {
         (process.env.GOOGLE_SEARCH_API_KEY?.trim() && process.env.GOOGLE_SEARCH_CX?.trim()) ||
           process.env.GEMINI_API_KEY?.trim()
       ),
-      detail: 'Google CSE or Gemini Search Grounding',
+      detail: 'Google CSE or Gemini API key',
     },
     {
       name: 'Resend Email Digests & Invites',
@@ -306,6 +363,7 @@ export default async function AdminPage() {
 
   return (
     <AdminConsoleClient
+      adminUserId={ctx.user.id}
       adminEmail={ctx.user.email ?? ''}
       companies={companyRows}
       sandboxCompanies={sandboxCompanyRows}
@@ -316,6 +374,7 @@ export default async function AdminPage() {
       shipments={shipmentRows}
       audits={auditRows}
       integrations={integrations}
+      docPipeline={docPipeline}
       metrics={{
         totalCompanies: companyRows.length,
         totalUsers: userRows.length,
