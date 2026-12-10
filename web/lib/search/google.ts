@@ -100,27 +100,35 @@ async function queryGeminiSearchGrounding(
   model: string
 ): Promise<{ summary: string | null; results: WebSearchResult[] }> {
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-  const res = await fetch(endpoint, {
+  const promptText = `You are an export trade compliance research assistant for Bangladesh garment (RMG) exporters. Provide a concise, factual summary (max 5 bullet points, preserve Bengali terms if relevant) for: ${effectiveQuery}`;
+
+  let usedGrounding = true;
+  let res = await fetch(endpoint, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      contents: [
-        {
-          role: 'user',
-          parts: [
-            {
-              text: `You are an export trade compliance research assistant for Bangladesh garment (RMG) exporters. Search the web and provide a concise, factual summary (max 5 bullet points, preserve Bengali terms if relevant) for: ${effectiveQuery}`,
-            },
-          ],
-        },
-      ],
+      contents: [{ role: 'user', parts: [{ text: promptText }] }],
       tools: [{ google_search: {} }],
     }),
     signal: AbortSignal.timeout(18_000),
   });
+
+  // Free-tier Gemini keys may return 429 for live Google Search Grounding; gracefully fall back to standard model summary
+  if (res.status === 429) {
+    usedGrounding = false;
+    res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: promptText }] }],
+      }),
+      signal: AbortSignal.timeout(18_000),
+    });
+  }
+
   if (!res.ok) {
     const errText = await res.text().catch(() => '');
-    throw new Error(`Gemini Grounding HTTP ${res.status}: ${errText.slice(0, 180)}`);
+    throw new Error(`Gemini HTTP ${res.status}: ${errText.slice(0, 180)}`);
   }
 
   const json = (await res.json()) as {
@@ -135,11 +143,15 @@ async function queryGeminiSearchGrounding(
   };
 
   const cand = json.candidates?.[0];
-  const summary =
+  const rawSummary =
     cand?.content?.parts
       ?.map((p) => p.text ?? '')
       .join('\n')
       .trim() || null;
+  const summary =
+    rawSummary && !usedGrounding
+      ? `${rawSummary}\n\n(Note: Live Google Search Grounding quota is unavailable on this free-tier key; enable billing or add GOOGLE_SEARCH_API_KEY + GOOGLE_SEARCH_CX for live web URL citations.)`
+      : rawSummary;
 
   const seen = new Set<string>();
   const results: WebSearchResult[] = [];
@@ -167,7 +179,7 @@ export async function executeGoogleTradeSearch(
   const cseKey = process.env.GOOGLE_SEARCH_API_KEY?.trim() || '';
   const cseCx = process.env.GOOGLE_SEARCH_CX?.trim() || '';
   const geminiKey = process.env.GEMINI_API_KEY?.trim() || '';
-  const geminiModel = process.env.GEMINI_SEARCH_MODEL?.trim() || 'gemini-2.5-flash';
+  const geminiModel = process.env.GEMINI_SEARCH_MODEL?.trim() || 'gemini-3.5-flash-lite';
 
   const hasCse = Boolean(cseKey && cseCx);
   const hasGemini = Boolean(geminiKey);
