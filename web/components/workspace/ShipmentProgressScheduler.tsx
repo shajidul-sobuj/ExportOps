@@ -136,11 +136,11 @@ export default function ShipmentProgressScheduler({
                   </span>
                   <span>·</span>
                   <span
-                    className={`font-mono font-semibold ${
+                    className={`font-mono tabular-nums font-semibold ${
                       s.daysLeft !== null && s.daysLeft <= 5
-                        ? 'text-[#DD5555]'
+                        ? 'text-[#b83232] dark:text-[#FCA5A5]'
                         : s.daysLeft !== null && s.daysLeft <= 10
-                          ? 'text-amber-600 dark:text-[#EFC352]'
+                          ? 'text-amber-800 dark:text-[#EFC352]'
                           : 'text-ink-2'
                     }`}
                   >
@@ -163,7 +163,7 @@ export default function ShipmentProgressScheduler({
                       style={{ width: `${Math.max(8, Math.min(100, s.progressPercent))}%` }}
                     />
                   </div>
-                  <span className="font-mono text-[11px] font-bold text-ink-2">
+                  <span className="font-mono tabular-nums text-[11px] font-bold text-ink-2">
                     {s.progressPercent}%
                   </span>
                 </div>
@@ -194,7 +194,7 @@ export default function ShipmentProgressScheduler({
                   {s.remainingSteps.length})
                 </div>
                 {s.remainingSteps.length === 0 ? (
-                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#41B784]">
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#165144] dark:text-[#41B784]">
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     All checks complete — Ready for Bank Pack
                   </span>
@@ -207,8 +207,8 @@ export default function ShipmentProgressScheduler({
                           key={step}
                           className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-medium ${
                             isErr
-                              ? 'bg-[#DD5555]/12 border-[#DD5555]/30 text-[#DD5555]'
-                              : 'bg-[#EFC352]/15 border-[#EFC352]/35 text-amber-800 dark:text-[#EFC352]'
+                              ? 'bg-[#DD5555]/12 border-[#DD5555]/30 text-[#b83232] dark:text-[#FCA5A5]'
+                              : 'bg-[#EFC352]/18 border-[#EFC352]/40 text-amber-900 dark:text-[#EFC352]'
                           }`}
                         >
                           {isErr ? (

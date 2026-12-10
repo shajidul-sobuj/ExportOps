@@ -245,7 +245,7 @@ export default function NotificationBell({
                     <div
                       className={`w-7 h-7 rounded-full border flex items-center justify-center shrink-0 mt-0.5 ${
                         isErr
-                          ? 'bg-[#DD5555]/15 border-[#DD5555]/30 text-[#DD5555]'
+                          ? 'bg-[#DD5555]/15 border-[#DD5555]/30 text-[#b83232] dark:text-[#FCA5A5]'
                           : 'bg-[#165144]/12 border-[#165144]/25 text-[#165144] dark:text-[#41B784]'
                       }`}
                     >
@@ -262,11 +262,11 @@ export default function NotificationBell({
                       <div className="flex items-center gap-2 text-[11px] text-ink-3">
                         <span className="inline-flex items-center gap-1">
                           {isErr ? (
-                            <AlertOctagon className="w-3 h-3 text-[#DD5555]" />
+                            <AlertOctagon className="w-3 h-3 text-[#b83232] dark:text-[#FCA5A5]" />
                           ) : isInfo ? (
                             <Info className="w-3 h-3 text-[#165144] dark:text-[#41B784]" />
                           ) : (
-                            <AlertTriangle className="w-3 h-3 text-[#b77e00] dark:text-[#EFC352]" />
+                            <AlertTriangle className="w-3 h-3 text-amber-800 dark:text-[#EFC352]" />
                           )}
                           <span className="capitalize">{a.severity}</span>
                         </span>

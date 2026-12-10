@@ -1,23 +1,21 @@
-@import url('https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* ── Signature ExportOps Light Theme (#165144 Forest + #D2E3AA Sage + #FFFFFF Crisp Surface) ── */
+/* ── Signature ExportOps Light Theme (#165144 Forest + #D2E3AA Sage + Crisp Alabaster Surface) ── */
 :root {
-  --background: #f5f6f5;
-  --foreground: #212121;
+  --background: #f6f8f7;
+  --foreground: #141a17;
 
-  --bg-canvas: #f5f6f5;
-  --bg-app: #f2f4f3;
+  --bg-canvas: #f6f8f7;
+  --bg-app: #f1f4f2;
   --surface-1: #ffffff;
-  --surface-2: #f4f5f4;
-  --border: #e5e7e6;
-  --border-strong: #c9c9c9;
-  --text-1: #212121;
-  --text-2: #4b504e;
-  --text-3: #757a77;
+  --surface-2: #f2f5f3;
+  --border: #e2e7e4;
+  --border-strong: #c6d0cb;
+  --text-1: #141a17;
+  --text-2: #3d4843;
+  --text-3: #5a6661;
 
   --brand-forest: #165144;
   --brand-forest-hover: #103d33;
@@ -25,159 +23,172 @@
   --brand-ok: #41b784;
   --brand-warn: #efc352;
   --brand-err: #dd5555;
-
-  --font-display: 'Work Sans', 'Noto Sans Bengali', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-sans: 'Work Sans', 'Inter', 'Noto Sans Bengali', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  --font-bengali: 'Noto Sans Bengali', 'Work Sans', sans-serif;
 }
 
-/* ── Matte Executive Dark Theme (#141517 Canvas + #1C1D20 Cards) ── */
+/* ── Matte Forest-Obsidian Dark Theme (Cohesive Cool-Neutral Elevation) ── */
 .dark {
-  --background: #141517;
-  --foreground: #f3f4f6;
+  --background: #111413;
+  --foreground: #f2f6f4;
 
-  --bg-canvas: #141517;
-  --bg-app: #111214;
-  --surface-1: #1c1d20;
-  --surface-2: #24262b;
-  --border: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.15);
-  --text-1: #f3f4f6;
-  --text-2: #c7cbd1;
-  --text-3: #8d929b;
+  --bg-canvas: #111413;
+  --bg-app: #0e1110;
+  --surface-1: #181c1b;
+  --surface-2: #212624;
+  --border: rgba(236, 244, 240, 0.085);
+  --border-strong: rgba(236, 244, 240, 0.16);
+  --text-1: #f2f6f4;
+  --text-2: #c2ccc7;
+  --text-3: #8d9a94;
 }
 
-body {
-  color: var(--foreground);
-  background-color: var(--background);
-  font-family: var(--font-sans);
-  font-size: 15px;
-  line-height: 1.6;
-  min-height: 100vh;
-  overflow-x: hidden;
-  letter-spacing: -0.008em;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+@layer base {
+  html {
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    color: var(--foreground);
+    background-color: var(--background);
+    font-family: var(--font-sans), var(--font-bengali), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 14px;
+    line-height: 1.55;
+    min-height: 100vh;
+    overflow-x: hidden;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  .font-display {
+    font-family: var(--font-display), var(--font-bengali), -apple-system, BlinkMacSystemFont, sans-serif;
+    letter-spacing: -0.025em;
+    line-height: 1.18;
+  }
+
+  h2 {
+    font-family: var(--font-display), var(--font-bengali), -apple-system, BlinkMacSystemFont, sans-serif;
+    letter-spacing: -0.018em;
+    line-height: 1.24;
+  }
+
+  h3 {
+    font-family: var(--font-display), var(--font-bengali), -apple-system, BlinkMacSystemFont, sans-serif;
+    letter-spacing: -0.012em;
+    line-height: 1.3;
+  }
+
+  code,
+  kbd,
+  samp,
+  pre,
+  .font-mono {
+    font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Accessible institutional focus rings */
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid rgba(22, 81, 68, 0.45);
+    outline-offset: 2px;
+  }
+
+  .dark button:focus-visible,
+  .dark a:focus-visible,
+  .dark input:focus-visible,
+  .dark select:focus-visible,
+  .dark textarea:focus-visible {
+    outline-color: rgba(65, 183, 132, 0.55);
+  }
 }
 
-h1, .font-display {
-  font-family: var(--font-display);
-  letter-spacing: -0.025em;
-  line-height: 1.18;
-}
-
-h2 {
-  font-family: var(--font-display);
-  letter-spacing: -0.02em;
-  line-height: 1.24;
-}
-
-h3 {
-  font-family: var(--font-display);
-  letter-spacing: -0.012em;
-  line-height: 1.3;
-}
-
-code, kbd, samp, pre, .font-mono {
-  font-family: var(--font-mono);
-}
-
+/* Bengali typography: zero negative tracking so juktakkhor / matra render cleanly */
 .font-bengali {
-  font-family: var(--font-bengali);
+  font-family: var(--font-bengali), var(--font-sans), sans-serif;
+  letter-spacing: 0 !important;
+  line-height: 1.65;
 }
 
-/* ── Light-mode surface depth & Signature Forest/Semantic contrast harmonization ── */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Light-mode surface depth & Semantic contrast harmonization (excludes intentional .dark-stage panels) ── */
 html:not(.dark) .bg-surface-1 {
-  box-shadow: 0 1px 2px rgba(22, 81, 68, 0.04), 0 1px 3px rgba(33, 33, 33, 0.03);
+  box-shadow: 0 1px 2px rgba(20, 26, 23, 0.04), 0 1px 3px rgba(22, 81, 68, 0.03);
 }
 
-html:not(.dark) .text-emerald-200,
-html:not(.dark) .text-emerald-300,
-html:not(.dark) .text-emerald-400,
-html:not(.dark) .text-emerald-600,
-html:not(.dark) .text-emerald-700 {
+html:not(.dark) :is(.text-emerald-200, .text-emerald-300, .text-emerald-400, .text-emerald-600, .text-emerald-700):not(.dark-stage):not(.dark-stage *) {
   color: #165144 !important;
 }
 
-html:not(.dark) .text-amber-200,
-html:not(.dark) .text-amber-300 {
-  color: #9a6b00 !important;
+html:not(.dark) :is(.text-amber-200, .text-amber-300):not(.dark-stage):not(.dark-stage *) {
+  color: #9a6700 !important;
 }
 
-html:not(.dark) .text-amber-400 {
-  color: #b77e00 !important;
+html:not(.dark) .text-amber-400:not(.dark-stage):not(.dark-stage *) {
+  color: #a16207 !important;
 }
 
-html:not(.dark) .text-rose-200,
-html:not(.dark) .text-rose-300 {
+html:not(.dark) :is(.text-rose-200, .text-rose-300):not(.dark-stage):not(.dark-stage *) {
   color: #b83232 !important;
 }
 
-html:not(.dark) .text-rose-400 {
-  color: #dd5555 !important;
+html:not(.dark) .text-rose-400:not(.dark-stage):not(.dark-stage *) {
+  color: #b83232 !important;
 }
 
-html:not(.dark) .text-sky-200,
-html:not(.dark) .text-sky-300 {
+html:not(.dark) :is(.text-sky-200, .text-sky-300):not(.dark-stage):not(.dark-stage *) {
   color: #0369a1 !important;
 }
 
-html:not(.dark) .text-sky-400 {
+html:not(.dark) .text-sky-400:not(.dark-stage):not(.dark-stage *) {
   color: #0284c7 !important;
 }
 
-html:not(.dark) .text-indigo-200,
-html:not(.dark) .text-indigo-300 {
+html:not(.dark) :is(.text-indigo-200, .text-indigo-300):not(.dark-stage):not(.dark-stage *) {
   color: #165144 !important;
 }
 
-html:not(.dark) .text-slate-300,
-html:not(.dark) .text-slate-400 {
-  color: #4b504e !important;
+html:not(.dark) :is(.text-slate-300, .text-slate-400):not(.dark-stage):not(.dark-stage *) {
+  color: #3d4843 !important;
 }
 
-html:not(.dark) .hover\:bg-white\/\[0\.02\]:hover,
-html:not(.dark) .hover\:bg-white\/\[0\.025\]:hover,
-html:not(.dark) .hover\:bg-white\/\[0\.03\]:hover,
-html:not(.dark) .hover\:bg-white\/\[0\.04\]:hover,
-html:not(.dark) .hover\:bg-white\/\[0\.05\]:hover,
-html:not(.dark) .hover\:bg-white\/\[0\.06\]:hover {
+html:not(.dark) :is(.hover\:bg-white\/\[0\.02\]:hover, .hover\:bg-white\/\[0\.025\]:hover, .hover\:bg-white\/\[0\.03\]:hover, .hover\:bg-white\/\[0\.04\]:hover, .hover\:bg-white\/\[0\.05\]:hover, .hover\:bg-white\/\[0\.06\]:hover):not(.dark-stage):not(.dark-stage *) {
   background-color: rgba(22, 81, 68, 0.05) !important;
 }
 
-html:not(.dark) .bg-white\/\[0\.015\],
-html:not(.dark) .bg-white\/\[0\.02\] {
-  background-color: rgba(22, 81, 68, 0.025) !important;
+html:not(.dark) :is(.bg-white\/\[0\.015\], .bg-white\/\[0\.02\]):not(.dark-stage):not(.dark-stage *) {
+  background-color: rgba(22, 81, 68, 0.03) !important;
 }
 
-html:not(.dark) .bg-emerald-500,
-html:not(.dark) .bg-emerald-600 {
+html:not(.dark) :is(.bg-emerald-500, .bg-emerald-600):not(.dark-stage):not(.dark-stage *) {
   background-color: #165144 !important;
   color: #ffffff !important;
 }
 
-html:not(.dark) .bg-emerald-500:hover,
-html:not(.dark) .bg-emerald-600:hover {
+html:not(.dark) :is(.bg-emerald-500:hover, .bg-emerald-600:hover):not(.dark-stage):not(.dark-stage *) {
   background-color: #103d33 !important;
   color: #ffffff !important;
 }
 
-html:not(.dark) .bg-emerald-500 svg,
-html:not(.dark) .bg-emerald-600 svg {
+html:not(.dark) :is(.bg-emerald-500, .bg-emerald-600):not(.dark-stage):not(.dark-stage *) svg {
   color: #ffffff !important;
 }
 
-html:not(.dark) .bg-emerald-500\/10,
-html:not(.dark) .bg-emerald-500\/12,
-html:not(.dark) .bg-emerald-500\/15 {
-  background-color: rgba(210, 227, 170, 0.38);
+html:not(.dark) :is(.bg-emerald-500\/10, .bg-emerald-500\/12, .bg-emerald-500\/15):not(.dark-stage):not(.dark-stage *) {
+  background-color: rgba(210, 227, 170, 0.36);
 }
 
-html:not(.dark) .border-emerald-500\/25,
-html:not(.dark) .border-emerald-500\/30,
-html:not(.dark) .border-emerald-500\/35,
-html:not(.dark) .border-emerald-500\/40 {
+html:not(.dark) :is(.border-emerald-500\/25, .border-emerald-500\/30, .border-emerald-500\/35, .border-emerald-500\/40):not(.dark-stage):not(.dark-stage *) {
   border-color: rgba(22, 81, 68, 0.22);
 }
 
@@ -192,123 +203,62 @@ html:not(.dark) .border-emerald-500\/40 {
 }
 
 html:not(.dark) .bg-dot-grid {
-  background-image: radial-gradient(rgba(15, 23, 42, 0.1) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(20, 26, 23, 0.09) 1px, transparent 1px);
 }
 
-/* Preserve dark scan stage inside PageViewer & HeroSimulator previews in light mode */
+/* Preserve dark stages (Map, PageViewer, Maritime Hero) cleanly in Light Mode */
 html:not(.dark) .dark-stage,
 html:not(.dark) .dark-stage .text-ink-1 {
-  color: #f8fafc;
+  color: #f2f6f4;
 }
 
-/* Custom Keyframe Animations */
-@keyframes radar-sweep {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
-
-@keyframes float-subtle {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-4px); }
-}
-
-@keyframes pulse-glow {
-  0%, 100% {
-    box-shadow: 0 0 15px rgba(16, 185, 129, 0.12), inset 0 0 15px rgba(16, 185, 129, 0.04);
-  }
-  50% {
-    box-shadow: 0 0 25px rgba(16, 185, 129, 0.28), inset 0 0 20px rgba(16, 185, 129, 0.1);
-  }
-}
-
-@keyframes border-beam {
-  0% { transform: translateX(-100%); }
-  50% { transform: translateX(100%); }
-  100% { transform: translateX(300%); }
-}
-
-@keyframes ambient-pulse {
-  0%, 100% {
-    opacity: 0.12;
-    transform: scale(1) translate(0px, 0px);
-  }
-  50% {
-    opacity: 0.25;
-    transform: scale(1.08) translate(24px, -12px);
-  }
-}
-
-@keyframes shine-sweep {
-  0% { transform: translateX(-200%) skewX(-25deg); }
-  100% { transform: translateX(300%) skewX(-25deg); }
-}
-
+/* Clean Minimal Transitions */
 @keyframes fadeIn {
   from { opacity: 0; }
   to { opacity: 1; }
 }
 
 @keyframes scaleUp {
-  from { opacity: 0; transform: scale(0.96) translateY(8px); }
+  from { opacity: 0; transform: scale(0.97) translateY(6px); }
   to { opacity: 1; transform: scale(1) translateY(0); }
 }
 
-@keyframes electric-stream {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(200%); }
+.animate-fade-in {
+  animation: fadeIn 0.2s ease-out forwards;
 }
 
-@keyframes gradient-x {
-  0%, 100% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
+.animate-scale-up {
+  animation: scaleUp 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
-
-@keyframes scan-line {
-  0% { top: 0%; opacity: 0.8; }
-  50% { top: 100%; opacity: 1; }
-  100% { top: 0%; opacity: 0.8; }
-}
-
-.animate-radar { animation: radar-sweep 4s linear infinite; transform-origin: center center; }
-.animate-float { animation: float-subtle 4s ease-in-out infinite; }
-.animate-glow { animation: pulse-glow 3s ease-in-out infinite; }
-.animate-border-beam { animation: border-beam 7s ease-in-out infinite; }
-.animate-ambient-pulse { animation: ambient-pulse 8s ease-in-out infinite; }
-.animate-fade-in { animation: fadeIn 0.25s ease-out forwards; }
-.animate-scale-up { animation: scaleUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-.animate-electric-stream { animation: electric-stream 3s linear infinite; }
-.animate-gradient-x { background-size: 200% auto; animation: gradient-x 6s ease infinite; }
-.animate-scan-y { animation: scan-line 4.2s ease-in-out infinite; }
-.animate-shine { animation: shine-sweep 3.6s ease-in-out infinite; }
 
 .hover-card-lift {
   transition: border-color 0.18s ease, background-color 0.18s ease;
 }
-.hover-card-lift:hover {
-  transform: none;
-}
 
 .bg-dot-grid {
-  background-image: radial-gradient(rgba(148, 163, 184, 0.16) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px);
   background-size: 24px 24px;
 }
 
-/* Custom Scrollbar */
-::-webkit-scrollbar { width: 7px; height: 7px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.35); border-radius: 9999px; }
-::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.55); }
+/* Subtle Scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(90, 102, 97, 0.32);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(90, 102, 97, 0.55);
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-ambient-pulse,
-  .animate-border-beam,
-  .animate-electric-stream,
-  .animate-float,
-  .animate-glow,
-  .animate-gradient-x,
-  .animate-radar,
-  .animate-scan-y,
-  .animate-shine {
+  .animate-fade-in,
+  .animate-scale-up {
     animation: none !important;
   }
 }

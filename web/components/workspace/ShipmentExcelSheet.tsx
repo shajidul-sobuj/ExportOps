@@ -262,7 +262,7 @@ export default function ShipmentExcelSheet({
                   </td>
                   <td className="py-2 px-3 border-r border-line">
                     <div className="font-semibold text-ink-1 leading-tight">{row.label}</div>
-                    <div className="text-[10px] text-ink-3 font-bengali mt-0.5">{row.labelBn}</div>
+                    <div className="text-[11px] text-ink-3 font-bengali mt-0.5">{row.labelBn}</div>
                   </td>
 
                   {(['invoice', 'packingList', 'lc', 'blOrUd'] as EditableCol[]).map((col) => (
@@ -287,7 +287,7 @@ export default function ShipmentExcelSheet({
                         </span>
                       )}
                       {row.status === 'mismatch' && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#DD5555]/15 text-[#DD5555] font-bold text-[10px] uppercase tracking-wider">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#DD5555]/15 text-[#b83232] dark:text-[#FCA5A5] font-bold text-[10px] uppercase tracking-wider">
                           <AlertOctagon className="w-3 h-3" />
                           Mismatch
                         </span>
@@ -305,7 +305,7 @@ export default function ShipmentExcelSheet({
                         </span>
                       )}
                     </div>
-                    <div className="text-[10px] text-ink-3 mt-0.5 leading-snug">{row.note}</div>
+                    <div className="text-[11px] text-ink-3 mt-0.5 leading-snug">{row.note}</div>
                   </td>
                 </tr>
               ))}
@@ -354,7 +354,7 @@ export default function ShipmentExcelSheet({
               <span className="text-xs font-mono text-ink-3">{remainingTasks.length}</span>
             </div>
             {remainingTasks.length === 0 ? (
-              <p className="text-xs text-[#41B784] font-medium">
+              <p className="text-xs text-[#165144] dark:text-[#41B784] font-medium">
                 All export compliance milestones are complete! Ready to ship.
               </p>
             ) : (

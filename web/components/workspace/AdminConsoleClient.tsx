@@ -719,7 +719,7 @@ export default function AdminConsoleClient({
       value: metrics.totalDocsProcessed.toLocaleString(),
       sub: `${metrics.failedDocs} failed (${metrics.failureRatePct.toFixed(1)}%)`,
       icon: FileCheck2,
-      tone: metrics.failedDocs > 0 ? 'text-[#DD5555]' : 'text-[#165144] dark:text-[#41B784]',
+      tone: metrics.failedDocs > 0 ? 'text-[#b83232] dark:text-[#FCA5A5]' : 'text-[#165144] dark:text-[#41B784]',
     },
     {
       label: 'Pending Invoices',
@@ -895,7 +895,7 @@ export default function AdminConsoleClient({
                     <span className="text-[11px] font-medium text-ink-3 truncate">{k.label}</span>
                     <Icon className={`w-4 h-4 shrink-0 ${k.tone}`} />
                   </div>
-                  <div className={`text-2xl font-bold font-mono ${k.tone}`}>{k.value}</div>
+                  <div className={`text-2xl font-bold font-mono tabular-nums ${k.tone}`}>{k.value}</div>
                   <div className="text-[11px] text-ink-3 truncate">{k.sub}</div>
                 </div>
               );
@@ -1163,7 +1163,7 @@ export default function AdminConsoleClient({
 
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
-              <thead className="bg-surface-2/60 text-ink-3 border-b border-line">
+              <thead className="bg-surface-2/60 text-ink-3 border-b border-line text-[11px] uppercase tracking-[0.05em]">
                 <tr>
                   <th className="text-left px-4 py-3 font-medium">Company</th>
                   <th className="text-left px-4 py-3 font-medium">Plan</th>
@@ -1291,7 +1291,7 @@ export default function AdminConsoleClient({
                   value={userQuery}
                   onChange={(e) => setUserQuery(e.target.value)}
                   placeholder="Search email, name, phone..."
-                  className="pl-8 pr-3 py-1.5 rounded-lg bg-surface-1 border border-line-strong text-xs text-ink-1 w-56"
+                  className="pl-8 pr-3 py-1.5 rounded-lg bg-surface-1 border border-line-strong text-xs text-ink-1 w-full sm:w-56"
                 />
               </div>
               <select
@@ -1314,7 +1314,7 @@ export default function AdminConsoleClient({
 
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
-              <thead className="bg-surface-2/60 text-ink-3 border-b border-line">
+              <thead className="bg-surface-2/60 text-ink-3 border-b border-line text-[11px] uppercase tracking-[0.05em]">
                 <tr>
                   <th className="text-left px-4 py-3 font-medium">User</th>
                   <th className="text-left px-4 py-3 font-medium">Status</th>
@@ -1351,7 +1351,7 @@ export default function AdminConsoleClient({
                       </td>
                       <td className="px-4 py-3.5">
                         {u.suspended ? (
-                          <span className="inline-flex px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase bg-[#DD5555]/15 text-[#DD5555]">
+                          <span className="inline-flex px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase bg-[#DD5555]/15 text-[#b83232] dark:text-[#FCA5A5]">
                             Suspended
                           </span>
                         ) : u.email_confirmed ? (
@@ -1502,7 +1502,7 @@ export default function AdminConsoleClient({
                               inv.status === 'paid'
                                 ? 'bg-[#41B784]/15 text-[#165144] dark:text-[#41B784]'
                                 : inv.status === 'cancelled'
-                                  ? 'bg-[#DD5555]/12 text-[#DD5555]'
+                                  ? 'bg-[#DD5555]/12 text-[#b83232] dark:text-[#FCA5A5]'
                                   : 'bg-[#EFC352]/18 text-amber-800 dark:text-[#EFC352]'
                             }`}
                           >
@@ -1649,7 +1649,7 @@ export default function AdminConsoleClient({
                           <span
                             className={`inline-flex px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase ${
                               d.status === 'failed'
-                                ? 'bg-[#DD5555]/15 text-[#DD5555]'
+                                ? 'bg-[#DD5555]/15 text-[#b83232] dark:text-[#FCA5A5]'
                                 : 'bg-[#EFC352]/18 text-amber-800 dark:text-[#EFC352]'
                             }`}
                           >
@@ -1847,7 +1847,7 @@ export default function AdminConsoleClient({
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(c.id)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#DD5555]/35 bg-[#DD5555]/10 hover:bg-[#DD5555]/20 text-[#DD5555] text-xs font-semibold transition-colors"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#DD5555]/35 bg-[#DD5555]/10 hover:bg-[#DD5555]/20 text-[#b83232] dark:text-[#FCA5A5] text-xs font-semibold transition-colors"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                         <span>Delete</span>
@@ -1881,7 +1881,7 @@ export default function AdminConsoleClient({
                   value={auditQuery}
                   onChange={(e) => setAuditQuery(e.target.value)}
                   placeholder="Filter action, company, entity..."
-                  className="pl-8 pr-3 py-1.5 rounded-lg bg-surface-1 border border-line-strong text-xs text-ink-1 w-60"
+                  className="pl-8 pr-3 py-1.5 rounded-lg bg-surface-1 border border-line-strong text-xs text-ink-1 w-full sm:w-60"
                 />
               </div>
               <button
@@ -1898,7 +1898,7 @@ export default function AdminConsoleClient({
 
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
-              <thead className="bg-surface-2/60 text-ink-3 border-b border-line">
+              <thead className="bg-surface-2/60 text-ink-3 border-b border-line text-[11px] uppercase tracking-[0.05em]">
                 <tr>
                   <th className="text-left px-4 py-3 font-medium">Timestamp</th>
                   <th className="text-left px-4 py-3 font-medium">Company</th>

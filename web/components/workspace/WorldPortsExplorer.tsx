@@ -92,7 +92,7 @@ export default function WorldPortsExplorer({
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="text-xl sm:text-2xl font-bold font-display text-ink-1">
+              <h1 className="text-2xl font-bold font-display text-ink-1">
                 World Ports &amp; Sea Lanes
               </h1>
               <span className="px-2.5 py-0.5 rounded-full bg-surface-2 border border-line text-[11px] font-mono text-ink-2">
@@ -363,7 +363,7 @@ export default function WorldPortsExplorer({
 
         <div className="overflow-x-auto max-h-[420px] overflow-y-auto">
           <table className="w-full text-xs">
-            <thead className="sticky top-0 z-10 bg-surface-2 text-[11px] text-ink-3 border-b border-line">
+            <thead className="sticky top-0 z-10 bg-surface-2 text-[11px] uppercase tracking-[0.05em] text-ink-3 border-b border-line">
               <tr>
                 <th className="text-left px-4 py-3 font-medium">UN/LOCODE</th>
                 <th className="text-left px-4 py-3 font-medium">Port &amp; Country</th>

@@ -37,7 +37,7 @@ export default function IntroFilmPlayer() {
   }
 
   return (
-    <div className="relative rounded-3xl overflow-hidden border border-line-strong bg-[#050808] shadow-2xl aspect-video select-none">
+    <div className="dark-stage relative rounded-2xl overflow-hidden border border-line-strong bg-[#050808] shadow-2xl aspect-video select-none">
       <video
         ref={videoRef}
         src="/videos/exportops-intro.mp4"

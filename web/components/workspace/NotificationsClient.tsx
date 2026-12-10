@@ -272,7 +272,7 @@ export default function NotificationsClient({
                   <div
                     className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 mt-0.5 ${
                       isErr
-                        ? 'bg-[#DD5555]/15 border-[#DD5555]/30 text-[#DD5555]'
+                        ? 'bg-[#DD5555]/15 border-[#DD5555]/30 text-[#b83232] dark:text-[#FCA5A5]'
                         : isInfo
                           ? 'bg-[#165144]/12 border-[#165144]/25 text-[#165144] dark:text-[#41B784]'
                           : 'bg-[#EFC352]/18 border-[#EFC352]/35 text-amber-700 dark:text-[#EFC352]'

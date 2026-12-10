@@ -88,7 +88,7 @@ export default function DashboardCharts({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
       {/* 1. LC Utilization & Headroom Bars */}
-      <div className="rounded-3xl bg-surface-1 border border-line p-5 flex flex-col justify-between gap-4">
+      <div className="rounded-2xl bg-surface-1 border border-line p-5 flex flex-col justify-between gap-4">
         <div>
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm font-semibold text-ink-1">LC Utilization &amp; Headroom</h2>
@@ -108,16 +108,16 @@ export default function DashboardCharts({
           {/* Portfolio Summary Mini-Grid */}
           <div className="grid grid-cols-2 gap-2.5">
             <div className="rounded-xl bg-surface-2/70 border border-line p-2.5">
-              <div className="text-[10px] text-ink-3">Total LC Limit</div>
-              <div className="mt-0.5 font-mono text-xs font-bold text-ink-1">
+              <div className="text-[11px] text-ink-3">Total LC Limit</div>
+              <div className="mt-0.5 font-mono tabular-nums text-xs font-bold text-ink-1">
                 {formatMoney(lcTotalLimit, lcCurrency)}
               </div>
             </div>
             <div className="rounded-xl bg-surface-2/70 border border-line p-2.5">
-              <div className="text-[10px] text-ink-3">Utilized</div>
+              <div className="text-[11px] text-ink-3">Utilized</div>
               <div
-                className={`mt-0.5 font-mono text-xs font-bold ${
-                  lcOver ? 'text-[#DD5555]' : 'text-[#165144] dark:text-[#41B784]'
+                className={`mt-0.5 font-mono tabular-nums text-xs font-bold ${
+                  lcOver ? 'text-[#b83232] dark:text-[#FCA5A5]' : 'text-[#165144] dark:text-[#41B784]'
                 }`}
               >
                 {formatMoney(lcTotalUsed, lcCurrency)}
@@ -156,7 +156,7 @@ export default function DashboardCharts({
                         }}
                       />
                     </div>
-                    <div className="text-[10px] text-ink-3 font-mono">{lc.remainingLabel}</div>
+                    <div className="text-[11px] text-ink-3 font-mono tabular-nums">{lc.remainingLabel}</div>
                   </Link>
                 );
               })}
@@ -166,14 +166,14 @@ export default function DashboardCharts({
 
         <div className="pt-3 border-t border-line flex items-center justify-between text-xs">
           <span className="text-ink-3">Total LC Utilized</span>
-          <span className="font-mono font-bold text-ink-1">
+          <span className="font-mono tabular-nums font-bold text-ink-1">
             {formatMoney(lcTotalUsed, lcCurrency)}
           </span>
         </div>
       </div>
 
       {/* 2. Dotted-Line Live Audit Activities */}
-      <div className="rounded-3xl bg-surface-1 border border-line p-5 flex flex-col justify-between gap-4">
+      <div className="rounded-2xl bg-surface-1 border border-line p-5 flex flex-col justify-between gap-4">
         <div>
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold text-ink-1">Recent Activities</h2>
@@ -212,7 +212,7 @@ export default function DashboardCharts({
       </div>
 
       {/* 3. Recharts Shipment Pipeline Bar Chart + Interactive Dual Donut Rings */}
-      <div className="rounded-3xl bg-surface-1 border border-line p-5 flex flex-col justify-between gap-4">
+      <div className="rounded-2xl bg-surface-1 border border-line p-5 flex flex-col justify-between gap-4">
         <div>
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold text-ink-1 flex items-center gap-1.5">

@@ -517,10 +517,10 @@ export default function BondsClient({
                   <tr>
                     <th className="px-4 py-3.5 font-semibold">LC Number</th>
                     <th className="px-4 py-3.5 font-semibold">Buyer</th>
-                    <th className="px-4 py-3.5 font-semibold">Amount</th>
-                    <th className="px-4 py-3.5 font-semibold">Used</th>
-                    <th className="px-4 py-3.5 font-semibold">Remaining</th>
-                    <th className="px-4 py-3.5 font-semibold">Rem. incl. tol.</th>
+                    <th className="px-4 py-3.5 font-semibold text-right">Amount</th>
+                    <th className="px-4 py-3.5 font-semibold text-right">Used</th>
+                    <th className="px-4 py-3.5 font-semibold text-right">Remaining</th>
+                    <th className="px-4 py-3.5 font-semibold text-right">Rem. incl. tol.</th>
                     <th className="px-4 py-3.5 font-semibold">Expiry</th>
                     <th className="px-4 py-3.5 font-semibold">Days left</th>
                     <th className="px-4 py-3.5 font-semibold">Latest ship</th>
@@ -547,23 +547,23 @@ export default function BondsClient({
                           : '';
 
                     return (
-                      <tr key={lc.id} className={`${toneBg} hover:bg-white/[0.03] transition-colors`}>
+                      <tr key={lc.id} className={`${toneBg} hover:bg-surface-2/60 transition-colors`}>
                         <td className="px-4 py-3.5 font-mono font-medium">
                           <div className="flex items-center gap-2">
                             {calc.rowTone === 'red' ? (
                               <AlertOctagon
-                                className="w-3.5 h-3.5 text-rose-400 shrink-0"
+                                className="w-3.5 h-3.5 text-[#b83232] dark:text-[#FCA5A5] shrink-0"
                                 aria-label="Critical risk"
                               />
                             ) : calc.rowTone === 'amber' ? (
                               <AlertTriangle
-                                className="w-3.5 h-3.5 text-amber-400 shrink-0"
+                                className="w-3.5 h-3.5 text-amber-700 dark:text-[#EFC352] shrink-0"
                                 aria-label="Attention needed"
                               />
                             ) : null}
                             <Link
                               href={`/bonds/lc/${lc.id}`}
-                              className="text-emerald-400 hover:underline font-semibold"
+                              className="text-[#165144] dark:text-[#41B784] hover:underline font-semibold"
                             >
                               {lc.lc_number}
                             </Link>
@@ -572,23 +572,23 @@ export default function BondsClient({
                         <td className="px-4 py-3.5 text-ink-2 font-bengali">
                           {lc.applicant_name || '—'}
                         </td>
-                        <td className="px-4 py-3.5 font-mono text-ink-1">
+                        <td className="px-4 py-3.5 text-right font-mono tabular-nums text-ink-1">
                           {formatMoney(lc.amount, lc.currency)}
                         </td>
-                        <td className="px-4 py-3.5 font-mono text-ink-2">
+                        <td className="px-4 py-3.5 text-right font-mono tabular-nums text-ink-2">
                           {formatMoney(lc.used, lc.currency)}
                         </td>
                         <td
-                          className={`px-4 py-3.5 font-mono ${
-                            lc.remaining < 0 ? 'text-rose-400 font-semibold' : 'text-ink-1'
+                          className={`px-4 py-3.5 text-right font-mono tabular-nums ${
+                            lc.remaining < 0 ? 'text-[#b83232] dark:text-[#FCA5A5] font-semibold' : 'text-ink-1'
                           }`}
                         >
                           {formatMoney(lc.remaining, lc.currency)}
                         </td>
                         <td
-                          className={`px-4 py-3.5 font-mono ${
+                          className={`px-4 py-3.5 text-right font-mono tabular-nums ${
                             lc.remaining_with_tolerance < 0
-                              ? 'text-rose-400 font-semibold'
+                              ? 'text-[#b83232] dark:text-[#FCA5A5] font-semibold'
                               : 'text-ink-1'
                           }`}
                         >
@@ -597,11 +597,11 @@ export default function BondsClient({
                         <td className="px-4 py-3.5 text-ink-2 text-xs">
                           {formatDhakaDate(lc.expiry_date)}
                         </td>
-                        <td className="px-4 py-3.5 font-mono text-xs">
+                        <td className="px-4 py-3.5 font-mono tabular-nums text-xs">
                           {expDays === null ? (
                             '—'
                           ) : expDays < 0 ? (
-                            <span className="text-rose-300 font-semibold">
+                            <span className="text-[#b83232] dark:text-[#FCA5A5] font-semibold">
                               {Math.abs(expDays)}d overdue
                             </span>
                           ) : (
@@ -670,10 +670,10 @@ export default function BondsClient({
         )
       ) : (
         <div className="space-y-4">
-          <div className="rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-4 py-3 text-xs text-indigo-200 flex items-center gap-2.5">
-            <Info className="w-4 h-4 text-indigo-400 shrink-0" />
+          <div className="rounded-xl border border-[#165144]/20 dark:border-[#41B784]/30 bg-[#D2E3AA]/35 dark:bg-[#165144]/30 px-4 py-3 text-xs text-[#165144] dark:text-[#D2E3AA] flex items-center gap-2.5">
+            <Info className="w-4 h-4 text-[#165144] dark:text-[#41B784] shrink-0" />
             <span>
-              UD upload and reading is coming soon. In v1, maintain your UD, back-to-back LC, and bond licence balances here.
+              Upload BGMEA Utilization Declarations (UD) in Document Hub for auto-extraction, or maintain UD, back-to-back LC, and bond licence balances directly here.
             </span>
           </div>
 

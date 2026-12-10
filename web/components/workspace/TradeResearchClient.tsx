@@ -294,7 +294,7 @@ export default function TradeResearchClient({
             <BookOpenCheck className="w-3.5 h-3.5" />
             <span>Trade Reference &amp; Document Reader</span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-ink-1">
+          <h1 className="text-2xl font-bold font-display tracking-tight text-ink-1">
             Trade Research &amp; Instant OCR
           </h1>
           <p className="text-sm text-ink-3 max-w-2xl">

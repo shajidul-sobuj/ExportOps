@@ -51,12 +51,12 @@ export default function ShipmentMilestoneStepper({
         <span className="font-semibold text-ink-1">Shipment Readiness Progress</span>
         <div className="flex items-center gap-2">
           {blockerLabel && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-200 text-[11px]">
-              <AlertOctagon className="w-3 h-3 text-amber-400 shrink-0" />
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#EFC352]/20 border border-[#EFC352]/40 text-amber-900 dark:text-[#EFC352] text-[11px] font-medium">
+              <AlertOctagon className="w-3 h-3 text-amber-800 dark:text-[#EFC352] shrink-0" />
               <span>{blockerLabel}</span>
             </span>
           )}
-          <span className="font-mono text-ink-3">
+          <span className="font-mono tabular-nums text-ink-3">
             {completedCount}/{steps.length} stages ({pct}%)
           </span>
         </div>
@@ -74,20 +74,20 @@ export default function ShipmentMilestoneStepper({
 
           const boxTone =
             step.state === 'done'
-              ? 'bg-emerald-500/12 border-emerald-500/35 text-emerald-300'
+              ? 'bg-[#D2E3AA]/35 dark:bg-[#41B784]/12 border-[#165144]/25 dark:border-[#41B784]/35 text-[#165144] dark:text-[#41B784]'
               : step.state === 'blocked'
-                ? 'bg-rose-500/15 border-rose-500/40 text-rose-300'
+                ? 'bg-[#DD5555]/12 border-[#DD5555]/35 text-[#b83232] dark:text-[#FCA5A5]'
                 : step.state === 'current'
-                  ? 'bg-amber-500/12 border-amber-500/35 text-amber-200'
-                  : 'bg-surface-2/50 border-line text-ink-3';
+                  ? 'bg-[#EFC352]/18 border-[#EFC352]/40 text-amber-900 dark:text-[#EFC352]'
+                  : 'bg-surface-2/60 border-line text-ink-3';
 
           const badgeTone =
             step.state === 'done'
-              ? 'bg-emerald-500 text-slate-950'
+              ? 'bg-[#165144] text-white dark:bg-[#41B784] dark:text-[#0b1612]'
               : step.state === 'blocked'
-                ? 'bg-rose-500 text-white'
+                ? 'bg-[#DD5555] text-white'
                 : step.state === 'current'
-                  ? 'bg-amber-400 text-slate-950'
+                  ? 'bg-[#EFC352] text-[#141a17]'
                   : 'bg-surface-1 border border-line text-ink-3';
 
           return (

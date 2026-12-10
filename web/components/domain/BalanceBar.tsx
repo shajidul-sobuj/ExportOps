@@ -31,9 +31,9 @@ export default function BalanceBar({
       : 'bg-[#165144] dark:bg-[#41B784]';
 
   const pctBadgeTone = isOverTolerance
-    ? 'text-[#DD5555] bg-[#DD5555]/10 border-[#DD5555]/25'
+    ? 'text-[#b83232] dark:text-[#FCA5A5] bg-[#DD5555]/10 border-[#DD5555]/25'
     : isOverBase || isNearLimit
-      ? 'text-amber-800 dark:text-[#EFC352] bg-[#EFC352]/12 border-[#EFC352]/30'
+      ? 'text-amber-900 dark:text-[#EFC352] bg-[#EFC352]/15 border-[#EFC352]/35'
       : 'text-[#165144] dark:text-[#41B784] bg-[#165144]/10 dark:bg-[#41B784]/12 border-[#165144]/20 dark:border-[#41B784]/25';
 
   return (
@@ -43,7 +43,7 @@ export default function BalanceBar({
           {label ? <span className="text-ink-2 font-medium truncate">{label}</span> : <span />}
           {showPercent && (
             <span
-              className={`shrink-0 px-1.5 py-0.5 rounded border text-[10px] font-mono font-semibold ${pctBadgeTone}`}
+              className={`shrink-0 px-1.5 py-0.5 rounded border text-[10px] font-mono tabular-nums font-semibold ${pctBadgeTone}`}
             >
               {displayPct}%
             </span>

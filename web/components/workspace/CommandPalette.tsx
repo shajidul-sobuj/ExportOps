@@ -281,7 +281,7 @@ export default function CommandPalette({
         {/* Search input */}
         <div className="px-4 py-3.5 border-b border-line flex items-center gap-3">
           {loading ? (
-            <Loader2 className="w-4 h-4 text-emerald-400 animate-spin shrink-0" />
+            <Loader2 className="w-4 h-4 text-[#165144] dark:text-[#41B784] animate-spin shrink-0" />
           ) : (
             <Search className="w-4 h-4 text-ink-3 shrink-0" />
           )}
@@ -298,7 +298,7 @@ export default function CommandPalette({
             type="button"
             onClick={onClose}
             aria-label="Close search"
-            className="p-1 rounded-lg text-ink-3 hover:text-ink-1 hover:bg-white/[0.05]"
+            className="p-1 rounded-lg text-ink-3 hover:text-ink-1 hover:bg-surface-2"
           >
             <X className="w-4 h-4" />
           </button>
@@ -316,7 +316,7 @@ export default function CommandPalette({
               if (itemsInGroup.length === 0) return null;
               return (
                 <div key={group} className="space-y-1">
-                  <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-widest text-ink-3/70">
+                  <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-widest text-ink-3">
                     {group}
                   </div>
                   {itemsInGroup.map((item) => {
@@ -331,15 +331,15 @@ export default function CommandPalette({
                         onClick={() => selectItem(item)}
                         className={`w-full rounded-xl px-3 py-2.5 flex items-center justify-between gap-3 text-left transition-colors ${
                           isFocused
-                            ? 'bg-emerald-500/15 border border-emerald-500/35 text-ink-1'
-                            : 'border border-transparent text-ink-2 hover:bg-white/[0.04]'
+                            ? 'bg-[#D2E3AA]/40 dark:bg-[#41B784]/15 border border-[#165144]/25 dark:border-[#41B784]/35 text-ink-1'
+                            : 'border border-transparent text-ink-2 hover:bg-surface-2'
                         }`}
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <span
                             className={`w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 ${
                               isFocused
-                                ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300'
+                                ? 'bg-[#D2E3AA]/60 dark:bg-[#41B784]/20 border-[#165144]/30 dark:border-[#41B784]/40 text-[#165144] dark:text-[#41B784]'
                                 : 'bg-surface-2 border-line text-ink-3'
                             }`}
                           >
@@ -364,7 +364,7 @@ export default function CommandPalette({
                           )}
                           <ArrowRight
                             className={`w-3.5 h-3.5 ${
-                              isFocused ? 'text-emerald-400' : 'text-ink-3/40'
+                              isFocused ? 'text-[#165144] dark:text-[#41B784]' : 'text-ink-3/50'
                             }`}
                           />
                         </div>

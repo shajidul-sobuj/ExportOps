@@ -21,39 +21,50 @@ import {
 } from 'lucide-react';
 import type { DocStatus, ShipmentStatus } from '@/lib/documents/constants';
 
+const TONE_NEUTRAL =
+  'bg-surface-2 text-ink-2 border-line-strong';
+const TONE_INFO =
+  'bg-sky-600/10 text-sky-800 border-sky-600/25 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/30';
+const TONE_WARN =
+  'bg-[#EFC352]/20 text-amber-900 border-[#EFC352]/45 dark:bg-[#EFC352]/15 dark:text-[#EFC352] dark:border-[#EFC352]/30';
+const TONE_OK =
+  'bg-[#D2E3AA]/45 text-[#165144] border-[#165144]/25 dark:bg-[#41B784]/15 dark:text-[#41B784] dark:border-[#41B784]/30';
+const TONE_ERR =
+  'bg-[#DD5555]/12 text-[#b83232] border-[#DD5555]/30 dark:bg-[#DD5555]/15 dark:text-[#FCA5A5] dark:border-[#DD5555]/35';
+
 const DOC_STATUS_STYLE: Record<
   DocStatus,
   { label: string; className: string; icon: LucideIcon; spin?: boolean }
 > = {
   uploaded: {
     label: 'Uploaded',
-    className: 'bg-slate-500/15 text-slate-300 border-slate-500/30',
+    className: TONE_NEUTRAL,
     icon: FileUp,
   },
   queued: {
     label: 'Queued',
-    className: 'bg-slate-500/15 text-slate-300 border-slate-500/30',
+    className: TONE_NEUTRAL,
     icon: Clock,
   },
   processing: {
     label: 'Processing',
-    className: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
+    className: TONE_INFO,
     icon: Loader2,
     spin: true,
   },
   needs_review: {
     label: 'Needs review',
-    className: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+    className: TONE_WARN,
     icon: ScanSearch,
   },
   confirmed: {
     label: 'Confirmed',
-    className: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+    className: TONE_OK,
     icon: CheckCircle2,
   },
   failed: {
     label: 'Failed',
-    className: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
+    className: TONE_ERR,
     icon: XCircle,
   },
 };
@@ -64,27 +75,27 @@ const SHIPMENT_STATUS_STYLE: Record<
 > = {
   draft: {
     label: 'Draft',
-    className: 'bg-slate-500/15 text-slate-300 border-slate-500/30',
+    className: TONE_NEUTRAL,
     icon: FileEdit,
   },
   in_progress: {
     label: 'In progress',
-    className: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+    className: TONE_WARN,
     icon: Clock,
   },
   ready_to_ship: {
     label: 'Ready to ship',
-    className: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+    className: TONE_OK,
     icon: PackageCheck,
   },
   shipped: {
     label: 'Shipped',
-    className: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
+    className: TONE_INFO,
     icon: Ship,
   },
   closed: {
     label: 'Closed',
-    className: 'bg-slate-600/20 text-slate-400 border-slate-600/30',
+    className: TONE_NEUTRAL,
     icon: Archive,
   },
 };
@@ -95,17 +106,17 @@ const INSTRUMENT_STATUS_STYLE: Record<
 > = {
   open: {
     label: 'Open',
-    className: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+    className: TONE_OK,
     icon: CircleDot,
   },
   expired: {
     label: 'Expired',
-    className: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
+    className: TONE_ERR,
     icon: AlertOctagon,
   },
   closed: {
     label: 'Closed',
-    className: 'bg-slate-600/20 text-slate-400 border-slate-600/30',
+    className: TONE_NEUTRAL,
     icon: Lock,
   },
 };
@@ -113,17 +124,17 @@ const INSTRUMENT_STATUS_STYLE: Record<
 const SEVERITY_STYLE = {
   error: {
     label: 'Error',
-    className: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
+    className: TONE_ERR,
     icon: AlertOctagon,
   },
   warning: {
     label: 'Warning',
-    className: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+    className: TONE_WARN,
     icon: AlertTriangle,
   },
   info: {
     label: 'Info',
-    className: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
+    className: TONE_INFO,
     icon: Info,
   },
 } as const;
@@ -161,7 +172,7 @@ export function LcBondStatusChip({ status }: { status: string }) {
   const key = status.toLowerCase();
   const cfg = INSTRUMENT_STATUS_STYLE[key] ?? {
     label: status,
-    className: 'bg-slate-500/15 text-slate-300 border-slate-500/30',
+    className: TONE_NEUTRAL,
     icon: CircleDot,
   };
   const Icon = cfg.icon;

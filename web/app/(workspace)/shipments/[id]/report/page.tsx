@@ -279,7 +279,7 @@ export default async function ShipmentReportPage({
           <div className="flex items-center justify-between">
             <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
               <ShieldCheck className="w-4 h-4 text-emerald-700" />
-              <span>Discrepancy Check Results (R01–R23)</span>
+              <span>Discrepancy Check Results (R01–R28)</span>
             </h2>
             <span className="text-xs font-mono text-slate-600">
               {openErrors.length} open err · {openWarnings.length} open warn · {findingRows.length}{' '}

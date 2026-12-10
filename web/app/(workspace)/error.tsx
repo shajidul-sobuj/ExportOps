@@ -11,8 +11,8 @@ export default function WorkspaceError({
   reset: () => void;
 }) {
   return (
-    <div className="rounded-2xl bg-surface-1 border border-rose-500/30 p-10 text-center space-y-4 max-w-lg mx-auto my-8">
-      <div className="w-12 h-12 rounded-2xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400 mx-auto">
+    <div className="rounded-2xl bg-surface-1 border border-[#DD5555]/35 p-10 text-center space-y-4 max-w-lg mx-auto my-8">
+      <div className="w-12 h-12 rounded-2xl bg-[#DD5555]/15 border border-[#DD5555]/30 flex items-center justify-center text-[#b83232] dark:text-[#FCA5A5] mx-auto">
         <AlertOctagon className="w-6 h-6" />
       </div>
       <div className="space-y-1">
@@ -24,7 +24,7 @@ export default function WorkspaceError({
       <button
         type="button"
         onClick={reset}
-        className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs px-4 py-2.5 transition-colors"
+        className="inline-flex items-center gap-2 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0b1612] font-semibold text-xs px-4 py-2.5 transition-colors"
       >
         <RefreshCw className="w-3.5 h-3.5" />
         <span>Try again</span>

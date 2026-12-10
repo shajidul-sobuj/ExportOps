@@ -366,7 +366,7 @@ export default function LandingPage() {
       </section>
 
       {/* 7. Serene Deep-Teal Ocean Final CTA */}
-      <section className="relative overflow-hidden bg-[#051d20] text-white py-20 sm:py-24">
+      <section className="dark-stage relative overflow-hidden bg-[#051d20] text-white py-20 sm:py-24">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/images/vessel-telemetry.jpg"

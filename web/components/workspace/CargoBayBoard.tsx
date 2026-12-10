@@ -53,7 +53,7 @@ export default function CargoBayBoard({
   const cleanPct = openErrors > 0 ? Math.max(15, 100 - openErrors * 30) : openWarnings > 0 ? 85 : 100;
 
   return (
-    <section className="rounded-2xl bg-[#051e20] border border-[#165144]/45 text-white p-5 space-y-5 shadow-md overflow-hidden">
+    <section className="dark-stage rounded-2xl bg-[#051e20] border border-[#165144]/45 text-white p-5 space-y-5 shadow-md overflow-hidden">
       {/* Header matching Arvion Dock Operations */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>

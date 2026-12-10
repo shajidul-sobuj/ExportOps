@@ -156,7 +156,7 @@ export default function ShipmentDiscrepanciesPanel({
                 : state === 'warning'
                   ? 'bg-[#EFC352] text-[#212121] border-[#EFC352] font-bold shadow-sm'
                   : state === 'resolved'
-                    ? 'bg-[#D2E3AA]/70 text-[#165144] border-[#165144]/25 font-semibold'
+                    ? 'bg-[#D2E3AA]/70 text-[#165144] border-[#165144]/25 dark:bg-[#165144]/45 dark:text-[#D2E3AA] dark:border-[#41B784]/35 font-semibold'
                     : 'bg-surface-2/80 text-ink-3 border-line hover:border-line-strong';
             return (
               <button
@@ -179,7 +179,7 @@ export default function ShipmentDiscrepanciesPanel({
       <div className="rounded-2xl bg-surface-1 border border-line p-3.5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2 text-xs">
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#DD5555]/12 border border-[#DD5555]/30 text-[#DD5555] font-mono font-semibold">
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#DD5555]/12 border border-[#DD5555]/30 text-[#b83232] dark:text-[#FCA5A5] font-mono tabular-nums font-semibold">
               <AlertOctagon className="w-3.5 h-3.5" />
               <span>{counts.openErrors} err</span>
             </span>

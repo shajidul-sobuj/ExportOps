@@ -86,13 +86,13 @@ export default function ControlTowerTimeline({
   openFindingsCount: number;
 }) {
   return (
-    <section className="rounded-3xl bg-surface-1 border border-line p-5 sm:p-6 space-y-5">
+    <section className="rounded-2xl bg-surface-1 border border-line p-5 sm:p-6 space-y-5">
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-xl sm:text-2xl font-bold font-display text-ink-1 tracking-tight">
+          <h2 className="text-lg sm:text-xl font-bold font-display text-ink-1 tracking-tight">
             {companyName} — Live Compliance Schedule
-          </h1>
+          </h2>
           <p className="mt-0.5 text-xs sm:text-sm text-ink-3">
             {rows.length} active shipment, LC &amp; bond milestones tracked in real time ·{' '}
             {openFindingsCount} open discrepancy finding{openFindingsCount === 1 ? '' : 's'}.

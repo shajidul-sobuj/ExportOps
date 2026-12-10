@@ -243,7 +243,7 @@ export default function VesselTelemetryView({
   const reportHref = previewMode ? '/login' : `/shipments/${selected.id}/report`;
 
   return (
-    <div className="rounded-3xl bg-[#051e20] border border-[#165144]/50 text-white overflow-hidden shadow-xl">
+    <div className="dark-stage rounded-2xl bg-[#051e20] border border-[#165144]/50 text-white overflow-hidden shadow-xl">
       {/* Top Deep-Teal Vessel Deck Canvas */}
       <div className="relative min-h-[380px] sm:min-h-[430px] flex flex-col justify-between overflow-hidden">
         {/* Background Aerial Deep-Teal Container Vessel */}

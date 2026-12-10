@@ -61,6 +61,15 @@ export function CreateCompanyModal({
     setErr(null);
   }, [open]);
 
+  useEffect(() => {
+    if (!open) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') onClose();
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   async function handleSubmit(e: React.FormEvent) {
@@ -110,6 +119,9 @@ export function CreateCompanyModal({
       role="dialog"
       aria-modal="true"
       aria-label="Create customer company"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
     >
       <div className="w-full max-w-lg rounded-2xl bg-surface-1 border border-line overflow-hidden">
@@ -130,7 +142,7 @@ export function CreateCompanyModal({
 
         <form onSubmit={(e) => void handleSubmit(e)} className="p-5 space-y-4 text-xs">
           {err && (
-            <div className="rounded-lg border border-[#DD5555]/40 bg-[#DD5555]/10 px-3 py-2 text-[#DD5555]">
+            <div className="rounded-lg border border-[#DD5555]/40 bg-[#DD5555]/10 px-3 py-2 text-[#b83232] dark:text-[#FCA5A5]">
               {err}
             </div>
           )}
@@ -298,6 +310,15 @@ export function CompanyEditorDrawer({
     setErr(null);
   }, [company]);
 
+  useEffect(() => {
+    if (!company) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') onClose();
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [company, onClose]);
+
   if (!company) return null;
   const activeCompany = company;
 
@@ -421,6 +442,9 @@ export function CompanyEditorDrawer({
       role="dialog"
       aria-modal="true"
       aria-label={`Manage ${activeCompany.name}`}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
       className="fixed inset-0 z-50 flex justify-end bg-black/55"
     >
       <div className="w-full max-w-xl h-full bg-surface-1 border-l border-line flex flex-col">
@@ -448,7 +472,7 @@ export function CompanyEditorDrawer({
         {/* Scrollable Content */}
         <div className="flex-1 overflow-y-auto p-5 space-y-6 text-xs">
           {err && (
-            <div className="rounded-lg border border-[#DD5555]/40 bg-[#DD5555]/10 px-3 py-2 text-[#DD5555]">
+            <div className="rounded-lg border border-[#DD5555]/40 bg-[#DD5555]/10 px-3 py-2 text-[#b83232] dark:text-[#FCA5A5]">
               {err}
             </div>
           )}
@@ -702,7 +726,7 @@ export function CompanyEditorDrawer({
 
           {/* Danger Zone */}
           <div className="pt-5 border-t border-line space-y-2.5">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#DD5555]">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#b83232] dark:text-[#FCA5A5]">
               Danger Zone
             </div>
             <div className="rounded-xl border border-[#DD5555]/35 bg-[#DD5555]/5 p-3.5 flex flex-wrap items-center justify-between gap-3">
@@ -791,6 +815,15 @@ export function UserAccessDrawer({
     setConfirmDelete(false);
     setErr(null);
   }, [user]);
+
+  useEffect(() => {
+    if (!user) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') onClose();
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [user, onClose]);
 
   if (!user) return null;
   const activeUser = user;
@@ -897,6 +930,9 @@ export function UserAccessDrawer({
       role="dialog"
       aria-modal="true"
       aria-label={`Manage ${activeUser.email}`}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
       className="fixed inset-0 z-50 flex justify-end bg-black/55"
     >
       <div className="w-full max-w-xl h-full bg-surface-1 border-l border-line flex flex-col">
@@ -934,7 +970,7 @@ export function UserAccessDrawer({
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-5 space-y-6 text-xs">
           {err && (
-            <div className="rounded-lg border border-[#DD5555]/40 bg-[#DD5555]/10 px-3 py-2 text-[#DD5555]">
+            <div className="rounded-lg border border-[#DD5555]/40 bg-[#DD5555]/10 px-3 py-2 text-[#b83232] dark:text-[#FCA5A5]">
               {err}
             </div>
           )}
@@ -1143,7 +1179,7 @@ export function UserAccessDrawer({
 
           {/* Governance: Suspend / Delete */}
           <div className="pt-5 border-t border-line space-y-3">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#DD5555]">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#b83232] dark:text-[#FCA5A5]">
               Account Governance
             </div>
             {isSelf ? (

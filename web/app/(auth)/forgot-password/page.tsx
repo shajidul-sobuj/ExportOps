@@ -93,7 +93,7 @@ export default function ForgotPasswordPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="rafiq@example-garments.com"
-              className="w-full rounded-xl bg-surface-2 border border-line-strong pl-10 pr-3.5 py-2.5 text-sm text-ink-1 placeholder:text-ink-3/60 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+              className="w-full rounded-xl bg-surface-2 border border-line-strong pl-10 pr-3.5 py-2.5 text-sm text-ink-1 placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-[#165144]/30 dark:focus:ring-[#41B784]/35 focus:border-[#165144] dark:focus:border-[#41B784]"
             />
           </div>
         </div>
@@ -101,7 +101,7 @@ export default function ForgotPasswordPage() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-semibold text-sm py-2.5 px-4 transition-colors"
+          className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] disabled:opacity-50 text-white dark:text-[#0b1612] font-semibold text-sm py-2.5 px-4 transition-colors"
         >
           <span>{loading ? 'Sending...' : 'Send reset link'}</span>
           {!loading && <ArrowRight className="w-4 h-4" />}
@@ -110,7 +110,7 @@ export default function ForgotPasswordPage() {
 
       <p className="text-center text-xs text-ink-3">
         Remembered your password?{' '}
-        <Link href="/login" className="text-emerald-400 hover:text-emerald-300 font-medium">
+        <Link href="/login" className="text-[#165144] dark:text-[#41B784] hover:underline font-semibold">
           Back to sign in
         </Link>
       </p>

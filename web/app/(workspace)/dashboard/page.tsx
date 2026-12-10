@@ -505,7 +505,7 @@ export default async function DashboardPage() {
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-1">
-            <h1 className="text-xl sm:text-2xl font-bold font-display text-ink-1 capitalize tracking-tight">
+            <h1 className="text-2xl font-bold font-display text-ink-1 capitalize tracking-tight">
               Welcome back, {userFirstName}!
             </h1>
             <div className="inline-flex items-center gap-2.5 flex-wrap">
@@ -557,7 +557,7 @@ export default async function DashboardPage() {
                 <Link
                   key={tile.label}
                   href={tile.href}
-                  className="rounded-2xl bg-surface-1 border border-line hover:border-line-strong p-3.5 flex flex-col justify-between gap-2.5 transition-all hover-card-lift"
+                  className="rounded-2xl bg-surface-1 border border-line hover:border-line-strong p-3.5 flex flex-col justify-between gap-2.5 transition-colors"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs text-ink-3 font-medium truncate">{tile.label}</span>
@@ -712,7 +712,7 @@ export default async function DashboardPage() {
 
       {/* Brand-New Workspace Empty State (Section 12.4 exact microcopy) */}
       {isBrandNew ? (
-        <section className="rounded-3xl bg-surface-1 border border-line p-10 text-center space-y-5">
+        <section className="rounded-2xl bg-surface-1 border border-line p-10 text-center space-y-5">
           <div className="w-12 h-12 rounded-2xl bg-[#D2E3AA]/60 dark:bg-[#165144]/40 text-[#165144] dark:text-[#D2E3AA] flex items-center justify-center mx-auto">
             <Ship className="w-6 h-6" />
           </div>
@@ -727,7 +727,7 @@ export default async function DashboardPage() {
           <div className="flex flex-wrap items-center justify-center gap-3">
             <Link
               href="/shipments/new"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#165144] hover:bg-[#103d33] text-white font-semibold text-xs px-5 py-2.5"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0b1612] font-semibold text-xs px-5 py-2.5 transition-colors"
             >
               <PackagePlus className="w-4 h-4" />
               <span>Create shipment</span>

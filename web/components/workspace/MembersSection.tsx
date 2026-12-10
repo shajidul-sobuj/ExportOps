@@ -41,9 +41,9 @@ interface MembersResponse {
 }
 
 function RoleIcon({ role }: { role: MemberRole }) {
-  if (role === 'owner') return <Crown className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" />;
-  if (role === 'admin') return <Shield className="w-3.5 h-3.5 text-emerald-300" aria-hidden="true" />;
-  return <UserCheck className="w-3.5 h-3.5 text-sky-300" aria-hidden="true" />;
+  if (role === 'owner') return <Crown className="w-3.5 h-3.5 text-amber-700 dark:text-[#EFC352]" aria-hidden="true" />;
+  if (role === 'admin') return <Shield className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784]" aria-hidden="true" />;
+  return <UserCheck className="w-3.5 h-3.5 text-sky-700 dark:text-sky-300" aria-hidden="true" />;
 }
 
 export default function MembersSection({

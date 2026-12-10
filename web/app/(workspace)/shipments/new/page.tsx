@@ -986,19 +986,19 @@ function NewShipmentFormInner() {
             {/* Quick Check Counters */}
             <div className="grid grid-cols-3 gap-2 text-center">
               <div className="rounded-xl bg-surface-2 p-2.5 border border-line">
-                <div className="text-lg font-bold font-mono text-[#165144] dark:text-[#41B784]">
+                <div className="text-lg font-bold font-mono tabular-nums text-[#165144] dark:text-[#41B784]">
                   {scannedCount}
                 </div>
                 <div className="text-[10px] text-ink-3 uppercase font-semibold">Scanned</div>
               </div>
               <div className="rounded-xl bg-surface-2 p-2.5 border border-line">
-                <div className="text-lg font-bold font-mono text-[#41B784]">{matchCount}</div>
+                <div className="text-lg font-bold font-mono tabular-nums text-[#165144] dark:text-[#41B784]">{matchCount}</div>
                 <div className="text-[10px] text-ink-3 uppercase font-semibold">Matched</div>
               </div>
               <div className="rounded-xl bg-surface-2 p-2.5 border border-line">
                 <div
-                  className={`text-lg font-bold font-mono ${
-                    mismatchCount > 0 ? 'text-[#DD5555]' : 'text-ink-2'
+                  className={`text-lg font-bold font-mono tabular-nums ${
+                    mismatchCount > 0 ? 'text-[#b83232] dark:text-[#FCA5A5]' : 'text-ink-2'
                   }`}
                 >
                   {mismatchCount}

@@ -256,7 +256,7 @@ export default function ExportRouteMap({
 
   return (
     <div
-      className={`relative bg-[#0b0f13] dark:bg-[#0d1014] overflow-hidden select-none ${
+      className={`dark-stage relative bg-[#0b0f13] dark:bg-[#0d1014] overflow-hidden select-none ${
         embedded ? '' : 'rounded-2xl border border-line'
       }`}
     >

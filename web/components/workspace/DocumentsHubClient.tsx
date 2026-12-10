@@ -278,8 +278,10 @@ export default function DocumentsHubClient({
               key={card.label}
               type="button"
               onClick={() => setStatusFilter(card.filter)}
-              className={`rounded-xl bg-surface-1 border p-3.5 flex items-center gap-3 text-left transition-all ${
-                active ? 'border-emerald-500/50 ring-1 ring-emerald-500/30' : 'border-line hover:border-line-strong'
+              className={`rounded-xl bg-surface-1 border p-3.5 flex items-center gap-3 text-left transition-colors ${
+                active
+                  ? 'border-[#165144]/50 dark:border-[#41B784]/50 ring-1 ring-[#165144]/20 dark:ring-[#41B784]/30'
+                  : 'border-line hover:border-line-strong'
               }`}
             >
               <span
@@ -288,7 +290,7 @@ export default function DocumentsHubClient({
                 <Icon className="w-4 h-4" />
               </span>
               <div className="min-w-0">
-                <div className="text-lg font-bold font-mono text-ink-1 leading-tight">
+                <div className="text-lg font-bold font-mono tabular-nums text-ink-1 leading-tight">
                   {card.val}
                 </div>
                 <div className="text-[11px] text-ink-3 truncate">{card.label}</div>
@@ -444,8 +446,8 @@ export default function DocumentsHubClient({
                           href={`/documents/${doc.id}/review`}
                           className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
                             doc.status === 'needs_review'
-                              ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold'
-                              : 'border border-line-strong bg-surface-2 hover:bg-white/[0.06] text-ink-1'
+                              ? 'bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0b1612] font-semibold'
+                              : 'border border-line-strong bg-surface-2 hover:bg-surface-1 text-ink-1'
                           }`}
                         >
                           {doc.status === 'confirmed' ? (

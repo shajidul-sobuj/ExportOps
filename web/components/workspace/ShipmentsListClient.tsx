@@ -169,7 +169,7 @@ export default function ShipmentsListClient({
           </div>
           <div>
             <div className="flex items-center gap-2.5">
-              <h1 className="text-xl sm:text-2xl font-bold font-display text-ink-1">
+              <h1 className="text-2xl font-bold font-display text-ink-1">
                 Shipment Tracking
               </h1>
               <span className="px-2 py-0.5 rounded-full bg-surface-2 border border-line text-[11px] font-mono text-ink-2">
@@ -270,7 +270,7 @@ export default function ShipmentsListClient({
           </div>
           <Link
             href="/shipments/new"
-            className="inline-flex items-center gap-2 rounded-xl bg-[#165144] hover:bg-[#103d33] text-white font-semibold text-xs px-5 py-2.5"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0b1612] font-semibold text-xs px-5 py-2.5 transition-colors"
           >
             <PackagePlus className="w-4 h-4" />
             <span>Create your first shipment</span>
@@ -827,7 +827,7 @@ export default function ShipmentsListClient({
                   <Link
                     key={s.id}
                     href={`/shipments/${s.id}`}
-                    className="group rounded-2xl bg-surface-1 border border-line hover:border-[#165144] dark:hover:border-[#41B784] p-4 flex flex-col justify-between gap-3.5 transition-all hover-card-lift"
+                    className="group rounded-2xl bg-surface-1 border border-line hover:border-[#165144] dark:hover:border-[#41B784] p-4 flex flex-col justify-between gap-3.5 transition-colors"
                   >
                     <div className="space-y-3">
                       <div className="flex items-start justify-between gap-2">
