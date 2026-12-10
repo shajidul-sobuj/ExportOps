@@ -150,7 +150,7 @@ export async function POST(
 
   await supabase
     .from('documents')
-    .update({ status: 'queued', error_message: null })
+    .update({ status: 'queued', error_message: null, queued_at: new Date().toISOString() })
     .eq('id', documentId)
     .eq('company_id', activeCompany.id);
 

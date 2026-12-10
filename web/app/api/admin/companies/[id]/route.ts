@@ -62,9 +62,15 @@ export async function PATCH(
   if (parsed.data.country !== undefined) patch.country = parsed.data.country.toUpperCase();
   if (parsed.data.plan !== undefined) patch.plan = parsed.data.plan;
   if (parsed.data.plan_expires_at !== undefined) {
-    patch.plan_expires_at = parsed.data.plan_expires_at
-      ? new Date(parsed.data.plan_expires_at).toISOString()
-      : null;
+    if (parsed.data.plan_expires_at) {
+      const ms = Date.parse(parsed.data.plan_expires_at);
+      if (Number.isNaN(ms)) {
+        return apiError(400, 'validation_error', 'plan_expires_at must be a valid date.');
+      }
+      patch.plan_expires_at = new Date(ms).toISOString();
+    } else {
+      patch.plan_expires_at = null;
+    }
   }
   if (parsed.data.preferred_locale !== undefined) {
     patch.preferred_locale = parsed.data.preferred_locale;
@@ -83,6 +89,10 @@ export async function PATCH(
   }
   if (parsed.data.email_digest_enabled !== undefined) {
     patch.email_digest_enabled = parsed.data.email_digest_enabled;
+  }
+
+  if (Object.keys(patch).length === 0) {
+    return apiError(400, 'validation_error', 'No editable fields provided.');
   }
 
   const { data: updated, error } = await admin

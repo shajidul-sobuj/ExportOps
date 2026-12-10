@@ -204,7 +204,7 @@ export function RealtimeProvider({
       setAlerts((prev) => prev.map((a) => (a.id === id ? { ...a, read_at: a.read_at ?? nowIso } : a)));
       setUnreadCount((prev) => Math.max(0, prev - 1));
 
-      if (!activeCompanyId) return; // Platform feed items are synthetic read-only alerts
+      if (!activeCompanyId || id.startsWith('platform-')) return; // Platform feed items are synthetic read-only alerts
       try {
         await fetch('/api/notifications/read', {
           method: 'POST',

@@ -17,6 +17,22 @@ import { apiError } from '@/lib/api/response';
 import { emitWorkspaceNotification } from '@/lib/alerts/emit';
 
 const UuidSchema = z.string().uuid();
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function toIsoDateOrNull(v: string | null | undefined): string | null {
+  if (!v) return null;
+  const trimmed = v.trim();
+  if (!trimmed) return null;
+  if (ISO_DATE_RE.test(trimmed)) return trimmed;
+  const parsed = Date.parse(trimmed);
+  if (!Number.isFinite(parsed)) return null;
+  return new Date(parsed).toISOString().slice(0, 10);
+}
+
+function clampTolerance(v: number | null | undefined): number {
+  if (typeof v !== 'number' || !Number.isFinite(v)) return 0;
+  return Math.min(100, Math.max(0, Math.round(v * 100) / 100));
+}
 
 export async function POST(
   request: NextRequest,
@@ -161,9 +177,9 @@ export async function POST(
       company_id: activeCompany.id,
       document_id: documentId,
       lc_number: lcNumber,
-      issue_date: lc.issue_date,
-      expiry_date: lc.expiry_date,
-      latest_shipment_date: lc.latest_shipment_date,
+      issue_date: toIsoDateOrNull(lc.issue_date),
+      expiry_date: toIsoDateOrNull(lc.expiry_date),
+      latest_shipment_date: toIsoDateOrNull(lc.latest_shipment_date),
       presentation_days: lc.presentation_period_days,
       applicant_name: lc.applicant_name,
       beneficiary_name: lc.beneficiary_name,
@@ -171,8 +187,8 @@ export async function POST(
       advising_bank: lc.advising_bank,
       currency: lc.currency,
       amount: lc.amount,
-      tol_plus: lc.tolerance_plus_percent ?? 0,
-      tol_minus: lc.tolerance_minus_percent ?? 0,
+      tol_plus: clampTolerance(lc.tolerance_plus_percent),
+      tol_minus: clampTolerance(lc.tolerance_minus_percent),
       partial_allowed: lc.partial_shipments_allowed,
       transhipment_allowed: lc.transhipment_allowed,
       incoterm: lc.incoterm,
@@ -181,11 +197,15 @@ export async function POST(
       required_documents: lc.required_documents,
     };
 
-    const { data: upsertedLc } = await supabase
+    const { data: upsertedLc, error: lcUpsertErr } = await supabase
       .from('lcs')
       .upsert(lcPayload, { onConflict: 'company_id,lc_number' })
       .select('id')
       .single();
+
+    if (lcUpsertErr) {
+      return apiError(400, 'lc_upsert_failed', 'Could not save LC terms. Check dates and numeric fields.');
+    }
 
     upsertedLcId = upsertedLc ? String(upsertedLc.id) : null;
 
@@ -311,7 +331,7 @@ export async function POST(
         linkedLcId = matchedLc ? String(matchedLc.id) : null;
       }
 
-      await supabase.from('bond_entries').upsert(
+      const { error: udUpsertErr } = await supabase.from('bond_entries').upsert(
         {
           company_id: activeCompany.id,
           kind: 'ud',
@@ -320,12 +340,15 @@ export async function POST(
           material_description: ud.material_description,
           allowed_qty: ud.allowed_qty,
           unit: (ud.unit ?? 'KG').trim() || 'KG',
-          issue_date: ud.issue_date,
-          expiry_date: ud.expiry_date,
+          issue_date: toIsoDateOrNull(ud.issue_date),
+          expiry_date: toIsoDateOrNull(ud.expiry_date),
           lc_id: linkedLcId,
         },
         { onConflict: 'company_id,kind,reference_no' }
       );
+      if (udUpsertErr) {
+        return apiError(400, 'ud_upsert_failed', 'Could not save Utilization Declaration to BondIQ.');
+      }
     }
   }
 

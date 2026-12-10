@@ -19,7 +19,7 @@ export async function reapStuckDocuments(
     .from('documents')
     .update({ status: 'failed', error_message: 'timeout' })
     .in('status', ['queued', 'processing'])
-    .lt('created_at', cutoffIso);
+    .lt('queued_at', cutoffIso);
 
   if (companyId) {
     query = query.eq('company_id', companyId);

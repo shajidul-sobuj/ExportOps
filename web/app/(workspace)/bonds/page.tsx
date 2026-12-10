@@ -8,8 +8,11 @@ import BondsClient, {
 
 export default async function BondsPage() {
   const ctx = await getAuthContext();
-  if (!ctx || !ctx.activeCompany) {
+  if (!ctx) {
     redirect('/login');
+  }
+  if (!ctx.activeCompany) {
+    redirect(ctx.isPlatformAdmin ? '/admin' : '/onboarding');
   }
 
   const supabase = await createClient();

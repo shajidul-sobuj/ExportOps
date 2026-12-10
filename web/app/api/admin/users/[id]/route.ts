@@ -167,8 +167,8 @@ export async function DELETE(
   }
 
   const admin = createAdminClient();
-  await admin.from('memberships').delete().eq('user_id', targetUserId);
-  await admin.from('profiles').delete().eq('id', targetUserId);
+  // Delete auth user first; DB constraints cascade profiles/memberships and
+  // set nullable audit/creator references to NULL atomically (0008_integrity_and_reaper.sql).
   const { error } = await admin.auth.admin.deleteUser(targetUserId);
   if (error) {
     return apiError(500, 'user_delete_failed', error.message || 'Could not delete user.');

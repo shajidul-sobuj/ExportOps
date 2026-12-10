@@ -7,8 +7,11 @@ export const dynamic = 'force-dynamic';
 
 export default async function TradeResearchPage() {
   const ctx = await getAuthContext();
-  if (!ctx || !ctx.activeCompany) {
+  if (!ctx) {
     redirect('/login?next=/research');
+  }
+  if (!ctx.activeCompany) {
+    redirect(ctx.isPlatformAdmin ? '/admin' : '/onboarding');
   }
 
   const hasGoogleCse = Boolean(

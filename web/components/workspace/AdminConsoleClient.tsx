@@ -201,6 +201,7 @@ function csvEscape(value: string): string {
 }
 
 export default function AdminConsoleClient({
+  initialTab,
   adminUserId,
   adminEmail,
   companies: initialCompanies,
@@ -216,6 +217,7 @@ export default function AdminConsoleClient({
   metrics,
   showFreeTierWarning,
 }: {
+  initialTab?: string;
   adminUserId: string;
   adminEmail: string;
   companies: AdminCompanyRow[];
@@ -235,25 +237,28 @@ export default function AdminConsoleClient({
   const { notify } = useToast();
   const { status: realtimeStatus } = useRealtime();
 
-  const [tab, setTab] = useState<AdminTab>('overview');
+  const validTabs: AdminTab[] = [
+    'overview',
+    'companies',
+    'users',
+    'billing',
+    'operations',
+    'sandbox',
+    'audit',
+  ];
+  const resolvedInitialTab: AdminTab =
+    initialTab && validTabs.includes(initialTab as AdminTab)
+      ? (initialTab as AdminTab)
+      : 'overview';
+  const [tab, setTab] = useState<AdminTab>(resolvedInitialTab);
 
-  // Support deep links like /admin?tab=billing from live notifications
+  // Switch tab live whenever ?tab=... changes (including clicking notifications while already on /admin)
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const param = new URLSearchParams(window.location.search).get('tab');
-    const validTabs: AdminTab[] = [
-      'overview',
-      'companies',
-      'users',
-      'billing',
-      'operations',
-      'sandbox',
-      'audit',
-    ];
-    if (param && validTabs.includes(param as AdminTab)) {
-      setTab(param as AdminTab);
+    if (initialTab && validTabs.includes(initialTab as AdminTab)) {
+      setTab(initialTab as AdminTab);
     }
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialTab]);
   const [companies, setCompanies] = useState(initialCompanies);
   const [sandboxCompanies, setSandboxCompanies] = useState(initialSandboxCompanies);
   const [users, setUsers] = useState(initialUsers);

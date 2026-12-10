@@ -1,9 +1,20 @@
 import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { getAuthContext } from '@/lib/auth/tenancy';
 import { DEFAULT_PLAN_PRICES, type PaidPlan } from '@/lib/billing/sslcommerz';
 import { formatDhakaDate, formatMoney } from '@/lib/format';
 import PrintReportToolbar from '@/components/workspace/PrintReportToolbar';
+
+export const dynamic = 'force-dynamic';
+
+interface BilledCompanyInfo {
+  id: string;
+  name: string;
+  legal_name: string | null;
+  bin_vat_number: string | null;
+  billing_email: string | null;
+}
 
 export default async function BillingInvoicePage({
   params,
@@ -13,28 +24,83 @@ export default async function BillingInvoicePage({
   searchParams: Promise<{ paid?: string }>;
 }) {
   const ctx = await getAuthContext();
-  if (!ctx || !ctx.activeCompany) {
+  if (!ctx) {
     redirect('/login');
+  }
+  if (!ctx.activeCompany && !ctx.isPlatformAdmin) {
+    redirect('/onboarding');
   }
 
   const { id } = await params;
   const sp = await searchParams;
-  const supabase = await createClient();
 
-  const { data: invoice } = await supabase
-    .from('billing_invoices')
-    .select(
-      'id, invoice_number, plan, currency, amount, payment_method, payment_reference, status, notes, issued_at, paid_at'
-    )
-    .eq('company_id', ctx.activeCompany.id)
-    .eq('id', id)
-    .maybeSingle();
+  let invoice: Record<string, unknown> | null = null;
+  let billedCompany: BilledCompanyInfo | null = null;
+  let isAdminCrossTenantView = false;
+
+  if (ctx.activeCompany) {
+    const supabase = await createClient();
+    const { data } = await supabase
+      .from('billing_invoices')
+      .select(
+        'id, company_id, invoice_number, plan, currency, amount, payment_method, payment_reference, status, notes, issued_at, paid_at'
+      )
+      .eq('company_id', ctx.activeCompany.id)
+      .eq('id', id)
+      .maybeSingle();
+
+    if (data) {
+      invoice = data as Record<string, unknown>;
+      billedCompany = {
+        id: ctx.activeCompany.id,
+        name: ctx.activeCompany.name,
+        legal_name: ctx.activeCompany.legal_name,
+        bin_vat_number: ctx.activeCompany.bin_vat_number ?? null,
+        billing_email: ctx.activeCompany.billing_email ?? null,
+      };
+    }
+  }
+
+  // Platform Admins can open any customer company's invoice directly from /admin?tab=billing
+  if (!invoice && ctx.isPlatformAdmin) {
+    const admin = createAdminClient();
+    const { data } = await admin
+      .from('billing_invoices')
+      .select(
+        'id, company_id, invoice_number, plan, currency, amount, payment_method, payment_reference, status, notes, issued_at, paid_at'
+      )
+      .eq('id', id)
+      .maybeSingle();
+
+    if (data) {
+      invoice = data as Record<string, unknown>;
+      isAdminCrossTenantView = true;
+      const { data: co } = await admin
+        .from('companies')
+        .select('id, name, legal_name, bin_vat_number, billing_email')
+        .eq('id', String(data.company_id))
+        .maybeSingle();
+
+      if (co) {
+        billedCompany = {
+          id: String(co.id),
+          name: String(co.name),
+          legal_name: (co.legal_name as string | null) ?? null,
+          bin_vat_number: (co.bin_vat_number as string | null) ?? null,
+          billing_email: (co.billing_email as string | null) ?? null,
+        };
+      }
+    }
+  }
 
   if (!invoice) {
     notFound();
   }
 
-  const planKey = (invoice.plan as PaidPlan) in DEFAULT_PLAN_PRICES ? (invoice.plan as PaidPlan) : 'starter';
+  const planKey =
+    (invoice.plan as PaidPlan) in DEFAULT_PLAN_PRICES
+      ? (invoice.plan as PaidPlan)
+      : 'starter';
   const planMeta = DEFAULT_PLAN_PRICES[planKey];
   const isPaid = invoice.status === 'paid';
   const methodLabel =
@@ -44,16 +110,19 @@ export default async function BillingInvoicePage({
         ? 'bKash Merchant Payment'
         : 'Bank Wire / EFT Transfer';
 
+  const backHref = isAdminCrossTenantView ? '/admin?tab=billing' : '/settings';
+  const backLabel = isAdminCrossTenantView ? 'Back to Admin Billing' : 'Back to Settings';
+
   return (
     <div className="max-w-3xl mx-auto space-y-6 pb-12">
       <PrintReportToolbar
-        backHref="/settings"
-        backLabel="Back to Settings"
+        backHref={backHref}
+        backLabel={backLabel}
         title={`Invoice ${String(invoice.invoice_number)}`}
       />
 
       {sp.paid === '1' && (
-        <div className="print:hidden rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-300 font-medium">
+        <div className="print:hidden rounded-xl border border-[#41B784]/40 bg-[#41B784]/10 px-4 py-3 text-sm text-[#165144] dark:text-[#41B784] font-medium">
           Payment verified! Your workspace plan has been upgraded automatically.
         </div>
       )}
@@ -62,7 +131,7 @@ export default async function BillingInvoicePage({
         {/* Header */}
         <header className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-slate-900 pb-6">
           <div>
-            <p className="text-xs font-mono uppercase tracking-[0.2em] text-emerald-700 font-semibold">
+            <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#165144] font-semibold">
               ExportOps · {isPaid ? 'Tax Receipt / Invoice' : 'Proforma Invoice'}
             </p>
             <h1 className="mt-1 text-2xl font-bold font-mono tracking-tight text-slate-900">
@@ -82,7 +151,7 @@ export default async function BillingInvoicePage({
             >
               {isPaid ? 'PAID' : String(invoice.status).toUpperCase()}
             </span>
-            {invoice.paid_at && (
+            {Boolean(invoice.paid_at) && (
               <p className="mt-1.5 text-xs text-slate-500">
                 Paid on {formatDhakaDate(String(invoice.paid_at))}
               </p>
@@ -105,15 +174,15 @@ export default async function BillingInvoicePage({
               Billed To
             </p>
             <p className="font-semibold text-slate-900">
-              {ctx.activeCompany.legal_name || ctx.activeCompany.name}
+              {billedCompany?.legal_name || billedCompany?.name || 'Customer Workspace'}
             </p>
-            {ctx.activeCompany.bin_vat_number && (
+            {billedCompany?.bin_vat_number && (
               <p className="text-xs font-mono text-slate-600">
-                BIN / VAT: {ctx.activeCompany.bin_vat_number}
+                BIN / VAT: {billedCompany.bin_vat_number}
               </p>
             )}
             <p className="text-xs text-slate-600">
-              {ctx.activeCompany.billing_email || ctx.user.email}
+              {billedCompany?.billing_email || (!isAdminCrossTenantView ? ctx.user.email : '—')}
             </p>
           </div>
         </section>
@@ -159,7 +228,7 @@ export default async function BillingInvoicePage({
             <span className="text-slate-500">Payment Method:</span>
             <span className="font-medium text-slate-900">{methodLabel}</span>
           </div>
-          {invoice.payment_reference && (
+          {Boolean(invoice.payment_reference) && (
             <div className="flex justify-between">
               <span className="text-slate-500">Transaction / Reference:</span>
               <span className="font-mono font-medium text-slate-900">
@@ -167,7 +236,7 @@ export default async function BillingInvoicePage({
               </span>
             </div>
           )}
-          {invoice.notes && (
+          {Boolean(invoice.notes) && (
             <div className="pt-1 border-t border-slate-200">
               <span className="text-slate-500">Notes: </span>
               <span>{String(invoice.notes)}</span>
@@ -175,7 +244,9 @@ export default async function BillingInvoicePage({
           )}
           {!isPaid && (
             <p className="pt-2 text-[11px] text-slate-500">
-              Quote invoice number <strong className="font-mono text-slate-800">{String(invoice.invoice_number)}</strong> on your bank transfer or bKash settlement reference. Your plan activates within 1 business day upon verification.
+              Quote invoice number{' '}
+              <strong className="font-mono text-slate-800">{String(invoice.invoice_number)}</strong>{' '}
+              on your bank transfer or bKash settlement reference. Your plan activates within 1 business day upon verification.
             </p>
           )}
         </section>

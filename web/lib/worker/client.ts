@@ -22,7 +22,7 @@ export async function triggerWorkerExtract(
   }
 
   try {
-    const res = await fetch(`${workerUrl.replace(/\/+$/, '')}/v1/extract`, {
+    const res = await fetch(`${workerUrl.replace(/\/+$/, '')}/v1/process`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

@@ -6,6 +6,7 @@ import { enforceRateLimit, RATE_LIMIT_MUTATION } from '@/lib/security/rate-limit
 import { getPlanLimits, isPilotExpired } from '@/lib/plans';
 import { getMonthlyUsage, incrementShipmentsCreated } from '@/lib/usage';
 import { apiError } from '@/lib/api/response';
+import { SHIPMENT_STATUSES, type ShipmentStatus } from '@/lib/documents/constants';
 import { emitWorkspaceNotification } from '@/lib/alerts/emit';
 import { exportDemoOverlay } from '@/lib/auth/demo-client';
 import { attachDemoOverlayCookie } from '@/lib/auth/demo-state';
@@ -49,6 +50,9 @@ export async function GET(request: NextRequest) {
     .limit(100);
 
   if (status) {
+    if (!SHIPMENT_STATUSES.includes(status as ShipmentStatus)) {
+      return apiError(400, 'invalid_status', 'Invalid shipment status filter.');
+    }
     query = query.eq('status', status);
   }
 

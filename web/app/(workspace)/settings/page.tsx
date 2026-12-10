@@ -12,8 +12,11 @@ import SettingsWorkspaceClient, {
 
 export default async function SettingsPage() {
   const ctx = await getAuthContext();
-  if (!ctx || !ctx.activeCompany || !ctx.role) {
+  if (!ctx) {
     redirect('/login');
+  }
+  if (!ctx.activeCompany || !ctx.role) {
+    redirect(ctx.isPlatformAdmin ? '/admin' : '/onboarding');
   }
 
   const supabase = await createClient();

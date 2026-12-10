@@ -31,9 +31,10 @@ export async function POST(
     return apiError(404, 'not_found', 'Document not found.');
   }
 
+  const nowIso = new Date().toISOString();
   const { data: updated, error: updErr } = await admin
     .from('documents')
-    .update({ status: 'queued', error_message: null })
+    .update({ status: 'queued', error_message: null, queued_at: nowIso })
     .eq('id', id)
     .select('id, company_id, original_filename, status')
     .single();
@@ -44,6 +45,28 @@ export async function POST(
 
   const workerResult = await triggerWorkerExtract(String(doc.id), String(doc.company_id));
 
+  if (!workerResult.ok) {
+    const errMsg = workerResult.status
+      ? `OCR worker returned HTTP ${workerResult.status}.`
+      : 'OCR worker is unreachable or not configured.';
+    await admin
+      .from('documents')
+      .update({ status: 'failed', error_message: errMsg })
+      .eq('id', id);
+
+    await admin.from('audit_log').insert({
+      company_id: doc.company_id,
+      user_id: ctx.user.id,
+      action: 'admin.document_retry_failed',
+      entity: 'document',
+      entity_id: id,
+      before: { status: doc.status, error_message: doc.error_message },
+      after: { status: 'failed', error_message: errMsg },
+    });
+
+    return apiError(502, 'worker_unavailable', errMsg);
+  }
+
   await admin.from('audit_log').insert({
     company_id: doc.company_id,
     user_id: ctx.user.id,
@@ -51,7 +74,7 @@ export async function POST(
     entity: 'document',
     entity_id: id,
     before: { status: doc.status, error_message: doc.error_message },
-    after: { status: 'queued', worker_triggered: workerResult.ok },
+    after: { status: 'queued', worker_triggered: true },
   });
 
   return NextResponse.json({

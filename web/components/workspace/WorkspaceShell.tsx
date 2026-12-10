@@ -183,6 +183,7 @@ function WorkspaceShellInner({
     if (isPlatformAdminOnly) {
       return [
         { href: '/admin', labelKey: 'nav.admin', icon: ShieldCheck, group: 'workspace' },
+        { href: '/notifications', labelKey: 'nav.notifications', icon: Bell, group: 'monitoring' },
       ];
     }
     return isPlatformAdmin
@@ -281,8 +282,8 @@ function WorkspaceShellInner({
         <aside className="print:hidden hidden lg:flex lg:flex-col items-center w-[64px] shrink-0 bg-[#165144] text-white/80 py-3.5 justify-between sticky top-0 h-screen z-40">
           <div className="flex flex-col items-center gap-3 w-full">
             <Link
-              href="/dashboard"
-              title="ExportOps Control Tower"
+              href={isPlatformAdminOnly ? '/admin' : '/dashboard'}
+              title={isPlatformAdminOnly ? 'Super Admin Portal' : 'ExportOps Control Tower'}
               className="w-9 h-9 rounded-xl bg-[#D2E3AA] text-[#165144] hover:brightness-105 flex items-center justify-center transition-all shadow-sm"
             >
               <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className="w-5 h-5">
@@ -304,14 +305,16 @@ function WorkspaceShellInner({
 
             <div className="w-7 h-px bg-white/15 my-0.5" />
 
-            <Link
-              href="/shipments/new"
-              title={t('nav.new_shipment')}
-              aria-label={t('nav.new_shipment')}
-              className="w-10 h-10 rounded-xl bg-[#D2E3AA]/20 hover:bg-[#D2E3AA]/30 text-[#D2E3AA] border border-[#D2E3AA]/30 flex items-center justify-center transition-colors"
-            >
-              <PackagePlus className="w-[18px] h-[18px]" />
-            </Link>
+            {!isPlatformAdminOnly && (
+              <Link
+                href="/shipments/new"
+                title={t('nav.new_shipment')}
+                aria-label={t('nav.new_shipment')}
+                className="w-10 h-10 rounded-xl bg-[#D2E3AA]/20 hover:bg-[#D2E3AA]/30 text-[#D2E3AA] border border-[#D2E3AA]/30 flex items-center justify-center transition-colors"
+              >
+                <PackagePlus className="w-[18px] h-[18px]" />
+              </Link>
+            )}
 
             <div className="flex flex-col items-center gap-1.5 w-full px-2">
               {items.map((item) => {
@@ -365,7 +368,10 @@ function WorkspaceShellInner({
       ) : (
         <aside className="print:hidden hidden lg:flex lg:flex-col w-60 shrink-0 border-r border-line bg-surface-1 sticky top-0 h-screen">
           <div className="h-16 px-4 border-b border-line flex items-center justify-between gap-2">
-            <Link href="/dashboard" className="min-w-0 flex items-center">
+            <Link
+              href={isPlatformAdminOnly ? '/admin' : '/dashboard'}
+              className="min-w-0 flex items-center"
+            >
               <BrandLogo size="sm" />
             </Link>
             <button
@@ -404,28 +410,32 @@ function WorkspaceShellInner({
                 <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-ink-3">
                   {t('switcher.workspaces')}
                 </div>
-                {(companies.length > 0
-                  ? companies
-                  : [{ id: activeCompanyId ?? 'active', name: companyName, plan, role }]
-                ).map((c) => {
-                  const isCurrent = c.id === activeCompanyId || (!activeCompanyId && c.name === companyName);
-                  return (
-                    <button
-                      key={c.id}
-                      type="button"
-                      disabled={switchingId !== null}
-                      onClick={() => void handleSwitchCompany(c.id)}
-                      className={`w-full flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-colors ${
-                        isCurrent
-                          ? 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-300 font-semibold'
-                          : 'text-ink-2 hover:bg-surface-2 hover:text-ink-1'
-                      }`}
-                    >
-                      <span className="truncate">{c.name}</span>
-                      {isCurrent && <Check className="w-3.5 h-3.5 shrink-0" />}
-                    </button>
-                  );
-                })}
+                {companies.length > 0 &&
+                  companies.map((c) => {
+                    const isCurrent =
+                      c.id === activeCompanyId || (!activeCompanyId && c.name === companyName);
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        disabled={switchingId !== null}
+                        onClick={() => void handleSwitchCompany(c.id)}
+                        className={`w-full flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-colors ${
+                          isCurrent
+                            ? 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-300 font-semibold'
+                            : 'text-ink-2 hover:bg-surface-2 hover:text-ink-1'
+                        }`}
+                      >
+                        <span className="truncate">{c.name}</span>
+                        {isCurrent && <Check className="w-3.5 h-3.5 shrink-0" />}
+                      </button>
+                    );
+                  })}
+                {companies.length === 0 && (
+                  <div className="px-2.5 py-1.5 text-[11px] text-ink-3">
+                    Platform-wide admin session
+                  </div>
+                )}
                 {!isDemoMode && (
                   <Link
                     href="/onboarding"
@@ -578,15 +588,15 @@ function WorkspaceShellInner({
 
             <ThemeToggle />
 
-            <NotificationBell />
+            <NotificationBell hideSettingsLink={isPlatformAdminOnly} />
 
             <Link
-              href="/settings"
-              title={`${userEmail} (${role})`}
+              href={isPlatformAdminOnly ? '/admin' : '/settings'}
+              title={`${userEmail} (${isPlatformAdminOnly ? 'Super Admin' : role})`}
               className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg border border-line bg-surface-2 hover:bg-surface-1 text-ink-2 hover:text-ink-1 capitalize transition-colors"
             >
               <RoleIcon role={role} />
-              <span className="hidden xl:inline">{role}</span>
+              <span className="hidden xl:inline">{isPlatformAdminOnly ? 'Admin' : role}</span>
             </Link>
           </div>
         </header>
@@ -615,39 +625,41 @@ function WorkspaceShellInner({
         </main>
       </div>
 
-      {/* MarineX-style Floating Mobile Bottom Thumb Dock (< lg) */}
-      <nav
-        aria-label="Mobile quick navigation"
-        className="print:hidden lg:hidden fixed bottom-3 inset-x-3 z-40 rounded-2xl bg-surface-1/95 backdrop-blur-md border border-line-strong shadow-2xl px-1.5 py-1.5 grid grid-cols-5 gap-1"
-      >
-        {[
-          { href: '/dashboard', shortLabel: 'Tower', labelKey: 'nav.dashboard', icon: LayoutDashboard },
-          { href: '/shipments', shortLabel: 'Shipments', labelKey: 'nav.shipments', icon: Ship },
-          { href: '/documents', shortLabel: 'Docs', labelKey: 'nav.documents', icon: Files },
-          { href: '/bonds', shortLabel: 'BondIQ', labelKey: 'nav.bonds', icon: Landmark },
-          { href: '/settings', shortLabel: 'Settings', labelKey: 'nav.settings', icon: SlidersHorizontal },
-        ].map((tab) => {
-          const active = pathname === tab.href || pathname.startsWith(`${tab.href}/`);
-          const Icon = tab.icon;
-          const fullLabel = t(tab.labelKey);
-          return (
-            <Link
-              key={`mob-${tab.href}`}
-              href={tab.href}
-              aria-label={fullLabel}
-              aria-current={active ? 'page' : undefined}
-              className={`flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 px-1 text-[10px] font-semibold transition-all ${
-                active
-                  ? 'bg-[#165144] text-white dark:bg-[#41B784] dark:text-[#0b1612] shadow-sm'
-                  : 'text-ink-3 hover:text-ink-1 hover:bg-surface-2'
-              }`}
-            >
-              <Icon className="w-4 h-4 shrink-0" />
-              <span className="truncate max-w-full leading-tight">{tab.shortLabel}</span>
-            </Link>
-          );
-        })}
-      </nav>
+      {/* Mobile Bottom Thumb Dock (< lg) */}
+      {!isPlatformAdminOnly && (
+        <nav
+          aria-label="Mobile quick navigation"
+          className="print:hidden lg:hidden fixed bottom-3 inset-x-3 z-40 rounded-2xl bg-surface-1/95 backdrop-blur-md border border-line-strong shadow-2xl px-1.5 py-1.5 grid grid-cols-5 gap-1"
+        >
+          {[
+            { href: '/dashboard', shortLabel: 'Tower', labelKey: 'nav.dashboard', icon: LayoutDashboard },
+            { href: '/shipments', shortLabel: 'Shipments', labelKey: 'nav.shipments', icon: Ship },
+            { href: '/documents', shortLabel: 'Docs', labelKey: 'nav.documents', icon: Files },
+            { href: '/bonds', shortLabel: 'BondIQ', labelKey: 'nav.bonds', icon: Landmark },
+            { href: '/settings', shortLabel: 'Settings', labelKey: 'nav.settings', icon: SlidersHorizontal },
+          ].map((tab) => {
+            const active = pathname === tab.href || pathname.startsWith(`${tab.href}/`);
+            const Icon = tab.icon;
+            const fullLabel = t(tab.labelKey);
+            return (
+              <Link
+                key={`mob-${tab.href}`}
+                href={tab.href}
+                aria-label={fullLabel}
+                aria-current={active ? 'page' : undefined}
+                className={`flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 px-1 text-[10px] font-semibold transition-all ${
+                  active
+                    ? 'bg-[#165144] text-white dark:bg-[#41B784] dark:text-[#0b1612] shadow-sm'
+                    : 'text-ink-3 hover:text-ink-1 hover:bg-surface-2'
+                }`}
+              >
+                <Icon className="w-4 h-4 shrink-0" />
+                <span className="truncate max-w-full leading-tight">{tab.shortLabel}</span>
+              </Link>
+            );
+          })}
+        </nav>
+      )}
 
       <CommandPalette
         open={searchOpen}

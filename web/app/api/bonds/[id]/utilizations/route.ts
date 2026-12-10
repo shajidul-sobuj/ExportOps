@@ -73,6 +73,18 @@ export async function POST(
     );
   }
 
+  if (parsed.data.shipment_id) {
+    const { data: shipRow } = await supabase
+      .from('shipments')
+      .select('id')
+      .eq('company_id', activeCompany.id)
+      .eq('id', parsed.data.shipment_id)
+      .maybeSingle();
+    if (!shipRow) {
+      return apiError(404, 'shipment_not_found', 'Linked shipment was not found in your company.');
+    }
+  }
+
   const { data: util, error } = await supabase
     .from('bond_utilizations')
     .insert({

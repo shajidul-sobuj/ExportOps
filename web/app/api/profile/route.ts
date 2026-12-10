@@ -41,7 +41,13 @@ export async function PATCH(request: NextRequest) {
     const profilePatch: Record<string, unknown> = {};
     if (parsed.data.full_name !== undefined) profilePatch.full_name = parsed.data.full_name;
     if (parsed.data.phone !== undefined) profilePatch.phone = parsed.data.phone;
-    await supabase.from('profiles').update(profilePatch).eq('id', user.id);
+    const { error: profErr } = await supabase
+      .from('profiles')
+      .update(profilePatch)
+      .eq('id', user.id);
+    if (profErr) {
+      return apiError(500, 'profile_update_failed', 'Could not save profile changes.');
+    }
   }
 
   const hasCompanyChanges =
@@ -78,7 +84,13 @@ export async function PATCH(request: NextRequest) {
       compPatch.bin_vat_number = parsed.data.bin_vat_number ? parsed.data.bin_vat_number : null;
     }
 
-    await supabase.from('companies').update(compPatch).eq('id', activeCompany.id);
+    const { error: compErr } = await supabase
+      .from('companies')
+      .update(compPatch)
+      .eq('id', activeCompany.id);
+    if (compErr) {
+      return apiError(500, 'company_update_failed', 'Could not save company settings.');
+    }
     await writeAuditLog({
       companyId: activeCompany.id,
       userId: user.id,

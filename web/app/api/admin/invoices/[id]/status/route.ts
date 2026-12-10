@@ -67,7 +67,11 @@ export async function POST(
   }
 
   let upgradedCompany: Record<string, unknown> | null = null;
-  if (parsed.data.status === 'paid' && parsed.data.auto_upgrade) {
+  if (
+    parsed.data.status === 'paid' &&
+    invoice.status !== 'paid' &&
+    parsed.data.auto_upgrade
+  ) {
     const { data: company } = await admin
       .from('companies')
       .select('id, plan, plan_expires_at')
@@ -80,12 +84,15 @@ export async function POST(
         company.plan_expires_at ? Date.parse(String(company.plan_expires_at)) : Date.now()
       );
       const nextExpiry = new Date(baseMs + parsed.data.extend_days * 86_400_000).toISOString();
-      const { data: updatedCo } = await admin
+      const { data: updatedCo, error: compUpdErr } = await admin
         .from('companies')
         .update({ plan: invoice.plan, plan_expires_at: nextExpiry })
         .eq('id', invoice.company_id)
         .select('*')
         .single();
+      if (compUpdErr) {
+        return apiError(500, 'company_upgrade_failed', 'Invoice marked paid but company upgrade failed.');
+      }
       upgradedCompany = (updatedCo as Record<string, unknown> | null) ?? null;
     }
   }

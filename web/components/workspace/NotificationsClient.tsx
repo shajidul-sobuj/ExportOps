@@ -305,7 +305,7 @@ export default function NotificationsClient({
                   </div>
                 </div>
 
-                {!a.read_at && (
+                {!a.read_at && !a.href && !a.id.startsWith('platform-') && (
                   <button
                     type="button"
                     onClick={() => void markRead(a.id)}

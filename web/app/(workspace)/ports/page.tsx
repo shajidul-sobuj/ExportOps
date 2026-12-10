@@ -8,7 +8,8 @@ import WorldPortsExplorer, {
 
 export default async function WorldPortsPage() {
   const ctx = await getAuthContext();
-  if (!ctx || !ctx.activeCompany) redirect('/login');
+  if (!ctx) redirect('/login');
+  if (!ctx.activeCompany) redirect(ctx.isPlatformAdmin ? '/admin' : '/onboarding');
 
   const supabase = await createClient();
   const { data: shipments } = await supabase

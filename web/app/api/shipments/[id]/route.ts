@@ -105,6 +105,18 @@ export async function PATCH(
     return apiError(404, 'not_found', 'Shipment not found.');
   }
 
+  if (parsed.data.lc_id) {
+    const { data: lcRow } = await supabase
+      .from('lcs')
+      .select('id')
+      .eq('company_id', activeCompany.id)
+      .eq('id', parsed.data.lc_id)
+      .maybeSingle();
+    if (!lcRow) {
+      return apiError(404, 'lc_not_found', 'Linked LC was not found in your company.');
+    }
+  }
+
   const { data: updated, error: updateErr } = await supabase
     .from('shipments')
     .update(parsed.data)

@@ -102,135 +102,171 @@ export async function POST() {
     .select('id')
     .single();
 
-  // 3. Synthetic confirmed invoice & packing list documents + extractions
+  // 3. Synthetic confirmed invoice & packing list documents + extractions (idempotent)
   if (ship1) {
-    const { data: doc1 } = await supabase
+    const samplePath1 = `${cid}/sample/SAMPLE-INV-041.pdf`;
+    const { data: existingDoc1 } = await supabase
       .from('documents')
-      .insert({
-        company_id: cid,
-        shipment_id: ship1.id,
-        doc_type: 'invoice',
-        status: 'confirmed',
-        storage_path: `${cid}/sample/SAMPLE-INV-041.pdf`,
-        original_filename: 'SAMPLE-INV-2026-041.pdf',
-        mime_type: 'application/pdf',
-        size_bytes: 12400,
-        page_count: 1,
-        uploaded_by: user.id,
-      })
       .select('id')
-      .single();
+      .eq('company_id', cid)
+      .eq('storage_path', samplePath1)
+      .maybeSingle();
 
-    if (doc1) {
-      await supabase.from('extractions').insert({
-        company_id: cid,
-        document_id: doc1.id,
-        pipeline: 'sample',
-        model: 'sample',
-        raw_json: { invoice_number: 'INV-2026/041', total_amount: 78000, currency: 'USD', total_quantity: 6000 },
-        reviewed_json: {
-          invoice_number: 'INV-2026/041',
-          invoice_date: addDaysIso(-2),
-          seller_name: 'Sample Garments Ltd',
-          buyer_name: 'Northwind Retail GmbH',
-          currency: 'USD',
-          total_amount: 78000,
-          lc_number: 'SAMPLE-LC-001',
-          po_numbers: ['4470'],
-          total_quantity: 6000,
-          quantity_unit: 'PCS',
-          line_items: [],
-          extraction_warnings: [],
-        },
-        confirmed_by: user.id,
-        confirmed_at: new Date().toISOString(),
-      });
+    if (!existingDoc1) {
+      const { data: doc1 } = await supabase
+        .from('documents')
+        .insert({
+          company_id: cid,
+          shipment_id: ship1.id,
+          doc_type: 'invoice',
+          status: 'confirmed',
+          storage_path: samplePath1,
+          original_filename: 'SAMPLE-INV-2026-041.pdf',
+          mime_type: 'application/pdf',
+          size_bytes: 12400,
+          page_count: 1,
+          uploaded_by: user.id,
+        })
+        .select('id')
+        .single();
+
+      if (doc1) {
+        await supabase.from('extractions').insert({
+          company_id: cid,
+          document_id: doc1.id,
+          pipeline: 'sample',
+          model: 'sample',
+          raw_json: { invoice_number: 'INV-2026/041', total_amount: 78000, currency: 'USD', total_quantity: 6000 },
+          reviewed_json: {
+            invoice_number: 'INV-2026/041',
+            invoice_date: addDaysIso(-2),
+            seller_name: 'Sample Garments Ltd',
+            buyer_name: 'Northwind Retail GmbH',
+            currency: 'USD',
+            total_amount: 78000,
+            lc_number: 'SAMPLE-LC-001',
+            po_numbers: ['4470'],
+            total_quantity: 6000,
+            quantity_unit: 'PCS',
+            line_items: [],
+            extraction_warnings: [],
+          },
+          confirmed_by: user.id,
+          confirmed_at: new Date().toISOString(),
+        });
+      }
     }
   }
 
   if (ship2) {
-    const { data: doc2Inv } = await supabase
-      .from('documents')
-      .insert({
-        company_id: cid,
-        shipment_id: ship2.id,
-        doc_type: 'invoice',
-        status: 'confirmed',
-        storage_path: `${cid}/sample/SAMPLE-INV-045.pdf`,
-        original_filename: 'SAMPLE-INV-2026-045.pdf',
-        mime_type: 'application/pdf',
-        size_bytes: 14200,
-        page_count: 1,
-        uploaded_by: user.id,
-      })
-      .select('id')
-      .single();
+    const samplePath2Inv = `${cid}/sample/SAMPLE-INV-045.pdf`;
+    const samplePath2Pl = `${cid}/sample/SAMPLE-PL-045.pdf`;
 
-    const { data: doc2Pl } = await supabase
-      .from('documents')
-      .insert({
-        company_id: cid,
-        shipment_id: ship2.id,
-        doc_type: 'packing_list',
-        status: 'confirmed',
-        storage_path: `${cid}/sample/SAMPLE-PL-045.pdf`,
-        original_filename: 'SAMPLE-PL-2026-045.pdf',
-        mime_type: 'application/pdf',
-        size_bytes: 11800,
-        page_count: 1,
-        uploaded_by: user.id,
-      })
-      .select('id')
-      .single();
+    const [{ data: existingDoc2Inv }, { data: existingDoc2Pl }] = await Promise.all([
+      supabase
+        .from('documents')
+        .select('id')
+        .eq('company_id', cid)
+        .eq('storage_path', samplePath2Inv)
+        .maybeSingle(),
+      supabase
+        .from('documents')
+        .select('id')
+        .eq('company_id', cid)
+        .eq('storage_path', samplePath2Pl)
+        .maybeSingle(),
+    ]);
 
-    if (doc2Inv) {
-      await supabase.from('extractions').insert({
-        company_id: cid,
-        document_id: doc2Inv.id,
-        pipeline: 'sample',
-        model: 'sample',
-        raw_json: { invoice_number: 'INV-2026/045', total_amount: 52000, currency: 'USD', total_quantity: 6000 },
-        reviewed_json: {
-          invoice_number: 'INV-2026/045',
-          invoice_date: addDaysIso(-1),
-          seller_name: 'Sample Garments Ltd',
-          buyer_name: 'Northwind Retail GmbH',
-          currency: 'USD',
-          total_amount: 52000,
-          lc_number: null,
-          po_numbers: ['4471', '4472'],
-          total_quantity: 6000,
-          quantity_unit: 'PCS',
-          line_items: [],
-          extraction_warnings: [],
-        },
-        confirmed_by: user.id,
-        confirmed_at: new Date().toISOString(),
-      });
+    let doc2Inv = existingDoc2Inv;
+    if (!doc2Inv) {
+      const { data: insertedInv } = await supabase
+        .from('documents')
+        .insert({
+          company_id: cid,
+          shipment_id: ship2.id,
+          doc_type: 'invoice',
+          status: 'confirmed',
+          storage_path: samplePath2Inv,
+          original_filename: 'SAMPLE-INV-2026-045.pdf',
+          mime_type: 'application/pdf',
+          size_bytes: 14200,
+          page_count: 1,
+          uploaded_by: user.id,
+        })
+        .select('id')
+        .single();
+      doc2Inv = insertedInv;
+
+      if (doc2Inv) {
+        await supabase.from('extractions').insert({
+          company_id: cid,
+          document_id: doc2Inv.id,
+          pipeline: 'sample',
+          model: 'sample',
+          raw_json: { invoice_number: 'INV-2026/045', total_amount: 52000, currency: 'USD', total_quantity: 6000 },
+          reviewed_json: {
+            invoice_number: 'INV-2026/045',
+            invoice_date: addDaysIso(-1),
+            seller_name: 'Sample Garments Ltd',
+            buyer_name: 'Northwind Retail GmbH',
+            currency: 'USD',
+            total_amount: 52000,
+            lc_number: null,
+            po_numbers: ['4471', '4472'],
+            total_quantity: 6000,
+            quantity_unit: 'PCS',
+            line_items: [],
+            extraction_warnings: [],
+          },
+          confirmed_by: user.id,
+          confirmed_at: new Date().toISOString(),
+        });
+      }
     }
 
-    if (doc2Pl) {
-      await supabase.from('extractions').insert({
-        company_id: cid,
-        document_id: doc2Pl.id,
-        pipeline: 'sample',
-        model: 'sample',
-        raw_json: { invoice_number: 'INV-2026/045', total_quantity: 5940 },
-        reviewed_json: {
-          invoice_number: 'INV-2026/045',
-          consignee_name: 'Northwind Retail GmbH',
-          po_numbers: ['4471', '4472'],
-          total_cartons: 120,
-          total_quantity: 5940,
-          quantity_unit: 'PCS',
-          gross_weight_kg: 1820,
-          net_weight_kg: 1680,
-          carton_lines: [],
-          extraction_warnings: [],
-        },
-        confirmed_by: user.id,
-        confirmed_at: new Date().toISOString(),
-      });
+    let doc2Pl = existingDoc2Pl;
+    if (!doc2Pl) {
+      const { data: insertedPl } = await supabase
+        .from('documents')
+        .insert({
+          company_id: cid,
+          shipment_id: ship2.id,
+          doc_type: 'packing_list',
+          status: 'confirmed',
+          storage_path: samplePath2Pl,
+          original_filename: 'SAMPLE-PL-2026-045.pdf',
+          mime_type: 'application/pdf',
+          size_bytes: 11800,
+          page_count: 1,
+          uploaded_by: user.id,
+        })
+        .select('id')
+        .single();
+      doc2Pl = insertedPl;
+
+      if (doc2Pl) {
+        await supabase.from('extractions').insert({
+          company_id: cid,
+          document_id: doc2Pl.id,
+          pipeline: 'sample',
+          model: 'sample',
+          raw_json: { invoice_number: 'INV-2026/045', total_quantity: 5940 },
+          reviewed_json: {
+            invoice_number: 'INV-2026/045',
+            consignee_name: 'Northwind Retail GmbH',
+            po_numbers: ['4471', '4472'],
+            total_cartons: 120,
+            total_quantity: 5940,
+            quantity_unit: 'PCS',
+            gross_weight_kg: 1820,
+            net_weight_kg: 1680,
+            carton_lines: [],
+            extraction_warnings: [],
+          },
+          confirmed_by: user.id,
+          confirmed_at: new Date().toISOString(),
+        });
+      }
     }
 
     // Seed Appendix B exact findings (2 errors: R03, R13 + 1 warning: R09)

@@ -66,7 +66,11 @@ function kindIcon(kind: string): LucideIcon {
   }
 }
 
-export default function NotificationBell() {
+export default function NotificationBell({
+  hideSettingsLink = false,
+}: {
+  hideSettingsLink?: boolean;
+} = {}) {
   const {
     alerts,
     unreadCount,
@@ -168,14 +172,16 @@ export default function NotificationBell() {
                   <span>Mark all</span>
                 </button>
               )}
-              <Link
-                href="/settings"
-                onClick={() => setOpen(false)}
-                className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-ink-3 hover:text-ink-1"
-              >
-                <Settings className="w-3 h-3" />
-                <span>Settings</span>
-              </Link>
+              {!hideSettingsLink && (
+                <Link
+                  href="/settings"
+                  onClick={() => setOpen(false)}
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-ink-3 hover:text-ink-1"
+                >
+                  <Settings className="w-3 h-3" />
+                  <span>Settings</span>
+                </Link>
+              )}
             </div>
           </div>
 

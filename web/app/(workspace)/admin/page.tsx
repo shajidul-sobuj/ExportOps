@@ -16,10 +16,15 @@ import AdminConsoleClient, {
 
 export const dynamic = 'force-dynamic';
 
-export default async function AdminPage() {
+export default async function AdminPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string }>;
+}) {
   const ctx = await getAuthContext();
   if (!ctx) redirect('/login?next=/admin');
   if (!ctx.isPlatformAdmin) redirect('/dashboard');
+  const sp = await searchParams;
 
   const admin = createAdminClient();
   const monthStart = currentMonthStartIso();
@@ -363,6 +368,7 @@ export default async function AdminPage() {
 
   return (
     <AdminConsoleClient
+      initialTab={sp.tab}
       adminUserId={ctx.user.id}
       adminEmail={ctx.user.email ?? ''}
       companies={companyRows}

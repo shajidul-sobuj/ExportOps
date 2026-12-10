@@ -11,8 +11,11 @@ export default async function DocumentReviewPage({
   params: Promise<{ id: string }>;
 }) {
   const ctx = await getAuthContext();
-  if (!ctx || !ctx.activeCompany) {
+  if (!ctx) {
     redirect('/login');
+  }
+  if (!ctx.activeCompany) {
+    redirect(ctx.isPlatformAdmin ? '/admin' : '/onboarding');
   }
 
   const { id } = await params;

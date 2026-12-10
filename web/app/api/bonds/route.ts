@@ -64,6 +64,19 @@ export async function POST(request: NextRequest) {
   }
 
   const supabase = await createClient();
+
+  if (parsed.data.lc_id) {
+    const { data: lcRow } = await supabase
+      .from('lcs')
+      .select('id')
+      .eq('company_id', activeCompany.id)
+      .eq('id', parsed.data.lc_id)
+      .maybeSingle();
+    if (!lcRow) {
+      return apiError(404, 'lc_not_found', 'Linked LC was not found in your company.');
+    }
+  }
+
   const { data: entry, error } = await supabase
     .from('bond_entries')
     .insert({

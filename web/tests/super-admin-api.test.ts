@@ -547,4 +547,88 @@ describe('Super Admin Control Portal APIs', () => {
     expect(json.shipment.status).toBe('shipped');
     expect(auditInsert).toHaveBeenCalledTimes(1);
   });
+
+  it('POST /api/admin/documents/[id]/retry reverts to failed and returns 502 if worker fails', async () => {
+    mocks.triggerWorkerExtract.mockResolvedValue({ ok: false, status: 503 });
+    const updateCalls: Array<Record<string, unknown>> = [];
+
+    mocks.createAdminClient.mockReturnValue({
+      from: vi.fn((table: string) => {
+        if (table === 'documents') {
+          return {
+            select: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                maybeSingle: vi.fn().mockResolvedValue({
+                  data: {
+                    id: VALID_ID,
+                    company_id: COMPANY_ID,
+                    original_filename: 'INV-05.jpg',
+                    status: 'failed',
+                    error_message: 'timeout',
+                  },
+                }),
+              }),
+            }),
+            update: vi.fn((payload: Record<string, unknown>) => {
+              updateCalls.push(payload);
+              return {
+                eq: vi.fn().mockReturnValue({
+                  select: vi.fn().mockReturnValue({
+                    single: vi.fn().mockResolvedValue({
+                      data: { id: VALID_ID, status: 'queued' },
+                      error: null,
+                    }),
+                  }),
+                }),
+              };
+            }),
+          };
+        }
+        return { insert: vi.fn().mockResolvedValue({ error: null }) };
+      }),
+    });
+
+    const res = await postDocRetry(
+      new NextRequest(`http://localhost/api/admin/documents/${VALID_ID}/retry`, { method: 'POST' }),
+      { params: Promise.resolve({ id: VALID_ID }) }
+    );
+
+    expect(res.status).toBe(502);
+    expect(updateCalls.some((c) => c.status === 'queued' && typeof c.queued_at === 'string')).toBe(true);
+    expect(updateCalls.some((c) => c.status === 'failed')).toBe(true);
+  });
+
+  it('PATCH /api/admin/companies/[id] rejects invalid plan_expires_at and empty patches with 400', async () => {
+    mocks.createAdminClient.mockReturnValue({
+      from: vi.fn().mockReturnValue({
+        select: vi.fn().mockReturnValue({
+          eq: vi.fn().mockReturnValue({
+            maybeSingle: vi.fn().mockResolvedValue({
+              data: { id: COMPANY_ID, name: 'Test Co', plan: 'pilot' },
+            }),
+          }),
+        }),
+      }),
+    });
+
+    const badDateRes = await patchCompanyAdmin(
+      new NextRequest(`http://localhost/api/admin/companies/${COMPANY_ID}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ plan_expires_at: 'not-a-date' }),
+      }),
+      { params: Promise.resolve({ id: COMPANY_ID }) }
+    );
+    expect(badDateRes.status).toBe(400);
+
+    const emptyRes = await patchCompanyAdmin(
+      new NextRequest(`http://localhost/api/admin/companies/${COMPANY_ID}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      }),
+      { params: Promise.resolve({ id: COMPANY_ID }) }
+    );
+    expect(emptyRes.status).toBe(400);
+  });
 });

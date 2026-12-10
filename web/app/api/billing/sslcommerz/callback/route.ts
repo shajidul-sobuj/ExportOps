@@ -54,15 +54,23 @@ export async function POST(request: NextRequest) {
     const nowIso = new Date().toISOString();
     const nextExpiry = new Date(Date.now() + 30 * 86_400_000).toISOString();
 
-    await admin
+    const { error: invUpdErr } = await admin
       .from('billing_invoices')
       .update({ status: 'paid', paid_at: nowIso, payment_reference: valId })
       .eq('id', invoice.id);
 
-    await admin
+    if (invUpdErr) {
+      return apiError(500, 'invoice_update_failed', 'Could not record payment status.');
+    }
+
+    const { error: compUpdErr } = await admin
       .from('companies')
       .update({ plan: invoice.plan, plan_expires_at: nextExpiry })
       .eq('id', invoice.company_id);
+
+    if (compUpdErr) {
+      return apiError(500, 'plan_upgrade_failed', 'Payment recorded but plan upgrade failed.');
+    }
 
     await admin.from('audit_log').insert({
       company_id: invoice.company_id,

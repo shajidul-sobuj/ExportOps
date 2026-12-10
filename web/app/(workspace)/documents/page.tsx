@@ -10,7 +10,8 @@ import type { DocStatus, DocType } from '@/lib/documents/constants';
 
 export default async function DocumentsHubPage() {
   const ctx = await getAuthContext();
-  if (!ctx || !ctx.activeCompany) redirect('/login');
+  if (!ctx) redirect('/login');
+  if (!ctx.activeCompany) redirect(ctx.isPlatformAdmin ? '/admin' : '/onboarding');
 
   const supabase = await createClient();
   const companyId = ctx.activeCompany.id;
