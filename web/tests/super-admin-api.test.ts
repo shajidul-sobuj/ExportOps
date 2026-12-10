@@ -1,0 +1,239 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { NextRequest } from 'next/server';
+
+const mocks = vi.hoisted(() => ({
+  getAuthContext: vi.fn(),
+  createAdminClient: vi.fn(),
+  triggerWorkerExtract: vi.fn(),
+  runDailyCron: vi.fn(),
+}));
+
+vi.mock('@/lib/auth/tenancy', () => ({
+  getAuthContext: mocks.getAuthContext,
+}));
+
+vi.mock('@/lib/supabase/admin', () => ({
+  createAdminClient: mocks.createAdminClient,
+}));
+
+vi.mock('@/lib/worker/client', () => ({
+  triggerWorkerExtract: mocks.triggerWorkerExtract,
+}));
+
+vi.mock('@/app/api/cron/daily/route', () => ({
+  GET: mocks.runDailyCron,
+}));
+
+import { POST as postInvoiceStatus } from '@/app/api/admin/invoices/[id]/status/route';
+import { POST as postDocRetry } from '@/app/api/admin/documents/[id]/retry/route';
+import { POST as postCronTrigger } from '@/app/api/admin/cron/trigger/route';
+
+const ADMIN_CTX = {
+  user: { id: '00000000-0000-4000-8000-000000000001', email: 'founder@exportops.app' },
+  isPlatformAdmin: true,
+};
+
+const MEMBER_CTX = {
+  user: { id: '00000000-0000-4000-8000-000000000002', email: 'ops@factory.bd' },
+  isPlatformAdmin: false,
+};
+
+const VALID_ID = '11111111-1111-4111-8111-111111111111';
+const COMPANY_ID = '22222222-2222-4222-8222-222222222222';
+
+describe('Super Admin Control Portal APIs', () => {
+  const originalEnv = { ...process.env };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    process.env = { ...originalEnv, CRON_SECRET: 'test-cron-secret' };
+    mocks.getAuthContext.mockResolvedValue(ADMIN_CTX);
+  });
+
+  afterEach(() => {
+    process.env = { ...originalEnv };
+  });
+
+  it('blocks non-admin users with 403 across all Super Admin routes', async () => {
+    mocks.getAuthContext.mockResolvedValue(MEMBER_CTX);
+
+    const invRes = await postInvoiceStatus(
+      new NextRequest('http://localhost/api/admin/invoices/' + VALID_ID + '/status', {
+        method: 'POST',
+        body: JSON.stringify({ status: 'paid' }),
+      }),
+      { params: Promise.resolve({ id: VALID_ID }) }
+    );
+    expect(invRes.status).toBe(403);
+
+    const retryRes = await postDocRetry(
+      new NextRequest('http://localhost/api/admin/documents/' + VALID_ID + '/retry', {
+        method: 'POST',
+      }),
+      { params: Promise.resolve({ id: VALID_ID }) }
+    );
+    expect(retryRes.status).toBe(403);
+
+    const cronRes = await postCronTrigger(
+      new NextRequest('http://localhost/api/admin/cron/trigger', { method: 'POST' })
+    );
+    expect(cronRes.status).toBe(403);
+  });
+
+  it('POST /api/admin/invoices/[id]/status marks invoice paid and auto-upgrades company plan', async () => {
+    const auditInsert = vi.fn().mockResolvedValue({ error: null });
+    const companyUpdate = vi.fn().mockReturnValue({
+      eq: vi.fn().mockReturnValue({
+        select: vi.fn().mockReturnValue({
+          single: vi.fn().mockResolvedValue({
+            data: { id: COMPANY_ID, plan: 'starter', plan_expires_at: '2027-01-10T00:00:00Z' },
+            error: null,
+          }),
+        }),
+      }),
+    });
+
+    mocks.createAdminClient.mockReturnValue({
+      from: vi.fn((table: string) => {
+        if (table === 'billing_invoices') {
+          return {
+            select: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                maybeSingle: vi.fn().mockResolvedValue({
+                  data: {
+                    id: VALID_ID,
+                    company_id: COMPANY_ID,
+                    invoice_number: 'EO-INV-202612-001',
+                    plan: 'starter',
+                    status: 'pending',
+                  },
+                }),
+              }),
+            }),
+            update: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                select: vi.fn().mockReturnValue({
+                  single: vi.fn().mockResolvedValue({
+                    data: { id: VALID_ID, status: 'paid', paid_at: '2026-12-10T09:30:00Z' },
+                    error: null,
+                  }),
+                }),
+              }),
+            }),
+          };
+        }
+        if (table === 'companies') {
+          return {
+            select: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                maybeSingle: vi.fn().mockResolvedValue({
+                  data: { id: COMPANY_ID, plan: 'pilot', plan_expires_at: null },
+                }),
+              }),
+            }),
+            update: companyUpdate,
+          };
+        }
+        return { insert: auditInsert };
+      }),
+    });
+
+    const res = await postInvoiceStatus(
+      new NextRequest(`http://localhost/api/admin/invoices/${VALID_ID}/status`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'paid', auto_upgrade: true, extend_days: 30 }),
+      }),
+      { params: Promise.resolve({ id: VALID_ID }) }
+    );
+    const json = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(json.invoice.status).toBe('paid');
+    expect(json.company.plan).toBe('starter');
+    expect(companyUpdate).toHaveBeenCalledTimes(1);
+    expect(auditInsert).toHaveBeenCalledTimes(1);
+  });
+
+  it('POST /api/admin/documents/[id]/retry re-queues failed doc and triggers worker', async () => {
+    mocks.triggerWorkerExtract.mockResolvedValue({ ok: true, status: 202 });
+    const auditInsert = vi.fn().mockResolvedValue({ error: null });
+
+    mocks.createAdminClient.mockReturnValue({
+      from: vi.fn((table: string) => {
+        if (table === 'documents') {
+          return {
+            select: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                maybeSingle: vi.fn().mockResolvedValue({
+                  data: {
+                    id: VALID_ID,
+                    company_id: COMPANY_ID,
+                    original_filename: 'INV-05.jpg',
+                    status: 'failed',
+                    error_message: 'timeout',
+                  },
+                }),
+              }),
+            }),
+            update: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                select: vi.fn().mockReturnValue({
+                  single: vi.fn().mockResolvedValue({
+                    data: {
+                      id: VALID_ID,
+                      company_id: COMPANY_ID,
+                      original_filename: 'INV-05.jpg',
+                      status: 'queued',
+                    },
+                    error: null,
+                  }),
+                }),
+              }),
+            }),
+          };
+        }
+        return { insert: auditInsert };
+      }),
+    });
+
+    const res = await postDocRetry(
+      new NextRequest(`http://localhost/api/admin/documents/${VALID_ID}/retry`, { method: 'POST' }),
+      { params: Promise.resolve({ id: VALID_ID }) }
+    );
+    const json = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(json.document.status).toBe('queued');
+    expect(mocks.triggerWorkerExtract).toHaveBeenCalledWith(VALID_ID, COMPANY_ID);
+    expect(auditInsert).toHaveBeenCalledTimes(1);
+  });
+
+  it('POST /api/admin/cron/trigger executes daily cron server-side with CRON_SECRET', async () => {
+    mocks.runDailyCron.mockResolvedValue(
+      new Response(JSON.stringify({ ok: true, companies_processed: 3 }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    );
+
+    const res = await postCronTrigger(
+      new NextRequest('http://localhost/api/admin/cron/trigger', { method: 'POST' })
+    );
+    const json = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(json.ok).toBe(true);
+    expect(json.companies_processed).toBe(3);
+    const forwardedReq = mocks.runDailyCron.mock.calls[0]?.[0] as Request;
+    expect(forwardedReq.headers.get('Authorization')).toBe('Bearer test-cron-secret');
+  });
+
+  it('POST /api/admin/cron/trigger returns 503 if CRON_SECRET is unset', async () => {
+    delete process.env.CRON_SECRET;
+    const res = await postCronTrigger(
+      new NextRequest('http://localhost/api/admin/cron/trigger', { method: 'POST' })
+    );
+    expect(res.status).toBe(503);
+  });
+});

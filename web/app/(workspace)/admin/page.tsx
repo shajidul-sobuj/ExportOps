@@ -3,13 +3,21 @@ import { getAuthContext } from '@/lib/auth/tenancy';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { currentMonthStartIso } from '@/lib/usage';
 import AdminConsoleClient, {
+  type AdminAuditRow,
   type AdminCompanyRow,
+  type AdminFailedDocRow,
+  type AdminIntegrationItem,
+  type AdminInvoiceRow,
   type AdminPlanRequestRow,
+  type AdminShipmentRow,
+  type AdminUserRow,
 } from '@/components/workspace/AdminConsoleClient';
+
+export const dynamic = 'force-dynamic';
 
 export default async function AdminPage() {
   const ctx = await getAuthContext();
-  if (!ctx) redirect('/login');
+  if (!ctx) redirect('/login?next=/admin');
   if (!ctx.isPlatformAdmin) redirect('/dashboard');
 
   const admin = createAdminClient();
@@ -19,39 +27,100 @@ export default async function AdminPage() {
   const [
     { data: companies },
     { data: memberships },
+    { data: profiles },
     { data: usageRows },
     { data: requests },
     { data: docs },
     { data: extractions },
     { data: recentAudits },
+    { data: invoices },
+    { data: shipments },
+    usersResult,
   ] = await Promise.all([
-    admin.from('companies').select('id, name, plan, plan_expires_at, created_at').order('created_at', { ascending: false }),
-    admin.from('memberships').select('company_id'),
-    admin.from('usage_counters').select('company_id, docs_processed, shipments_created').eq('month', monthStart),
-    admin.from('plan_requests').select('id, company_id, requested_plan, message, status, created_at').order('created_at', { ascending: false }).limit(50),
-    admin.from('documents').select('id, status'),
-    admin.from('extractions').select('cost_usd, created_at'),
-    admin.from('audit_log').select('company_id, action, after, created_at').gte('created_at', sevenDaysAgo),
+    admin
+      .from('companies')
+      .select('id, name, country, plan, plan_expires_at, created_at')
+      .order('created_at', { ascending: false }),
+    admin.from('memberships').select('company_id, user_id, role'),
+    admin.from('profiles').select('id, full_name, phone'),
+    admin
+      .from('usage_counters')
+      .select('company_id, docs_processed, shipments_created')
+      .eq('month', monthStart),
+    admin
+      .from('plan_requests')
+      .select('id, company_id, requested_plan, message, status, created_at')
+      .order('created_at', { ascending: false })
+      .limit(50),
+    admin
+      .from('documents')
+      .select('id, company_id, doc_type, original_filename, status, error_message, created_at')
+      .order('created_at', { ascending: false })
+      .limit(300),
+    admin.from('extractions').select('cost_usd, created_at').limit(1000),
+    admin
+      .from('audit_log')
+      .select('id, company_id, user_id, action, entity, entity_id, after, created_at')
+      .order('created_at', { ascending: false })
+      .limit(100),
+    admin
+      .from('billing_invoices')
+      .select(
+        'id, company_id, invoice_number, plan, currency, amount, payment_method, payment_reference, status, issued_at, paid_at'
+      )
+      .order('issued_at', { ascending: false })
+      .limit(60),
+    admin
+      .from('shipments')
+      .select(
+        'id, company_id, reference, buyer_name, port_of_loading, port_of_discharge, planned_ship_date, status, created_at'
+      )
+      .order('created_at', { ascending: false })
+      .limit(40),
+    admin.auth.admin.listUsers({ page: 1, perPage: 200 }).catch(() => ({
+      data: { users: [] },
+      error: null,
+    })),
   ]);
 
+  const companyNameMap = new Map(
+    (companies ?? []).map((c) => [String(c.id), String(c.name)])
+  );
+
   const memCount = new Map<string, number>();
+  const membershipsByUser = new Map<string, Array<{ companyName: string; role: string }>>();
   for (const m of memberships ?? []) {
     const cid = String(m.company_id);
+    const uid = String(m.user_id);
     memCount.set(cid, (memCount.get(cid) ?? 0) + 1);
+    const list = membershipsByUser.get(uid) ?? [];
+    list.push({
+      companyName: companyNameMap.get(cid) ?? cid.slice(0, 8),
+      role: String(m.role),
+    });
+    membershipsByUser.set(uid, list);
   }
+
+  const profileMap = new Map(
+    (profiles ?? []).map((p) => [
+      String(p.id),
+      { fullName: (p.full_name as string | null) ?? null, phone: (p.phone as string | null) ?? null },
+    ])
+  );
+
   const usageMap = new Map(
     (usageRows ?? []).map((u) => [
       String(u.company_id),
       { docs: Number(u.docs_processed ?? 0), ships: Number(u.shipments_created ?? 0) },
     ])
   );
-  const companyNameMap = new Map((companies ?? []).map((c) => [String(c.id), String(c.name)]));
 
   const companyRows: AdminCompanyRow[] = (companies ?? []).map((c) => {
     const u = usageMap.get(String(c.id)) ?? { docs: 0, ships: 0 };
     return {
       id: String(c.id),
       name: String(c.name),
+      country: String(c.country ?? 'BD'),
       plan: String(c.plan),
       plan_expires_at: (c.plan_expires_at as string | null) ?? null,
       created_at: String(c.created_at),
@@ -70,9 +139,73 @@ export default async function AdminPage() {
     created_at: String(r.created_at),
   }));
 
+  const invoiceRows: AdminInvoiceRow[] = (invoices ?? []).map((inv) => ({
+    id: String(inv.id),
+    company_id: String(inv.company_id),
+    company_name: companyNameMap.get(String(inv.company_id)) ?? String(inv.company_id),
+    invoice_number: String(inv.invoice_number),
+    plan: String(inv.plan),
+    currency: String(inv.currency),
+    amount: Number(inv.amount ?? 0),
+    payment_method: String(inv.payment_method),
+    payment_reference: (inv.payment_reference as string | null) ?? null,
+    status: String(inv.status),
+    issued_at: String(inv.issued_at),
+    paid_at: (inv.paid_at as string | null) ?? null,
+  }));
+
   const docRows = docs ?? [];
   const totalDocs = docRows.length;
-  const failedDocs = docRows.filter((d) => d.status === 'failed').length;
+  const failedDocsCount = docRows.filter((d) => d.status === 'failed').length;
+  const problemDocs: AdminFailedDocRow[] = docRows
+    .filter((d) => d.status === 'failed' || d.status === 'queued' || d.status === 'processing')
+    .slice(0, 40)
+    .map((d) => ({
+      id: String(d.id),
+      company_name: companyNameMap.get(String(d.company_id)) ?? String(d.company_id),
+      doc_type: String(d.doc_type),
+      original_filename: String(d.original_filename),
+      status: String(d.status),
+      error_message: (d.error_message as string | null) ?? null,
+      created_at: String(d.created_at),
+    }));
+
+  const shipmentRows: AdminShipmentRow[] = (shipments ?? []).map((s) => ({
+    id: String(s.id),
+    company_name: companyNameMap.get(String(s.company_id)) ?? String(s.company_id),
+    reference: String(s.reference),
+    buyer_name: (s.buyer_name as string | null) ?? null,
+    port_of_loading: (s.port_of_loading as string | null) ?? null,
+    port_of_discharge: (s.port_of_discharge as string | null) ?? null,
+    planned_ship_date: (s.planned_ship_date as string | null) ?? null,
+    status: String(s.status),
+    created_at: String(s.created_at),
+  }));
+
+  const authUsers = usersResult.data?.users ?? [];
+  const userRows: AdminUserRow[] = authUsers.map((u) => {
+    const prof = profileMap.get(u.id);
+    return {
+      id: u.id,
+      email: u.email ?? '(no email)',
+      full_name: prof?.fullName || String(u.user_metadata?.full_name ?? '') || null,
+      email_confirmed: Boolean(u.email_confirmed_at),
+      created_at: u.created_at,
+      last_sign_in_at: u.last_sign_in_at ?? null,
+      memberships: membershipsByUser.get(u.id) ?? [],
+    };
+  });
+
+  const auditRows: AdminAuditRow[] = (recentAudits ?? []).map((a) => ({
+    id: String(a.id),
+    company_name: a.company_id ? companyNameMap.get(String(a.company_id)) ?? String(a.company_id) : 'Platform',
+    action: String(a.action),
+    entity: String(a.entity),
+    entity_id: a.entity_id ? String(a.entity_id) : null,
+    after_preview: a.after ? JSON.stringify(a.after).slice(0, 140) : null,
+    created_at: String(a.created_at),
+  }));
+
   const extRows = extractions ?? [];
   const costs = extRows.map((e) => Number(e.cost_usd ?? 0)).filter((n) => Number.isFinite(n));
   const avgCostUsd = costs.length > 0 ? costs.reduce((a, b) => a + b, 0) / costs.length : 0;
@@ -80,7 +213,8 @@ export default async function AdminPage() {
     .filter((e) => String(e.created_at).slice(0, 10) >= monthStart)
     .reduce((sum, e) => sum + Number(e.cost_usd ?? 0), 0);
 
-  const confirmAudits = (recentAudits ?? []).filter((a) => a.action === 'document.confirm');
+  const audits7d = (recentAudits ?? []).filter((a) => String(a.created_at) >= sevenDaysAgo);
+  const confirmAudits = audits7d.filter((a) => a.action === 'document.confirm');
   const editedCounts = confirmAudits.map((a) => {
     const after = a.after as { changed_fields?: unknown } | null;
     return Array.isArray(after?.changed_fields) ? after.changed_fields.length : 0;
@@ -89,24 +223,89 @@ export default async function AdminPage() {
     editedCounts.length > 0 ? editedCounts.reduce((a, b) => a + b, 0) / editedCounts.length : 0;
 
   const activeCompanies7d = new Set(
-    (recentAudits ?? []).map((a) => String(a.company_id)).filter(Boolean)
+    audits7d.map((a) => String(a.company_id)).filter(Boolean)
   ).size;
+
+  const integrations: AdminIntegrationItem[] = [
+    {
+      name: 'Supabase Auth, Postgres & Storage',
+      configured: Boolean(
+        process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() &&
+          process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() &&
+          process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()
+      ),
+      detail: 'URL + Anon + Service Role keys',
+    },
+    {
+      name: 'FastAPI OCR & Rule Worker (EN + বাংলা)',
+      configured: Boolean(process.env.WORKER_URL?.trim() && process.env.WORKER_SECRET?.trim()),
+      detail: 'WORKER_URL + WORKER_SECRET',
+    },
+    {
+      name: 'Google Web Search & Trade Research',
+      configured: Boolean(
+        (process.env.GOOGLE_SEARCH_API_KEY?.trim() && process.env.GOOGLE_SEARCH_CX?.trim()) ||
+          process.env.GEMINI_API_KEY?.trim()
+      ),
+      detail: 'Google CSE or Gemini Search Grounding',
+    },
+    {
+      name: 'Resend Email Digests & Invites',
+      configured: Boolean(process.env.RESEND_API_KEY?.trim() && process.env.EMAIL_FROM?.trim()),
+      detail: 'RESEND_API_KEY + EMAIL_FROM',
+    },
+    {
+      name: 'WhatsApp Business Cloud Alerts',
+      configured: Boolean(
+        process.env.WHATSAPP_ACCESS_TOKEN?.trim() && process.env.WHATSAPP_PHONE_NUMBER_ID?.trim()
+      ),
+      detail: 'Meta Graph Cloud API',
+    },
+    {
+      name: 'SSLCommerz Self-Serve Billing',
+      configured: Boolean(
+        process.env.SSLCOMMERZ_STORE_ID?.trim() && process.env.SSLCOMMERZ_STORE_PASSWORD?.trim()
+      ),
+      detail: 'Card / bKash / Nagad gateway',
+    },
+    {
+      name: 'Daily Alerts & Expiry Cron',
+      configured: Boolean(process.env.CRON_SECRET?.trim()),
+      detail: '09:00 Asia/Dhaka schedule',
+    },
+    {
+      name: 'Sentry Error Telemetry',
+      configured: Boolean(process.env.NEXT_PUBLIC_SENTRY_DSN?.trim()),
+      detail: 'PII-redacted error tracking',
+    },
+  ];
 
   const showFreeTierWarning =
     process.env.NODE_ENV === 'production' && process.env.PAID_TIER !== 'true';
 
   return (
     <AdminConsoleClient
+      adminEmail={ctx.user.email ?? ''}
       companies={companyRows}
+      users={userRows}
+      invoices={invoiceRows}
       planRequests={planRequestRows}
+      problemDocs={problemDocs}
+      shipments={shipmentRows}
+      audits={auditRows}
+      integrations={integrations}
       metrics={{
+        totalCompanies: companyRows.length,
+        totalUsers: userRows.length,
+        totalShipments: shipmentRows.length,
         totalDocsProcessed: totalDocs,
-        failedDocs,
-        failureRatePct: totalDocs > 0 ? (failedDocs / totalDocs) * 100 : 0,
+        failedDocs: failedDocsCount,
+        failureRatePct: totalDocs > 0 ? (failedDocsCount / totalDocs) * 100 : 0,
         avgCostUsd,
         monthCostUsd,
         avgHumanEditedFields,
         activeCompanies7d,
+        pendingInvoices: invoiceRows.filter((i) => i.status === 'pending').length,
       }}
       showFreeTierWarning={showFreeTierWarning}
     />
