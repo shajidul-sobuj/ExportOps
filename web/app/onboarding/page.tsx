@@ -177,12 +177,26 @@ export default function OnboardingPage() {
                     Welcome to {createdName}
                   </h1>
                   <p className="mt-1 text-sm text-ink-3">
-                    Start with sample data or a blank workspace?
+                    Your workspace is ready. Enter your clean workspace to start working with your real shipments and LCs.
                   </p>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div className="space-y-3">
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={() => {
+                    router.push('/dashboard');
+                    router.refresh();
+                  }}
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] disabled:opacity-50 text-white dark:text-[#0b1612] font-semibold text-sm py-3 px-4 transition-colors"
+                >
+                  <FolderPlus className="w-4 h-4" />
+                  <span>Start with a blank workspace</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+
                 <button
                   type="button"
                   disabled={loading}
@@ -195,37 +209,15 @@ export default function OnboardingPage() {
                       router.refresh();
                     }
                   }}
-                  className="rounded-xl border border-[#165144]/35 dark:border-[#41B784]/40 bg-[#D2E3AA]/30 dark:bg-[#41B784]/10 hover:bg-[#D2E3AA]/50 dark:hover:bg-[#41B784]/15 disabled:opacity-50 p-4 text-left transition-colors"
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-line-strong bg-surface-2 hover:bg-surface-1 disabled:opacity-50 text-ink-2 hover:text-ink-1 text-xs font-medium py-2.5 px-4 transition-colors"
                 >
-                  <div className="w-8 h-8 rounded-lg bg-surface-1 border border-line flex items-center justify-center text-[#165144] dark:text-[#41B784] mb-3">
-                    <Database className="w-4 h-4" />
-                  </div>
-                  <div className="text-sm font-semibold text-[#165144] dark:text-[#D2E3AA]">
-                    Start with sample data
-                  </div>
-                  <p className="mt-1.5 text-xs text-ink-3 leading-relaxed">
-                    Explore a sample LC, a clean shipment, and a shipment with discrepancies.
-                  </p>
+                  <Database className="w-3.5 h-3.5 text-ink-3" />
+                  <span>Optional: load synthetic sample records instead</span>
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    router.push('/dashboard');
-                    router.refresh();
-                  }}
-                  className="rounded-xl border border-line-strong bg-surface-2 hover:bg-surface-1 p-4 text-left transition-colors"
-                >
-                  <div className="w-8 h-8 rounded-lg bg-surface-1 border border-line flex items-center justify-center text-ink-2 mb-3">
-                    <FolderPlus className="w-4 h-4" />
-                  </div>
-                  <div className="text-sm font-semibold text-ink-1">
-                    Start with a blank workspace
-                  </div>
-                  <p className="mt-1.5 text-xs text-ink-3 leading-relaxed">
-                    Go straight to your control tower and upload your first LC or shipment.
-                  </p>
-                </button>
+                <p className="text-center text-[11px] text-ink-3">
+                  You can load or delete sample records anytime later from Settings.
+                </p>
               </div>
             </div>
           )}

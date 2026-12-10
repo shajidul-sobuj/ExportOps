@@ -22,7 +22,7 @@ const MIN_PASSWORD_LENGTH = 10;
 function SignupForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const nextPath = sanitizeRedirectPath(searchParams.get('next'), '/onboarding');
+  const nextPath = sanitizeRedirectPath(searchParams.get('next'), '/dashboard');
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');

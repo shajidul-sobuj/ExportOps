@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 import { getAuthContext } from '@/lib/auth/tenancy';
+import { isAdminEmail } from '@/lib/auth/roles';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { currentMonthStartIso } from '@/lib/usage';
 import AdminConsoleClient, {
@@ -87,12 +88,20 @@ export default async function AdminPage() {
     (companies ?? []).map((c) => [String(c.id), String(c.name)])
   );
 
+  const authUsers = usersResult.data?.users ?? [];
+  const adminUserIds = new Set(
+    authUsers.filter((u) => isAdminEmail(u.email)).map((u) => u.id)
+  );
+  const memberIdsByCompany = new Map<string, string[]>();
   const memCount = new Map<string, number>();
   const membershipsByUser = new Map<string, Array<{ companyName: string; role: string }>>();
   for (const m of memberships ?? []) {
     const cid = String(m.company_id);
     const uid = String(m.user_id);
     memCount.set(cid, (memCount.get(cid) ?? 0) + 1);
+    const cidMembers = memberIdsByCompany.get(cid) ?? [];
+    cidMembers.push(uid);
+    memberIdsByCompany.set(cid, cidMembers);
     const list = membershipsByUser.get(uid) ?? [];
     list.push({
       companyName: companyNameMap.get(cid) ?? cid.slice(0, 8),
@@ -115,20 +124,33 @@ export default async function AdminPage() {
     ])
   );
 
-  const companyRows: AdminCompanyRow[] = (companies ?? []).map((c) => {
-    const u = usageMap.get(String(c.id)) ?? { docs: 0, ships: 0 };
-    return {
-      id: String(c.id),
-      name: String(c.name),
-      country: String(c.country ?? 'BD'),
-      plan: String(c.plan),
-      plan_expires_at: (c.plan_expires_at as string | null) ?? null,
-      created_at: String(c.created_at),
-      members_count: memCount.get(String(c.id)) ?? 0,
-      docs_this_month: u.docs,
-      shipments_this_month: u.ships,
-    };
-  });
+  const allCompanyRows: (AdminCompanyRow & { isAdminSandbox: boolean })[] = (companies ?? []).map(
+    (c) => {
+      const cid = String(c.id);
+      const u = usageMap.get(cid) ?? { docs: 0, ships: 0 };
+      const cidMembers = memberIdsByCompany.get(cid) ?? [];
+      const isAdminSandbox =
+        cidMembers.length > 0 && cidMembers.every((uid) => adminUserIds.has(uid));
+      return {
+        id: cid,
+        name: String(c.name),
+        country: String(c.country ?? 'BD'),
+        plan: String(c.plan),
+        plan_expires_at: (c.plan_expires_at as string | null) ?? null,
+        created_at: String(c.created_at),
+        members_count: memCount.get(cid) ?? 0,
+        docs_this_month: u.docs,
+        shipments_this_month: u.ships,
+        isAdminSandbox,
+      };
+    }
+  );
+  const companyRows: AdminCompanyRow[] = allCompanyRows
+    .filter((c) => !c.isAdminSandbox)
+    .map(({ isAdminSandbox: _skip, ...rest }) => rest);
+  const sandboxCompanyRows: AdminCompanyRow[] = allCompanyRows
+    .filter((c) => c.isAdminSandbox)
+    .map(({ isAdminSandbox: _skip, ...rest }) => rest);
 
   const planRequestRows: AdminPlanRequestRow[] = (requests ?? []).map((r) => ({
     id: String(r.id),
@@ -182,7 +204,6 @@ export default async function AdminPage() {
     created_at: String(s.created_at),
   }));
 
-  const authUsers = usersResult.data?.users ?? [];
   const userRows: AdminUserRow[] = authUsers.map((u) => {
     const prof = profileMap.get(u.id);
     return {
@@ -287,6 +308,7 @@ export default async function AdminPage() {
     <AdminConsoleClient
       adminEmail={ctx.user.email ?? ''}
       companies={companyRows}
+      sandboxCompanies={sandboxCompanyRows}
       users={userRows}
       invoices={invoiceRows}
       planRequests={planRequestRows}

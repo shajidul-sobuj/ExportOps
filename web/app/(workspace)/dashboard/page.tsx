@@ -60,7 +60,11 @@ function describeAuditText(action: string, after: Record<string, unknown> | null
 
 export default async function DashboardPage() {
   const ctx = await getAuthContext();
-  if (!ctx || !ctx.activeCompany) redirect('/login');
+  if (!ctx) redirect('/login');
+  if (!ctx.activeCompany) {
+    if (ctx.isPlatformAdmin) redirect('/admin');
+    redirect('/onboarding');
+  }
 
   const supabase = await createClient();
   const companyId = ctx.activeCompany.id;

@@ -18,15 +18,18 @@ import {
   DollarSign,
   FileCheck2,
   FileWarning,
+  FlaskConical,
   History,
   PenLine,
   Play,
+  Plus,
   RefreshCw,
   RotateCcw,
   Search,
   Server,
   ShieldCheck,
   Ship,
+  Trash2,
   Users,
   XCircle,
 } from 'lucide-react';
@@ -138,11 +141,19 @@ interface HealthSnapshot {
   checkedAt: string;
 }
 
-type AdminTab = 'overview' | 'companies' | 'users' | 'billing' | 'operations' | 'audit';
+type AdminTab =
+  | 'overview'
+  | 'companies'
+  | 'users'
+  | 'billing'
+  | 'operations'
+  | 'sandbox'
+  | 'audit';
 
 export default function AdminConsoleClient({
   adminEmail,
   companies: initialCompanies,
+  sandboxCompanies: initialSandboxCompanies = [],
   users,
   invoices: initialInvoices,
   planRequests: initialRequests,
@@ -155,6 +166,7 @@ export default function AdminConsoleClient({
 }: {
   adminEmail: string;
   companies: AdminCompanyRow[];
+  sandboxCompanies?: AdminCompanyRow[];
   users: AdminUserRow[];
   invoices: AdminInvoiceRow[];
   planRequests: AdminPlanRequestRow[];
@@ -170,6 +182,8 @@ export default function AdminConsoleClient({
 
   const [tab, setTab] = useState<AdminTab>('overview');
   const [companies, setCompanies] = useState(initialCompanies);
+  const [sandboxCompanies, setSandboxCompanies] = useState(initialSandboxCompanies);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [invoices, setInvoices] = useState(initialInvoices);
   const [planRequests, setPlanRequests] = useState(initialRequests);
   const [problemDocs, setProblemDocs] = useState(initialProblemDocs);
@@ -348,6 +362,42 @@ export default function AdminConsoleClient({
     }
   }
 
+  async function openSandboxWorkspace(companyId: string) {
+    setBusyId(companyId);
+    try {
+      await fetch('/api/company/active', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ company_id: companyId }),
+      });
+      router.push('/dashboard');
+      router.refresh();
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function deleteSandboxCompany(companyId: string) {
+    setBusyId(companyId);
+    setError(null);
+    try {
+      const res = await fetch(`/api/admin/companies/${encodeURIComponent(companyId)}`, {
+        method: 'DELETE',
+      });
+      const json = (await res.json()) as { error?: { message?: string } };
+      if (!res.ok) {
+        setError(json.error?.message ?? 'Could not delete test workspace.');
+        return;
+      }
+      setSandboxCompanies((prev) => prev.filter((c) => c.id !== companyId));
+      setConfirmDeleteId(null);
+      notify('Test sandbox workspace deleted', 'success');
+      router.refresh();
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   async function retryDocument(docId: string) {
     setBusyId(docId);
     setError(null);
@@ -428,13 +478,19 @@ export default function AdminConsoleClient({
       icon: FileWarning,
       badge: problemDocs.filter((d) => d.status === 'failed').length,
     },
+    {
+      id: 'sandbox',
+      label: 'Testing & Sandbox',
+      icon: FlaskConical,
+      badge: sandboxCompanies.length,
+    },
     { id: 'audit', label: 'Global Audit Log', icon: History, badge: audits.length },
   ];
 
   const kpis = [
     {
-      label: 'Companies',
-      value: `${metrics.totalCompanies}`,
+      label: 'Customer Companies',
+      value: `${companies.length}`,
       sub: `${metrics.activeCompanies7d} active (7d)`,
       icon: Building2,
       tone: 'text-ink-2',
@@ -1232,7 +1288,109 @@ export default function AdminConsoleClient({
       )}
 
       {/* ================================================================= */}
-      {/* TAB 6: GLOBAL AUDIT LOG                                           */}
+      {/* TAB 6: TESTING & SANDBOX PANEL (ADMIN INTERNAL WORKSPACES)        */}
+      {/* ================================================================= */}
+      {tab === 'sandbox' && (
+        <section className="rounded-2xl bg-surface-1 border border-line overflow-hidden">
+          <div className="px-5 py-4 border-b border-line bg-surface-2/40 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-start gap-2.5">
+              <FlaskConical className="w-4 h-4 text-[#165144] dark:text-[#41B784] mt-0.5 shrink-0" />
+              <div>
+                <h2 className="text-sm font-semibold text-ink-1">
+                  Admin Testing &amp; Sandbox Panel ({sandboxCompanies.length})
+                </h2>
+                <p className="text-xs text-ink-3 mt-0.5">
+                  Admin-owned test workspaces are isolated here so they never pollute the Customer Companies list.
+                </p>
+              </div>
+            </div>
+            <Link
+              href="/onboarding"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0b1612] text-xs font-semibold transition-colors"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>New Test Workspace</span>
+            </Link>
+          </div>
+
+          {sandboxCompanies.length === 0 ? (
+            <div className="p-8 text-center space-y-2">
+              <div className="text-sm font-semibold text-ink-1">
+                No admin test workspaces created
+              </div>
+              <p className="text-xs text-ink-3 max-w-md mx-auto">
+                Your Super Admin account runs cleanly without a company. Create a disposable test workspace only when you want to test shipment intake, OCR scanning, or BondIQ flows.
+              </p>
+            </div>
+          ) : (
+            <div className="divide-y divide-line">
+              {sandboxCompanies.map((c) => (
+                <div
+                  key={c.id}
+                  className="p-4 sm:px-5 flex flex-wrap items-center justify-between gap-3 hover:bg-surface-2/40"
+                >
+                  <div className="space-y-0.5">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-semibold text-ink-1">{c.name}</span>
+                      <span className="px-2 py-0.5 rounded-md bg-surface-2 border border-line text-[10px] font-mono uppercase text-ink-3">
+                        Internal Test · {c.plan}
+                      </span>
+                    </div>
+                    <div className="text-xs text-ink-3 font-mono">
+                      Created {formatDhakaDate(c.created_at)} · {c.shipments_this_month} shipments ·{' '}
+                      {c.docs_this_month} docs this month
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={busyId === c.id}
+                      onClick={() => void openSandboxWorkspace(c.id)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-2 hover:bg-surface-1 border border-line-strong text-xs font-semibold text-ink-1 transition-colors"
+                    >
+                      <ArrowUpRight className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784]" />
+                      <span>Open Test Workspace</span>
+                    </button>
+
+                    {confirmDeleteId === c.id ? (
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={busyId === c.id}
+                          onClick={() => void deleteSandboxCompany(c.id)}
+                          className="px-2.5 py-1.5 rounded-lg bg-[#DD5555] hover:bg-rose-600 text-white text-xs font-semibold transition-colors"
+                        >
+                          Confirm Delete
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(null)}
+                          className="px-2 py-1.5 rounded-lg border border-line text-xs text-ink-3 hover:text-ink-1"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(c.id)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#DD5555]/35 bg-[#DD5555]/10 hover:bg-[#DD5555]/20 text-[#DD5555] text-xs font-semibold transition-colors"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Delete</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* ================================================================= */}
+      {/* TAB 7: GLOBAL AUDIT LOG                                           */}
       {/* ================================================================= */}
       {tab === 'audit' && (
         <section className="rounded-2xl bg-surface-1 border border-line overflow-hidden">

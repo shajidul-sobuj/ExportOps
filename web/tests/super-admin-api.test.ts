@@ -27,6 +27,7 @@ vi.mock('@/app/api/cron/daily/route', () => ({
 import { POST as postInvoiceStatus } from '@/app/api/admin/invoices/[id]/status/route';
 import { POST as postDocRetry } from '@/app/api/admin/documents/[id]/retry/route';
 import { POST as postCronTrigger } from '@/app/api/admin/cron/trigger/route';
+import { DELETE as deleteCompanyAdmin } from '@/app/api/admin/companies/[id]/route';
 
 const ADMIN_CTX = {
   user: { id: '00000000-0000-4000-8000-000000000001', email: 'founder@exportops.app' },
@@ -235,5 +236,50 @@ describe('Super Admin Control Portal APIs', () => {
       new NextRequest('http://localhost/api/admin/cron/trigger', { method: 'POST' })
     );
     expect(res.status).toBe(503);
+  });
+
+  it('DELETE /api/admin/companies/[id] deletes test sandbox company and cleans storage', async () => {
+    const removeStorage = vi.fn().mockResolvedValue({ error: null });
+    const deleteRow = vi.fn().mockReturnValue({
+      eq: vi.fn().mockResolvedValue({ error: null }),
+    });
+
+    mocks.createAdminClient.mockReturnValue({
+      storage: {
+        from: vi.fn().mockReturnValue({ remove: removeStorage }),
+      },
+      from: vi.fn((table: string) => {
+        if (table === 'companies') {
+          return {
+            select: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                maybeSingle: vi.fn().mockResolvedValue({
+                  data: { id: COMPANY_ID, name: 'Admin Test Factory' },
+                }),
+              }),
+            }),
+            delete: deleteRow,
+          };
+        }
+        return {
+          select: vi.fn().mockReturnValue({
+            eq: vi.fn().mockResolvedValue({
+              data: [{ storage_path: `${COMPANY_ID}/doc1/original.pdf` }],
+            }),
+          }),
+        };
+      }),
+    });
+
+    const res = await deleteCompanyAdmin(
+      new NextRequest(`http://localhost/api/admin/companies/${COMPANY_ID}`, { method: 'DELETE' }),
+      { params: Promise.resolve({ id: COMPANY_ID }) }
+    );
+    const json = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(json.deleted).toBe(true);
+    expect(removeStorage).toHaveBeenCalledWith([`${COMPANY_ID}/doc1/original.pdf`]);
+    expect(deleteRow).toHaveBeenCalledTimes(1);
   });
 });

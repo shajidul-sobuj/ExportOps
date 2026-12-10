@@ -164,45 +164,6 @@ function LoginForm() {
         </p>
       </div>
 
-      {demoEnabled && (
-        <div className="rounded-xl border border-emerald-500/35 bg-emerald-500/[0.08] p-4 space-y-3">
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-semibold text-emerald-300">
-              <FlaskConical className="w-4 h-4 shrink-0" />
-              <span>Demo Testing Account</span>
-            </div>
-            <span className="px-2 py-0.5 rounded-full bg-surface-1/80 border border-emerald-500/30 text-[10px] font-mono text-emerald-300">
-              Appendix B data
-            </span>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-mono bg-surface-1/80 border border-line rounded-lg p-2.5 text-ink-2">
-            <div>
-              <span className="text-[10px] text-ink-3 block font-sans">Email</span>
-              <span className="select-all text-ink-1">{DEMO_HINT_EMAIL}</span>
-            </div>
-            <div>
-              <span className="text-[10px] text-ink-3 block font-sans">Password</span>
-              <span className="select-all text-ink-1">{DEMO_HINT_PASS}</span>
-            </div>
-          </div>
-          <button
-            type="button"
-            disabled={loading}
-            onClick={() => {
-              setMode('password');
-              setEmail(DEMO_HINT_EMAIL);
-              setPassword(DEMO_HINT_PASS);
-              void signInWithDemo(DEMO_HINT_EMAIL, DEMO_HINT_PASS);
-            }}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 disabled:opacity-50 text-emerald-200 font-semibold text-xs py-2 px-3 transition-colors"
-          >
-            <FlaskConical className="w-3.5 h-3.5" />
-            <span>{loading ? 'Signing into demo...' : 'Sign in with demo account'}</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      )}
-
       <div
         role="tablist"
         aria-label="Sign-in method"
@@ -345,11 +306,39 @@ function LoginForm() {
         New to ExportOps?{' '}
         <Link
           href={nextPath !== '/dashboard' ? `/signup?next=${encodeURIComponent(nextPath)}` : '/signup'}
-          className="text-emerald-400 hover:text-emerald-300 font-medium"
+          className="text-[#165144] dark:text-[#41B784] hover:underline font-medium"
         >
           Start your free 30-day pilot
         </Link>
       </p>
+
+      {demoEnabled && (
+        <div className="pt-4 border-t border-line space-y-2.5">
+          <div className="flex items-center justify-between text-[11px] text-ink-3">
+            <span className="inline-flex items-center gap-1.5 font-medium text-ink-2">
+              <FlaskConical className="w-3.5 h-3.5 text-ink-3" />
+              <span>Optional preview sandbox</span>
+            </span>
+            <span className="font-mono text-[10px]">
+              {DEMO_HINT_EMAIL}
+            </span>
+          </div>
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => {
+              setMode('password');
+              setEmail(DEMO_HINT_EMAIL);
+              setPassword(DEMO_HINT_PASS);
+              void signInWithDemo(DEMO_HINT_EMAIL, DEMO_HINT_PASS);
+            }}
+            className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-line-strong bg-surface-2 hover:bg-surface-1 disabled:opacity-50 text-ink-2 hover:text-ink-1 font-medium text-xs py-2 px-3 transition-colors"
+          >
+            <span>{loading ? 'Opening preview...' : 'Sign in with demo account'}</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
     </div>
   );
 }

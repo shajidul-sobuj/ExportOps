@@ -12,6 +12,22 @@ export default async function WorkspaceLayout({
     redirect('/login');
   }
   if (!ctx.activeCompany || !ctx.role) {
+    if (ctx.isPlatformAdmin) {
+      return (
+        <WorkspaceShell
+          companyName="ExportOps Platform"
+          companies={[]}
+          plan="admin"
+          role="owner"
+          userEmail={ctx.user.email ?? ''}
+          isPlatformAdmin={true}
+          isPlatformAdminOnly={true}
+          isDemoMode={false}
+        >
+          {children}
+        </WorkspaceShell>
+      );
+    }
     redirect('/onboarding');
   }
 

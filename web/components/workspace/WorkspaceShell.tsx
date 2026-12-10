@@ -57,6 +57,7 @@ export interface WorkspaceShellProps {
   role: MemberRole;
   userEmail: string;
   isPlatformAdmin: boolean;
+  isPlatformAdminOnly?: boolean;
   isDemoMode?: boolean;
   children: React.ReactNode;
 }
@@ -125,6 +126,7 @@ function WorkspaceShellInner({
   role,
   userEmail,
   isPlatformAdmin,
+  isPlatformAdminOnly = false,
   isDemoMode = false,
   children,
 }: WorkspaceShellProps) {
@@ -170,16 +172,19 @@ function WorkspaceShellInner({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  const items: NavItem[] = useMemo(
-    () =>
-      isPlatformAdmin
-        ? [
-            ...NAV_ITEMS,
-            { href: '/admin', labelKey: 'nav.admin', icon: ShieldCheck, group: 'workspace' },
-          ]
-        : NAV_ITEMS,
-    [isPlatformAdmin]
-  );
+  const items: NavItem[] = useMemo(() => {
+    if (isPlatformAdminOnly) {
+      return [
+        { href: '/admin', labelKey: 'nav.admin', icon: ShieldCheck, group: 'workspace' },
+      ];
+    }
+    return isPlatformAdmin
+      ? [
+          ...NAV_ITEMS,
+          { href: '/admin', labelKey: 'nav.admin', icon: ShieldCheck, group: 'workspace' },
+        ]
+      : NAV_ITEMS;
+  }, [isPlatformAdmin, isPlatformAdminOnly]);
 
   const headerCtx = useMemo(() => resolveHeaderContext(pathname), [pathname]);
   const HeaderIcon = headerCtx.icon;
@@ -191,17 +196,19 @@ function WorkspaceShellInner({
     return (
       <nav aria-label="Workspace navigation" className="flex-1 px-3 py-4 space-y-5 overflow-y-auto">
         {/* Quick action */}
-        <Link
-          href="/shipments/new"
-          onClick={onSelect}
-          title={isCompact ? t('nav.new_shipment') : undefined}
-          className={`flex items-center justify-center gap-2 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0b1612] font-semibold text-xs shadow-sm transition-colors ${
-            isCompact ? 'h-10 w-10 mx-auto px-0' : 'px-3.5 py-2.5 w-full'
-          }`}
-        >
-          <PackagePlus className="w-4 h-4 shrink-0" />
-          {!isCompact && <span className={locale === 'bn' ? 'font-bengali' : ''}>{t('nav.new_shipment')}</span>}
-        </Link>
+        {!isPlatformAdminOnly && (
+          <Link
+            href="/shipments/new"
+            onClick={onSelect}
+            title={isCompact ? t('nav.new_shipment') : undefined}
+            className={`flex items-center justify-center gap-2 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0b1612] font-semibold text-xs shadow-sm transition-colors ${
+              isCompact ? 'h-10 w-10 mx-auto px-0' : 'px-3.5 py-2.5 w-full'
+            }`}
+          >
+            <PackagePlus className="w-4 h-4 shrink-0" />
+            {!isCompact && <span className={locale === 'bn' ? 'font-bengali' : ''}>{t('nav.new_shipment')}</span>}
+          </Link>
+        )}
 
         {groups.map((groupKey) => {
           const groupItems = items.filter((i) => i.group === groupKey);
