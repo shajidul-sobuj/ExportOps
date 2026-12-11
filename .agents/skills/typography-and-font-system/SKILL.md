@@ -9,12 +9,12 @@ description: >-
 
 # ExportOps Typography & Font System
 
-## 1. Font Stack (Self-Hosted via `next/font/google`)
-Never load Google Fonts via CSS `@import url(...)` (render-blocking and prone to FOUT). All fonts are self-hosted in `web/app/layout.tsx` and bound as CSS variables on `<html>`:
-- **Display (`--font-display` / `font-display`)**: `Plus Jakarta Sans` (500, 600, 700, 800) with `'Noto Sans Bengali'` fallback — used for `h1`, `h2`, `h3`, hero headlines, and modal titles.
-- **UI Body (`--font-sans` / `font-sans`)**: `Inter` (400, 500, 600, 700) with `'Noto Sans Bengali'` fallback — used for paragraphs, navigation, forms, labels, and tables.
-- **Monospace (`--font-mono` / `font-mono`)**: `JetBrains Mono` (400, 500, 600, 700) — used for LC numbers, shipment references, HS codes, BIN/VAT numbers, timestamps, and currency figures.
-- **Bengali (`--font-bengali` / `font-bengali`)**: `Noto Sans Bengali` (400, 500, 600, 700) — always applied to Bengali UI labels and Bangla party/buyer names with `leading-relaxed` (`1.65`) so Bengali matra and vowel signs never clip.
+## 1. Font Stack (Self-Hosted via `@fontsource-variable/*`)
+Never load Google Fonts via external CSS `@import url(...)` or network-dependent build loaders. All fonts are locally bundled WOFF2 variable fonts imported in `web/app/layout.tsx` and bound as CSS variables in `web/app/globals.css`:
+- **Display (`--font-display` / `font-display`)**: `'Plus Jakarta Sans Variable'` (`@fontsource-variable/plus-jakarta-sans`) with `'Noto Sans Bengali Variable'` fallback — used for `h1`, `h2`, `h3`, hero headlines, and modal titles.
+- **UI Body (`--font-sans` / `font-sans`)**: `'Inter Variable'` (`@fontsource-variable/inter`) with `'Noto Sans Bengali Variable'` fallback — used for paragraphs, navigation, forms, labels, and tables.
+- **Monospace (`--font-mono` / `font-mono`)**: `'JetBrains Mono Variable'` (`@fontsource-variable/jetbrains-mono`) — used for LC numbers, shipment references, HS codes, BIN/VAT numbers, timestamps, and currency figures.
+- **Bengali (`--font-bengali` / `font-bengali`)**: `'Noto Sans Bengali Variable'` (`@fontsource-variable/noto-sans-bengali`) — always applied to Bengali UI labels and Bangla party/buyer names with `leading-relaxed` (`1.65`) and `letter-spacing: 0` so Bengali matra and vowel signs never clip.
 
 ## 2. Modular Type Scale & Rhythm
 - **Hero Headline (Landing)**: `text-4xl sm:text-5xl lg:text-[3.5rem] font-bold font-display tracking-[-0.03em] leading-[1.08]`

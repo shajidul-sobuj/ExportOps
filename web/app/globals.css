@@ -23,6 +23,11 @@
   --brand-ok: #41b784;
   --brand-warn: #efc352;
   --brand-err: #dd5555;
+
+  --font-display: 'Plus Jakarta Sans Variable', 'Noto Sans Bengali Variable', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: 'Inter Variable', 'Noto Sans Bengali Variable', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-bengali: 'Noto Sans Bengali Variable', 'Inter Variable', sans-serif;
 }
 
 /* ── Matte Forest-Obsidian Dark Theme (Cohesive Cool-Neutral Elevation) ── */
