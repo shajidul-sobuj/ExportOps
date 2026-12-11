@@ -5,6 +5,7 @@ import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
 import { enforceRateLimit, RATE_LIMIT_UPLOAD_PROCESS } from '@/lib/security/rate-limit';
 import { detectMimeFromMagicBytes } from '@/lib/documents/constants';
 import { apiError } from '@/lib/api/response';
+import { normalizeWorkerUrl } from '@/lib/worker/client';
 import { exportDemoOverlay } from '@/lib/auth/demo-client';
 import { attachDemoOverlayCookie } from '@/lib/auth/demo-state';
 
@@ -130,7 +131,7 @@ export async function POST(
     );
   }
 
-  const workerUrl = process.env.WORKER_URL?.trim();
+  const workerUrl = normalizeWorkerUrl(process.env.WORKER_URL);
   const workerSecret = process.env.WORKER_SECRET?.trim();
   if (!workerUrl || !workerSecret) {
     await supabase
@@ -155,7 +156,7 @@ export async function POST(
     .eq('company_id', activeCompany.id);
 
   try {
-    const workerRes = await fetch(`${workerUrl.replace(/\/+$/, '')}/v1/process`, {
+    const workerRes = await fetch(`${workerUrl}/v1/process`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -165,7 +166,7 @@ export async function POST(
         document_id: documentId,
         company_id: activeCompany.id,
       }),
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(25_000),
     });
 
     if (!workerRes.ok) {

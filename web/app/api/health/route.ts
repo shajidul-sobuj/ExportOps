@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
+import { normalizeWorkerUrl } from '@/lib/worker/client';
 
-const HEALTH_TIMEOUT_MS = 3000;
+const HEALTH_TIMEOUT_MS = 8000;
 
 async function pingSupabase(): Promise<boolean> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
@@ -20,11 +21,11 @@ async function pingSupabase(): Promise<boolean> {
 }
 
 async function pingWorker(): Promise<boolean> {
-  const workerUrl = process.env.WORKER_URL?.trim();
+  const workerUrl = normalizeWorkerUrl(process.env.WORKER_URL);
   if (!workerUrl) return false;
 
   try {
-    const res = await fetch(`${workerUrl.replace(/\/+$/, '')}/health`, {
+    const res = await fetch(`${workerUrl}/health`, {
       cache: 'no-store',
       signal: AbortSignal.timeout(HEALTH_TIMEOUT_MS),
     });

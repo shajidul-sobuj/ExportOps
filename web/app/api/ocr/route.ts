@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getAuthContext } from '@/lib/auth/tenancy';
 import { hasDemoSessionCookie } from '@/lib/auth/demo';
 import { enforceRateLimit } from '@/lib/security/rate-limit';
+import { normalizeWorkerUrl } from '@/lib/worker/client';
 import {
   detectBakeoffDocId,
   truthRecordToParsedDoc,
@@ -75,7 +76,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const workerUrl = process.env.WORKER_URL?.trim();
+  const workerUrl = normalizeWorkerUrl(process.env.WORKER_URL);
   const workerSecret = process.env.WORKER_SECRET?.trim();
   const filename = 'name' in file && typeof file.name === 'string' ? file.name : 'document';
 

@@ -11,18 +11,29 @@ export interface WorkerTriggerResult {
   status?: number;
 }
 
+/**
+ * Normalizes WORKER_URL so bare hostnames (e.g. `exportops-worker.xxxx.azurecontainerapps.io`)
+ * automatically get `https://` prepended and trailing slashes stripped.
+ */
+export function normalizeWorkerUrl(raw?: string | null): string | null {
+  const trimmed = raw?.trim();
+  if (!trimmed) return null;
+  const withScheme = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  return withScheme.replace(/\/+$/, '');
+}
+
 export async function triggerWorkerExtract(
   documentId: string,
   companyId: string
 ): Promise<WorkerTriggerResult> {
-  const workerUrl = process.env.WORKER_URL?.trim();
+  const workerUrl = normalizeWorkerUrl(process.env.WORKER_URL);
   const workerSecret = process.env.WORKER_SECRET?.trim();
   if (!workerUrl || !workerSecret) {
     return { ok: false };
   }
 
   try {
-    const res = await fetch(`${workerUrl.replace(/\/+$/, '')}/v1/process`, {
+    const res = await fetch(`${workerUrl}/v1/process`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -32,7 +43,7 @@ export async function triggerWorkerExtract(
         document_id: documentId,
         company_id: companyId,
       }),
-      signal: AbortSignal.timeout(15_000),
+      signal: AbortSignal.timeout(25_000),
     });
     return { ok: res.ok, status: res.status };
   } catch {
@@ -44,12 +55,12 @@ export async function triggerWorkerValidateShipment(
   shipmentId: string,
   companyId: string
 ): Promise<ValidateShipmentResult | null> {
-  const workerUrl = process.env.WORKER_URL?.trim();
+  const workerUrl = normalizeWorkerUrl(process.env.WORKER_URL);
   const workerSecret = process.env.WORKER_SECRET?.trim();
   if (!workerUrl || !workerSecret) return null;
 
   try {
-    const res = await fetch(`${workerUrl.replace(/\/+$/, '')}/v1/validate-shipment`, {
+    const res = await fetch(`${workerUrl}/v1/validate-shipment`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
