@@ -6,23 +6,25 @@ export default function BalanceBar({
   toleranceLimit,
   label,
   showPercent = true,
+  unlimited = false,
 }: {
   used: number;
   limit: number;
   toleranceLimit?: number;
   label?: string;
   showPercent?: boolean;
+  unlimited?: boolean;
 }) {
   const maxScale = Math.max(toleranceLimit ?? limit, used, 1);
-  const usedPct = Math.min(100, Math.max(0, (used / maxScale) * 100));
+  const usedPct = unlimited ? (used > 0 ? 18 : 0) : Math.min(100, Math.max(0, (used / maxScale) * 100));
   const displayPct = limit > 0 ? Math.round((used / limit) * 100) : 0;
   const baseLimitPct =
-    toleranceLimit && toleranceLimit > limit ? (limit / maxScale) * 100 : null;
+    !unlimited && toleranceLimit && toleranceLimit > limit ? (limit / maxScale) * 100 : null;
 
   const isOverTolerance =
-    toleranceLimit !== undefined ? used > toleranceLimit : used > limit;
-  const isOverBase = used > limit;
-  const isNearLimit = limit > 0 && used / limit >= 0.9;
+    !unlimited && (toleranceLimit !== undefined ? used > toleranceLimit : used > limit);
+  const isOverBase = !unlimited && used > limit;
+  const isNearLimit = !unlimited && limit > 0 && used / limit >= 0.9;
 
   const barColor = isOverTolerance
     ? 'bg-[#DD5555]'
@@ -45,14 +47,14 @@ export default function BalanceBar({
             <span
               className={`shrink-0 px-1.5 py-0.5 rounded border text-[10px] font-mono tabular-nums font-semibold ${pctBadgeTone}`}
             >
-              {displayPct}%
+              {unlimited ? 'Unlimited' : `${displayPct}%`}
             </span>
           )}
         </div>
       )}
       <div
         role="progressbar"
-        aria-valuenow={Math.min(100, displayPct)}
+        aria-valuenow={unlimited ? 0 : Math.min(100, displayPct)}
         aria-valuemin={0}
         aria-valuemax={100}
         className="relative h-2.5 w-full rounded-full bg-surface-2/90 overflow-hidden border border-line"

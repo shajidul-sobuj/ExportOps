@@ -16,6 +16,7 @@ interface InviteRow {
   id: string;
   email: string;
   role: MemberRole;
+  token?: string;
   expires_at: string;
   created_at: string;
 }
@@ -39,36 +40,62 @@ export async function GET() {
 
   const membersList = (memberRows ?? []) as MemberRow[];
   const nameByUserId = new Map<string, string | null>();
+  const emailByUserId = new Map<string, string | null>();
 
   if (membersList.length > 0 && process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()) {
     try {
       const admin = createAdminClient();
-      const { data: profiles } = await admin
-        .from('profiles')
-        .select('id, full_name')
-        .in(
-          'id',
-          membersList.map((m) => m.user_id)
-        );
+      const userIds = membersList.map((m) => m.user_id);
+
+      const [{ data: profiles }, authLookups] = await Promise.all([
+        admin.from('profiles').select('id, full_name').in('id', userIds),
+        Promise.all(
+          userIds.map((uid) =>
+            admin.auth.admin
+              .getUserById(uid)
+              .then((res) => ({ uid, email: res.data?.user?.email ?? null }))
+              .catch(() => ({ uid, email: null }))
+          )
+        ),
+      ]);
+
       for (const profile of profiles ?? []) {
         nameByUserId.set(profile.id as string, (profile.full_name as string | null) ?? null);
       }
+      for (const item of authLookups) {
+        emailByUserId.set(item.uid, item.email);
+      }
     } catch {
-      // Non-fatal: fall back to empty names if service role lookup is unavailable.
+      // Non-fatal: fall back to empty names/emails if service role lookup is unavailable.
     }
   }
 
-  let invites: InviteRow[] = [];
+  let invites: Array<{
+    id: string;
+    email: string;
+    role: MemberRole;
+    invite_url?: string;
+    expires_at: string;
+    created_at: string;
+  }> = [];
+
   if (canManageMembers(role)) {
     const { data: inviteRows } = await supabase
       .from('invites')
-      .select('id, email, role, expires_at, created_at')
+      .select('id, email, role, token, expires_at, created_at')
       .eq('company_id', activeCompany.id)
       .is('accepted_at', null)
       .gt('expires_at', new Date().toISOString())
       .order('created_at', { ascending: false });
 
-    invites = (inviteRows ?? []) as InviteRow[];
+    invites = ((inviteRows ?? []) as InviteRow[]).map((inv) => ({
+      id: inv.id,
+      email: inv.email,
+      role: inv.role,
+      ...(inv.token ? { invite_url: `/invite/${inv.token}` } : {}),
+      expires_at: inv.expires_at,
+      created_at: inv.created_at,
+    }));
   }
 
   const limit = getPlanLimits(activeCompany.plan).seats;
@@ -77,6 +104,7 @@ export async function GET() {
     members: membersList.map((m) => ({
       ...m,
       full_name: nameByUserId.get(m.user_id) ?? null,
+      email: emailByUserId.get(m.user_id) ?? null,
     })),
     invites,
     seats: {

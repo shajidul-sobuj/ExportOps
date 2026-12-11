@@ -566,6 +566,7 @@ export default function SettingsWorkspaceClient({
             <BalanceBar
               used={usage.shipments_created}
               limit={limits.shipmentsPerMonth ?? Math.max(usage.shipments_created, 1)}
+              unlimited={limits.shipmentsPerMonth === null}
               label={`Shipments: ${usage.shipments_created} / ${limits.shipmentsPerMonth ?? '∞'}`}
             />
           </div>
@@ -573,6 +574,7 @@ export default function SettingsWorkspaceClient({
             <BalanceBar
               used={usage.docs_processed}
               limit={limits.docsPerMonth ?? Math.max(usage.docs_processed, 1)}
+              unlimited={limits.docsPerMonth === null}
               label={`Documents: ${usage.docs_processed} / ${limits.docsPerMonth ?? '∞'}`}
             />
           </div>
@@ -580,6 +582,7 @@ export default function SettingsWorkspaceClient({
             <BalanceBar
               used={seatsUsed}
               limit={limits.seats ?? Math.max(seatsUsed, 1)}
+              unlimited={limits.seats === null}
               label={`Seats: ${seatsUsed} / ${limits.seats ?? '∞'}`}
             />
           </div>

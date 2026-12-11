@@ -32,6 +32,7 @@ import { POST as switchCompanyPost } from '@/app/api/company/active/route';
 import { POST as acceptInvitePost } from '@/app/api/invites/accept/route';
 import { GET as membersGet } from '@/app/api/members/route';
 import { POST as inviteMemberPost } from '@/app/api/members/invite/route';
+import { DELETE as inviteRevokeDelete } from '@/app/api/members/invites/[id]/route';
 import { PATCH as memberPatch, DELETE as memberDelete } from '@/app/api/members/[user_id]/route';
 
 const COMPANY_A = {
@@ -240,6 +241,7 @@ describe('Day 1 Auth, Company, Invite & Members API routes', () => {
     expect(res.status).toBe(201);
     expect(json.invite.email).toBe('newbie@alpha.bd');
     expect(json.invite.token).toBeUndefined();
+    expect(json.invite.invite_url).toBe('/invite/secret-token-123456');
     expect(mocks.sendInviteEmail).toHaveBeenCalledWith(
       expect.objectContaining({ to: 'newbie@alpha.bd', token: 'secret-token-123456' })
     );
@@ -307,5 +309,65 @@ describe('Day 1 Auth, Company, Invite & Members API routes', () => {
       { params: Promise.resolve({ user_id: USER_MEMBER_ID }) }
     );
     expect(res.status).toBe(403);
+  });
+
+  it('DELETE /api/members/invites/[id] revokes a pending invite and writes audit log', async () => {
+    const inviteId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+
+    mocks.requireCompanyAuth.mockResolvedValueOnce({
+      ok: false,
+      response: apiError(403, 'forbidden', 'Admins only'),
+    });
+    const forbiddenRes = await inviteRevokeDelete(
+      makeJsonReq(`http://localhost/api/members/invites/${inviteId}`, 'DELETE'),
+      { params: Promise.resolve({ id: inviteId }) }
+    );
+    expect(forbiddenRes.status).toBe(403);
+
+    mocks.requireCompanyAuth.mockResolvedValue({
+      ok: true,
+      ctx: { user: USER_OWNER, activeCompany: COMPANY_A, role: 'owner' },
+    });
+
+    const badIdRes = await inviteRevokeDelete(
+      makeJsonReq('http://localhost/api/members/invites/not-a-uuid', 'DELETE'),
+      { params: Promise.resolve({ id: 'not-a-uuid' }) }
+    );
+    expect(badIdRes.status).toBe(400);
+
+    const existingInvite = { id: inviteId, email: 'pending@alpha.bd', role: 'member' };
+    mocks.createClient.mockResolvedValue({
+      from: vi.fn().mockReturnValue({
+        select: vi.fn().mockReturnValue({
+          eq: vi.fn().mockReturnValue({
+            eq: vi.fn().mockReturnValue({
+              maybeSingle: vi.fn().mockResolvedValue({ data: existingInvite, error: null }),
+            }),
+          }),
+        }),
+        delete: vi.fn().mockReturnValue({
+          eq: vi.fn().mockReturnValue({
+            eq: vi.fn().mockResolvedValue({ error: null }),
+          }),
+        }),
+      }),
+    });
+
+    const res = await inviteRevokeDelete(
+      makeJsonReq(`http://localhost/api/members/invites/${inviteId}`, 'DELETE'),
+      { params: Promise.resolve({ id: inviteId }) }
+    );
+    const json = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(json).toEqual({ revoked: true, id: inviteId });
+    expect(mocks.writeAuditLog).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'member.invite_revoke',
+        entity: 'invite',
+        entityId: inviteId,
+        companyId: COMPANY_A.id,
+      })
+    );
   });
 });

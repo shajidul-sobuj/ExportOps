@@ -118,6 +118,7 @@ export async function POST(request: NextRequest) {
         id: invite.id,
         email: invite.email,
         role: invite.role,
+        invite_url: `/invite/${String(invite.token)}`,
         expires_at: invite.expires_at,
         created_at: invite.created_at,
       },
