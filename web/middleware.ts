@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { DEMO_SESSION_COOKIE } from '@/lib/auth/demo';
+import { sanitizeRedirectPath } from '@/lib/auth/roles';
 
 const PROTECTED_PREFIXES = [
   '/dashboard',
@@ -15,15 +16,22 @@ const PROTECTED_PREFIXES = [
   '/onboarding',
 ];
 
+const AUTH_PAGES = ['/login', '/signup'];
+
 function isProtectedRoute(pathname: string): boolean {
   return PROTECTED_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
   );
 }
 
+function isAuthPage(pathname: string): boolean {
+  return AUTH_PAGES.includes(pathname);
+}
+
 export async function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const protectedPath = isProtectedRoute(pathname);
+  const authPage = isAuthPage(pathname);
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
@@ -36,6 +44,10 @@ export async function middleware(request: NextRequest) {
   const hasDemoSession = demoAllowed && request.cookies.get(DEMO_SESSION_COOKIE)?.value === '1';
 
   if (hasDemoSession) {
+    if (authPage) {
+      const target = sanitizeRedirectPath(request.nextUrl.searchParams.get('next'), '/dashboard');
+      return NextResponse.redirect(new URL(target, request.url));
+    }
     return NextResponse.next();
   }
 
@@ -83,6 +95,12 @@ export async function middleware(request: NextRequest) {
     loginUrl.pathname = '/login';
     loginUrl.searchParams.set('next', `${pathname}${search}`);
     return NextResponse.redirect(loginUrl);
+  }
+
+  // Already signed-in users visiting /login or /signup return straight to the portal
+  if (authPage && user) {
+    const target = sanitizeRedirectPath(request.nextUrl.searchParams.get('next'), '/dashboard');
+    return NextResponse.redirect(new URL(target, request.url));
   }
 
   return response;

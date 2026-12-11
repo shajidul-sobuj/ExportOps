@@ -2,11 +2,38 @@ import Link from 'next/link';
 import { BookOpen, CreditCard, FileText, Mail, ShieldCheck } from 'lucide-react';
 import BrandLogo from '@/components/domain/BrandLogo';
 import PublicHeader from '@/components/public/PublicHeader';
+import { getAuthContext } from '@/lib/auth/tenancy';
 
-export default function PublicLayout({ children }: { children: React.ReactNode }) {
+export default async function PublicLayout({ children }: { children: React.ReactNode }) {
+  let isAuthenticated = false;
+  let dashboardHref = '/dashboard';
+  let isPlatformAdmin = false;
+  let userEmail: string | undefined;
+
+  try {
+    const ctx = await getAuthContext();
+    if (ctx) {
+      isAuthenticated = true;
+      isPlatformAdmin = ctx.isPlatformAdmin;
+      userEmail = ctx.user.email ?? undefined;
+      if (!ctx.activeCompany) {
+        dashboardHref = ctx.isPlatformAdmin ? '/admin' : '/onboarding';
+      } else {
+        dashboardHref = '/dashboard';
+      }
+    }
+  } catch {
+    // Public pages remain accessible even if auth cookies/env are unavailable
+  }
+
   return (
     <div className="min-h-screen bg-canvas text-ink-1 flex flex-col">
-      <PublicHeader />
+      <PublicHeader
+        isAuthenticated={isAuthenticated}
+        dashboardHref={dashboardHref}
+        isPlatformAdmin={isPlatformAdmin}
+        userEmail={userEmail}
+      />
 
       <main className="flex-1">{children}</main>
 
@@ -43,8 +70,11 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
                 </Link>
               </li>
               <li>
-                <Link href="/login" className="hover:text-ink-1 transition-colors">
-                  Try Interactive Demo
+                <Link
+                  href={isAuthenticated ? dashboardHref : '/login'}
+                  className="hover:text-ink-1 transition-colors"
+                >
+                  {isAuthenticated ? 'Return to Dashboard' : 'Try Interactive Demo'}
                 </Link>
               </li>
             </ul>
