@@ -9,6 +9,7 @@ import {
 } from '@/lib/ocr/bakeoff-fixtures';
 
 const MAX_BYTES = 10 * 1024 * 1024; // 10 MB
+export const maxDuration = 60;
 const ALLOWED_LANGS = new Set(['eng', 'ben', 'eng+ben', 'ben+eng']);
 const ALLOWED_MIME = new Set([
   'application/pdf',
@@ -113,12 +114,12 @@ export async function POST(request: Request) {
       });
     }
 
+    const missingVar = !workerUrl ? 'WORKER_URL' : 'WORKER_SECRET';
     return NextResponse.json(
       {
         error: {
           code: 'worker_not_configured',
-          message:
-            'Self-hosted Tesseract OCR worker is not configured yet. Set WORKER_URL and WORKER_SECRET in web/.env.local (worker Dockerfile includes tesseract-ocr-eng + tesseract-ocr-ben).',
+          message: `Self-hosted Tesseract OCR worker is missing ${missingVar} on the server. Set both WORKER_URL and WORKER_SECRET in Vercel / web/.env.local.`,
         },
       },
       { status: 503 }
@@ -139,12 +140,17 @@ export async function POST(request: Request) {
 
     const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
     if (!res.ok) {
+      const errMessage =
+        res.status === 401 || res.status === 403
+          ? 'OCR worker rejected WORKER_SECRET (HTTP 401). Make sure WORKER_SECRET on Vercel matches the Azure worker secret.'
+          : typeof json.detail === 'string'
+            ? json.detail
+            : `OCR worker error (HTTP ${res.status}).`;
       return NextResponse.json(
         {
           error: {
-            code: 'ocr_failed',
-            message:
-              typeof json.detail === 'string' ? json.detail : `OCR worker error (HTTP ${res.status}).`,
+            code: res.status === 401 || res.status === 403 ? 'worker_auth_failed' : 'ocr_failed',
+            message: errMessage,
           },
         },
         { status: res.status >= 400 && res.status < 600 ? res.status : 502 }

@@ -6,9 +6,34 @@ export interface ValidateShipmentResult {
   shipment_status?: string;
 }
 
+export type WorkerFailureReason =
+  | 'missing_worker_url'
+  | 'missing_worker_secret'
+  | 'secret_mismatch'
+  | 'http_error'
+  | 'network_error';
+
 export interface WorkerTriggerResult {
   ok: boolean;
   status?: number;
+  reason?: WorkerFailureReason;
+}
+
+export function describeWorkerFailure(result: WorkerTriggerResult): string {
+  switch (result.reason) {
+    case 'missing_worker_url':
+      return 'WORKER_URL is not configured on the web server.';
+    case 'missing_worker_secret':
+      return 'WORKER_SECRET is not configured on the web server (Vercel env).';
+    case 'secret_mismatch':
+      return 'OCR worker rejected WORKER_SECRET (HTTP 401 — check Vercel vs Azure secret).';
+    case 'http_error':
+      return result.status
+        ? `OCR worker returned HTTP ${result.status}.`
+        : 'OCR worker returned an error.';
+    default:
+      return 'OCR worker is unreachable (timeout or network error). Please retry.';
+  }
 }
 
 /**
@@ -28,8 +53,11 @@ export async function triggerWorkerExtract(
 ): Promise<WorkerTriggerResult> {
   const workerUrl = normalizeWorkerUrl(process.env.WORKER_URL);
   const workerSecret = process.env.WORKER_SECRET?.trim();
-  if (!workerUrl || !workerSecret) {
-    return { ok: false };
+  if (!workerUrl) {
+    return { ok: false, reason: 'missing_worker_url' };
+  }
+  if (!workerSecret) {
+    return { ok: false, reason: 'missing_worker_secret' };
   }
 
   try {
@@ -43,11 +71,17 @@ export async function triggerWorkerExtract(
         document_id: documentId,
         company_id: companyId,
       }),
-      signal: AbortSignal.timeout(25_000),
+      signal: AbortSignal.timeout(30_000),
     });
-    return { ok: res.ok, status: res.status };
+    if (res.status === 401 || res.status === 403) {
+      return { ok: false, status: res.status, reason: 'secret_mismatch' };
+    }
+    if (!res.ok) {
+      return { ok: false, status: res.status, reason: 'http_error' };
+    }
+    return { ok: true, status: res.status };
   } catch {
-    return { ok: false };
+    return { ok: false, reason: 'network_error' };
   }
 }
 

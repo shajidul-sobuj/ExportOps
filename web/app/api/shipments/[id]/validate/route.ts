@@ -7,6 +7,8 @@ import { apiError } from '@/lib/api/response';
 
 const UuidSchema = z.string().uuid();
 
+export const maxDuration = 60;
+
 export async function POST(
   _request: NextRequest,
   context: { params: Promise<{ id: string }> }

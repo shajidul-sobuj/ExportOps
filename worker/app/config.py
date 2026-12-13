@@ -71,7 +71,7 @@ def load_settings() -> Settings:
         supabase_service_role_key=(os.environ.get("SUPABASE_SERVICE_ROLE_KEY") or "").strip(),
         worker_secret=(os.environ.get("WORKER_SECRET") or "").strip(),
         gemini_api_key=(os.environ.get("GEMINI_API_KEY") or "").strip(),
-        gemini_model=(os.environ.get("GEMINI_MODEL") or "gemini-3.6-flash").strip(),
+        gemini_model=(os.environ.get("GEMINI_MODEL") or "gemini-3.5-flash-lite").strip(),
         gemini_price_in_per_m=_env_float("GEMINI_PRICE_IN_PER_M", 0.0),
         gemini_price_out_per_m=_env_float("GEMINI_PRICE_OUT_PER_M", 0.0),
         extraction_pipeline=pipeline_raw,  # type: ignore[arg-type]

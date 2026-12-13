@@ -11,6 +11,8 @@ import { attachDemoOverlayCookie } from '@/lib/auth/demo-state';
 
 const UuidSchema = z.string().uuid();
 
+export const maxDuration = 60;
+
 export async function POST(
   _request: NextRequest,
   context: { params: Promise<{ id: string }> }
@@ -134,11 +136,14 @@ export async function POST(
   const workerUrl = normalizeWorkerUrl(process.env.WORKER_URL);
   const workerSecret = process.env.WORKER_SECRET?.trim();
   if (!workerUrl || !workerSecret) {
+    const missingDetail = !workerUrl
+      ? 'WORKER_URL is not configured on the web server.'
+      : 'WORKER_SECRET is not configured on the web server (Vercel env).';
     await supabase
       .from('documents')
       .update({
         status: 'failed',
-        error_message: 'Extraction worker is not configured.',
+        error_message: missingDetail,
       })
       .eq('id', documentId)
       .eq('company_id', activeCompany.id);
@@ -166,18 +171,25 @@ export async function POST(
         document_id: documentId,
         company_id: activeCompany.id,
       }),
-      signal: AbortSignal.timeout(25_000),
+      signal: AbortSignal.timeout(30_000),
     });
 
+    if (workerRes.status === 401 || workerRes.status === 403) {
+      throw new Error('secret_mismatch');
+    }
     if (!workerRes.ok) {
       throw new Error(`worker_http_${workerRes.status}`);
     }
-  } catch {
+  } catch (err) {
+    const msg =
+      err instanceof Error && err.message === 'secret_mismatch'
+        ? 'OCR worker rejected WORKER_SECRET (HTTP 401 — check Vercel vs Azure secret).'
+        : 'Extraction worker unreachable. Please retry.';
     await supabase
       .from('documents')
       .update({
         status: 'failed',
-        error_message: 'Extraction worker unreachable. Please retry.',
+        error_message: msg,
       })
       .eq('id', documentId)
       .eq('company_id', activeCompany.id);

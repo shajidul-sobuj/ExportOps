@@ -322,7 +322,14 @@ export default async function AdminPage({
     {
       name: 'FastAPI OCR & Rule Worker (EN + বাংলা)',
       configured: Boolean(process.env.WORKER_URL?.trim() && process.env.WORKER_SECRET?.trim()),
-      detail: 'WORKER_URL + WORKER_SECRET',
+      detail:
+        process.env.WORKER_URL?.trim() && process.env.WORKER_SECRET?.trim()
+          ? 'WORKER_URL + WORKER_SECRET active'
+          : !process.env.WORKER_URL?.trim() && !process.env.WORKER_SECRET?.trim()
+            ? 'Missing WORKER_URL and WORKER_SECRET'
+            : !process.env.WORKER_SECRET?.trim()
+              ? 'Missing WORKER_SECRET in server env'
+              : 'Missing WORKER_URL in server env',
     },
     {
       name: 'Google Web Search & Trade Research',

@@ -2,10 +2,12 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { getAuthContext } from '@/lib/auth/tenancy';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { triggerWorkerExtract } from '@/lib/worker/client';
+import { describeWorkerFailure, triggerWorkerExtract } from '@/lib/worker/client';
 import { apiError } from '@/lib/api/response';
 
 const UuidSchema = z.string().uuid();
+
+export const maxDuration = 60;
 
 export async function POST(
   _request: NextRequest,
@@ -46,9 +48,7 @@ export async function POST(
   const workerResult = await triggerWorkerExtract(String(doc.id), String(doc.company_id));
 
   if (!workerResult.ok) {
-    const errMsg = workerResult.status
-      ? `OCR worker returned HTTP ${workerResult.status}.`
-      : 'OCR worker is unreachable or not configured.';
+    const errMsg = describeWorkerFailure(workerResult);
     await admin
       .from('documents')
       .update({ status: 'failed', error_message: errMsg })

@@ -288,8 +288,13 @@ function NewShipmentFormInner() {
       error?: { message?: string };
     };
 
-    if (!res.ok || !json.text) {
+    if (!res.ok) {
       throw new Error(json.error?.message ?? `OCR scan failed for ${file.name} (HTTP ${res.status}).`);
+    }
+    if (!json.text?.trim()) {
+      throw new Error(
+        `No readable text detected in ${file.name}. Try a brighter, clearer photo or upload the original PDF.`
+      );
     }
 
     const finalDocType = json.detected_doc_type ?? effectiveDocType;

@@ -16,9 +16,13 @@ vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: mocks.createAdminClient,
 }));
 
-vi.mock('@/lib/worker/client', () => ({
-  triggerWorkerExtract: mocks.triggerWorkerExtract,
-}));
+vi.mock('@/lib/worker/client', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/worker/client')>();
+  return {
+    ...actual,
+    triggerWorkerExtract: mocks.triggerWorkerExtract,
+  };
+});
 
 vi.mock('@/app/api/cron/daily/route', () => ({
   GET: mocks.runDailyCron,
