@@ -11,12 +11,14 @@ import React, {
 import { usePathname, useRouter } from 'next/navigation';
 import { createClient, isSupabaseBrowserConfigured } from '@/lib/supabase/client';
 import { useToast } from '@/components/domain/ToastContext';
+import { safeEpochMs } from '@/lib/format';
 
 export interface LiveAlertItem {
   id: string;
   kind: string;
   severity: 'error' | 'warning' | 'info';
   shipment_id: string | null;
+  document_id?: string | null;
   lc_id: string | null;
   bond_entry_id: string | null;
   due_date: string | null;
@@ -32,6 +34,8 @@ interface RealtimeContextValue {
   alerts: LiveAlertItem[];
   unreadCount: number;
   status: RealtimeStatus;
+  refreshing: boolean;
+  hasLoaded: boolean;
   lastSyncedAt: string | null;
   browserAlertsSupported: boolean;
   browserAlertsEnabled: boolean;
@@ -39,6 +43,7 @@ interface RealtimeContextValue {
   disableBrowserAlerts: () => void;
   refreshNotifications: () => Promise<void>;
   markRead: (id: string) => Promise<void>;
+  markUnread: (id: string) => Promise<void>;
   markAllRead: () => Promise<void>;
 }
 
@@ -46,6 +51,8 @@ const RealtimeContext = createContext<RealtimeContextValue>({
   alerts: [],
   unreadCount: 0,
   status: 'connecting',
+  refreshing: false,
+  hasLoaded: false,
   lastSyncedAt: null,
   browserAlertsSupported: false,
   browserAlertsEnabled: false,
@@ -53,10 +60,23 @@ const RealtimeContext = createContext<RealtimeContextValue>({
   disableBrowserAlerts: () => {},
   refreshNotifications: async () => {},
   markRead: async () => {},
+  markUnread: async () => {},
   markAllRead: async () => {},
 });
 
 const DESKTOP_ALERTS_STORAGE_KEY = 'exportops-desktop-alerts';
+
+export function sortLiveAlertsDesc(items: LiveAlertItem[]): LiveAlertItem[] {
+  const byId = new Map<string, LiveAlertItem>();
+  for (const item of items) {
+    byId.set(item.id, item);
+  }
+  return Array.from(byId.values()).sort((a, b) => {
+    const diff = safeEpochMs(b.created_at) - safeEpochMs(a.created_at);
+    if (diff !== 0) return diff;
+    return b.id.localeCompare(a.id);
+  });
+}
 
 export function formatRealtimeToast(
   table: string,
@@ -68,9 +88,13 @@ export function formatRealtimeToast(
   if (table === 'alerts' && eventType === 'INSERT') {
     const msg = typeof record.message === 'string' ? record.message : 'New compliance alert';
     const sev = record.severity;
+    const kind = String(record.kind ?? '');
+    if (kind === 'document_ready') {
+      return { message: msg, tone: 'success' };
+    }
     return {
       message: msg,
-      tone: sev === 'error' ? 'error' : sev === 'info' ? 'info' : 'info',
+      tone: sev === 'error' ? 'error' : 'info',
     };
   }
 
@@ -106,15 +130,25 @@ export function RealtimeProvider({
   const [alerts, setAlerts] = useState<LiveAlertItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [status, setStatus] = useState<RealtimeStatus>(isDemoMode ? 'demo' : 'connecting');
+  const [refreshing, setRefreshing] = useState(false);
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const [browserAlertsSupported, setBrowserAlertsSupported] = useState(false);
   const [browserAlertsEnabled, setBrowserAlertsEnabled] = useState(false);
 
+  const alertsRef = useRef<LiveAlertItem[]>([]);
+  const pendingOverridesRef = useRef<
+    Map<string, { read_at: string | null; expiresAt: number }>
+  >(new Map());
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastPulseFingerprintRef = useRef<string | null>(null);
   const lastPulseInvoiceIdRef = useRef<string | null>(null);
   const lastPulseRequestIdRef = useRef<string | null>(null);
   const browserAlertsEnabledRef = useRef(false);
+
+  useEffect(() => {
+    alertsRef.current = alerts;
+  }, [alerts]);
 
   useEffect(() => {
     browserAlertsEnabledRef.current = browserAlertsEnabled;
@@ -182,7 +216,23 @@ export function RealtimeProvider({
     }, 600);
   }, [router]);
 
+  const applyPendingOverrides = useCallback((items: LiveAlertItem[]) => {
+    const now = Date.now();
+    const overrides = pendingOverridesRef.current;
+    for (const [key, entry] of overrides.entries()) {
+      if (entry.expiresAt <= now) {
+        overrides.delete(key);
+      }
+    }
+    if (overrides.size === 0) return items;
+    return items.map((item) => {
+      const ov = overrides.get(item.id);
+      return ov ? { ...item, read_at: ov.read_at } : item;
+    });
+  }, []);
+
   const refreshNotifications = useCallback(async () => {
+    setRefreshing(true);
     try {
       const res = await fetch('/api/notifications', { cache: 'no-store' });
       if (!res.ok) return;
@@ -190,50 +240,120 @@ export function RealtimeProvider({
         alerts?: LiveAlertItem[];
         unread_count?: number;
       };
-      setAlerts(json.alerts ?? []);
-      setUnreadCount(Number(json.unread_count ?? 0));
+      const sorted = sortLiveAlertsDesc(applyPendingOverrides(json.alerts ?? []));
+      setAlerts(sorted);
+      const visibleUnread = sorted.filter((a) => !a.read_at).length;
+      const serverUnread = Number(json.unread_count ?? visibleUnread);
+      const hasPendingOverrides = pendingOverridesRef.current.size > 0;
+      setUnreadCount(hasPendingOverrides ? visibleUnread : Math.max(visibleUnread, serverUnread));
+      setHasLoaded(true);
       setLastSyncedAt(new Date().toISOString());
     } catch {
       // Non-fatal network hiccup
+    } finally {
+      setRefreshing(false);
     }
-  }, []);
+  }, [applyPendingOverrides]);
 
   const markRead = useCallback(
     async (id: string) => {
+      const target = alertsRef.current.find((a) => a.id === id);
+      if (target && target.read_at) {
+        return; // Already read — avoid redundant decrement/request
+      }
       const nowIso = new Date().toISOString();
-      setAlerts((prev) => prev.map((a) => (a.id === id ? { ...a, read_at: a.read_at ?? nowIso } : a)));
-      setUnreadCount((prev) => Math.max(0, prev - 1));
+      pendingOverridesRef.current.set(id, { read_at: nowIso, expiresAt: Date.now() + 8_000 });
+      setAlerts((prev) =>
+        prev.map((a) => (a.id === id ? { ...a, read_at: a.read_at ?? nowIso } : a))
+      );
+      if (!target || !target.read_at) {
+        setUnreadCount((prev) => Math.max(0, prev - 1));
+      }
 
-      if (!activeCompanyId || id.startsWith('platform-')) return; // Platform feed items are synthetic read-only alerts
+      if (isDemoMode) return;
       try {
-        await fetch('/api/notifications/read', {
+        const res = await fetch('/api/notifications/read', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          keepalive: true,
           body: JSON.stringify({ alert_id: id }),
         });
+        if (!res.ok) {
+          pendingOverridesRef.current.delete(id);
+          void refreshNotifications();
+        }
       } catch {
+        pendingOverridesRef.current.delete(id);
         void refreshNotifications();
       }
     },
-    [activeCompanyId, refreshNotifications]
+    [isDemoMode, refreshNotifications]
+  );
+
+  const markUnread = useCallback(
+    async (id: string) => {
+      const target = alertsRef.current.find((a) => a.id === id);
+      if (target && !target.read_at) {
+        return; // Already unread
+      }
+      pendingOverridesRef.current.set(id, { read_at: null, expiresAt: Date.now() + 8_000 });
+      setAlerts((prev) => prev.map((a) => (a.id === id ? { ...a, read_at: null } : a)));
+      setUnreadCount((prev) => prev + 1);
+
+      if (isDemoMode) return;
+      try {
+        const res = await fetch('/api/notifications/read', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          keepalive: true,
+          body: JSON.stringify({ alert_id: id, unread: true }),
+        });
+        if (!res.ok) {
+          pendingOverridesRef.current.delete(id);
+          void refreshNotifications();
+        }
+      } catch {
+        pendingOverridesRef.current.delete(id);
+        void refreshNotifications();
+      }
+    },
+    [isDemoMode, refreshNotifications]
   );
 
   const markAllRead = useCallback(async () => {
     const nowIso = new Date().toISOString();
+    const currentAlerts = alertsRef.current;
+    const platformKeys = currentAlerts
+      .filter((a) => a.id.startsWith('platform-'))
+      .map((a) => a.id);
+
+    for (const item of currentAlerts) {
+      pendingOverridesRef.current.set(item.id, {
+        read_at: item.read_at ?? nowIso,
+        expiresAt: Date.now() + 8_000,
+      });
+    }
+
     setAlerts((prev) => prev.map((a) => ({ ...a, read_at: a.read_at ?? nowIso })));
     setUnreadCount(0);
 
-    if (!activeCompanyId) return;
+    if (isDemoMode) return;
     try {
-      await fetch('/api/notifications/read', {
+      const res = await fetch('/api/notifications/read', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ all: true }),
+        keepalive: true,
+        body: JSON.stringify({ all: true, alert_keys: platformKeys }),
       });
+      if (!res.ok) {
+        pendingOverridesRef.current.clear();
+        void refreshNotifications();
+      }
     } catch {
+      pendingOverridesRef.current.clear();
       void refreshNotifications();
     }
-  }, [activeCompanyId, refreshNotifications]);
+  }, [isDemoMode, refreshNotifications]);
 
   // Initial load + window focus / visibility sync
   useEffect(() => {
@@ -278,11 +398,9 @@ export function RealtimeProvider({
           const nextRow = (payload.new as LiveAlertItem | undefined) ?? null;
 
           if (eventType === 'INSERT' && nextRow && nextRow.id) {
-            setAlerts((prev) => {
-              if (prev.some((item) => item.id === nextRow.id)) return prev;
-              return [nextRow, ...prev].slice(0, 30);
-            });
-            if (!nextRow.read_at) {
+            const alreadyExists = alertsRef.current.some((item) => item.id === nextRow.id);
+            setAlerts((prev) => sortLiveAlertsDesc([nextRow, ...prev]).slice(0, 50));
+            if (!alreadyExists && !nextRow.read_at) {
               setUnreadCount((prev) => prev + 1);
             }
             const toast = formatRealtimeToast(
@@ -294,6 +412,18 @@ export function RealtimeProvider({
               notify(toast.message, toast.tone);
               showDesktopNotification('ExportOps Alert', toast.message);
             }
+            setLastSyncedAt(new Date().toISOString());
+          } else if (eventType === 'UPDATE' && nextRow && nextRow.id) {
+            const ov = pendingOverridesRef.current.get(nextRow.id);
+            const effectiveRow =
+              ov && ov.expiresAt > Date.now() ? { ...nextRow, read_at: ov.read_at } : nextRow;
+            setAlerts((prev) => {
+              const updated = sortLiveAlertsDesc(
+                prev.map((item) => (item.id === effectiveRow.id ? effectiveRow : item))
+              );
+              setUnreadCount(updated.filter((a) => !a.read_at).length);
+              return updated;
+            });
             setLastSyncedAt(new Date().toISOString());
           } else {
             void refreshNotifications();
@@ -425,10 +555,6 @@ export function RealtimeProvider({
           } else if (isNewRequest && json.headline) {
             notify(json.headline, 'info');
             showDesktopNotification('ExportOps Upgrade Request', json.headline);
-          } else if (json.latest_audit) {
-            const msg = `Live update: ${json.latest_audit.action} (${json.latest_audit.entity})`;
-            notify(msg, 'info');
-            showDesktopNotification('ExportOps Super Admin', msg);
           }
         }
 
@@ -443,7 +569,7 @@ export function RealtimeProvider({
     void pollAdminPulse();
     const interval = setInterval(() => {
       void pollAdminPulse();
-    }, 5_000);
+    }, 6_000);
 
     function onResume() {
       if (document.visibilityState === 'visible') {
@@ -493,6 +619,8 @@ export function RealtimeProvider({
         alerts,
         unreadCount,
         status,
+        refreshing,
+        hasLoaded,
         lastSyncedAt,
         browserAlertsSupported,
         browserAlertsEnabled,
@@ -500,6 +628,7 @@ export function RealtimeProvider({
         disableBrowserAlerts,
         refreshNotifications,
         markRead,
+        markUnread,
         markAllRead,
       }}
     >

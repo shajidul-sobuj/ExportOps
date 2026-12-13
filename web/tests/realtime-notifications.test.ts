@@ -21,8 +21,13 @@ vi.mock('@/lib/supabase/admin', () => ({
 
 import { emitWorkspaceNotification } from '@/lib/alerts/emit';
 import { GET as getNotifications } from '@/app/api/notifications/route';
+import { POST as postNotificationsRead } from '@/app/api/notifications/read/route';
 import { GET as getAdminPulse } from '@/app/api/admin/pulse/route';
-import { formatRealtimeToast } from '@/components/workspace/RealtimeProvider';
+import {
+  formatRealtimeToast,
+  sortLiveAlertsDesc,
+} from '@/components/workspace/RealtimeProvider';
+import { formatRelativeDhakaTime, getDhakaTimeBucket } from '@/lib/format';
 
 const COMPANY_ID = '22222222-2222-4222-8222-222222222222';
 
@@ -335,5 +340,192 @@ describe('Real-Time Updates & Live Notifications', () => {
     });
 
     expect(formatRealtimeToast('shipments', 'UPDATE', { status: 'draft' })).toBeNull();
+  });
+
+  it('POST /api/notifications/read persists platform-* read & unread state in notification_reads', async () => {
+    const upsertMock = vi.fn().mockResolvedValue({ error: null });
+    const deleteEqKey = vi.fn().mockResolvedValue({ error: null });
+    const deleteEqUser = vi.fn().mockReturnValue({ eq: deleteEqKey });
+    const deleteMock = vi.fn().mockReturnValue({ eq: deleteEqUser });
+
+    mocks.createAdminClient.mockReturnValue({
+      from: vi.fn((table: string) => {
+        if (table === 'notification_reads') {
+          return { upsert: upsertMock, delete: deleteMock };
+        }
+        return {};
+      }),
+    });
+
+    // Non-admin cannot mark platform-* read
+    mocks.getAuthContext.mockResolvedValueOnce({
+      user: { id: 'u2', email: 'member@factory.bd' },
+      activeCompany: { id: COMPANY_ID, name: 'Factory', plan: 'starter' },
+      isPlatformAdmin: false,
+    });
+    const forbidden = await postNotificationsRead(
+      new NextRequest('http://localhost/api/notifications/read', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ alert_id: 'platform-inv-123' }),
+      })
+    );
+    expect(forbidden.status).toBe(403);
+
+    // Company-less Platform Admin can mark platform-* read and unread
+    mocks.getAuthContext.mockResolvedValue({
+      user: { id: 'admin1', email: 'founder@exportops.app' },
+      activeCompany: null,
+      isPlatformAdmin: true,
+    });
+
+    const readRes = await postNotificationsRead(
+      new NextRequest('http://localhost/api/notifications/read', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ alert_id: 'platform-inv-123' }),
+      })
+    );
+    expect(readRes.status).toBe(200);
+    expect(upsertMock).toHaveBeenCalledWith(
+      expect.objectContaining({ user_id: 'admin1', alert_key: 'platform-inv-123' }),
+      { onConflict: 'user_id,alert_key' }
+    );
+
+    const unreadRes = await postNotificationsRead(
+      new NextRequest('http://localhost/api/notifications/read', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ alert_id: 'platform-inv-123', unread: true }),
+      })
+    );
+    expect(unreadRes.status).toBe(200);
+    expect(deleteEqKey).toHaveBeenCalledWith('alert_key', 'platform-inv-123');
+  });
+
+  it('GET /api/notifications respects persisted notification_reads so seen platform alerts never reappear unread', async () => {
+    mocks.getAuthContext.mockResolvedValue({
+      user: { id: 'admin1', email: 'founder@exportops.app' },
+      activeCompany: null,
+      isPlatformAdmin: true,
+    });
+
+    mocks.createAdminClient.mockReturnValue({
+      from: vi.fn((table: string) => {
+        if (table === 'notification_reads') {
+          return {
+            select: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                limit: vi.fn().mockResolvedValue({
+                  data: [{ alert_key: 'platform-inv-inv1', read_at: '2026-12-10T10:30:00Z' }],
+                }),
+              }),
+            }),
+          };
+        }
+        if (table === 'companies') {
+          return {
+            select: vi.fn().mockResolvedValue({
+              data: [{ id: 'cust-1', name: 'Apex Knitwear Ltd' }],
+            }),
+          };
+        }
+        if (table === 'billing_invoices') {
+          return {
+            select: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                order: vi.fn().mockReturnValue({
+                  limit: vi.fn().mockResolvedValue({
+                    data: [
+                      {
+                        id: 'inv1',
+                        company_id: 'cust-1',
+                        invoice_number: 'EO-INV-1',
+                        plan: 'starter',
+                        currency: 'BDT',
+                        amount: 12000,
+                        payment_method: 'bank_transfer',
+                        issued_at: '2026-12-10T10:15:00Z',
+                      },
+                    ],
+                  }),
+                }),
+              }),
+            }),
+          };
+        }
+        return {
+          select: vi.fn().mockReturnValue({
+            eq: vi.fn().mockReturnValue({
+              order: vi.fn().mockReturnValue({
+                limit: vi.fn().mockResolvedValue({ data: [] }),
+              }),
+            }),
+            order: vi.fn().mockReturnValue({
+              limit: vi.fn().mockResolvedValue({ data: [] }),
+            }),
+          }),
+        };
+      }),
+    });
+
+    const res = await getNotifications();
+    const json = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(json.alerts).toHaveLength(1);
+    expect(json.alerts[0].read_at).toBe('2026-12-10T10:30:00Z');
+    expect(json.unread_count).toBe(0);
+  });
+
+  it('orders notifications strictly newest-first and computes accurate Asia/Dhaka relative time & buckets', () => {
+    const sorted = sortLiveAlertsDesc([
+      {
+        id: 'old',
+        kind: 'shipment_created',
+        severity: 'info',
+        shipment_id: null,
+        lc_id: null,
+        bond_entry_id: null,
+        due_date: null,
+        message: 'Older',
+        read_at: null,
+        created_at: '2026-12-13T08:00:00Z',
+      },
+      {
+        id: 'newest',
+        kind: 'document_ready',
+        severity: 'info',
+        shipment_id: null,
+        lc_id: null,
+        bond_entry_id: null,
+        due_date: null,
+        message: 'Newest',
+        read_at: null,
+        created_at: '2026-12-13T08:45:00Z',
+      },
+      {
+        id: 'mid',
+        kind: 'billing_update',
+        severity: 'warning',
+        shipment_id: null,
+        lc_id: null,
+        bond_entry_id: null,
+        due_date: null,
+        message: 'Middle',
+        read_at: null,
+        created_at: '2026-12-13T08:20:00Z',
+      },
+    ]);
+
+    expect(sorted.map((a) => a.id)).toEqual(['newest', 'mid', 'old']);
+
+    const now = new Date('2026-12-13T09:00:00Z'); // 15:00 BST
+    expect(formatRelativeDhakaTime('2026-12-13T08:59:40Z', now)).toBe('Just now');
+    expect(formatRelativeDhakaTime('2026-12-13T08:55:00Z', now)).toBe('5m ago');
+    expect(getDhakaTimeBucket('2026-12-13T08:00:00Z', now)).toBe('Today');
+    expect(getDhakaTimeBucket('2026-12-12T08:00:00Z', now)).toBe('Yesterday');
+    expect(getDhakaTimeBucket('2026-12-09T08:00:00Z', now)).toBe('This Week');
+    expect(getDhakaTimeBucket('2026-11-20T08:00:00Z', now)).toBe('Earlier');
   });
 });

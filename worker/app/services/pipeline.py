@@ -208,6 +208,19 @@ def process_document_job(
         )
         repo.increment_docs_processed(company_id, month_iso)
 
+        emit_alert_fn = getattr(repo, "emit_alert", None)
+        if callable(emit_alert_fn):
+            orig_name = str(doc.get("original_filename") or "Document")
+            emit_alert_fn(
+                company_id=company_id,
+                kind="document_ready",
+                severity="info",
+                message=f"OCR complete — {orig_name} is ready for review.",
+                dedupe_key=f"rt:document_ready:{document_id}:{extraction_id}",
+                shipment_id=str(doc["shipment_id"]) if doc.get("shipment_id") else None,
+                document_id=document_id,
+            )
+
         # Step 12: Audit log (never log document contents)
         repo.write_audit_log(
             company_id=company_id,
@@ -263,4 +276,16 @@ def process_document_job(
             except Exception:
                 pass
         repo.update_document(document_id, {"status": "failed", "error_message": err_code})
+        emit_alert_fn = getattr(repo, "emit_alert", None)
+        if callable(emit_alert_fn):
+            orig_name = str(doc.get("original_filename") or "Document")
+            emit_alert_fn(
+                company_id=company_id,
+                kind="document_failed",
+                severity="error",
+                message=f"OCR failed for {orig_name} — {err_code}",
+                dedupe_key=f"rt:document_failed:{document_id}:{int(time.time())}",
+                shipment_id=str(doc["shipment_id"]) if doc.get("shipment_id") else None,
+                document_id=document_id,
+            )
         return ProcessOutcome(status="failed", error_message=err_code)

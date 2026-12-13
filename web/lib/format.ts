@@ -30,6 +30,87 @@ export function formatDhakaDate(isoDateOrTimestamp: string | null | undefined): 
   }).format(parsed);
 }
 
+export function safeEpochMs(iso: string | null | undefined): number {
+  if (!iso) return 0;
+  const ms = Date.parse(iso);
+  return Number.isFinite(ms) ? ms : 0;
+}
+
+export function formatDhakaTime(isoTimestamp: string | null | undefined): string {
+  if (!isoTimestamp) return '';
+  const parsed = new Date(isoTimestamp);
+  if (Number.isNaN(parsed.getTime())) return '';
+  return new Intl.DateTimeFormat('en-GB', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    timeZone: DHAKA_TZ,
+  }).format(parsed);
+}
+
+export function formatDhakaDateTime(isoTimestamp: string | null | undefined): string {
+  if (!isoTimestamp) return '—';
+  const parsed = new Date(isoTimestamp);
+  if (Number.isNaN(parsed.getTime())) return isoTimestamp;
+  return `${formatDhakaDate(isoTimestamp)}, ${formatDhakaTime(isoTimestamp)} BST`;
+}
+
+export function formatRelativeDhakaTime(
+  isoTimestamp: string | null | undefined,
+  now: Date = new Date()
+): string {
+  if (!isoTimestamp) return '—';
+  const parsed = new Date(isoTimestamp);
+  if (Number.isNaN(parsed.getTime())) return isoTimestamp;
+
+  const diffMs = now.getTime() - parsed.getTime();
+  const diffSec = Math.floor(diffMs / 1000);
+  if (diffSec < 45) return 'Just now';
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24 && todayDhakaIso(parsed) === todayDhakaIso(now)) {
+    return `${diffHr}h ago · ${formatDhakaTime(isoTimestamp)}`;
+  }
+
+  const todayIso = todayDhakaIso(now);
+  const itemIso = todayDhakaIso(parsed);
+  const dayDiff = Math.round(
+    (Date.parse(`${todayIso}T00:00:00Z`) - Date.parse(`${itemIso}T00:00:00Z`)) / 86_400_000
+  );
+
+  if (dayDiff === 1) {
+    return `Yesterday · ${formatDhakaTime(isoTimestamp)}`;
+  }
+
+  const shortDate = new Intl.DateTimeFormat('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    timeZone: DHAKA_TZ,
+  }).format(parsed);
+  return `${shortDate} · ${formatDhakaTime(isoTimestamp)}`;
+}
+
+export type TimeBucket = 'Today' | 'Yesterday' | 'This Week' | 'Earlier';
+
+export function getDhakaTimeBucket(
+  isoTimestamp: string | null | undefined,
+  now: Date = new Date()
+): TimeBucket {
+  if (!isoTimestamp) return 'Earlier';
+  const parsed = new Date(isoTimestamp);
+  if (Number.isNaN(parsed.getTime())) return 'Earlier';
+  const todayIso = todayDhakaIso(now);
+  const itemIso = todayDhakaIso(parsed);
+  const dayDiff = Math.round(
+    (Date.parse(`${todayIso}T00:00:00Z`) - Date.parse(`${itemIso}T00:00:00Z`)) / 86_400_000
+  );
+  if (dayDiff <= 0) return 'Today';
+  if (dayDiff === 1) return 'Yesterday';
+  if (dayDiff <= 7) return 'This Week';
+  return 'Earlier';
+}
+
 export function daysUntilDhaka(
   isoDate: string | null | undefined,
   now: Date = new Date()

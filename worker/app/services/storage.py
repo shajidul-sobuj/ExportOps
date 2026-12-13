@@ -165,6 +165,32 @@ class SupabaseWorkerRepository:
             }
         ).execute()
 
+    def emit_alert(
+        self,
+        company_id: str,
+        kind: str,
+        severity: str,
+        message: str,
+        dedupe_key: str,
+        shipment_id: str | None = None,
+        document_id: str | None = None,
+    ) -> None:
+        try:
+            payload: dict[str, Any] = {
+                "company_id": company_id,
+                "kind": kind,
+                "severity": severity,
+                "message": message,
+                "dedupe_key": dedupe_key,
+                "shipment_id": shipment_id,
+            }
+            if document_id:
+                payload["document_id"] = document_id
+            self.client.table("alerts").insert(payload).execute()
+        except Exception:
+            # Non-fatal: never block document extraction on alert insertion
+            pass
+
 
 def current_month_iso() -> str:
     return first_day_of_month()

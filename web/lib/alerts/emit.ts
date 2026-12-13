@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 export type LiveAlertKind =
   | 'shipment_created'
   | 'shipment_updated'
+  | 'document_ready'
   | 'document_confirmed'
   | 'document_failed'
   | 'discrepancy_found'
@@ -23,6 +24,7 @@ export interface EmitNotificationInput {
   severity?: 'error' | 'warning' | 'info';
   message: string;
   shipmentId?: string | null;
+  documentId?: string | null;
   lcId?: string | null;
   bondEntryId?: string | null;
   dueDate?: string | null;
@@ -64,6 +66,7 @@ export async function emitWorkspaceNotification(
       kind: input.kind,
       severity: input.severity ?? 'info',
       shipment_id: input.shipmentId ?? null,
+      ...(input.documentId ? { document_id: input.documentId } : {}),
       lc_id: input.lcId ?? null,
       bond_entry_id: input.bondEntryId ?? null,
       due_date: input.dueDate ?? null,

@@ -1,7 +1,11 @@
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { getAuthContext } from '@/lib/auth/tenancy';
-import { fetchPlatformAdminNotifications } from '@/lib/alerts/platform-feed';
+import {
+  fetchPlatformAdminNotifications,
+  loadUserNotificationReads,
+  sortAlertsNewestFirst,
+} from '@/lib/alerts/platform-feed';
 import NotificationsClient, {
   type NotificationRow,
 } from '@/components/workspace/NotificationsClient';
@@ -16,8 +20,10 @@ export default async function NotificationsPage() {
     redirect('/onboarding');
   }
 
+  const readMap = await loadUserNotificationReads(ctx.user.id);
+
   const platformAlerts: NotificationRow[] = ctx.isPlatformAdmin
-    ? await fetchPlatformAdminNotifications(30)
+    ? await fetchPlatformAdminNotifications(35, readMap)
     : [];
 
   if (!ctx.activeCompany) {
@@ -30,11 +36,20 @@ export default async function NotificationsPage() {
     .select('*')
     .eq('company_id', ctx.activeCompany.id)
     .order('created_at', { ascending: false })
-    .limit(50);
+    .limit(60);
 
-  const combined = [...platformAlerts, ...((data ?? []) as NotificationRow[])].sort(
-    (a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)
-  );
+  const byId = new Map<string, NotificationRow>();
+  for (const row of (data ?? []) as NotificationRow[]) {
+    byId.set(row.id, {
+      ...row,
+      read_at: row.read_at ?? readMap.get(row.id) ?? null,
+    });
+  }
+  for (const pRow of platformAlerts) {
+    byId.set(pRow.id, pRow);
+  }
+
+  const combined = sortAlertsNewestFirst(Array.from(byId.values()));
 
   return <NotificationsClient initialAlerts={combined} />;
 }
