@@ -5,6 +5,8 @@ import ReviewForm from '@/components/domain/ReviewForm';
 import type { FieldBox } from '@/lib/schemas/extraction';
 import type { DocStatus, DocType } from '@/lib/documents/constants';
 
+export const dynamic = 'force-dynamic';
+
 export default async function DocumentReviewPage({
   params,
 }: {

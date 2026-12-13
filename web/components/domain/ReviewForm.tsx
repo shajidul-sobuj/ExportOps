@@ -182,6 +182,35 @@ export default function ReviewForm({
   const [notice, setNotice] = useState<string | null>(null);
   const [suggestedLc, setSuggestedLc] = useState<{ id: string; lc_number: string } | null>(null);
 
+  // Sync server-refreshed status and extracted fields when background OCR/AI finishes
+  useEffect(() => {
+    setStatus(initialStatus);
+    if (initialStatus !== 'failed' || Boolean(initialData)) {
+      setManualMode(true);
+    }
+  }, [initialStatus, initialData]);
+
+  useEffect(() => {
+    if (!dirty && initialData) {
+      setFormData(baseData);
+    }
+  }, [baseData, dirty, initialData]);
+
+  // Auto-poll while document is queued/processing so Review Studio updates live without manual reload
+  const isInFlight = status === 'uploaded' || status === 'queued' || status === 'processing';
+  useEffect(() => {
+    if (!isInFlight) return;
+    let ticks = 0;
+    const timer = window.setInterval(() => {
+      ticks += 1;
+      router.refresh();
+      if (ticks >= 60) {
+        window.clearInterval(timer);
+      }
+    }, 2500);
+    return () => window.clearInterval(timer);
+  }, [isInFlight, router]);
+
   const specs = FIELD_SPECS[docType] ?? [];
   const activeBox = activeField ? (fieldBoxes[activeField] ?? null) : null;
   const activeFieldSpec = activeField ? specs.find((s) => s.key === activeField) : null;
@@ -404,7 +433,7 @@ export default function ReviewForm({
             }
           />
           <div className="flex flex-wrap items-center gap-2.5">
-            <span className="w-8 h-8 rounded-xl bg-emerald-500/12 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+            <span className="w-8 h-8 rounded-xl bg-[#165144]/10 dark:bg-[#41B784]/12 border border-[#165144]/25 dark:border-[#41B784]/30 flex items-center justify-center text-[#165144] dark:text-[#41B784] shrink-0">
               <ScanSearch className="w-4 h-4" />
             </span>
             <h1 className="text-lg sm:text-xl font-bold font-display text-ink-1 truncate max-w-md">
@@ -440,9 +469,31 @@ export default function ReviewForm({
         </div>
       </div>
 
+      {isInFlight && (
+        <div
+          role="status"
+          className="rounded-xl border border-sky-600/25 dark:border-sky-500/30 bg-sky-500/10 px-4 py-3 text-xs text-sky-900 dark:text-sky-200 flex flex-wrap items-center justify-between gap-2.5"
+        >
+          <span className="inline-flex items-center gap-2.5">
+            <RefreshCw className="w-4 h-4 shrink-0 text-sky-700 dark:text-sky-400 animate-spin" />
+            <span>
+              Extracting fields with Tesseract OCR + AI… This page refreshes automatically as soon
+              as extraction finishes (typically 5–15 seconds).
+            </span>
+          </span>
+          <button
+            type="button"
+            onClick={() => router.refresh()}
+            className="rounded-lg border border-sky-600/30 dark:border-sky-400/35 px-2.5 py-1 text-xs font-medium hover:bg-sky-500/15 transition-colors"
+          >
+            Check now
+          </button>
+        </div>
+      )}
+
       {status === 'needs_review' && (
-        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-200 flex items-center gap-2.5">
-          <ScanSearch className="w-4 h-4 shrink-0 text-amber-400" />
+        <div className="rounded-xl border border-amber-600/25 dark:border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-900 dark:text-amber-200 flex items-center gap-2.5">
+          <ScanSearch className="w-4 h-4 shrink-0 text-amber-700 dark:text-[#EFC352]" />
           <span>
             Check the highlighted fields against the page, then confirm. Nothing is final until you
             confirm.
