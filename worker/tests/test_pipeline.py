@@ -310,3 +310,17 @@ def test_process_endpoint_requires_worker_secret_and_returns_202(monkeypatch: py
         assert ok.json() == {"accepted": True}
 
     assert called == [("d1", "c1")]
+
+
+def test_safe_error_summary_flags_geoblocked_region() -> None:
+    from app.services.pipeline import _safe_error_summary
+
+    class FakeClientError(Exception):
+        code = 400
+        status = "FAILED_PRECONDITION"
+        message = "User location is not supported for the API use."
+
+    summary = _safe_error_summary(FakeClientError())
+    assert "FakeClientError" in summary
+    assert "location is not supported" in summary.lower()
+    assert "eastasia" in summary.lower()

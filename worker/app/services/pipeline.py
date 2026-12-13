@@ -32,6 +32,31 @@ def _utc_now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def _safe_error_summary(exc: Exception) -> str:
+    """Return a concise, secret-free error summary including HTTP status/reason if available."""
+    code = getattr(exc, "code", None)
+    status = getattr(exc, "status", None)
+    message = str(getattr(exc, "message", "") or exc)
+    lowered = message.lower()
+
+    hint = ""
+    if "location is not supported" in lowered:
+        hint = "User location is not supported for Gemini API (redeploy worker outside Hong Kong / eastasia)."
+    elif "api key not valid" in lowered or "api_key_invalid" in lowered:
+        hint = "Invalid GEMINI_API_KEY configured on worker."
+    elif "no longer available" in lowered or ("not found" in lowered and "model" in lowered):
+        hint = "Configured GEMINI_MODEL is unavailable."
+    elif "quota" in lowered or "resource_exhausted" in lowered:
+        hint = "Gemini API quota/rate limit exceeded."
+    elif "high demand" in lowered or "overloaded" in lowered or code == 503:
+        hint = "Gemini model temporarily overloaded; retry shortly."
+    elif code is not None or status:
+        hint = f"{code or ''} {status or ''}".strip()
+
+    prefix = f"extraction_failed: {type(exc).__name__}"
+    return f"{prefix} ({hint})" if hint else prefix
+
+
 def _capture_exception(exc: Exception) -> None:
     try:
         import sentry_sdk
@@ -217,7 +242,7 @@ def process_document_job(
     except Exception as exc:  # noqa: BLE001
         # Step 13: Capture to Sentry, mark failed, preserve OCR output if generated
         _capture_exception(exc)
-        err_code = f"extraction_failed: {type(exc).__name__}"
+        err_code = _safe_error_summary(exc)
         logger.error("Extraction failed document_id=%s error=%s", document_id, err_code)
         if ocr_pages:
             try:
