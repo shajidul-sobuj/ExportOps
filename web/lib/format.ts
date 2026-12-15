@@ -225,3 +225,14 @@ export function deadlineTone(days: number | null | undefined): 'err' | 'warn' | 
   if (days <= 14) return 'warn';
   return 'neutral';
 }
+
+/**
+ * Tone for a used-vs-limit balance (LC amount, UD quantity, plan quota):
+ * over the tolerance ceiling (or the limit when there is none) → err; over the base limit or ≥ 90% used → warn.
+ */
+export function balanceTone(used: number, limit: number, toleranceLimit?: number): 'err' | 'warn' | 'brand' {
+  const ceiling = toleranceLimit !== undefined && toleranceLimit > limit ? toleranceLimit : limit;
+  if (used > ceiling) return 'err';
+  if (used > limit || (limit > 0 && used / limit >= 0.9)) return 'warn';
+  return 'brand';
+}

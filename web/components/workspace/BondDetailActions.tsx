@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Lock, Trash2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 export function BondCloseButton({ bondId, status }: { bondId: string; status: string }) {
   const router = useRouter();
@@ -25,15 +26,10 @@ export function BondCloseButton({ bondId, status }: { bondId: string; status: st
   }
 
   return (
-    <button
-      type="button"
-      disabled={busy}
-      onClick={() => void handleClose()}
-      className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-surface-2 hover:bg-white/[0.06] px-3.5 py-2 text-xs font-medium text-ink-1 transition-colors"
-    >
-      <Lock className="w-3.5 h-3.5 text-ink-3" />
-      <span>{busy ? 'Closing...' : 'Mark closed'}</span>
-    </button>
+    <Button onClick={() => void handleClose()} loading={busy}>
+      {!busy && <Lock className="h-4 w-4" aria-hidden="true" />}
+      Mark closed
+    </Button>
   );
 }
 
@@ -61,14 +57,8 @@ export function DeleteUtilizationButton({
   }
 
   return (
-    <button
-      type="button"
-      disabled={busy}
-      onClick={() => void handleDelete()}
-      aria-label="Delete utilization"
-      className="p-1.5 rounded-lg text-ink-3 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
-    >
-      <Trash2 className="w-3.5 h-3.5" />
-    </button>
+    <Button size="icon-sm" variant="ghost" disabled={busy} onClick={() => void handleDelete()} aria-label="Delete utilization" className="hover:text-err">
+      <Trash2 className="h-4 w-4" aria-hidden="true" />
+    </Button>
   );
 }

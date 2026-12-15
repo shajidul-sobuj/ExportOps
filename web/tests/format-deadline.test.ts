@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deadlineTone, formatDaysLeft } from '@/lib/format';
+import { balanceTone, deadlineTone, formatDaysLeft } from '@/lib/format';
 
 describe('formatDaysLeft', () => {
   it('formats today, future, singular and overdue values', () => {
@@ -23,5 +23,19 @@ describe('deadlineTone', () => {
     expect(deadlineTone(14)).toBe('warn');
     expect(deadlineTone(15)).toBe('neutral');
     expect(deadlineTone(null)).toBe('neutral');
+  });
+});
+
+describe('balanceTone', () => {
+  it('is brand while comfortably under the limit', () => {
+    expect(balanceTone(50, 100)).toBe('brand');
+  });
+  it('warns at 90% of the limit or inside the tolerance band', () => {
+    expect(balanceTone(90, 100)).toBe('warn');
+    expect(balanceTone(103, 100, 105)).toBe('warn');
+  });
+  it('errors past the tolerance ceiling, or past the limit when there is no tolerance', () => {
+    expect(balanceTone(106, 100, 105)).toBe('err');
+    expect(balanceTone(101, 100)).toBe('err');
   });
 });

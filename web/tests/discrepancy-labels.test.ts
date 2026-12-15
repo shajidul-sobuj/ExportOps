@@ -21,3 +21,11 @@ describe('hasBengali', () => {
     expect(hasBengali(null)).toBe(false);
   });
 });
+
+describe('humanizeAction', () => {
+  it('maps known audit actions and falls back to readable words', async () => {
+    const { humanizeAction } = await import('@/lib/audit/labels');
+    expect(humanizeAction('lc.updated')).toBe('LC terms updated');
+    expect(humanizeAction('sample_data.load')).toBe('Sample data load');
+  });
+});

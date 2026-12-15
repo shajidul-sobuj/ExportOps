@@ -40,6 +40,7 @@ import type { ComplianceSheetRow } from '@/lib/ocr/parse-export-doc';
 import type { SchedulerTaskRow } from '@/lib/ocr/excel-sheet';
 import { daysUntilDhaka, deadlineTone, formatDaysLeft, formatDhakaDate, formatRelativeDhakaTime, formatMoney } from '@/lib/format';
 import { DOC_TYPE_LABELS, type DocType, type ShipmentStatus } from '@/lib/documents/constants';
+import { humanizeAction } from '@/lib/audit/labels';
 
 export interface RequiredDocChecklistRow {
   label: string;
@@ -54,29 +55,6 @@ export interface TimelineEntry {
 }
 
 type TabId = 'overview' | 'documents' | 'discrepancies' | 'sheet' | 'activity';
-
-function humanizeAuditAction(action: string): string {
-  switch (action) {
-    case 'document.processed':
-      return 'A document was read and is ready for review';
-    case 'document.confirm':
-      return 'Document confirmed';
-    case 'document.upload_init':
-      return 'Document uploaded';
-    case 'document.reopen':
-      return 'Document reopened for review';
-    case 'document.delete':
-      return 'Document deleted';
-    case 'shipment.create':
-      return 'Shipment created';
-    case 'shipment.update':
-      return 'Shipment details updated';
-    case 'discrepancy.status':
-      return 'Finding status changed';
-    default:
-      return action.replaceAll('.', ' ').replaceAll('_', ' ').replace(/^\w/, (c) => c.toUpperCase());
-  }
-}
 
 /** Latest document of a type (documents arrive newest first). */
 function latestOfType(documents: ShipmentDocumentItem[], type: string): ShipmentDocumentItem | undefined {
@@ -579,7 +557,7 @@ export default function ShipmentTabsClient({
                   <ol className="space-y-3 px-5 pb-5">
                     {timeline.slice(0, 6).map((ev) => (
                       <li key={ev.id} className="text-sm">
-                        <p className="text-ink-1">{humanizeAuditAction(ev.action)}</p>
+                        <p className="text-ink-1">{humanizeAction(ev.action)}</p>
                         <time dateTime={ev.created_at} className="text-xs text-ink-3">
                           {formatRelativeDhakaTime(ev.created_at)}
                         </time>
@@ -631,7 +609,7 @@ export default function ShipmentTabsClient({
               <ol className="divide-y divide-line">
                 {timeline.map((ev) => (
                   <li key={ev.id} className="flex flex-col gap-0.5 px-5 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
-                    <span className="text-ink-1">{humanizeAuditAction(ev.action)}</span>
+                    <span className="text-ink-1">{humanizeAction(ev.action)}</span>
                     <time dateTime={ev.created_at} className="shrink-0 text-xs text-ink-3">
                       {formatRelativeDhakaTime(ev.created_at)}
                     </time>

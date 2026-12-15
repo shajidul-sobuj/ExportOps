@@ -724,14 +724,8 @@ function resolveTableRows(store: TableMap, table: string): Record<string, unknow
       const matchedLc = lcs.find((l) => l.id === s.lc_id) ?? null;
       return {
         ...s,
-        lcs: matchedLc
-          ? {
-              id: matchedLc.id,
-              lc_number: matchedLc.lc_number,
-              currency: matchedLc.currency,
-              required_documents: matchedLc.required_documents,
-            }
-          : null,
+        // Embed the full LC row like PostgREST does, so pages selecting amount / expiry via the join see real values.
+        lcs: matchedLc ? { ...matchedLc } : null,
         documents: docs.filter((d) => d.shipment_id === s.id),
       };
     });

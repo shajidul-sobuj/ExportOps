@@ -2,7 +2,9 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { AlertOctagon, Pencil, Save, X } from 'lucide-react';
+import { Pencil } from 'lucide-react';
+import { Banner, Button, Field, Input } from '@/components/ui';
+import { Dialog, DialogClose, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 
 export interface LcEditableFields {
   id: string;
@@ -70,162 +72,65 @@ export default function LcEditModalButton({ lc }: { lc: LcEditableFields }) {
     }
   }
 
+  const fields: { id: string; label: string; value: string; set: (v: string) => void; type?: string; numeric?: boolean }[] = [
+    { id: 'lc-amount', label: `Amount (${lc.currency})`, value: amount, set: setAmount, type: 'number', numeric: true },
+    { id: 'lc-tol-plus', label: 'Tolerance + (%)', value: tolPlus, set: setTolPlus, type: 'number', numeric: true },
+    { id: 'lc-tol-minus', label: 'Tolerance − (%)', value: tolMinus, set: setTolMinus, type: 'number', numeric: true },
+    { id: 'lc-expiry', label: 'Expiry date', value: expiryDate, set: setExpiryDate, type: 'date' },
+    { id: 'lc-latest-ship', label: 'Latest shipment', value: latestShipDate, set: setLatestShipDate, type: 'date' },
+    { id: 'lc-presentation', label: 'Presentation (days)', value: presentationDays, set: setPresentationDays, type: 'number', numeric: true },
+    { id: 'lc-incoterm', label: 'Incoterm', value: incoterm, set: setIncoterm },
+    { id: 'lc-pol', label: 'Port of loading', value: pol, set: setPol },
+    { id: 'lc-pod', label: 'Port of discharge', value: pod, set: setPod },
+  ];
+
   return (
-    <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-surface-2 hover:bg-white/[0.06] px-3.5 py-2 text-xs font-medium text-ink-1 transition-colors"
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button>
+          <Pencil className="h-4 w-4" aria-hidden="true" />
+          Edit terms
+        </Button>
+      </DialogTrigger>
+      <DialogContent
+        size="lg"
+        title={
+          <>
+            Edit terms of <span className="font-mono">{lc.lc_number}</span>
+          </>
+        }
+        description="Changes are kept in the audit log as an amendment."
+        footer={
+          <>
+            <DialogClose asChild>
+              <Button variant="ghost">Cancel</Button>
+            </DialogClose>
+            <Button type="submit" form="lc-edit-form" variant="primary" loading={saving}>
+              Save terms
+            </Button>
+          </>
+        }
       >
-        <Pencil className="w-3.5 h-3.5 text-emerald-500" />
-        <span>Edit terms</span>
-      </button>
-
-      {open && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Edit LC terms"
-          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
-          onClick={() => setOpen(false)}
-        >
-          <form
-            onSubmit={handleSave}
-            onClick={(e) => e.stopPropagation()}
-            className="max-w-lg w-full rounded-2xl bg-surface-1 border border-line-strong p-6 space-y-4 shadow-2xl animate-scale-up"
-          >
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-semibold text-ink-1">
-                Edit LC Terms — <span className="font-mono">{lc.lc_number}</span>
-              </h2>
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                aria-label="Close modal"
-                className="p-1 text-ink-3 hover:text-ink-1"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            {error && (
-              <div
-                role="alert"
-                className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200 flex items-center gap-2"
-              >
-                <AlertOctagon className="w-4 h-4 shrink-0" />
-                <span>{error}</span>
-              </div>
-            )}
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-              <div>
-                <label className="block font-medium text-ink-2 mb-1">Amount ({lc.currency})</label>
-                <input
-                  type="number"
-                  step="any"
-                  required
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
-                  className="w-full rounded-xl bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1 font-mono"
-                />
-              </div>
-              <div>
-                <label className="block font-medium text-ink-2 mb-1">Tolerance + (%)</label>
-                <input
-                  type="number"
-                  step="any"
-                  value={tolPlus}
-                  onChange={(e) => setTolPlus(e.target.value)}
-                  className="w-full rounded-xl bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1 font-mono"
-                />
-              </div>
-              <div>
-                <label className="block font-medium text-ink-2 mb-1">Tolerance - (%)</label>
-                <input
-                  type="number"
-                  step="any"
-                  value={tolMinus}
-                  onChange={(e) => setTolMinus(e.target.value)}
-                  className="w-full rounded-xl bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1 font-mono"
-                />
-              </div>
-              <div>
-                <label className="block font-medium text-ink-2 mb-1">Expiry date</label>
-                <input
-                  type="date"
-                  value={expiryDate}
-                  onChange={(e) => setExpiryDate(e.target.value)}
-                  className="w-full rounded-xl bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1"
-                />
-              </div>
-              <div>
-                <label className="block font-medium text-ink-2 mb-1">Latest shipment</label>
-                <input
-                  type="date"
-                  value={latestShipDate}
-                  onChange={(e) => setLatestShipDate(e.target.value)}
-                  className="w-full rounded-xl bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1"
-                />
-              </div>
-              <div>
-                <label className="block font-medium text-ink-2 mb-1">Presentation (days)</label>
-                <input
-                  type="number"
-                  value={presentationDays}
-                  onChange={(e) => setPresentationDays(e.target.value)}
-                  className="w-full rounded-xl bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1 font-mono"
-                />
-              </div>
-              <div>
-                <label className="block font-medium text-ink-2 mb-1">Incoterm</label>
-                <input
-                  type="text"
-                  value={incoterm}
-                  onChange={(e) => setIncoterm(e.target.value)}
-                  className="w-full rounded-xl bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1"
-                />
-              </div>
-              <div>
-                <label className="block font-medium text-ink-2 mb-1">Port of loading</label>
-                <input
-                  type="text"
-                  value={pol}
-                  onChange={(e) => setPol(e.target.value)}
-                  className="w-full rounded-xl bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1"
-                />
-              </div>
-              <div>
-                <label className="block font-medium text-ink-2 mb-1">Port of discharge</label>
-                <input
-                  type="text"
-                  value={pod}
-                  onChange={(e) => setPod(e.target.value)}
-                  className="w-full rounded-xl bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1"
-                />
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-2 pt-2 border-t border-line">
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                className="rounded-xl border border-line-strong px-4 py-2 text-xs text-ink-2 hover:text-ink-1"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={saving}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs px-4 py-2 transition-colors"
-              >
-                <Save className="w-3.5 h-3.5" />
-                <span>{saving ? 'Saving...' : 'Save terms'}</span>
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-    </>
+        <form id="lc-edit-form" onSubmit={handleSave} className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          {fields.map((f) => (
+            <Field key={f.id} label={f.label} htmlFor={f.id}>
+              <Input
+                id={f.id}
+                type={f.type ?? 'text'}
+                step={f.type === 'number' ? 'any' : undefined}
+                className={f.numeric ? 'tabular-nums' : undefined}
+                value={f.value}
+                onChange={(e) => f.set(e.target.value)}
+              />
+            </Field>
+          ))}
+          {error && (
+            <Banner tone="err" className="sm:col-span-3">
+              {error}
+            </Banner>
+          )}
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }

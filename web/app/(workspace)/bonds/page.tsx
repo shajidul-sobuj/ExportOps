@@ -6,7 +6,12 @@ import BondsClient, {
   type LcRowItem,
 } from '@/components/workspace/BondsClient';
 
-export default async function BondsPage() {
+export default async function BondsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string | string[]; use?: string | string[] }>;
+}) {
+  const { tab, use } = await searchParams;
   const ctx = await getAuthContext();
   if (!ctx) {
     redirect('/login');
@@ -93,6 +98,8 @@ export default async function BondsPage() {
       lcs={lcs}
       bonds={bonds}
       shipments={(shipments ?? []).map((s) => ({ id: String(s.id), reference: String(s.reference) }))}
+      initialTab={tab === 'bonds' || typeof use === 'string' ? 'bonds' : 'lcs'}
+      initialUseId={typeof use === 'string' ? use : null}
     />
   );
 }

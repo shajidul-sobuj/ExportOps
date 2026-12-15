@@ -94,4 +94,15 @@ describe('Demo Testing Login API (/api/auth/demo)', () => {
       .eq('status', 'open');
     expect((openReset ?? []).length).toBe(3);
   });
+
+  it('embeds the full LC row on shipments so the bank pack shows amount and expiry', async () => {
+    resetDemoTables();
+    const { data: ships } = await createDemoSupabaseClient()
+      .from('shipments')
+      .select('*, lcs ( id, lc_number, currency, amount, tol_plus, expiry_date )');
+    const linked = (ships ?? []).find((s) => s.lcs);
+    expect(linked).toBeTruthy();
+    expect(Number(linked.lcs.amount)).toBeGreaterThan(0);
+    expect(linked.lcs.expiry_date).toMatch(/^\d{4}-\d{2}-\d{2}/);
+  });
 });
