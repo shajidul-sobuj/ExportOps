@@ -1,5 +1,12 @@
+import type { Metadata } from 'next';
 import { FileText } from 'lucide-react';
 import { siteValue } from '@/lib/site-config';
+
+export const metadata: Metadata = {
+  title: 'Terms',
+  description: 'Terms of service for the ExportOps pre-shipment document control platform.',
+  alternates: { canonical: '/terms' },
+};
 
 export default function TermsPage() {
   return (

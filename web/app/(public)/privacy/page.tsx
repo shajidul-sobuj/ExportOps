@@ -1,5 +1,12 @@
+import type { Metadata } from 'next';
 import { ShieldCheck } from 'lucide-react';
 import { siteValue, SITE_CONFIG } from '@/lib/site-config';
+
+export const metadata: Metadata = {
+  title: 'Privacy',
+  description: 'How ExportOps stores and processes your export documents and account data.',
+  alternates: { canonical: '/privacy' },
+};
 
 export default function PrivacyPage() {
   return (

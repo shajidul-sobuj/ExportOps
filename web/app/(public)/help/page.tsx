@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import {
   BookOpen,
   Camera,
@@ -40,6 +41,12 @@ const ARTICLES = [
     body: 'The free 30-day Pilot includes 20 shipments, 100 documents, and 3 seats. Configure English or বাংলা email digests and WhatsApp Business alerts in Settings. Upgrade anytime via SSLCommerz or generate an instant A4 Proforma / Tax Invoice for bank transfer or bKash.',
   },
 ];
+
+export const metadata: Metadata = {
+  title: 'Help',
+  description: 'How to upload documents, review OCR results, resolve discrepancies and print the Bank Pack in ExportOps.',
+  alternates: { canonical: '/help' },
+};
 
 export default function HelpPage() {
   return (

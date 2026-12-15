@@ -4,6 +4,7 @@ import '@fontsource-variable/inter';
 import '@fontsource-variable/jetbrains-mono';
 import '@fontsource-variable/noto-sans-bengali';
 import './globals.css';
+import { appUrl } from '@/lib/app-url';
 
 export const metadata: Metadata = {
   title: {
@@ -12,6 +13,15 @@ export const metadata: Metadata = {
   },
   description:
     'Validate export documents, reconcile bonded fabric, and clear Bangladesh RMG shipments before vessel cut-off.',
+  metadataBase: new URL(appUrl()),
+  applicationName: 'ExportOps',
+  openGraph: {
+    type: 'website',
+    siteName: 'ExportOps',
+    locale: 'en_US',
+    alternateLocale: ['bn_BD'],
+  },
+  twitter: { card: 'summary_large_image' },
 };
 
 const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('exportops-theme');if(t==='dark'){document.documentElement.classList.add('dark');}else{document.documentElement.classList.remove('dark');}}catch(e){}})();`;

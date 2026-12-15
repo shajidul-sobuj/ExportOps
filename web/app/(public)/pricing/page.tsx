@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -77,6 +78,12 @@ const TIERS = [
     highlight: false,
   },
 ];
+
+export const metadata: Metadata = {
+  title: 'Pricing',
+  description: 'Starter, Growth and Enterprise plans for Bangladesh RMG exporters. 30-day pilot, prices in USD and BDT.',
+  alternates: { canonical: '/pricing' },
+};
 
 export default function PricingPage() {
   return (
