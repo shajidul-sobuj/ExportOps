@@ -33,7 +33,7 @@ import {
   type BillingCurrency,
   type PaidPlan,
   type PaymentMethod,
-} from '@/lib/billing/sslcommerz';
+} from '@/lib/billing/plan-prices';
 import type { MemberRole } from '@/lib/auth/roles';
 
 export interface BillingInvoiceRow {
