@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 import { TONE_SOLID, TONE_TEXT, type Tone } from './badge';
 
 export function Skeleton({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div aria-hidden="true" className={cn('animate-pulse rounded-md bg-surface-2', className)} {...props} />;
+  return <div aria-hidden="true" className={cn('animate-pulse rounded-md bg-line/70', className)} {...props} />;
 }
 
 /** A card-shaped loading placeholder with n text lines. */
@@ -53,11 +53,14 @@ export function ErrorState({
   title = 'Something went wrong',
   description = 'We could not load this. Check your connection and try again.',
   onRetry,
+  action,
   className,
 }: {
   title?: React.ReactNode;
   description?: React.ReactNode;
   onRetry?: () => void;
+  /** Extra action shown beside Retry, e.g. a link back to the dashboard. */
+  action?: React.ReactNode;
   className?: string;
 }) {
   return (
@@ -67,15 +70,20 @@ export function ErrorState({
       </span>
       <p className="text-sm font-semibold text-ink-1">{title}</p>
       <p className="mt-1 max-w-sm text-sm text-ink-2">{description}</p>
-      {onRetry && (
-        <button
-          type="button"
-          onClick={onRetry}
-          className="mt-4 inline-flex h-9 items-center gap-2 rounded-lg border border-line-strong bg-surface-1 px-3.5 text-sm font-medium text-ink-1 hover:bg-surface-2"
-        >
-          <RotateCw className="h-4 w-4" aria-hidden="true" />
-          Retry
-        </button>
+      {(onRetry || action) && (
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+          {onRetry && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="inline-flex h-9 items-center gap-2 rounded-lg border border-line-strong bg-surface-1 px-3.5 text-sm font-medium text-ink-1 hover:bg-surface-2"
+            >
+              <RotateCw className="h-4 w-4" aria-hidden="true" />
+              Retry
+            </button>
+          )}
+          {action}
+        </div>
       )}
     </div>
   );

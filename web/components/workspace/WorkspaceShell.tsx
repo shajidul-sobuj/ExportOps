@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import {
+  AlertTriangle,
   Bell,
   Building2,
   Check,
@@ -32,6 +33,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { MemberRole } from '@/lib/auth/roles';
+import type { PlanNotice } from '@/lib/plans';
 import { cn } from '@/lib/utils';
 import BrandLogo from '@/components/domain/BrandLogo';
 import { LanguageProvider, useLanguage } from '@/components/domain/LanguageContext';
@@ -67,6 +69,8 @@ export interface WorkspaceShellProps {
   isPlatformAdmin: boolean;
   isPlatformAdminOnly?: boolean;
   isDemoMode?: boolean;
+  /** Pilot-ended or monthly-limit banner (§12.12), shown under the top bar. */
+  planNotice?: PlanNotice | null;
   children: React.ReactNode;
 }
 
@@ -150,6 +154,7 @@ function WorkspaceShellInner({
   isPlatformAdmin,
   isPlatformAdminOnly = false,
   isDemoMode = false,
+  planNotice = null,
   children,
 }: WorkspaceShellProps) {
   const router = useRouter();
@@ -530,6 +535,23 @@ function WorkspaceShellInner({
                 Exit demo
               </button>
             </form>
+          </div>
+        )}
+
+        {planNotice && (
+          <div
+            role="status"
+            className="flex flex-wrap items-center justify-between gap-2 border-b border-warn-solid/40 bg-warn-solid/10 px-4 py-2 text-sm text-ink-1 print:hidden sm:px-6"
+          >
+            <span className="inline-flex items-start gap-2">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warn" aria-hidden="true" />
+              {planNotice.message}
+            </span>
+            {role !== 'member' && (
+              <Link href="/settings#plan" className="font-semibold text-brand underline-offset-4 hover:underline">
+                Request upgrade
+              </Link>
+            )}
           </div>
         )}
 
