@@ -71,7 +71,9 @@ Companion to `IMPLEMENTATION.md` §12 (screens) and the three skills in `.agents
 
 - [x] Phase 0 — tokens, primitives, `/dev/ui`
 - [x] Phase 1 — shell and navigation
-- [ ] Phase 2 — core screens
-- [ ] Phase 3 — states and accessibility
-- [ ] Phase 4 — public site and onboarding
-- [ ] Phase 5 — verification
+- [x] Phase 2 — core screens
+- [x] Phase 3 — states and accessibility
+- [x] Phase 4 — public site and onboarding
+- [x] Phase 5 — verification
+
+Status (2026-12-15): all phases complete. `tsc`, 154 unit tests, `npm run build`, the visual/axe spec (40/40) and the existing e2e specs pass in demo mode. Live-Supabase e2e flows (`E2E_SUPABASE_ENABLED=1`) were not run.
