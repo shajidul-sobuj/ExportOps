@@ -220,6 +220,13 @@ export async function GET(request: NextRequest) {
     }
   }
 
+  // Housekeeping: drop rate-limit buckets idle for over a day (migration 0010). Never fatal.
+  try {
+    await admin.rpc('rate_limit_prune');
+  } catch {
+    // ignore
+  }
+
   return NextResponse.json({
     ok: true,
     expired_lcs: expiredLcs?.length ?? 0,

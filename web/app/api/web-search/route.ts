@@ -61,7 +61,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const rateLimited = enforceRateLimit(ctx.user.id, 'web-search', 30);
+  const rateLimited = await enforceRateLimit(ctx.user.id, 'web-search', 30);
   if (rateLimited) return rateLimited;
 
   let body: unknown;

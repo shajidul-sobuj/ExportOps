@@ -1,7 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import {
   checkRateLimit,
+  checkSharedRateLimit,
+  enforceRateLimit,
   RATE_LIMIT_UPLOAD_PROCESS,
   resetRateLimiterForTests,
 } from '@/lib/security/rate-limit';
@@ -49,6 +51,51 @@ describe('Day 9 Security Hardening: Rate Limiter, CSV Sanitizer & Company Delete
     expect(checkRateLimit('upload:user1', RATE_LIMIT_UPLOAD_PROCESS, start + 61_000).allowed).toBe(
       true
     );
+  });
+
+  describe('shared limiter (Postgres rate_limit_hit)', () => {
+    const env = { ...process.env };
+    beforeEach(() => {
+      process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://example.supabase.co';
+      process.env.SUPABASE_SERVICE_ROLE_KEY = 'service-role-test';
+    });
+    afterEach(() => {
+      process.env = { ...env };
+    });
+
+    it('uses the database verdict across instances and returns 429 when exhausted', async () => {
+      const rpc = vi.fn().mockResolvedValue({ data: [{ allowed: false, remaining: 0, reset_at: 'x' }], error: null });
+      mocks.createAdminClient.mockReturnValue({ rpc });
+      const res = await enforceRateLimit('user-1', 'ocr', 20);
+      expect(rpc).toHaveBeenCalledWith('rate_limit_hit', { p_key: 'ocr:user-1', p_limit: 20, p_window_seconds: 60 });
+      expect(res?.status).toBe(429);
+    });
+
+    it('allows the request when the database says so', async () => {
+      mocks.createAdminClient.mockReturnValue({
+        rpc: vi.fn().mockResolvedValue({ data: [{ allowed: true, remaining: 19 }], error: null }),
+      });
+      expect(await checkSharedRateLimit('ocr:user-2', 20)).toEqual({ allowed: true, remaining: 19, shared: true });
+      expect(await enforceRateLimit('user-2', 'ocr', 20)).toBeNull();
+    });
+
+    it('falls back to the in-memory window if the database call fails', async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      mocks.createAdminClient.mockReturnValue({
+        rpc: vi.fn().mockResolvedValue({ data: null, error: { message: 'function does not exist' } }),
+      });
+      const first = await checkSharedRateLimit('ocr:user-3', 1);
+      const second = await checkSharedRateLimit('ocr:user-3', 1);
+      expect(first).toEqual({ allowed: true, remaining: 0, shared: false });
+      expect(second.allowed).toBe(false);
+    });
+
+    it('stays in memory when the service role is not configured (demo / local)', async () => {
+      delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+      const res = await checkSharedRateLimit('ocr:user-4', 5);
+      expect(res.shared).toBe(false);
+      expect(mocks.createAdminClient).not.toHaveBeenCalled();
+    });
   });
 
   it('neutralizes CSV spreadsheet formula injection prefixes (=, +, -, @)', () => {

@@ -26,7 +26,7 @@ export async function POST(
   }
 
   const { user, activeCompany } = auth.ctx;
-  const limited = enforceRateLimit(user.id, 'doc_process', RATE_LIMIT_UPLOAD_PROCESS);
+  const limited = await enforceRateLimit(user.id, 'doc_process', RATE_LIMIT_UPLOAD_PROCESS);
   if (limited) return limited;
   const supabase = await createClient();
 

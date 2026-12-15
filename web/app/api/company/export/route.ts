@@ -9,7 +9,7 @@ export async function GET() {
   if (!auth.ok) return auth.response;
 
   const { user, activeCompany } = auth.ctx;
-  const limited = enforceRateLimit(user.id, 'company_export', RATE_LIMIT_MUTATION);
+  const limited = await enforceRateLimit(user.id, 'company_export', RATE_LIMIT_MUTATION);
   if (limited) return limited;
 
   const supabase = await createClient();

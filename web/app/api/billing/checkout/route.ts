@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
   if (!auth.ok) return auth.response;
 
   const { user, activeCompany } = auth.ctx;
-  const limited = enforceRateLimit(user.id, 'billing_checkout', RATE_LIMIT_MUTATION);
+  const limited = await enforceRateLimit(user.id, 'billing_checkout', RATE_LIMIT_MUTATION);
   if (limited) return limited;
 
   let body: unknown;

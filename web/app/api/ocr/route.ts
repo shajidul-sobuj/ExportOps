@@ -27,7 +27,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const rateLimited = enforceRateLimit(ctx.user.id, 'ocr', 20);
+  const rateLimited = await enforceRateLimit(ctx.user.id, 'ocr', 20);
   if (rateLimited) return rateLimited;
 
   let formData: FormData;
