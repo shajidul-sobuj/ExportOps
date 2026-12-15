@@ -1,5 +1,8 @@
 'use client';
 
+import { useLanguage } from '@/components/domain/LanguageContext';
+import { docTypeLabel } from '@/lib/i18n/labels';
+
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -27,7 +30,6 @@ import { cn } from '@/lib/utils';
 import { matchesDocStatusFilter, type StatusFilter } from '@/lib/documents/hub-filter';
 import {
   DOC_TYPES,
-  DOC_TYPE_LABELS,
   MAX_UPLOAD_BYTES,
   isAllowedMime,
   type DocStatus,
@@ -76,6 +78,7 @@ export default function DocumentsHubClient({
   canDelete?: boolean;
   initialStatus?: StatusFilter;
 }) {
+  const { locale } = useLanguage();
   const router = useRouter();
   const [docs, setDocs] = useState<DocumentHubRow[]>(initialDocuments);
   const [query, setQuery] = useState('');
@@ -115,7 +118,7 @@ export default function DocumentsHubClient({
       return (
         d.original_filename.toLowerCase().includes(q) ||
         (d.shipment_reference ?? '').toLowerCase().includes(q) ||
-        DOC_TYPE_LABELS[d.doc_type].toLowerCase().includes(q)
+        docTypeLabel(locale, d.doc_type).toLowerCase().includes(q)
       );
     });
   }, [docs, query, statusFilter, typeFilter]);
@@ -301,7 +304,7 @@ export default function DocumentsHubClient({
                 <option value="all">All types</option>
                 {DOC_TYPES.map((t) => (
                   <option key={t} value={t}>
-                    {DOC_TYPE_LABELS[t]}
+                    {docTypeLabel(locale, t)}
                   </option>
                 ))}
               </Select>
@@ -390,7 +393,7 @@ export default function DocumentsHubClient({
                             </div>
                           </div>
                         </Td>
-                        <Td className="whitespace-nowrap">{DOC_TYPE_LABELS[doc.doc_type]}</Td>
+                        <Td className="whitespace-nowrap">{docTypeLabel(locale, doc.doc_type)}</Td>
                         <Td className="whitespace-nowrap">
                           {doc.shipment_id && doc.shipment_reference ? (
                             <Link href={`/shipments/${doc.shipment_id}`} className="font-mono text-brand hover:underline">
@@ -424,7 +427,7 @@ export default function DocumentsHubClient({
                           {doc.original_filename}
                         </Link>
                         <p className="truncate text-xs text-ink-3">
-                          {DOC_TYPE_LABELS[doc.doc_type]}
+                          {docTypeLabel(locale, doc.doc_type)}
                           {doc.shipment_reference ? ` · ${doc.shipment_reference}` : ''} · {formatDhakaDate(doc.created_at)}
                         </p>
                       </div>
@@ -448,7 +451,7 @@ export default function DocumentsHubClient({
               <Select id="upload-type" value={uploadType} onChange={(e) => setUploadType(e.target.value as DocType)}>
                 {DOC_TYPES.map((t) => (
                   <option key={t} value={t}>
-                    {DOC_TYPE_LABELS[t]}
+                    {docTypeLabel(locale, t)}
                   </option>
                 ))}
               </Select>

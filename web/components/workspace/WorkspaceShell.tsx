@@ -34,6 +34,7 @@ import {
 } from 'lucide-react';
 import type { MemberRole } from '@/lib/auth/roles';
 import type { PlanNotice } from '@/lib/plans';
+import type { MessageKey, UiLocale } from '@/lib/i18n/translations';
 import { cn } from '@/lib/utils';
 import BrandLogo from '@/components/domain/BrandLogo';
 import { LanguageProvider, useLanguage } from '@/components/domain/LanguageContext';
@@ -71,12 +72,14 @@ export interface WorkspaceShellProps {
   isDemoMode?: boolean;
   /** Pilot-ended or monthly-limit banner (§12.12), shown under the top bar. */
   planNotice?: PlanNotice | null;
+  /** Interface language from the `exportops-lang` cookie. */
+  locale?: UiLocale;
   children: React.ReactNode;
 }
 
 interface NavItem {
   href: string;
-  labelKey: string;
+  labelKey: MessageKey;
   icon: LucideIcon;
 }
 
@@ -110,7 +113,7 @@ function isActive(pathname: string, href: string): boolean {
 
 export default function WorkspaceShell(props: WorkspaceShellProps) {
   return (
-    <LanguageProvider>
+    <LanguageProvider initialLocale={props.locale ?? 'en'}>
       <ToastProvider>
         <RealtimeProvider
           activeCompanyId={props.activeCompanyId}
@@ -220,8 +223,8 @@ function WorkspaceShellInner({
   );
   const tools = isPlatformAdminOnly ? [] : TOOLS_NAV;
   const footerNav: NavItem[] = [
-    ...(isPlatformAdminOnly ? [] : [{ href: '/settings', labelKey: 'nav.settings', icon: Settings }]),
-    ...(isPlatformAdmin ? [{ href: '/admin', labelKey: 'nav.admin', icon: ShieldCheck }] : []),
+    ...(isPlatformAdminOnly ? [] : [{ href: '/settings', labelKey: 'nav.settings' as const, icon: Settings }]),
+    ...(isPlatformAdmin ? [{ href: '/admin', labelKey: 'nav.admin' as const, icon: ShieldCheck }] : []),
   ];
   const homeHref = isPlatformAdminOnly ? '/admin' : '/dashboard';
   const userInitial = (userEmail[0] || 'U').toUpperCase();
@@ -381,7 +384,7 @@ function WorkspaceShellInner({
   }
 
   return (
-    <div className="flex min-h-screen bg-app text-ink-1">
+    <div lang={locale} className="flex min-h-screen bg-app text-ink-1">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:rounded-lg focus:bg-surface-1 focus:px-3 focus:py-2 focus:text-sm focus:shadow-lg"

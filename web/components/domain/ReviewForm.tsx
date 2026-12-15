@@ -1,5 +1,8 @@
 'use client';
 
+import { useLanguage } from '@/components/domain/LanguageContext';
+import { docTypeLabel } from '@/lib/i18n/labels';
+
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -36,7 +39,7 @@ import {
   getMissingConfirmFields,
   type FieldBox,
 } from '@/lib/schemas/extraction';
-import { DOC_TYPE_LABELS, type DocStatus, type DocType } from '@/lib/documents/constants';
+import { type DocStatus, type DocType } from '@/lib/documents/constants';
 
 export interface ReviewFormProps {
   documentId: string;
@@ -65,6 +68,7 @@ export default function ReviewForm({
   fieldBoxes,
   warnings,
 }: ReviewFormProps) {
+  const { locale } = useLanguage();
   const router = useRouter();
   const baseData = useMemo(
     () => ({ ...emptyExtractionFor(docType), ...(initialData ?? {}) }),
@@ -497,7 +501,7 @@ export default function ReviewForm({
         title={<span className="break-all">{originalFilename}</span>}
         meta={
           <>
-            <Badge tone="neutral">{DOC_TYPE_LABELS[docType]}</Badge>
+            <Badge tone="neutral">{docTypeLabel(locale, docType)}</Badge>
             <DocStatusChip status={status} />
             {pageCount > 1 && <span className="text-xs tabular-nums text-ink-3">{pageCount} pages</span>}
           </>

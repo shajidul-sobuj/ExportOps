@@ -3,13 +3,14 @@ import { getAuthContext } from '@/lib/auth/tenancy';
 import WorkspaceShell from '@/components/workspace/WorkspaceShell';
 import { getPlanNotice } from '@/lib/plans';
 import { getMonthlyUsage } from '@/lib/usage';
+import { getLocale } from '@/lib/i18n/server';
 
 export default async function WorkspaceLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const ctx = await getAuthContext();
+  const [ctx, locale] = await Promise.all([getAuthContext(), getLocale()]);
   if (!ctx) {
     redirect('/login');
   }
@@ -17,6 +18,7 @@ export default async function WorkspaceLayout({
     if (ctx.isPlatformAdmin) {
       return (
         <WorkspaceShell
+          locale={locale}
           companyName="ExportOps Platform"
           companies={[]}
           plan="admin"
@@ -42,6 +44,7 @@ export default async function WorkspaceLayout({
 
   return (
     <WorkspaceShell
+      locale={locale}
       planNotice={planNotice}
       activeCompanyId={ctx.activeCompany.id}
       companyName={ctx.activeCompany.name}

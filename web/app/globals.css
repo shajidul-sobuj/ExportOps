@@ -153,6 +153,20 @@
   line-height: 1.65;
 }
 
+/* Bengali interface (workspace root carries lang="bn"): conjuncts and matras need zero tracking
+   and a little more leading than Latin headings. Monospace IDs (R01, LC numbers) keep their spacing. */
+:lang(bn) [class*='tracking-']:not(.font-mono) {
+  letter-spacing: 0;
+}
+
+:lang(bn) :is(h1, h2, h3, .leading-tight, .leading-snug) {
+  line-height: 1.4;
+}
+
+:lang(bn) .uppercase:not(.font-mono) {
+  text-transform: none;
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }

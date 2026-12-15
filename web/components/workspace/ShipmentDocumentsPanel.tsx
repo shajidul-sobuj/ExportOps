@@ -1,5 +1,8 @@
 'use client';
 
+import { useLanguage } from '@/components/domain/LanguageContext';
+import { docTypeLabel } from '@/lib/i18n/labels';
+
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -24,7 +27,6 @@ import { createClient, isSupabaseBrowserConfigured } from '@/lib/supabase/client
 import { DocStatusChip } from '@/components/domain/StatusChip';
 import {
   DOC_TYPES,
-  DOC_TYPE_LABELS,
   MAX_UPLOAD_BYTES,
   isAllowedMime,
   type DocStatus,
@@ -73,6 +75,7 @@ export default function ShipmentDocumentsPanel({
   autoFocusUpload?: boolean;
   canDelete?: boolean;
 }) {
+  const { locale } = useLanguage();
   const [documents, setDocuments] = useState<ShipmentDocumentItem[]>(initialDocuments);
   const [docType, setDocType] = useState<DocType>('invoice');
   const [uploading, setUploading] = useState(false);
@@ -333,7 +336,7 @@ export default function ShipmentDocumentsPanel({
             >
               {DOC_TYPES.map((t) => (
                 <option key={t} value={t}>
-                  {DOC_TYPE_LABELS[t]}
+                  {docTypeLabel(locale, t)}
                 </option>
               ))}
             </select>
@@ -438,7 +441,7 @@ export default function ShipmentDocumentsPanel({
                       </div>
                       <div className="mt-0.5 text-xs text-ink-3 flex flex-wrap items-center gap-2">
                         <span className="font-medium text-ink-2">
-                          {DOC_TYPE_LABELS[doc.doc_type]}
+                          {docTypeLabel(locale, doc.doc_type)}
                         </span>
                         <span>&middot;</span>
                         <span className="font-mono">{(doc.size_bytes / 1024).toFixed(0)} KB</span>

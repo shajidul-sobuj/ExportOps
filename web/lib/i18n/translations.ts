@@ -1,78 +1,67 @@
+/**
+ * Interface strings for the workspace in English and বাংলা.
+ *
+ * - Each area keeps its strings in `lib/i18n/messages/<area>.ts`. The `bn` object must
+ *   `satisfies Record<keyof typeof en, string>`, so a missing or extra Bengali key fails the type check.
+ * - Text read from customer documents is never translated (Bengali stays verbatim, numbers stay
+ *   in Latin digits, as printed). Only interface chrome is translated.
+ * - Placeholders use `{name}`. Count-dependent English strings use `_one` / `_other` keys via `tn()`;
+ *   Bengali uses the `_other` form for every count.
+ * - Terminology follows `docs/BN_GLOSSARY.md`.
+ */
+import { shellMessages } from './messages/shell';
+import { commonMessages } from './messages/common';
+
 export type UiLocale = 'en' | 'bn';
 
-export const UI_STRINGS: Record<UiLocale, Record<string, string>> = {
-  en: {
-    'nav.dashboard': 'Dashboard',
-    'nav.shipments': 'Shipments',
-    'nav.ports': 'World Ports',
-    'nav.documents': 'Documents',
-    'nav.bonds': 'LCs & Bonds',
-    'nav.research': 'Research & OCR',
-    'nav.notifications': 'Notifications',
-    'nav.settings': 'Settings',
-    'nav.admin': 'Admin Console',
-    'nav.new_shipment': 'New shipment',
-    'nav.sign_out': 'Sign out',
-    'group.operations': 'Operations',
-    'group.monitoring': 'Alerts',
-    'group.workspace': 'Workspace',
-    'group.tools': 'Tools',
-    'nav.help': 'Help',
-    'nav.theme_dark': 'Dark theme',
-    'nav.theme_light': 'Light theme',
-    'nav.language': 'বাংলা interface',
-    'nav.more': 'More',
-    'header.new_shipment': 'New Shipment',
-    'header.document_hub': 'Document Hub',
-    'header.review_studio': 'Review Studio',
-    'header.bondiq': 'BondIQ — LCs & Bonds',
-    'header.ports': 'World Ports & Sea Lanes',
-    'header.research': 'Trade Research & Bengali OCR',
-    'header.admin': 'Platform Admin',
-    'header.invoice': 'Billing Invoice',
-    'header.bank_pack': 'Bank Submission Pack',
-    'header.search_placeholder': 'Search...',
-    'settings.language_label': 'Interface language:',
-    'switcher.workspaces': 'Switch workspace',
-    'switcher.add_company': 'Add factory / client',
-  },
-  bn: {
-    'nav.dashboard': 'ড্যাশবোর্ড',
-    'nav.shipments': 'শিপমেন্ট',
-    'nav.ports': 'ওয়ার্ল্ড পোর্টস',
-    'nav.documents': 'ডকুমেন্ট হাব',
-    'nav.bonds': 'এলসি ও বন্ড',
-    'nav.research': 'রিসার্চ ও ওসিআর',
-    'nav.notifications': 'বিজ্ঞপ্তি',
-    'nav.settings': 'সেটিংস',
-    'nav.admin': 'অ্যাডমিন কনসোল',
-    'nav.new_shipment': 'নতুন শিপমেন্ট',
-    'nav.sign_out': 'সাইন আউট',
-    'group.operations': 'অপারেশনস',
-    'group.monitoring': 'সতর্কতা',
-    'group.workspace': 'ওয়ার্কস্পেস',
-    'group.tools': 'টুলস',
-    'nav.help': 'সাহায্য',
-    'nav.theme_dark': 'ডার্ক থিম',
-    'nav.theme_light': 'লাইট থিম',
-    'nav.language': 'English interface',
-    'nav.more': 'আরও',
-    'header.new_shipment': 'নতুন শিপমেন্ট',
-    'header.document_hub': 'ডকুমেন্ট হাব',
-    'header.review_studio': 'রিভিউ স্টুডিও',
-    'header.bondiq': 'বন্ডআইকিউ — এলসি ও বন্ড',
-    'header.ports': 'বিশ্বব্যাপী পোর্ট ও সমুদ্রপথ',
-    'header.research': 'ট্রেড রিসার্চ ও বাংলা ওসিআর',
-    'header.admin': 'প্ল্যাটফর্ম অ্যাডমিন',
-    'header.invoice': 'বিলিং ইনভয়েস',
-    'header.bank_pack': 'ব্যাংক সাবমিশন প্যাক',
-    'header.search_placeholder': 'খুঁজুন...',
-    'settings.language_label': 'ইন্টারফেস ভাষা:',
-    'switcher.workspaces': 'কোম্পানি পরিবর্তন করুন',
-    'switcher.add_company': 'নতুন ফ্যাক্টরি / ক্লায়েন্ট যোগ করুন',
-  },
+export const LOCALE_COOKIE = 'exportops-lang';
+
+const en = {
+  ...shellMessages.en,
+  ...commonMessages.en,
 };
 
-export function translate(locale: UiLocale, key: string): string {
-  return UI_STRINGS[locale]?.[key] ?? UI_STRINGS.en[key] ?? key;
+const bn: Record<keyof typeof en, string> = {
+  ...shellMessages.bn,
+  ...commonMessages.bn,
+};
+
+export type MessageKey = keyof typeof en;
+export type MessageVars = Record<string, string | number>;
+
+export const UI_STRINGS: Record<UiLocale, Record<string, string>> = { en, bn };
+
+export function parseLocale(value: string | undefined | null): UiLocale {
+  return value === 'bn' ? 'bn' : 'en';
+}
+
+function interpolate(template: string, vars?: MessageVars): string {
+  if (!vars) return template;
+  return template.replace(/\{(\w+)\}/g, (match, name: string) => (name in vars ? String(vars[name]) : match));
+}
+
+/** Look up a string; falls back to English, then to the key itself. */
+export function translate(locale: UiLocale, key: string, vars?: MessageVars): string {
+  const template = UI_STRINGS[locale]?.[key] ?? UI_STRINGS.en[key] ?? key;
+  return interpolate(template, vars);
+}
+
+/** Count-aware lookup: `${key}_one` for exactly 1 in English, otherwise `${key}_other`. `{count}` is filled in. */
+export function translateCount(locale: UiLocale, key: string, count: number, vars?: MessageVars): string {
+  const form = locale === 'en' && count === 1 ? 'one' : 'other';
+  return translate(locale, `${key}_${form}`, { count, ...vars });
+}
+
+export interface Translator {
+  locale: UiLocale;
+  t: (key: MessageKey, vars?: MessageVars) => string;
+  tn: (key: string, count: number, vars?: MessageVars) => string;
+}
+
+export function createTranslator(locale: UiLocale): Translator {
+  return {
+    locale,
+    t: (key, vars) => translate(locale, key, vars),
+    tn: (key, count, vars) => translateCount(locale, key, count, vars),
+  };
 }

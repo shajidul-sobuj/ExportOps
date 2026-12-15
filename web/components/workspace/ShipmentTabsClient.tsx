@@ -1,5 +1,8 @@
 'use client';
 
+import { useLanguage } from '@/components/domain/LanguageContext';
+import { docTypeLabel } from '@/lib/i18n/labels';
+
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -39,7 +42,7 @@ import {
 import type { ComplianceSheetRow } from '@/lib/ocr/parse-export-doc';
 import type { SchedulerTaskRow } from '@/lib/ocr/excel-sheet';
 import { daysUntilDhaka, deadlineTone, formatDaysLeft, formatDhakaDate, formatRelativeDhakaTime, formatMoney } from '@/lib/format';
-import { DOC_TYPE_LABELS, type DocType, type ShipmentStatus } from '@/lib/documents/constants';
+import { type DocType, type ShipmentStatus } from '@/lib/documents/constants';
 import { humanizeAction } from '@/lib/audit/labels';
 
 export interface RequiredDocChecklistRow {
@@ -101,6 +104,7 @@ export default function ShipmentTabsClient({
   initialSheetRows?: ComplianceSheetRow[];
   canDeleteDocs?: boolean;
 }) {
+  const { locale } = useLanguage();
   const router = useRouter();
   const { notify } = useToast();
   const [tab, setTab] = useState<TabId>(initialTab ?? (autoFocusUpload ? 'documents' : 'overview'));
@@ -201,7 +205,7 @@ export default function ShipmentTabsClient({
   if (reviewDoc) {
     primary = (
       <Button asChild variant="primary">
-        <Link href={`/documents/${reviewDoc.id}/review`}>Review {(DOC_TYPE_LABELS[reviewDoc.doc_type as DocType] ?? 'document').toLowerCase()}</Link>
+        <Link href={`/documents/${reviewDoc.id}/review`}>Review {(docTypeLabel(locale, reviewDoc.doc_type as DocType) ?? 'document').toLowerCase()}</Link>
       </Button>
     );
   } else if (openErrors > 0) {

@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+import { commonMessages } from '@/lib/i18n/messages/common';
+import { shellMessages } from '@/lib/i18n/messages/shell';
+import { createTranslator, parseLocale, translate, translateCount, UI_STRINGS } from '@/lib/i18n/translations';
+import { docStatusLabel, docTypeLabel, DOC_TYPE_KEYS, shipmentStatusLabel } from '@/lib/i18n/labels';
+import { DOC_STATUSES, SHIPMENT_STATUSES } from '@/lib/documents/constants';
+
+const MODULES = { shell: shellMessages, common: commonMessages };
+
+function placeholders(s: string): string[] {
+  return [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+}
+
+const BENGALI = /[ঀ-৿]/;
+
+describe('i18n dictionaries', () => {
+  it('has no key defined in two message modules (spreads would silently overwrite)', () => {
+    const seen = new Map<string, string>();
+    for (const [name, mod] of Object.entries(MODULES)) {
+      for (const key of Object.keys(mod.en)) {
+        expect(seen.get(key), `${key} is in both ${seen.get(key)} and ${name}`).toBeUndefined();
+        seen.set(key, name);
+      }
+    }
+  });
+
+  it('gives every English key a non-empty Bengali string with the same placeholders', () => {
+    for (const key of Object.keys(UI_STRINGS.en)) {
+      const bn = UI_STRINGS.bn[key];
+      expect(bn, key).toBeTruthy();
+      expect(placeholders(bn), key).toEqual(placeholders(UI_STRINGS.en[key]));
+    }
+    expect(Object.keys(UI_STRINGS.bn).sort()).toEqual(Object.keys(UI_STRINGS.en).sort());
+  });
+
+  it('writes Bengali strings in Bengali script', () => {
+    // Strings that are product names, codes or symbols on purpose.
+    const latinAllowed = new Set(Object.keys(UI_STRINGS.en).filter((k) => !BENGALI.test(UI_STRINGS.bn[k])));
+    const unexpected = [...latinAllowed].filter((k) => UI_STRINGS.bn[k] === UI_STRINGS.en[k] && /[a-z]{4,}/.test(UI_STRINGS.en[k]));
+    expect(unexpected).toEqual([]);
+  });
+
+  it('keeps count forms paired', () => {
+    for (const key of Object.keys(UI_STRINGS.en)) {
+      if (key.endsWith('_one')) expect(UI_STRINGS.en[key.replace(/_one$/, '_other')], key).toBeTruthy();
+    }
+  });
+
+  it('labels every status and document type in both languages', () => {
+    for (const locale of ['en', 'bn'] as const) {
+      for (const s of DOC_STATUSES) expect(docStatusLabel(locale, s)).not.toMatch(/^status\./);
+      for (const s of SHIPMENT_STATUSES) expect(shipmentStatusLabel(locale, s)).not.toMatch(/^status\./);
+      for (const d of DOC_TYPE_KEYS) expect(docTypeLabel(locale, d)).not.toMatch(/^doctype\./);
+    }
+    expect(docTypeLabel('bn', null)).toBe(translate('bn', 'doctype.other'));
+  });
+
+  it('interpolates, counts and parses locales', () => {
+    expect(translateCount('en', 'count.shipments', 1)).toBe('1 shipment');
+    expect(translateCount('en', 'count.shipments', 3)).toBe('3 shipments');
+    expect(translateCount('bn', 'count.shipments', 3)).toBe('3টি শিপমেন্ট');
+    expect(parseLocale('bn')).toBe('bn');
+    expect(parseLocale('fr')).toBe('en');
+    expect(parseLocale(undefined)).toBe('en');
+    expect(createTranslator('bn').t('nav.dashboard')).toBe('ড্যাশবোর্ড');
+  });
+});
