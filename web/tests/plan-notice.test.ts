@@ -19,6 +19,7 @@ describe('getPlanNotice', () => {
     });
     expect(notice).toEqual({
       kind: 'limit_reached',
+      planLabel: 'Starter',
       message: "You've reached this month's limit on your Starter plan. Request an upgrade to continue.",
     });
   });

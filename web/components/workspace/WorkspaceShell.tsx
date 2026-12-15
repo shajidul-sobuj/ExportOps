@@ -169,6 +169,7 @@ function WorkspaceShellInner({
   const [switchingId, setSwitchingId] = useState<string | null>(null);
   const [dark, toggleTheme] = useTheme();
   const bn = locale === 'bn' ? 'font-bengali' : '';
+  const roleLabel = role === 'owner' || role === 'admin' || role === 'member' ? t(`role.${role}`) : role;
 
   useEffect(() => {
     try {
@@ -264,7 +265,7 @@ function WorkspaceShellInner({
         <DropdownMenuTrigger asChild>
           <button
             type="button"
-            aria-label={compact ? `Switch workspace (${companyName})` : undefined}
+            aria-label={compact ? t('shell.switch_workspace', { company: companyName }) : undefined}
             className={cn(
               'flex items-center gap-2 rounded-lg border border-line bg-surface-1 text-left transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40',
               compact ? 'mx-auto h-9 w-9 justify-center' : 'w-full px-2.5 py-2'
@@ -276,7 +277,7 @@ function WorkspaceShellInner({
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium text-ink-1">{companyName}</span>
                   <span className="block truncate text-xs capitalize text-ink-3">
-                    {plan} plan · {role}
+                    {t('shell.plan_line', { plan, role: roleLabel })}
                   </span>
                 </span>
                 <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-ink-3" aria-hidden="true" />
@@ -297,7 +298,7 @@ function WorkspaceShellInner({
                     {c.plan} · {c.role}
                   </span>
                 </span>
-                {current && <Check className="!text-brand" aria-label="Current workspace" />}
+                {current && <Check className="!text-brand" aria-label={t('shell.current_workspace')} />}
               </DropdownMenuItem>
             );
           })}
@@ -344,7 +345,7 @@ function WorkspaceShellInner({
             ))}
         </div>
 
-        <nav aria-label="Workspace" className={cn('flex-1 space-y-5 overflow-y-auto py-4', compact ? 'px-2' : 'px-3')}>
+        <nav aria-label={t('shell.nav_label')} className={cn('flex-1 space-y-5 overflow-y-auto py-4', compact ? 'px-2' : 'px-3')}>
           <ul className="space-y-0.5">
             {primary.map((item) => (
               <li key={item.href}>
@@ -402,15 +403,15 @@ function WorkspaceShellInner({
         <div className="sticky top-0 flex h-screen flex-col">
         <div className={cn('flex h-14 items-center border-b border-line', collapsed ? 'justify-center px-2' : 'justify-between px-4')}>
           {!collapsed && (
-            <Link href={homeHref} className="min-w-0" aria-label="ExportOps home">
+            <Link href={homeHref} className="min-w-0" aria-label={t('shell.home')}>
               <BrandLogo size="sm" />
             </Link>
           )}
-          <Tooltip content={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} side="right">
+          <Tooltip content={collapsed ? t('shell.expand_sidebar') : t('shell.collapse_sidebar')} side="right">
             <button
               type="button"
               onClick={() => setCollapsedPersist(!collapsed)}
-              aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              aria-label={collapsed ? t('shell.expand_sidebar') : t('shell.collapse_sidebar')}
               className="rounded-md p-1.5 text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
             >
               {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
@@ -426,11 +427,11 @@ function WorkspaceShellInner({
         <DialogPrimitive.Portal>
           <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/50 data-[state=open]:animate-fade-in lg:hidden" />
           <DialogPrimitive.Content className="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col border-r border-line bg-surface-1 shadow-2xl focus:outline-none data-[state=open]:animate-slide-in-left lg:hidden">
-            <DialogPrimitive.Title className="sr-only">Navigation</DialogPrimitive.Title>
-            <DialogPrimitive.Description className="sr-only">Workspace pages and settings</DialogPrimitive.Description>
+            <DialogPrimitive.Title className="sr-only">{t('shell.navigation')}</DialogPrimitive.Title>
+            <DialogPrimitive.Description className="sr-only">{t('shell.navigation_desc')}</DialogPrimitive.Description>
             <div className="flex h-14 items-center justify-between border-b border-line px-4">
               <BrandLogo size="sm" />
-              <DialogPrimitive.Close aria-label="Close navigation" className="rounded-md p-1.5 text-ink-3 hover:bg-surface-2 hover:text-ink-1">
+              <DialogPrimitive.Close aria-label={t('shell.close_navigation')} className="rounded-md p-1.5 text-ink-3 hover:bg-surface-2 hover:text-ink-1">
                 <X className="h-5 w-5" />
               </DialogPrimitive.Close>
             </div>
@@ -444,12 +445,12 @@ function WorkspaceShellInner({
           <button
             type="button"
             onClick={() => setMobileOpen(true)}
-            aria-label="Open navigation"
+            aria-label={t('shell.open_navigation')}
             className="rounded-md p-2 text-ink-2 hover:bg-surface-2 hover:text-ink-1 lg:hidden"
           >
             <Menu className="h-5 w-5" />
           </button>
-          <Link href={homeHref} className="min-w-0 lg:hidden" aria-label="ExportOps home">
+          <Link href={homeHref} className="min-w-0 lg:hidden" aria-label={t('shell.home')}>
             <BrandLogo size="sm" />
           </Link>
 
@@ -472,7 +473,7 @@ function WorkspaceShellInner({
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
-                  aria-label={`Account menu for ${userEmail}`}
+                  aria-label={t('shell.account_menu', { email: userEmail })}
                   className="flex h-9 items-center gap-2 rounded-lg px-1.5 text-sm text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
                 >
                   <span aria-hidden="true" className="flex h-7 w-7 items-center justify-center rounded-full bg-brand text-xs font-semibold text-brand-fg">
@@ -486,7 +487,7 @@ function WorkspaceShellInner({
                     {userEmail}
                   </p>
                   <p className="mt-0.5 text-xs capitalize text-ink-3">
-                    {isPlatformAdminOnly ? 'Platform admin' : `${role} · ${companyName}`}
+                    {isPlatformAdminOnly ? t('shell.platform_admin') : `${roleLabel} · ${companyName}`}
                   </p>
                 </div>
                 <DropdownMenuSeparator />
@@ -531,12 +532,12 @@ function WorkspaceShellInner({
             <span className="inline-flex items-center gap-2">
               <FlaskConical className="h-3.5 w-3.5 shrink-0 text-brand" aria-hidden="true" />
               <span>
-                <strong className="font-semibold text-ink-1">Demo workspace.</strong> Sample data only; changes reset when you sign out.
+                <strong className="font-semibold text-ink-1">{t('shell.demo_title')}</strong> {t('shell.demo_body')}
               </span>
             </span>
             <form action="/auth/signout" method="post">
               <button type="submit" className="font-semibold text-brand underline-offset-4 hover:underline">
-                Exit demo
+                {t('shell.exit_demo')}
               </button>
             </form>
           </div>
@@ -549,11 +550,13 @@ function WorkspaceShellInner({
           >
             <span className="inline-flex items-start gap-2">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warn" aria-hidden="true" />
-              {planNotice.message}
+              {planNotice.kind === 'pilot_ended'
+                ? t('shell.plan_pilot_ended')
+                : t('shell.plan_limit_reached', { plan: planNotice.planLabel })}
             </span>
             {role !== 'member' && (
               <Link href="/settings#plan" className="font-semibold text-brand underline-offset-4 hover:underline">
-                Request upgrade
+                {t('shell.request_upgrade')}
               </Link>
             )}
           </div>
@@ -567,7 +570,7 @@ function WorkspaceShellInner({
       {/* Mobile bottom navigation: 4 core destinations + menu */}
       {!isPlatformAdminOnly && (
         <nav
-          aria-label="Quick navigation"
+          aria-label={t('shell.quick_nav')}
           className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-surface-1/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md print:hidden lg:hidden"
         >
           {MOBILE_DOCK.map((tab) => {

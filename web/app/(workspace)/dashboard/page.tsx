@@ -42,30 +42,34 @@ import {
   formatRelativeDhakaTime,
   todayDhakaIso,
 } from '@/lib/format';
-import { DOC_TYPE_LABELS, type DocStatus, type DocType, type ShipmentStatus } from '@/lib/documents/constants';
+import type { DocStatus, ShipmentStatus } from '@/lib/documents/constants';
+import { getTranslator } from '@/lib/i18n/server';
+import { docTypeLabel } from '@/lib/i18n/labels';
+import type { Translator } from '@/lib/i18n/translations';
 
-function describeAuditText(action: string, after: Record<string, unknown> | null): string {
+function describeAuditText(t: Translator['t'], action: string, after: Record<string, unknown> | null): string {
+  const ref = (v: unknown) => (v ? String(v) : '');
   switch (action) {
     case 'document.confirm':
-      return `Confirmed document${after?.invoice_number ? ` ${after.invoice_number}` : after?.lc_number ? ` ${after.lc_number}` : ''}`;
+      return t('audit.document_confirmed', { ref: ref(after?.invoice_number ?? after?.lc_number) });
     case 'document.processed':
-      return 'A document was read and is ready for review';
+      return t('audit.document_processed');
     case 'shipment.create':
-      return `Created shipment ${after?.reference ?? ''}`.trim();
+      return t('audit.shipment_created', { ref: ref(after?.reference) });
     case 'lc.updated':
-      return 'Updated LC terms';
+      return t('audit.lc_updated');
     case 'lc.closed':
-      return 'Closed an LC';
+      return t('audit.lc_closed');
     case 'bond.create':
-      return `Added bond entry ${after?.reference_no ?? ''}`.trim();
+      return t('audit.bond_entry_added', { ref: ref(after?.reference_no) });
     case 'bond.utilization_override':
-      return 'Recorded bond use above the remaining balance';
+      return t('audit.bond_overdraw');
     case 'member.invite':
-      return `Invited ${after?.email ?? 'a teammate'}`;
+      return t('audit.member_invited', { email: after?.email ? String(after.email) : t('audit.a_teammate') });
     case 'billing.invoice_created':
-      return `Created invoice ${after?.invoice_number ?? ''}`.trim();
+      return t('audit.invoice_created', { ref: ref(after?.invoice_number) });
     case 'company.create':
-      return 'Created the company workspace';
+      return t('audit.company_created');
     default:
       return action.replaceAll('.', ' ').replaceAll('_', ' ');
   }
@@ -89,6 +93,7 @@ export default async function DashboardPage() {
   }
 
   const supabase = await createClient();
+  const { t, tn, locale } = await getTranslator();
   const companyId = ctx.activeCompany.id;
 
   const [
@@ -158,8 +163,8 @@ export default async function DashboardPage() {
       const manual = (s.manual_checklist as Record<string, boolean> | null) ?? {};
       const confirmed = new Set(docs.filter((d) => d.status === 'confirmed').map((d) => String(d.doc_type)));
       const missing: string[] = [];
-      if (!confirmed.has('invoice') && !manual['Commercial Invoice']) missing.push('Invoice');
-      if (!confirmed.has('packing_list') && !manual['Packing List']) missing.push('Packing list');
+      if (!confirmed.has('invoice') && !manual['Commercial Invoice']) missing.push(t('dash.missing_invoice'));
+      if (!confirmed.has('packing_list') && !manual['Packing List']) missing.push(t('dash.missing_packing_list'));
       return {
         id: sid,
         reference: String(s.reference),
@@ -194,17 +199,17 @@ export default async function DashboardPage() {
   for (const l of lcRows) {
     const exp = daysUntilDhaka(l.expiry_date as string | null);
     if (exp !== null && exp <= 30) {
-      deadlines.push({ key: `lce-${l.id}`, label: String(l.lc_number), what: 'LC expires', href: `/bonds/lc/${l.id}`, date: String(l.expiry_date), days: exp });
+      deadlines.push({ key: `lce-${l.id}`, label: String(l.lc_number), what: t('dash.deadline_lc_expiry'), href: `/bonds/lc/${l.id}`, date: String(l.expiry_date), days: exp });
     }
     const lsd = daysUntilDhaka(l.latest_shipment_date as string | null);
     if (lsd !== null && lsd <= 30) {
-      deadlines.push({ key: `lcs-${l.id}`, label: String(l.lc_number), what: 'Latest shipment date', href: `/bonds/lc/${l.id}`, date: String(l.latest_shipment_date), days: lsd });
+      deadlines.push({ key: `lcs-${l.id}`, label: String(l.lc_number), what: t('dash.deadline_latest_shipment'), href: `/bonds/lc/${l.id}`, date: String(l.latest_shipment_date), days: lsd });
     }
   }
   for (const b of bondRows) {
     const d = daysUntilDhaka(b.expiry_date as string | null);
     if (d !== null && d <= 30) {
-      deadlines.push({ key: `b-${b.id}`, label: String(b.reference_no), what: `${String(b.kind).replaceAll('_', ' ').toUpperCase()} expires`, href: `/bonds/entry/${b.id}`, date: String(b.expiry_date), days: d });
+      deadlines.push({ key: `b-${b.id}`, label: String(b.reference_no), what: t('dash.deadline_bond_expiry', { kind: String(b.kind).replaceAll('_', ' ').toUpperCase() }), href: `/bonds/entry/${b.id}`, date: String(b.expiry_date), days: d });
     }
   }
   deadlines.sort((a, b) => a.days - b.days);
@@ -231,29 +236,29 @@ export default async function DashboardPage() {
     .slice(0, 5);
 
   const steps = [
-    { label: 'Upload your first LC', href: '/bonds', done: lcRows.length > 0 },
-    { label: 'Create your first shipment', href: '/shipments/new', done: shipmentRows.length > 0 },
-    { label: 'Invite a teammate', href: '/settings#members', done: (memberCount ?? 1) > 1 },
+    { label: t('setup.step_lc'), href: '/bonds', done: lcRows.length > 0 },
+    { label: t('setup.step_shipment'), href: '/shipments/new', done: shipmentRows.length > 0 },
+    { label: t('setup.step_invite'), href: '/settings#members', done: (memberCount ?? 1) > 1 },
   ];
   const isBrandNew = shipmentRows.length === 0 && lcRows.length === 0 && bondRows.length === 0;
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Dashboard"
+        title={t('dash.title')}
         description={`${ctx.activeCompany.name} · ${formatDhakaDate(todayDhakaIso())}`}
         actions={
           <>
             <Button asChild variant="secondary">
               <Link href="/documents">
                 <FileUp className="h-4 w-4" aria-hidden="true" />
-                Upload document
+                {t('action.upload_document')}
               </Link>
             </Button>
             <Button asChild variant="primary">
               <Link href="/shipments/new">
                 <Plus className="h-4 w-4" aria-hidden="true" />
-                New shipment
+                {t('nav.new_shipment')}
               </Link>
             </Button>
           </>
@@ -263,35 +268,35 @@ export default async function DashboardPage() {
       <SetupChecklist steps={steps} companyId={companyId} />
 
       {/* 1. Attention row */}
-      <section aria-label="Needs attention" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <section aria-label={t('dash.needs_attention')} className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard
-          label="Shipments with errors"
+          label={t('dash.stat_errors')}
           value={withErrors.length}
-          hint={withErrors.length ? withErrors.map((s) => s.reference).slice(0, 2).join(', ') : 'No open errors'}
+          hint={withErrors.length ? withErrors.map((s) => s.reference).slice(0, 2).join(', ') : t('dash.stat_errors_none')}
           icon={AlertOctagon}
           tone={withErrors.length ? 'err' : 'neutral'}
           href="/shipments?filter=errors"
         />
         <StatCard
-          label="LCs expiring ≤ 14 days"
+          label={t('dash.stat_lcs')}
           value={lcsSoon.length}
-          hint={lcsSoon.length ? lcsSoon.map((l) => String(l.lc_number)).slice(0, 2).join(', ') : 'None due'}
+          hint={lcsSoon.length ? lcsSoon.map((l) => String(l.lc_number)).slice(0, 2).join(', ') : t('dash.stat_none_due')}
           icon={Landmark}
           tone={lcsSoon.length ? 'warn' : 'neutral'}
           href="/bonds"
         />
         <StatCard
-          label="Bonds expiring ≤ 14 days"
+          label={t('dash.stat_bonds')}
           value={bondsSoon.length}
-          hint={bondsSoon.length ? bondsSoon.map((b) => String(b.reference_no)).slice(0, 2).join(', ') : 'None due'}
+          hint={bondsSoon.length ? bondsSoon.map((b) => String(b.reference_no)).slice(0, 2).join(', ') : t('dash.stat_none_due')}
           icon={Scale}
           tone={bondsSoon.length ? 'warn' : 'neutral'}
           href="/bonds?tab=bonds"
         />
         <StatCard
-          label="Missing documents"
+          label={t('dash.stat_missing')}
           value={withMissing.length}
-          hint={withMissing.length ? `${withMissing.length} shipment${withMissing.length === 1 ? '' : 's'}` : 'All present'}
+          hint={withMissing.length ? tn('count.shipments', withMissing.length) : t('dash.stat_all_present')}
           icon={FileText}
           tone={withMissing.length ? 'warn' : 'neutral'}
           href="/shipments?filter=missing"
@@ -302,12 +307,12 @@ export default async function DashboardPage() {
       {pendingDocs.length > 0 && (
         <Card>
           <CardHeader
-            title="Waiting for your review"
-            description="Check what was read against the page, then confirm. Nothing is final until you confirm."
+            title={t('dash.review_title')}
+            description={t('dash.review_desc')}
             icon={<ScanSearch className="h-4 w-4" />}
             action={
               <Button asChild variant="ghost" size="sm">
-                <Link href="/documents?status=needs_review">Open review queue</Link>
+                <Link href="/documents?status=needs_review">{t('dash.review_queue')}</Link>
               </Button>
             }
           />
@@ -319,13 +324,13 @@ export default async function DashboardPage() {
                     {String(d.original_filename)}
                   </p>
                   <p className="text-xs text-ink-3">
-                    {DOC_TYPE_LABELS[d.doc_type as DocType] ?? 'Document'} · {formatRelativeDhakaTime(String(d.created_at))}
+                    {docTypeLabel(locale, d.doc_type as string)} · {formatRelativeDhakaTime(String(d.created_at), undefined, locale)}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
                   <DocStatusChip status={d.status as DocStatus} />
                   <Button asChild size="sm" variant={d.status === 'failed' ? 'secondary' : 'primary'}>
-                    <Link href={`/documents/${d.id}/review`}>{d.status === 'failed' ? 'Open' : 'Review'}</Link>
+                    <Link href={`/documents/${d.id}/review`}>{d.status === 'failed' ? t('action.open') : t('action.review')}</Link>
                   </Button>
                 </div>
               </li>
@@ -337,12 +342,12 @@ export default async function DashboardPage() {
       {/* 2. At-risk shipments */}
       <Card>
         <CardHeader
-          title="At-risk shipments"
-          description="Open findings or missing documents, soonest ship date first"
+          title={t('dash.risk_title')}
+          description={t('dash.risk_desc')}
           action={
             <Button asChild variant="ghost" size="sm">
               <Link href="/shipments">
-                View all
+                {t('action.view_all')}
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
             </Button>
@@ -352,16 +357,16 @@ export default async function DashboardPage() {
           <EmptyState
             compact
             icon={Inbox}
-            title="Nothing at risk right now."
-            description={isBrandNew ? 'Upload an LC or create a shipment to get started.' : 'Every active shipment has its documents and no open findings.'}
+            title={t('dash.risk_empty')}
+            description={isBrandNew ? t('dash.risk_empty_new') : t('dash.risk_empty_ok')}
             action={
               isBrandNew ? (
                 <>
                   <Button asChild size="sm">
-                    <Link href="/bonds">Upload an LC</Link>
+                    <Link href="/bonds">{t('dash.upload_lc')}</Link>
                   </Button>
                   <Button asChild size="sm" variant="primary">
-                    <Link href="/shipments/new">Create a shipment</Link>
+                    <Link href="/shipments/new">{t('dash.create_shipment')}</Link>
                   </Button>
                 </>
               ) : undefined
@@ -373,13 +378,13 @@ export default async function DashboardPage() {
               <Table>
                 <THead>
                   <tr>
-                    <Th>Reference</Th>
-                    <Th>Buyer</Th>
-                    <Th>Ship date</Th>
-                    <Th>Days left</Th>
-                    <Th>Status</Th>
-                    <Th>Findings</Th>
-                    <Th>Missing</Th>
+                    <Th>{t('dash.col_reference')}</Th>
+                    <Th>{t('dash.col_buyer')}</Th>
+                    <Th>{t('dash.col_ship_date')}</Th>
+                    <Th>{t('dash.col_days_left')}</Th>
+                    <Th>{t('dash.col_status')}</Th>
+                    <Th>{t('dash.col_findings')}</Th>
+                    <Th>{t('dash.col_missing')}</Th>
                   </tr>
                 </THead>
                 <TBody>
@@ -395,14 +400,14 @@ export default async function DashboardPage() {
                       <Td className="whitespace-nowrap">
                         <span className="inline-flex items-center gap-1.5">
                           <Dot tone={deadlineTone(s.days)} />
-                          {formatDaysLeft(s.days)}
+                          {formatDaysLeft(s.days, locale)}
                         </span>
                       </Td>
                       <Td><ShipmentStatusChip status={s.status} /></Td>
                       <Td>
                         <span className="inline-flex gap-1.5">
-                          {s.errors > 0 && <Badge tone="err" size="sm">{s.errors} error{s.errors === 1 ? '' : 's'}</Badge>}
-                          {s.warnings > 0 && <Badge tone="warn" size="sm">{s.warnings} warning{s.warnings === 1 ? '' : 's'}</Badge>}
+                          {s.errors > 0 && <Badge tone="err" size="sm">{tn('count.errors', s.errors)}</Badge>}
+                          {s.warnings > 0 && <Badge tone="warn" size="sm">{tn('count.warnings', s.warnings)}</Badge>}
                           {s.errors === 0 && s.warnings === 0 && <span className="text-ink-3">—</span>}
                         </span>
                       </Td>
@@ -424,11 +429,11 @@ export default async function DashboardPage() {
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-ink-2">
                       <span className="inline-flex items-center gap-1.5">
                         <Dot tone={deadlineTone(s.days)} />
-                        {formatDhakaDate(s.shipDate)} · {formatDaysLeft(s.days)}
+                        {formatDhakaDate(s.shipDate)} · {formatDaysLeft(s.days, locale)}
                       </span>
-                      {s.errors > 0 && <Badge tone="err" size="sm">{s.errors} error{s.errors === 1 ? '' : 's'}</Badge>}
-                      {s.warnings > 0 && <Badge tone="warn" size="sm">{s.warnings} warning{s.warnings === 1 ? '' : 's'}</Badge>}
-                      {s.missing.length > 0 && <span>Missing: {s.missing.join(', ')}</span>}
+                      {s.errors > 0 && <Badge tone="err" size="sm">{tn('count.errors', s.errors)}</Badge>}
+                      {s.warnings > 0 && <Badge tone="warn" size="sm">{tn('count.warnings', s.warnings)}</Badge>}
+                      {s.missing.length > 0 && <span>{t('dash.missing_list', { list: s.missing.join(', ') })}</span>}
                     </div>
                   </Link>
                 </li>
@@ -441,9 +446,9 @@ export default async function DashboardPage() {
       <div className="grid gap-6 lg:grid-cols-2">
         {/* 3. Upcoming deadlines */}
         <Card>
-          <CardHeader title="Deadlines in the next 30 days" description="LC expiry, latest shipment and bond expiry dates" icon={<CalendarClock className="h-4 w-4" />} />
+          <CardHeader title={t('dash.deadlines_title')} description={t('dash.deadlines_desc')} icon={<CalendarClock className="h-4 w-4" />} />
           {deadlines.length === 0 ? (
-            <EmptyState compact title="No deadlines in the next 30 days." />
+            <EmptyState compact title={t('dash.deadlines_empty')} />
           ) : (
             <ul className="divide-y divide-line border-t border-line">
               {deadlines.slice(0, 8).map((d) => (
@@ -459,7 +464,7 @@ export default async function DashboardPage() {
                       </span>
                     </span>
                     <span className={`shrink-0 text-sm tabular-nums ${deadlineTone(d.days) === 'err' ? 'font-semibold text-err' : deadlineTone(d.days) === 'warn' ? 'font-medium text-warn' : 'text-ink-2'}`}>
-                      {formatDaysLeft(d.days)}
+                      {formatDaysLeft(d.days, locale)}
                     </span>
                   </Link>
                 </li>
@@ -471,17 +476,17 @@ export default async function DashboardPage() {
         {/* 4. LC balances */}
         <Card>
           <CardHeader
-            title="Lowest LC balances"
-            description="Bar includes the + tolerance; the tick marks the LC amount"
+            title={t('dash.balances_title')}
+            description={t('dash.balances_desc')}
             icon={<Landmark className="h-4 w-4" />}
             action={
               <Button asChild variant="ghost" size="sm">
-                <Link href="/bonds">All LCs</Link>
+                <Link href="/bonds">{t('dash.balances_all')}</Link>
               </Button>
             }
           />
           {lowestBalances.length === 0 ? (
-            <EmptyState compact title="No open LCs yet." description="Upload an LC to track its balance." />
+            <EmptyState compact title={t('dash.balances_empty')} description={t('dash.balances_empty_desc')} />
           ) : (
             <ul className="divide-y divide-line border-t border-line">
               {lowestBalances.map((b) => (
@@ -490,12 +495,12 @@ export default async function DashboardPage() {
                     <div className="flex items-baseline justify-between gap-3">
                       <span className="font-mono text-sm font-medium text-ink-1">{b.lcNumber}</span>
                       <span className={`text-sm tabular-nums ${b.tone === 'err' ? 'font-semibold text-err' : b.tone === 'warn' ? 'font-medium text-warn' : 'text-ink-2'}`}>
-                        {b.remaining < 0 ? `${formatMoney(Math.abs(b.remaining), b.currency)} over` : `${formatMoney(b.remaining, b.currency)} left`}
+                        {b.remaining < 0 ? t('dash.balance_over', { amount: formatMoney(Math.abs(b.remaining), b.currency) }) : t('dash.balance_left', { amount: formatMoney(b.remaining, b.currency) })}
                       </span>
                     </div>
-                    <ProgressBar value={b.used} max={Math.max(b.limit, b.used)} marker={b.amount} tone={b.tone} label={`${b.lcNumber} balance used`} />
+                    <ProgressBar value={b.used} max={Math.max(b.limit, b.used)} marker={b.amount} tone={b.tone} label={t('dash.balance_used_label', { lc: b.lcNumber })} />
                     <p className="text-xs tabular-nums text-ink-3">
-                      Used {formatMoney(b.used, b.currency)} of {formatMoney(b.amount, b.currency)}
+                      {t('dash.balance_used', { used: formatMoney(b.used, b.currency), amount: formatMoney(b.amount, b.currency) })}
                     </p>
                   </Link>
                 </li>
@@ -507,16 +512,16 @@ export default async function DashboardPage() {
 
       {/* 5. Recent activity */}
       <Card>
-        <CardHeader title="Recent activity" />
+        <CardHeader title={t('dash.activity_title')} />
         {(audits ?? []).length === 0 ? (
-          <EmptyState compact title="No activity yet." />
+          <EmptyState compact title={t('dash.activity_empty')} />
         ) : (
           <ul className="divide-y divide-line border-t border-line">
             {(audits ?? []).map((a) => (
               <li key={String(a.id)} className="flex flex-col gap-0.5 px-5 py-2.5 text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-                <span className="min-w-0 text-ink-1">{describeAuditText(String(a.action), (a.after as Record<string, unknown> | null) ?? null)}</span>
+                <span className="min-w-0 text-ink-1">{describeAuditText(t, String(a.action), (a.after as Record<string, unknown> | null) ?? null).replace(/\s{2,}/g, ' ').trim()}</span>
                 <time dateTime={String(a.created_at)} className="shrink-0 text-xs text-ink-3">
-                  {formatRelativeDhakaTime(String(a.created_at))}
+                  {formatRelativeDhakaTime(String(a.created_at), undefined, locale)}
                 </time>
               </li>
             ))}

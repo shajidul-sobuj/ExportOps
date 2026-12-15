@@ -11,6 +11,7 @@
  */
 import { shellMessages } from './messages/shell';
 import { commonMessages } from './messages/common';
+import { dashboardMessages } from './messages/dashboard';
 
 export type UiLocale = 'en' | 'bn';
 
@@ -19,11 +20,13 @@ export const LOCALE_COOKIE = 'exportops-lang';
 const en = {
   ...shellMessages.en,
   ...commonMessages.en,
+  ...dashboardMessages.en,
 };
 
 const bn: Record<keyof typeof en, string> = {
   ...shellMessages.bn,
   ...commonMessages.bn,
+  ...dashboardMessages.bn,
 };
 
 export type MessageKey = keyof typeof en;

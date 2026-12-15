@@ -42,6 +42,8 @@ export function canAddSeat(
 export interface PlanNotice {
   kind: 'pilot_ended' | 'limit_reached';
   message: string;
+  /** Display name of the plan, for the translated banner. */
+  planLabel: string;
 }
 
 const PLAN_LABELS: Record<string, string> = { pilot: 'Pilot', starter: 'Starter', growth: 'Growth', enterprise: 'Enterprise' };
@@ -59,6 +61,7 @@ export function getPlanNotice(params: {
   if (isPilotExpired(params.plan, params.planExpiresAt, params.now)) {
     return {
       kind: 'pilot_ended',
+      planLabel: PLAN_LABELS[params.plan] ?? params.plan,
       message:
         'Your free pilot has ended. Your data is safe and you can still view and export it. Request an upgrade to keep working.',
     };
@@ -69,6 +72,7 @@ export function getPlanNotice(params: {
       const label = PLAN_LABELS[params.plan] ?? params.plan;
       return {
         kind: 'limit_reached',
+        planLabel: label,
         message: `You've reached this month's limit on your ${label} plan. Request an upgrade to continue.`,
       };
     }

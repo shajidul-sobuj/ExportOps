@@ -1,3 +1,4 @@
+import { translate, translateCount, type UiLocale } from '@/lib/i18n/translations';
 export const DHAKA_TZ = 'Asia/Dhaka';
 
 export function todayDhakaIso(now: Date = new Date()): string {
@@ -57,7 +58,8 @@ export function formatDhakaDateTime(isoTimestamp: string | null | undefined): st
 
 export function formatRelativeDhakaTime(
   isoTimestamp: string | null | undefined,
-  now: Date = new Date()
+  now: Date = new Date(),
+  locale: UiLocale = 'en'
 ): string {
   if (!isoTimestamp) return '—';
   const parsed = new Date(isoTimestamp);
@@ -65,12 +67,12 @@ export function formatRelativeDhakaTime(
 
   const diffMs = now.getTime() - parsed.getTime();
   const diffSec = Math.floor(diffMs / 1000);
-  if (diffSec < 45) return 'Just now';
+  if (diffSec < 45) return translate(locale, 'time.just_now');
   const diffMin = Math.floor(diffSec / 60);
-  if (diffMin < 60) return `${diffMin}m ago`;
+  if (diffMin < 60) return translate(locale, 'time.minutes_ago', { count: diffMin });
   const diffHr = Math.floor(diffMin / 60);
   if (diffHr < 24 && todayDhakaIso(parsed) === todayDhakaIso(now)) {
-    return `${diffHr}h ago · ${formatDhakaTime(isoTimestamp)}`;
+    return `${translate(locale, 'time.hours_ago', { count: diffHr })} · ${formatDhakaTime(isoTimestamp)}`;
   }
 
   const todayIso = todayDhakaIso(now);
@@ -80,7 +82,7 @@ export function formatRelativeDhakaTime(
   );
 
   if (dayDiff === 1) {
-    return `Yesterday · ${formatDhakaTime(isoTimestamp)}`;
+    return `${translate(locale, 'time.yesterday')} · ${formatDhakaTime(isoTimestamp)}`;
   }
 
   const shortDate = new Intl.DateTimeFormat('en-GB', {
@@ -208,14 +210,11 @@ function round2(n: number): number {
 }
 
 /** Plain-language countdown for a deadline: "Today", "1 day", "5 days", "2 days late", or "—". */
-export function formatDaysLeft(days: number | null | undefined): string {
+export function formatDaysLeft(days: number | null | undefined, locale: UiLocale = 'en'): string {
   if (days === null || days === undefined || !Number.isFinite(days)) return '—';
-  if (days === 0) return 'Today';
-  if (days < 0) {
-    const late = Math.abs(days);
-    return `${late} day${late === 1 ? '' : 's'} late`;
-  }
-  return `${days} day${days === 1 ? '' : 's'}`;
+  if (days === 0) return translate(locale, 'time.today');
+  if (days < 0) return translateCount(locale, 'time.days_late', Math.abs(days));
+  return translateCount(locale, 'time.days', days);
 }
 
 /** Urgency tone for a deadline: overdue or ≤3 days is an error, ≤14 days a warning (IMPLEMENTATION.md §9.1, §10.1). */
