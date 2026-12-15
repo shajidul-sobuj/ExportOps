@@ -12,7 +12,7 @@ test.describe('Day 1 Auth & Tenancy flows', () => {
     await expect(page.getByRole('heading', { name: /Create your account/i })).toBeVisible();
     await expect(page.getByLabel(/Full name/i)).toBeVisible();
     await expect(page.getByLabel(/Work email/i)).toBeVisible();
-    await expect(page.getByLabel(/Password/i)).toBeVisible();
+    await expect(page.getByRole('textbox', { name: /Password/i })).toBeVisible();
   });
 
   test('sign up, create company, and see empty dashboard (requires live Supabase)', async ({
@@ -27,7 +27,7 @@ test.describe('Day 1 Auth & Tenancy flows', () => {
     await page.goto('/signup');
     await page.getByLabel(/Full name/i).fill('Rafiqul Islam');
     await page.getByLabel(/Work email/i).fill(uniqueEmail);
-    await page.getByLabel(/Password/i).fill('ExportOps2026!');
+    await page.getByRole('textbox', { name: /Password/i }).fill('ExportOps2026!');
     await page.getByRole('checkbox').check();
     await page.getByRole('button', { name: /Create account/i }).click();
 

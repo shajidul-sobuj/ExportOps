@@ -261,7 +261,7 @@ function WorkspaceShellInner({
         <DropdownMenuTrigger asChild>
           <button
             type="button"
-            aria-label={`Workspace: ${companyName}. Switch workspace`}
+            aria-label={compact ? `Switch workspace (${companyName})` : undefined}
             className={cn(
               'flex items-center gap-2 rounded-lg border border-line bg-surface-1 text-left transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40',
               compact ? 'mx-auto h-9 w-9 justify-center' : 'w-full px-2.5 py-2'
@@ -453,12 +453,13 @@ function WorkspaceShellInner({
           <button
             type="button"
             onClick={() => setSearchOpen(true)}
-            aria-label="Search shipments, documents and LCs"
             className="ml-auto inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-surface-2/60 px-2.5 text-sm text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40 lg:ml-0 lg:w-80"
           >
             <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span className={cn('hidden flex-1 text-left sm:inline', bn)}>{t('header.search_placeholder')}</span>
-            <Kbd className="hidden lg:inline-flex">Ctrl K</Kbd>
+            <span className={cn('sr-only flex-1 text-left sm:not-sr-only', bn)}>{t('header.search_placeholder')}</span>
+            <span aria-hidden="true" className="hidden lg:inline-flex">
+              <Kbd>Ctrl K</Kbd>
+            </span>
           </button>
 
           <div className="flex shrink-0 items-center gap-1 lg:ml-auto">
@@ -471,7 +472,7 @@ function WorkspaceShellInner({
                   aria-label={`Account menu for ${userEmail}`}
                   className="flex h-9 items-center gap-2 rounded-lg px-1.5 text-sm text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
                 >
-                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand text-xs font-semibold text-brand-fg">
+                  <span aria-hidden="true" className="flex h-7 w-7 items-center justify-center rounded-full bg-brand text-xs font-semibold text-brand-fg">
                     {userInitial}
                   </span>
                 </button>

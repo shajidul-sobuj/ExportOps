@@ -173,22 +173,22 @@ export default function NotificationBell({
           if (next) void refreshNotifications();
         }}
         aria-expanded={open}
-        aria-label={`Notifications (${unreadCount} unread, ${statusLabel})`}
+        aria-label={`Notifications, ${unreadCount} unread (${statusLabel})`}
         className={`relative p-2 rounded-lg transition-colors ${
           open
             ? 'bg-surface-2 text-ink-1'
             : 'text-ink-3 hover:text-ink-1 hover:bg-surface-2'
         }`}
       >
-        <Bell className="w-4 h-4" />
+        <Bell className="w-4 h-4" aria-hidden="true" />
         {unreadCount > 0 ? (
-          <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-err-solid text-white text-[10px] font-bold font-mono tabular-nums flex items-center justify-center">
+          <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-err-solid text-white text-[10px] font-bold font-mono tabular-nums flex items-center justify-center">
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
         ) : status === 'live' ? (
           <span
             aria-hidden="true"
-            className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[#41B784]"
+            className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-ok-solid"
           />
         ) : null}
       </button>

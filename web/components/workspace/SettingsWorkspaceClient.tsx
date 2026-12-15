@@ -444,6 +444,7 @@ export default function SettingsWorkspaceClient({
               <div className="flex items-center justify-between gap-2 text-xs text-ink-3">
                 <span>Digest language</span>
                 <select
+                  aria-label="Digest language"
                   disabled={!canEditCompany}
                   value={preferredLocale}
                   onChange={(e) => setPreferredLocale(e.target.value as 'en' | 'bn')}

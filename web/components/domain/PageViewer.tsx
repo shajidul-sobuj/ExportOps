@@ -159,7 +159,7 @@ export default function PageViewer({ documentId, pageCount, activeBox, activeFie
 
       <div className="flex flex-1 items-start justify-center overflow-auto bg-surface-2 p-4">
         {preview === null ? (
-          <div className="w-full max-w-md space-y-3" aria-busy="true" aria-label="Loading page preview">
+          <div className="w-full max-w-md space-y-3" role="status" aria-busy="true" aria-label="Loading page preview">
             <Skeleton className="h-6 w-2/3 bg-line" />
             <Skeleton className="h-[360px] w-full bg-line" />
           </div>

@@ -598,7 +598,7 @@ export default function ReviewForm({
                         <ChevronUp className="h-4 w-4" aria-hidden="true" />
                         <span className="hidden sm:inline">Previous</span>
                       </Button>
-                      <Button size="sm" variant="secondary" onClick={() => jumpToFlagged(1)} aria-label="Next field to check">
+                      <Button size="sm" variant="secondary" onClick={() => jumpToFlagged(1)}>
                         <ChevronDown className="h-4 w-4" aria-hidden="true" />
                         Next to check
                       </Button>
