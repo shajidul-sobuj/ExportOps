@@ -1,5 +1,3 @@
-'use client';
-
 import React from 'react';
 import {
   AlertOctagon,
@@ -19,188 +17,93 @@ import {
   XCircle,
   type LucideIcon,
 } from 'lucide-react';
+import { Badge, type Tone } from '@/components/ui/badge';
 import type { DocStatus, ShipmentStatus } from '@/lib/documents/constants';
 
-const TONE_NEUTRAL =
-  'bg-surface-2 text-ink-2 border-line-strong';
-const TONE_INFO =
-  'bg-sky-600/10 text-sky-800 border-sky-600/25 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/30';
-const TONE_WARN =
-  'bg-[#EFC352]/20 text-amber-900 border-[#EFC352]/45 dark:bg-[#EFC352]/15 dark:text-[#EFC352] dark:border-[#EFC352]/30';
-const TONE_OK =
-  'bg-[#D2E3AA]/45 text-[#165144] border-[#165144]/25 dark:bg-[#41B784]/15 dark:text-[#41B784] dark:border-[#41B784]/30';
-const TONE_ERR =
-  'bg-[#DD5555]/12 text-[#b83232] border-[#DD5555]/30 dark:bg-[#DD5555]/15 dark:text-[#FCA5A5] dark:border-[#DD5555]/35';
+/**
+ * Status chips (IMPLEMENTATION.md §12.1). Every chip pairs colour with an icon and a text label,
+ * so colour is never the only signal.
+ */
+interface ChipCfg {
+  label: string;
+  tone: Tone;
+  icon: LucideIcon;
+  spin?: boolean;
+}
 
-const DOC_STATUS_STYLE: Record<
-  DocStatus,
-  { label: string; className: string; icon: LucideIcon; spin?: boolean }
-> = {
-  uploaded: {
-    label: 'Uploaded',
-    className: TONE_NEUTRAL,
-    icon: FileUp,
-  },
-  queued: {
-    label: 'Queued',
-    className: TONE_NEUTRAL,
-    icon: Clock,
-  },
-  processing: {
-    label: 'Processing',
-    className: TONE_INFO,
-    icon: Loader2,
-    spin: true,
-  },
-  needs_review: {
-    label: 'Needs review',
-    className: TONE_WARN,
-    icon: ScanSearch,
-  },
-  confirmed: {
-    label: 'Confirmed',
-    className: TONE_OK,
-    icon: CheckCircle2,
-  },
-  failed: {
-    label: 'Failed',
-    className: TONE_ERR,
-    icon: XCircle,
-  },
+const DOC_STATUS: Record<DocStatus, ChipCfg> = {
+  uploaded: { label: 'Uploaded', tone: 'neutral', icon: FileUp },
+  queued: { label: 'Queued', tone: 'neutral', icon: Clock },
+  processing: { label: 'Processing', tone: 'info', icon: Loader2, spin: true },
+  needs_review: { label: 'Needs review', tone: 'warn', icon: ScanSearch },
+  confirmed: { label: 'Confirmed', tone: 'ok', icon: CheckCircle2 },
+  failed: { label: 'Failed', tone: 'err', icon: XCircle },
 };
 
-const SHIPMENT_STATUS_STYLE: Record<
-  ShipmentStatus,
-  { label: string; className: string; icon: LucideIcon }
-> = {
-  draft: {
-    label: 'Draft',
-    className: TONE_NEUTRAL,
-    icon: FileEdit,
-  },
-  in_progress: {
-    label: 'In progress',
-    className: TONE_WARN,
-    icon: Clock,
-  },
-  ready_to_ship: {
-    label: 'Ready to ship',
-    className: TONE_OK,
-    icon: PackageCheck,
-  },
-  shipped: {
-    label: 'Shipped',
-    className: TONE_INFO,
-    icon: Ship,
-  },
-  closed: {
-    label: 'Closed',
-    className: TONE_NEUTRAL,
-    icon: Archive,
-  },
+const SHIPMENT_STATUS: Record<ShipmentStatus, ChipCfg> = {
+  draft: { label: 'Draft', tone: 'neutral', icon: FileEdit },
+  in_progress: { label: 'In progress', tone: 'info', icon: Clock },
+  ready_to_ship: { label: 'Ready to ship', tone: 'ok', icon: PackageCheck },
+  shipped: { label: 'Shipped', tone: 'brand', icon: Ship },
+  closed: { label: 'Closed', tone: 'neutral', icon: Archive },
 };
 
-const INSTRUMENT_STATUS_STYLE: Record<
-  string,
-  { label: string; className: string; icon: LucideIcon }
-> = {
-  open: {
-    label: 'Open',
-    className: TONE_OK,
-    icon: CircleDot,
-  },
-  expired: {
-    label: 'Expired',
-    className: TONE_ERR,
-    icon: AlertOctagon,
-  },
-  closed: {
-    label: 'Closed',
-    className: TONE_NEUTRAL,
-    icon: Lock,
-  },
+const INSTRUMENT_STATUS: Record<string, ChipCfg> = {
+  open: { label: 'Open', tone: 'ok', icon: CircleDot },
+  expired: { label: 'Expired', tone: 'err', icon: AlertOctagon },
+  closed: { label: 'Closed', tone: 'neutral', icon: Lock },
 };
 
-const SEVERITY_STYLE = {
-  error: {
-    label: 'Error',
-    className: TONE_ERR,
-    icon: AlertOctagon,
-  },
-  warning: {
-    label: 'Warning',
-    className: TONE_WARN,
-    icon: AlertTriangle,
-  },
-  info: {
-    label: 'Info',
-    className: TONE_INFO,
-    icon: Info,
-  },
-} as const;
+const SEVERITY: Record<'error' | 'warning' | 'info', ChipCfg> = {
+  error: { label: 'Error', tone: 'err', icon: AlertOctagon },
+  warning: { label: 'Warning', tone: 'warn', icon: AlertTriangle },
+  info: { label: 'Info', tone: 'info', icon: Info },
+};
+
+export function shipmentStatusLabel(status: ShipmentStatus): string {
+  return (SHIPMENT_STATUS[status] ?? SHIPMENT_STATUS.draft).label;
+}
 
 export function DocStatusChip({ status }: { status: DocStatus }) {
-  const cfg = DOC_STATUS_STYLE[status] ?? DOC_STATUS_STYLE.uploaded;
-  const Icon = cfg.icon;
+  const cfg = DOC_STATUS[status] ?? DOC_STATUS.uploaded;
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-xs font-medium whitespace-nowrap ${cfg.className}`}
-    >
-      <Icon
-        className={`w-3 h-3 shrink-0 ${cfg.spin ? 'animate-spin' : ''}`}
-        aria-hidden="true"
-      />
-      <span>{cfg.label}</span>
-    </span>
+    <Badge tone={cfg.tone} icon={cfg.icon} spin={cfg.spin}>
+      {cfg.label}
+    </Badge>
   );
 }
 
 export function ShipmentStatusChip({ status }: { status: ShipmentStatus }) {
-  const cfg = SHIPMENT_STATUS_STYLE[status] ?? SHIPMENT_STATUS_STYLE.draft;
-  const Icon = cfg.icon;
+  const cfg = SHIPMENT_STATUS[status] ?? SHIPMENT_STATUS.draft;
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-xs font-medium whitespace-nowrap ${cfg.className}`}
-    >
-      <Icon className="w-3 h-3 shrink-0" aria-hidden="true" />
-      <span>{cfg.label}</span>
-    </span>
+    <Badge tone={cfg.tone} icon={cfg.icon}>
+      {cfg.label}
+    </Badge>
   );
 }
 
 export function LcBondStatusChip({ status }: { status: string }) {
-  const key = status.toLowerCase();
-  const cfg = INSTRUMENT_STATUS_STYLE[key] ?? {
-    label: status,
-    className: TONE_NEUTRAL,
-    icon: CircleDot,
-  };
-  const Icon = cfg.icon;
+  const cfg = INSTRUMENT_STATUS[status.toLowerCase()] ?? { label: status, tone: 'neutral' as Tone, icon: CircleDot };
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-xs font-medium capitalize whitespace-nowrap ${cfg.className}`}
-    >
-      <Icon className="w-3 h-3 shrink-0" aria-hidden="true" />
-      <span>{cfg.label}</span>
-    </span>
+    <Badge tone={cfg.tone} icon={cfg.icon} className="capitalize">
+      {cfg.label}
+    </Badge>
   );
 }
 
-export function SeverityChip({
-  severity,
-  prefix,
-}: {
-  severity: 'error' | 'warning' | 'info';
-  prefix?: string;
-}) {
-  const cfg = SEVERITY_STYLE[severity] ?? SEVERITY_STYLE.warning;
-  const Icon = cfg.icon;
+export function SeverityChip({ severity, prefix }: { severity: 'error' | 'warning' | 'info'; prefix?: string }) {
+  const cfg = SEVERITY[severity] ?? SEVERITY.warning;
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-[11px] font-mono font-medium whitespace-nowrap ${cfg.className}`}
-    >
-      <Icon className="w-3 h-3 shrink-0" aria-hidden="true" />
-      <span>{prefix ? `${prefix} · ${cfg.label.toLowerCase()}` : cfg.label}</span>
-    </span>
+    <Badge tone={cfg.tone} icon={cfg.icon} size="sm">
+      {prefix ? (
+        <>
+          <span className="font-mono">{prefix}</span>
+          <span aria-hidden="true">·</span>
+          <span>{cfg.label}</span>
+        </>
+      ) : (
+        cfg.label
+      )}
+    </Badge>
   );
 }

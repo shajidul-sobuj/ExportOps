@@ -14,6 +14,10 @@ export default {
         background: "var(--background)",
         foreground: "var(--foreground)",
         brand: {
+          DEFAULT: "rgb(var(--c-brand) / <alpha-value>)",
+          hover: "rgb(var(--c-brand-hover) / <alpha-value>)",
+          fg: "rgb(var(--c-brand-fg) / <alpha-value>)",
+          soft: "rgb(var(--c-brand-soft) / <alpha-value>)",
           50: "#f1f6ec",
           100: "#d2e3aa",
           400: "#41b784",
@@ -36,20 +40,37 @@ export default {
           warn: "#efc352",
           err: "#dd5555",
         },
-        canvas: "var(--bg-canvas)",
-        app: "var(--bg-app)",
+        ok: {
+          DEFAULT: "rgb(var(--c-ok) / <alpha-value>)",
+          solid: "rgb(var(--c-ok-solid) / <alpha-value>)",
+        },
+        warn: {
+          DEFAULT: "rgb(var(--c-warn) / <alpha-value>)",
+          solid: "rgb(var(--c-warn-solid) / <alpha-value>)",
+        },
+        err: {
+          DEFAULT: "rgb(var(--c-err) / <alpha-value>)",
+          solid: "rgb(var(--c-err-solid) / <alpha-value>)",
+        },
+        info: {
+          DEFAULT: "rgb(var(--c-info) / <alpha-value>)",
+          solid: "rgb(var(--c-info-solid) / <alpha-value>)",
+        },
+        focus: "rgb(var(--c-focus) / <alpha-value>)",
+        canvas: "color-mix(in srgb, var(--bg-canvas) calc(<alpha-value> * 100%), transparent)",
+        app: "color-mix(in srgb, var(--bg-app) calc(<alpha-value> * 100%), transparent)",
         surface: {
-          1: "var(--surface-1)",
-          2: "var(--surface-2)",
+          1: "color-mix(in srgb, var(--surface-1) calc(<alpha-value> * 100%), transparent)",
+          2: "color-mix(in srgb, var(--surface-2) calc(<alpha-value> * 100%), transparent)",
         },
         line: {
-          DEFAULT: "var(--border)",
-          strong: "var(--border-strong)",
+          DEFAULT: "color-mix(in srgb, var(--border) calc(<alpha-value> * 100%), transparent)",
+          strong: "color-mix(in srgb, var(--border-strong) calc(<alpha-value> * 100%), transparent)",
         },
         ink: {
-          1: "var(--text-1)",
-          2: "var(--text-2)",
-          3: "var(--text-3)",
+          1: "color-mix(in srgb, var(--text-1) calc(<alpha-value> * 100%), transparent)",
+          2: "color-mix(in srgb, var(--text-2) calc(<alpha-value> * 100%), transparent)",
+          3: "color-mix(in srgb, var(--text-3) calc(<alpha-value> * 100%), transparent)",
         },
       },
       fontFamily: {

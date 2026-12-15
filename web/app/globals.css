@@ -24,6 +24,21 @@
   --brand-warn: #efc352;
   --brand-err: #dd5555;
 
+  /* Semantic colour channels (space-separated RGB so Tailwind alpha modifiers work: bg-err/10) */
+  --c-brand: 22 81 68;          /* #165144 primary actions, active nav, links */
+  --c-brand-hover: 16 61 51;    /* #103d33 */
+  --c-brand-fg: 255 255 255;    /* text on a brand fill */
+  --c-brand-soft: 210 227 170;  /* #D2E3AA sage tint surface */
+  --c-ok: 22 81 68;             /* success text */
+  --c-ok-solid: 65 183 132;     /* success bars / dots */
+  --c-warn: 138 92 0;           /* warning text (AA on white and on warn/10) */
+  --c-warn-solid: 239 195 82;   /* #EFC352 */
+  --c-err: 176 42 42;           /* error text */
+  --c-err-solid: 221 85 85;     /* #DD5555 */
+  --c-info: 3 98 148;           /* info text */
+  --c-info-solid: 56 152 204;
+  --c-focus: 22 81 68;
+
   --font-display: 'Plus Jakarta Sans Variable', 'Noto Sans Bengali Variable', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-sans: 'Inter Variable', 'Noto Sans Bengali Variable', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -44,6 +59,20 @@
   --text-1: #f2f6f4;
   --text-2: #c2ccc7;
   --text-3: #8d9a94;
+
+  --c-brand: 65 183 132;        /* #41B784 */
+  --c-brand-hover: 82 198 147;  /* #52C693 */
+  --c-brand-fg: 11 22 18;       /* #0B1612 */
+  --c-brand-soft: 22 81 68;     /* #165144 */
+  --c-ok: 65 183 132;
+  --c-ok-solid: 65 183 132;
+  --c-warn: 239 195 82;
+  --c-warn-solid: 239 195 82;
+  --c-err: 252 165 165;
+  --c-err-solid: 221 85 85;
+  --c-info: 125 196 234;
+  --c-info-solid: 56 152 204;
+  --c-focus: 65 183 132;
 }
 
 @layer base {
@@ -228,8 +257,36 @@ html:not(.dark) .dark-stage .text-ink-1 {
   to { opacity: 1; transform: scale(1) translateY(0); }
 }
 
+@keyframes scaleIn {
+  from { opacity: 0; transform: translate(-50%, -48%) scale(0.98); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+@keyframes slideInRight {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes slideInLeft {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+
 .animate-fade-in {
   animation: fadeIn 0.2s ease-out forwards;
+}
+
+/* Radix dialog content is centred with translate(-50%,-50%); keep that in the keyframes. */
+.animate-scale-in {
+  animation: scaleIn 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-slide-in-right {
+  animation: slideInRight 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.animate-slide-in-left {
+  animation: slideInLeft 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .animate-scale-up {
@@ -263,7 +320,19 @@ html:not(.dark) .dark-stage .text-ink-1 {
 
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-in,
-  .animate-scale-up {
+  .animate-scale-up,
+  .animate-scale-in,
+  .animate-slide-in-right,
+  .animate-slide-in-left,
+  .animate-pulse,
+  .animate-spin {
     animation: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
