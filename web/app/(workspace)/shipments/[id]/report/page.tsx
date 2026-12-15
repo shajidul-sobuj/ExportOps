@@ -111,7 +111,7 @@ export default async function ShipmentReportPage({
                   <span>0 Open Errors — Clear for Review</span>
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300 font-semibold">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-100 text-err border border-rose-300 font-semibold">
                   <AlertOctagon className="w-3.5 h-3.5" />
                   <span>
                     {openErrors.length} Open Error{openErrors.length > 1 ? 's' : ''} — Hold
@@ -202,7 +202,7 @@ export default async function ShipmentReportPage({
                   <dt className="text-slate-500">Remaining</dt>
                   <dd
                     className={`font-mono font-semibold ${
-                      lcRemaining !== null && lcRemaining < 0 ? 'text-rose-700' : 'text-emerald-700'
+                      lcRemaining !== null && lcRemaining < 0 ? 'text-err' : 'text-emerald-700'
                     }`}
                   >
                     {formatMoney(
@@ -304,8 +304,8 @@ export default async function ShipmentReportPage({
                       <span
                         className={`inline-flex items-center gap-1 px-2 py-0.5 rounded font-mono font-semibold border ${
                           f.severity === 'error'
-                            ? 'bg-rose-50 text-rose-800 border-rose-200'
-                            : 'bg-amber-50 text-amber-800 border-amber-200'
+                            ? 'bg-rose-50 text-err border-rose-200'
+                            : 'bg-amber-50 text-warn border-amber-200'
                         }`}
                       >
                         {f.severity === 'error' ? (

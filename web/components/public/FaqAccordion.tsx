@@ -50,7 +50,7 @@ export default function FaqAccordion({
             key={item.q}
             className={`rounded-xl border transition-colors ${
               isOpen
-                ? 'bg-surface-1 border-emerald-500/35'
+                ? 'bg-surface-1 border-brand/30'
                 : 'bg-surface-1/70 border-line hover:border-line-strong'
             }`}
           >
@@ -63,7 +63,7 @@ export default function FaqAccordion({
               <span className="text-sm font-semibold text-ink-1">{item.q}</span>
               <ChevronDown
                 className={`w-4 h-4 text-ink-3 shrink-0 transition-transform duration-300 ${
-                  isOpen ? 'rotate-180 text-emerald-400' : ''
+                  isOpen ? 'rotate-180 text-brand' : ''
                 }`}
               />
             </button>

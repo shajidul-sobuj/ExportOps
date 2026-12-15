@@ -70,7 +70,7 @@ export function LanguageToggle() {
       title={locale === 'en' ? 'বাংলা ইন্টারফেসে যান' : 'Switch to English'}
       className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-line bg-surface-2 hover:bg-surface-1 text-xs font-medium text-ink-2 hover:text-ink-1 transition-colors"
     >
-      <Languages className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+      <Languages className="w-3.5 h-3.5 text-brand shrink-0" />
       <span className={locale === 'bn' ? 'font-bengali' : 'font-mono'}>
         {locale === 'en' ? 'EN' : 'বাংলা'}
       </span>

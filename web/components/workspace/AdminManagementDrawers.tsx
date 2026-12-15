@@ -127,7 +127,7 @@ export function CreateCompanyModal({
       <div className="w-full max-w-lg rounded-2xl bg-surface-1 border border-line overflow-hidden">
         <div className="px-5 py-4 border-b border-line bg-surface-2/50 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Building2 className="w-4 h-4 text-[#165144] dark:text-[#41B784]" />
+            <Building2 className="w-4 h-4 text-brand" />
             <h2 className="text-sm font-semibold text-ink-1">Provision New Company</h2>
           </div>
           <button
@@ -142,7 +142,7 @@ export function CreateCompanyModal({
 
         <form onSubmit={(e) => void handleSubmit(e)} className="p-5 space-y-4 text-xs">
           {err && (
-            <div className="rounded-lg border border-[#DD5555]/40 bg-[#DD5555]/10 px-3 py-2 text-[#b83232] dark:text-[#FCA5A5]">
+            <div className="rounded-lg border border-[#DD5555]/40 bg-err-solid/10 px-3 py-2 text-err">
               {err}
             </div>
           )}
@@ -240,7 +240,7 @@ export function CreateCompanyModal({
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0b1612] font-semibold disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-brand hover:bg-brand-hover text-brand-fg font-semibold disabled:opacity-50"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>{saving ? 'Creating...' : 'Create Company'}</span>
@@ -452,7 +452,7 @@ export function CompanyEditorDrawer({
         <div className="px-5 py-4 border-b border-line bg-surface-2/50 flex items-center justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <Building2 className="w-4 h-4 text-[#165144] dark:text-[#41B784] shrink-0" />
+              <Building2 className="w-4 h-4 text-brand shrink-0" />
               <h2 className="text-sm font-semibold text-ink-1 truncate">{activeCompany.name}</h2>
             </div>
             <div className="text-[11px] font-mono text-ink-3 mt-0.5">
@@ -472,7 +472,7 @@ export function CompanyEditorDrawer({
         {/* Scrollable Content */}
         <div className="flex-1 overflow-y-auto p-5 space-y-6 text-xs">
           {err && (
-            <div className="rounded-lg border border-[#DD5555]/40 bg-[#DD5555]/10 px-3 py-2 text-[#b83232] dark:text-[#FCA5A5]">
+            <div className="rounded-lg border border-[#DD5555]/40 bg-err-solid/10 px-3 py-2 text-err">
               {err}
             </div>
           )}
@@ -535,7 +535,7 @@ export function CompanyEditorDrawer({
                     title="Extend +30 days"
                     className="inline-flex items-center gap-1 px-2 py-2 rounded-lg border border-line-strong bg-surface-2 hover:bg-surface-1 text-ink-1"
                   >
-                    <CalendarPlus className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784]" />
+                    <CalendarPlus className="w-3.5 h-3.5 text-brand" />
                     <span>+30d</span>
                   </button>
                 </div>
@@ -619,7 +619,7 @@ export function CompanyEditorDrawer({
               <button
                 type="submit"
                 disabled={saving}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0b1612] font-semibold disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-brand hover:bg-brand-hover text-brand-fg font-semibold disabled:opacity-50"
               >
                 <Save className="w-3.5 h-3.5" />
                 <span>{saving ? 'Saving...' : 'Save Company Changes'}</span>
@@ -673,7 +673,7 @@ export function CompanyEditorDrawer({
                         type="button"
                         disabled={memberBusyId === m.userId}
                         onClick={() => void revokeMember(m.userId)}
-                        className="px-2 py-1 rounded-lg border border-[#DD5555]/35 bg-[#DD5555]/10 text-[#DD5555] hover:bg-[#DD5555]/20 text-[11px] font-medium"
+                        className="px-2 py-1 rounded-lg border border-[#DD5555]/35 bg-err-solid/10 text-err hover:bg-err-solid/20 text-[11px] font-medium"
                       >
                         Revoke
                       </button>
@@ -717,7 +717,7 @@ export function CompanyEditorDrawer({
                   onClick={() => void handleAddMember()}
                   className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-line-strong bg-surface-2 hover:bg-surface-1 font-semibold text-ink-1 disabled:opacity-50"
                 >
-                  <UserPlus className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784]" />
+                  <UserPlus className="w-3.5 h-3.5 text-brand" />
                   <span>Assign</span>
                 </button>
               </div>
@@ -726,10 +726,10 @@ export function CompanyEditorDrawer({
 
           {/* Danger Zone */}
           <div className="pt-5 border-t border-line space-y-2.5">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#b83232] dark:text-[#FCA5A5]">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-err">
               Danger Zone
             </div>
-            <div className="rounded-xl border border-[#DD5555]/35 bg-[#DD5555]/5 p-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div className="rounded-xl border border-[#DD5555]/35 bg-err-solid/5 p-3.5 flex flex-wrap items-center justify-between gap-3">
               <div className="space-y-0.5">
                 <div className="font-semibold text-ink-1">Delete Company Permanently</div>
                 <div className="text-[11px] text-ink-3">
@@ -742,7 +742,7 @@ export function CompanyEditorDrawer({
                     type="button"
                     disabled={saving}
                     onClick={() => void handleDelete()}
-                    className="px-3 py-1.5 rounded-lg bg-[#DD5555] hover:bg-rose-600 text-white font-semibold"
+                    className="px-3 py-1.5 rounded-lg bg-err-solid hover:bg-rose-600 text-white font-semibold"
                   >
                     Confirm Delete
                   </button>
@@ -758,7 +758,7 @@ export function CompanyEditorDrawer({
                 <button
                   type="button"
                   onClick={() => setConfirmDelete(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#DD5555]/40 bg-[#DD5555]/10 hover:bg-[#DD5555]/20 text-[#DD5555] font-semibold"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#DD5555]/40 bg-err-solid/10 hover:bg-err-solid/20 text-err font-semibold"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   <span>Delete Company</span>
@@ -948,7 +948,7 @@ export function UserAccessDrawer({
                 </span>
               )}
               {activeUser.suspended && (
-                <span className="px-2 py-0.5 rounded-md bg-[#DD5555]/15 text-[#DD5555] text-[10px] font-semibold uppercase">
+                <span className="px-2 py-0.5 rounded-md bg-err-solid/15 text-err text-[10px] font-semibold uppercase">
                   Suspended
                 </span>
               )}
@@ -970,7 +970,7 @@ export function UserAccessDrawer({
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-5 space-y-6 text-xs">
           {err && (
-            <div className="rounded-lg border border-[#DD5555]/40 bg-[#DD5555]/10 px-3 py-2 text-[#b83232] dark:text-[#FCA5A5]">
+            <div className="rounded-lg border border-[#DD5555]/40 bg-err-solid/10 px-3 py-2 text-err">
               {err}
             </div>
           )}
@@ -1004,7 +1004,7 @@ export function UserAccessDrawer({
               <button
                 type="submit"
                 disabled={busy}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0b1612] font-semibold disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-brand hover:bg-brand-hover text-brand-fg font-semibold disabled:opacity-50"
               >
                 <Save className="w-3.5 h-3.5" />
                 <span>Save Profile</span>
@@ -1023,7 +1023,7 @@ export function UserAccessDrawer({
                   type="button"
                   disabled={busy}
                   onClick={() => void patchUser({ confirm_email: true }, 'Email verified manually')}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#41B784]/40 bg-[#41B784]/10 text-[#165144] dark:text-[#41B784] font-semibold"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#41B784]/40 bg-[#41B784]/10 text-brand font-semibold"
                 >
                   <MailCheck className="w-3.5 h-3.5" />
                   <span>Verify Email Now</span>
@@ -1041,7 +1041,7 @@ export function UserAccessDrawer({
                 onClick={() => void handleGenerateResetLink()}
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-line-strong bg-surface-2 hover:bg-surface-1 text-ink-1 font-semibold"
               >
-                <KeyRound className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784]" />
+                <KeyRound className="w-3.5 h-3.5 text-brand" />
                 <span>Generate Password Reset Link</span>
               </button>
             </div>
@@ -1127,7 +1127,7 @@ export function UserAccessDrawer({
                             `Removed from ${m.companyName}`
                           )
                         }
-                        className="px-2 py-1 rounded-lg border border-[#DD5555]/35 bg-[#DD5555]/10 text-[#DD5555] hover:bg-[#DD5555]/20 text-[11px] font-medium"
+                        className="px-2 py-1 rounded-lg border border-[#DD5555]/35 bg-err-solid/10 text-err hover:bg-err-solid/20 text-[11px] font-medium"
                       >
                         Remove
                       </button>
@@ -1170,7 +1170,7 @@ export function UserAccessDrawer({
                   onClick={() => void handleAssignCompany()}
                   className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-line-strong bg-surface-2 hover:bg-surface-1 font-semibold text-ink-1 disabled:opacity-50"
                 >
-                  <UserPlus className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784]" />
+                  <UserPlus className="w-3.5 h-3.5 text-brand" />
                   <span>Grant</span>
                 </button>
               </div>
@@ -1179,7 +1179,7 @@ export function UserAccessDrawer({
 
           {/* Governance: Suspend / Delete */}
           <div className="pt-5 border-t border-line space-y-3">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#b83232] dark:text-[#FCA5A5]">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-err">
               Account Governance
             </div>
             {isSelf ? (
@@ -1210,8 +1210,8 @@ export function UserAccessDrawer({
                     }
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold border ${
                       activeUser.suspended
-                        ? 'border-[#41B784]/40 bg-[#41B784]/10 text-[#165144] dark:text-[#41B784]'
-                        : 'border-[#EFC352]/40 bg-[#EFC352]/15 text-amber-800 dark:text-[#EFC352]'
+                        ? 'border-[#41B784]/40 bg-[#41B784]/10 text-brand'
+                        : 'border-[#EFC352]/40 bg-[#EFC352]/15 text-warn'
                     }`}
                   >
                     <Ban className="w-3.5 h-3.5" />
@@ -1219,7 +1219,7 @@ export function UserAccessDrawer({
                   </button>
                 </div>
 
-                <div className="rounded-xl border border-[#DD5555]/35 bg-[#DD5555]/5 p-3.5 flex flex-wrap items-center justify-between gap-3">
+                <div className="rounded-xl border border-[#DD5555]/35 bg-err-solid/5 p-3.5 flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <div className="font-semibold text-ink-1">Delete Auth Account</div>
                     <div className="text-[11px] text-ink-3">
@@ -1232,7 +1232,7 @@ export function UserAccessDrawer({
                         type="button"
                         disabled={busy}
                         onClick={() => void handleDeleteUser()}
-                        className="px-3 py-1.5 rounded-lg bg-[#DD5555] hover:bg-rose-600 text-white font-semibold"
+                        className="px-3 py-1.5 rounded-lg bg-err-solid hover:bg-rose-600 text-white font-semibold"
                       >
                         Confirm Delete
                       </button>
@@ -1248,7 +1248,7 @@ export function UserAccessDrawer({
                     <button
                       type="button"
                       onClick={() => setConfirmDelete(true)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#DD5555]/40 bg-[#DD5555]/10 hover:bg-[#DD5555]/20 text-[#DD5555] font-semibold"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#DD5555]/40 bg-err-solid/10 hover:bg-err-solid/20 text-err font-semibold"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                       <span>Delete User</span>

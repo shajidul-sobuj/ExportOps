@@ -107,8 +107,8 @@ function SignupForm() {
       </div>
 
       {!supabaseReady && (
-        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-200 flex items-start gap-2">
-          <AlertTriangle className="w-4 h-4 shrink-0 text-amber-400 mt-0.5" />
+        <div className="rounded-xl border border-warn-solid/40 bg-warn-solid/10 px-3.5 py-2.5 text-xs text-ink-1 flex items-start gap-2">
+          <AlertTriangle className="w-4 h-4 shrink-0 text-warn mt-0.5" />
           <span>
             Supabase env vars are not set yet. Configure <code>NEXT_PUBLIC_SUPABASE_URL</code> and{' '}
             <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> to enable live sign-up.
@@ -119,9 +119,9 @@ function SignupForm() {
       {error && (
         <div
           role="alert"
-          className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-sm text-rose-200 flex items-center gap-2"
+          className="rounded-xl border border-err-solid/30 bg-err-solid/10 px-3.5 py-2.5 text-sm text-ink-1 flex items-center gap-2"
         >
-          <AlertOctagon className="w-4 h-4 shrink-0 text-rose-400" />
+          <AlertOctagon className="w-4 h-4 shrink-0 text-err" />
           <span>{error}</span>
         </div>
       )}
@@ -129,9 +129,9 @@ function SignupForm() {
       {notice && (
         <div
           role="status"
-          className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-sm text-emerald-200 flex items-center gap-2"
+          className="rounded-xl border border-ok-solid/30 bg-ok-solid/10 px-3.5 py-2.5 text-sm text-ink-1 flex items-center gap-2"
         >
-          <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
+          <CheckCircle2 className="w-4 h-4 shrink-0 text-brand" />
           <span>{notice}</span>
         </div>
       )}
@@ -152,7 +152,7 @@ function SignupForm() {
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               placeholder="Rafiqul Islam"
-              className="w-full rounded-xl bg-surface-2 border border-line-strong pl-10 pr-3.5 py-2.5 text-sm text-ink-1 placeholder:text-ink-3/60 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+              className="w-full rounded-xl bg-surface-2 border border-line-strong pl-10 pr-3.5 py-2.5 text-sm text-ink-1 placeholder:text-ink-3/60 focus:outline-none focus:ring-2 focus:ring-focus/40"
             />
           </div>
         </div>
@@ -172,7 +172,7 @@ function SignupForm() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="rafiq@example-garments.com"
-              className="w-full rounded-xl bg-surface-2 border border-line-strong pl-10 pr-3.5 py-2.5 text-sm text-ink-1 placeholder:text-ink-3/60 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+              className="w-full rounded-xl bg-surface-2 border border-line-strong pl-10 pr-3.5 py-2.5 text-sm text-ink-1 placeholder:text-ink-3/60 focus:outline-none focus:ring-2 focus:ring-focus/40"
             />
           </div>
         </div>
@@ -193,7 +193,7 @@ function SignupForm() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="At least 10 characters"
-              className="w-full rounded-xl bg-surface-2 border border-line-strong pl-10 pr-10 py-2.5 text-sm text-ink-1 placeholder:text-ink-3/60 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+              className="w-full rounded-xl bg-surface-2 border border-line-strong pl-10 pr-10 py-2.5 text-sm text-ink-1 placeholder:text-ink-3/60 focus:outline-none focus:ring-2 focus:ring-focus/40"
             />
             <button
               type="button"
@@ -211,15 +211,15 @@ function SignupForm() {
             type="checkbox"
             checked={acceptedTerms}
             onChange={(e) => setAcceptedTerms(e.target.checked)}
-            className="mt-0.5 rounded border-line-strong bg-surface-2 text-emerald-500 focus:ring-emerald-500/50"
+            className="mt-0.5 rounded border-line-strong bg-surface-2 text-brand focus:ring-focus/40"
           />
           <span>
             I agree to the{' '}
-            <Link href="/terms" className="text-emerald-400 hover:underline">
+            <Link href="/terms" className="text-brand hover:underline">
               Terms of Service
             </Link>{' '}
             and{' '}
-            <Link href="/privacy" className="text-emerald-400 hover:underline">
+            <Link href="/privacy" className="text-brand hover:underline">
               Privacy Policy
             </Link>
             .
@@ -229,7 +229,7 @@ function SignupForm() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] disabled:opacity-50 text-white dark:text-[#0b1612] font-semibold text-sm py-2.5 px-4 transition-colors"
+          className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-brand hover:bg-brand-hover disabled:opacity-50 text-brand-fg font-semibold text-sm py-2.5 px-4 transition-colors"
         >
           <span>{loading ? 'Creating account...' : 'Create account'}</span>
           {!loading && <ArrowRight className="w-4 h-4" />}
@@ -240,7 +240,7 @@ function SignupForm() {
         Already have an account?{' '}
         <Link
           href={nextPath !== '/onboarding' ? `/login?next=${encodeURIComponent(nextPath)}` : '/login'}
-          className="text-emerald-400 hover:text-emerald-300 font-medium"
+          className="text-brand hover:text-brand font-medium"
         >
           Sign in
         </Link>

@@ -46,7 +46,7 @@ export default function ForgotPasswordPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-start gap-3">
-        <span className="w-10 h-10 rounded-xl bg-emerald-500/12 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0 mt-0.5">
+        <span className="w-10 h-10 rounded-xl bg-surface-2 flex items-center justify-center text-ink-2 shrink-0 mt-0.5">
           <KeyRound className="w-5 h-5" />
         </span>
         <div>
@@ -60,9 +60,9 @@ export default function ForgotPasswordPage() {
       {error && (
         <div
           role="alert"
-          className="rounded-xl border border-rose-500/35 bg-rose-500/10 px-3.5 py-2.5 text-sm text-rose-700 dark:text-rose-200 flex items-center gap-2"
+          className="rounded-xl border border-err-solid/30 bg-err-solid/10 px-3.5 py-2.5 text-sm text-err dark:text-ink-1 flex items-center gap-2"
         >
-          <AlertOctagon className="w-4 h-4 shrink-0 text-rose-600 dark:text-rose-400" />
+          <AlertOctagon className="w-4 h-4 shrink-0 text-err dark:text-err" />
           <span>{error}</span>
         </div>
       )}
@@ -70,9 +70,9 @@ export default function ForgotPasswordPage() {
       {notice && (
         <div
           role="status"
-          className="rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3.5 py-2.5 text-sm text-emerald-800 dark:text-emerald-200 flex items-center gap-2"
+          className="rounded-xl border border-ok-solid/30 bg-ok-solid/10 px-3.5 py-2.5 text-sm text-ink-1 flex items-center gap-2"
         >
-          <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+          <CheckCircle2 className="w-4 h-4 shrink-0 text-brand dark:text-brand" />
           <span>{notice}</span>
         </div>
       )}
@@ -101,7 +101,7 @@ export default function ForgotPasswordPage() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] disabled:opacity-50 text-white dark:text-[#0b1612] font-semibold text-sm py-2.5 px-4 transition-colors"
+          className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-brand hover:bg-brand-hover disabled:opacity-50 text-brand-fg font-semibold text-sm py-2.5 px-4 transition-colors"
         >
           <span>{loading ? 'Sending...' : 'Send reset link'}</span>
           {!loading && <ArrowRight className="w-4 h-4" />}
@@ -110,7 +110,7 @@ export default function ForgotPasswordPage() {
 
       <p className="text-center text-xs text-ink-3">
         Remembered your password?{' '}
-        <Link href="/login" className="text-[#165144] dark:text-[#41B784] hover:underline font-semibold">
+        <Link href="/login" className="text-brand hover:underline font-semibold">
           Back to sign in
         </Link>
       </p>

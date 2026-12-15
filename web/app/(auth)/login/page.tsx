@@ -180,7 +180,7 @@ function LoginForm() {
           }}
           className={`inline-flex items-center justify-center gap-1.5 py-2 text-xs font-medium rounded-lg transition-colors ${
             mode === 'password'
-              ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+              ? 'bg-ok-solid/10 text-brand border border-brand/30'
               : 'text-ink-3 hover:text-ink-1'
           }`}
         >
@@ -198,7 +198,7 @@ function LoginForm() {
           }}
           className={`inline-flex items-center justify-center gap-1.5 py-2 text-xs font-medium rounded-lg transition-colors ${
             mode === 'magic'
-              ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+              ? 'bg-ok-solid/10 text-brand border border-brand/30'
               : 'text-ink-3 hover:text-ink-1'
           }`}
         >
@@ -210,9 +210,9 @@ function LoginForm() {
       {error && (
         <div
           role="alert"
-          className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-sm text-rose-200 flex items-center gap-2"
+          className="rounded-xl border border-err-solid/30 bg-err-solid/10 px-3.5 py-2.5 text-sm text-ink-1 flex items-center gap-2"
         >
-          <AlertOctagon className="w-4 h-4 shrink-0 text-rose-400" />
+          <AlertOctagon className="w-4 h-4 shrink-0 text-err" />
           <span>{error}</span>
         </div>
       )}
@@ -220,9 +220,9 @@ function LoginForm() {
       {notice && (
         <div
           role="status"
-          className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-sm text-emerald-200 flex items-center gap-2"
+          className="rounded-xl border border-ok-solid/30 bg-ok-solid/10 px-3.5 py-2.5 text-sm text-ink-1 flex items-center gap-2"
         >
-          <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
+          <CheckCircle2 className="w-4 h-4 shrink-0 text-brand" />
           <span>{notice}</span>
         </div>
       )}
@@ -243,7 +243,7 @@ function LoginForm() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="demo@exportops.app"
-              className="w-full rounded-xl bg-surface-2 border border-line-strong pl-10 pr-3.5 py-2.5 text-sm text-ink-1 placeholder:text-ink-3/60 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+              className="w-full rounded-xl bg-surface-2 border border-line-strong pl-10 pr-3.5 py-2.5 text-sm text-ink-1 placeholder:text-ink-3/60 focus:outline-none focus:ring-2 focus:ring-focus/40"
             />
           </div>
         </div>
@@ -256,7 +256,7 @@ function LoginForm() {
               </label>
               <Link
                 href="/forgot-password"
-                className="text-xs text-emerald-400 hover:text-emerald-300"
+                className="text-xs text-brand hover:text-brand"
               >
                 Forgot password?
               </Link>
@@ -272,7 +272,7 @@ function LoginForm() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••••"
-                className="w-full rounded-xl bg-surface-2 border border-line-strong pl-10 pr-10 py-2.5 text-sm text-ink-1 placeholder:text-ink-3/60 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+                className="w-full rounded-xl bg-surface-2 border border-line-strong pl-10 pr-10 py-2.5 text-sm text-ink-1 placeholder:text-ink-3/60 focus:outline-none focus:ring-2 focus:ring-focus/40"
               />
               <button
                 type="button"
@@ -289,7 +289,7 @@ function LoginForm() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] disabled:opacity-50 text-white dark:text-[#0b1612] font-semibold text-sm py-2.5 px-4 transition-colors"
+          className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-brand hover:bg-brand-hover disabled:opacity-50 text-brand-fg font-semibold text-sm py-2.5 px-4 transition-colors"
         >
           <span>
             {loading
@@ -306,7 +306,7 @@ function LoginForm() {
         New to ExportOps?{' '}
         <Link
           href={nextPath !== '/dashboard' ? `/signup?next=${encodeURIComponent(nextPath)}` : '/signup'}
-          className="text-[#165144] dark:text-[#41B784] hover:underline font-medium"
+          className="text-brand hover:underline font-medium"
         >
           Start your free 30-day pilot
         </Link>

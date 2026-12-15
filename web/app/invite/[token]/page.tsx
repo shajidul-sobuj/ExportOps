@@ -65,7 +65,7 @@ export default function AcceptInvitePage() {
         </Link>
 
         <div className="rounded-2xl bg-surface-1/95 backdrop-blur border border-line-strong p-6 sm:p-8 shadow-2xl space-y-5">
-          <div className="w-11 h-11 rounded-2xl bg-emerald-500/12 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+          <div className="w-11 h-11 rounded-2xl bg-surface-2 flex items-center justify-center text-ink-2">
             <MailCheck className="w-5 h-5" />
           </div>
 
@@ -81,16 +81,16 @@ export default function AcceptInvitePage() {
           {error && (
             <div
               role="alert"
-              className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-sm text-rose-200 flex items-center gap-2"
+              className="rounded-xl border border-err-solid/30 bg-err-solid/10 px-3.5 py-2.5 text-sm text-ink-1 flex items-center gap-2"
             >
-              <AlertOctagon className="w-4 h-4 shrink-0 text-rose-400" />
+              <AlertOctagon className="w-4 h-4 shrink-0 text-err" />
               <span>{error}</span>
             </div>
           )}
 
           {accepted && (
-            <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-sm text-emerald-200 flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
+            <div className="rounded-xl border border-ok-solid/30 bg-ok-solid/10 px-3.5 py-2.5 text-sm text-ink-1 flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0 text-brand" />
               <span>Invitation accepted. Redirecting to your dashboard...</span>
             </div>
           )}
@@ -103,13 +103,13 @@ export default function AcceptInvitePage() {
               <div className="grid grid-cols-2 gap-3">
                 <Link
                   href={`/login?next=${encodeURIComponent(nextUrl)}`}
-                  className="text-center rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm py-2.5 px-4 transition-colors"
+                  className="text-center rounded-xl bg-brand hover:bg-brand-hover text-brand-fg font-semibold text-sm py-2.5 px-4 transition-colors"
                 >
                   Sign in
                 </Link>
                 <Link
                   href={`/signup?next=${encodeURIComponent(nextUrl)}`}
-                  className="text-center rounded-xl border border-line-strong bg-surface-2 hover:bg-white/[0.06] text-ink-1 font-medium text-sm py-2.5 px-4 transition-colors"
+                  className="text-center rounded-xl border border-line-strong bg-surface-2 hover:bg-surface-2 text-ink-1 font-medium text-sm py-2.5 px-4 transition-colors"
                 >
                   Create account
                 </Link>
@@ -121,7 +121,7 @@ export default function AcceptInvitePage() {
                 type="button"
                 disabled={loading || !token || accepted}
                 onClick={handleAccept}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-semibold text-sm py-2.5 px-4 transition-colors"
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-brand hover:bg-brand-hover disabled:opacity-50 text-brand-fg font-semibold text-sm py-2.5 px-4 transition-colors"
               >
                 <span>{loading ? 'Joining workspace...' : 'Accept invitation'}</span>
                 {!loading && <ArrowRight className="w-4 h-4" />}
@@ -130,14 +130,14 @@ export default function AcceptInvitePage() {
                 Need to sign in first?{' '}
                 <Link
                   href={`/login?next=${encodeURIComponent(nextUrl)}`}
-                  className="text-emerald-400 hover:underline"
+                  className="text-brand hover:underline"
                 >
                   Sign in
                 </Link>{' '}
                 or{' '}
                 <Link
                   href={`/signup?next=${encodeURIComponent(nextUrl)}`}
-                  className="text-emerald-400 hover:underline"
+                  className="text-brand hover:underline"
                 >
                   sign up
                 </Link>

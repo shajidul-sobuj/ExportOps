@@ -72,8 +72,8 @@ export default function OnboardingPage() {
             <span
               className={`px-2 py-0.5 rounded-full border ${
                 step === 1
-                  ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300'
-                  : 'bg-emerald-500/10 border-emerald-500/25 text-emerald-400'
+                  ? 'bg-ok-solid/10 border-brand/30 text-brand'
+                  : 'bg-ok-solid/10 border-brand/30 text-brand'
               }`}
             >
               1. Company
@@ -82,7 +82,7 @@ export default function OnboardingPage() {
             <span
               className={`px-2 py-0.5 rounded-full border ${
                 step === 2
-                  ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300'
+                  ? 'bg-ok-solid/10 border-brand/30 text-brand'
                   : 'bg-surface-2 border-line text-ink-3'
               }`}
             >
@@ -94,7 +94,7 @@ export default function OnboardingPage() {
         <div className="rounded-2xl bg-surface-1 border border-line-strong p-6 sm:p-8 shadow-sm">
           {step === 1 ? (
             <div className="space-y-6">
-              <div className="flex items-center gap-2 text-xs font-medium text-emerald-400">
+              <div className="flex items-center gap-2 text-xs font-medium text-brand">
                 <Building2 className="w-4 h-4" />
                 <span>Step 1 of 2 &middot; Company workspace</span>
               </div>
@@ -109,9 +109,9 @@ export default function OnboardingPage() {
               {error && (
                 <div
                   role="alert"
-                  className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-sm text-rose-200 flex items-center gap-2"
+                  className="rounded-xl border border-err-solid/30 bg-err-solid/10 px-3.5 py-2.5 text-sm text-ink-1 flex items-center gap-2"
                 >
-                  <AlertOctagon className="w-4 h-4 shrink-0 text-rose-400" />
+                  <AlertOctagon className="w-4 h-4 shrink-0 text-err" />
                   <span>{error}</span>
                 </div>
               )}
@@ -119,7 +119,7 @@ export default function OnboardingPage() {
               <form onSubmit={handleCreateCompany} className="space-y-4">
                 <div>
                   <label htmlFor="companyName" className="block text-xs font-medium text-ink-2 mb-1.5">
-                    Company name <span className="text-rose-400">*</span>
+                    Company name <span className="text-err">*</span>
                   </label>
                   <div className="relative">
                     <Building2 className="w-4 h-4 text-ink-3 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -131,7 +131,7 @@ export default function OnboardingPage() {
                       value={companyName}
                       onChange={(e) => setCompanyName(e.target.value)}
                       placeholder="e.g. Sample Garments Ltd"
-                      className="w-full rounded-xl bg-surface-2 border border-line-strong pl-10 pr-3.5 py-2.5 text-sm text-ink-1 placeholder:text-ink-3/60 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+                      className="w-full rounded-xl bg-surface-2 border border-line-strong pl-10 pr-3.5 py-2.5 text-sm text-ink-1 placeholder:text-ink-3/60 focus:outline-none focus:ring-2 focus:ring-focus/40"
                     />
                   </div>
                 </div>
@@ -147,14 +147,14 @@ export default function OnboardingPage() {
                     value={legalName}
                     onChange={(e) => setLegalName(e.target.value)}
                     placeholder="e.g. Sample Garments Limited (Bangladesh)"
-                    className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 placeholder:text-ink-3/60 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+                    className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 placeholder:text-ink-3/60 focus:outline-none focus:ring-2 focus:ring-focus/40"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] disabled:opacity-50 text-white dark:text-[#0b1612] font-semibold text-sm py-2.5 px-4 transition-colors"
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-brand hover:bg-brand-hover disabled:opacity-50 text-brand-fg font-semibold text-sm py-2.5 px-4 transition-colors"
                 >
                   <span>{loading ? 'Creating workspace...' : 'Create company'}</span>
                   {!loading && <ArrowRight className="w-4 h-4" />}
@@ -163,13 +163,13 @@ export default function OnboardingPage() {
             </div>
           ) : (
             <div className="space-y-6">
-              <div className="flex items-center gap-2 text-xs font-medium text-emerald-400">
+              <div className="flex items-center gap-2 text-xs font-medium text-brand">
                 <CheckCircle2 className="w-4 h-4" />
                 <span>Step 2 of 2 &middot; Workspace ready</span>
               </div>
 
               <div className="flex items-start gap-3">
-                <span className="w-10 h-10 rounded-xl bg-surface-2 border border-line flex items-center justify-center text-[#165144] dark:text-[#41B784] shrink-0 mt-0.5">
+                <span className="w-10 h-10 rounded-xl bg-surface-2 border border-line flex items-center justify-center text-brand shrink-0 mt-0.5">
                   <Building2 className="w-5 h-5" />
                 </span>
                 <div>
@@ -190,7 +190,7 @@ export default function OnboardingPage() {
                     router.push('/dashboard');
                     router.refresh();
                   }}
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] disabled:opacity-50 text-white dark:text-[#0b1612] font-semibold text-sm py-3 px-4 transition-colors"
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-brand hover:bg-brand-hover disabled:opacity-50 text-brand-fg font-semibold text-sm py-3 px-4 transition-colors"
                 >
                   <FolderPlus className="w-4 h-4" />
                   <span>Start with a blank workspace</span>

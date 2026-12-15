@@ -75,7 +75,7 @@ export default function ProductTour() {
               onClick={() => setActive(t.id)}
               className={`rounded-xl border p-4 text-left transition-colors ${
                 isSelected
-                  ? 'bg-emerald-500/10 border-emerald-500/45 shadow-sm'
+                  ? 'bg-ok-solid/10 border-ok-solid/45 shadow-sm'
                   : 'bg-surface-1 border-line hover:border-line-strong hover:bg-surface-2/50'
               }`}
             >
@@ -83,14 +83,14 @@ export default function ProductTour() {
                 <span
                   className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 ${
                     isSelected
-                      ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-300'
+                      ? 'bg-ok-solid/10 border-brand/30 text-brand'
                       : 'bg-surface-2 border-line text-ink-3'
                   }`}
                 >
                   <Icon className="w-4 h-4" />
                 </span>
                 <span
-                  className={`text-sm font-semibold ${isSelected ? 'text-emerald-700 dark:text-emerald-300' : 'text-ink-1'}`}
+                  className={`text-sm font-semibold ${isSelected ? 'text-brand' : 'text-ink-1'}`}
                 >
                   {t.label}
                 </span>
@@ -109,7 +109,7 @@ export default function ProductTour() {
             <span className="flex items-center gap-1.5" aria-hidden="true">
               <span className="w-2.5 h-2.5 rounded-full bg-rose-500/70" />
               <span className="w-2.5 h-2.5 rounded-full bg-amber-400/70" />
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/70" />
+              <span className="w-2.5 h-2.5 rounded-full bg-ok-solid/70" />
             </span>
             <span className="ml-2 font-mono text-[11px] text-ink-3">
               app.exportops /{' '}
@@ -133,10 +133,10 @@ export default function ProductTour() {
             <div className="space-y-5 animate-fade-in">
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 {[
-                  { label: 'Shipments with open errors', val: '1', tone: 'text-rose-400 border-rose-500/35' },
-                  { label: 'LCs expiring ≤ 14 days', val: '1', tone: 'text-amber-300 border-amber-500/35' },
+                  { label: 'Shipments with open errors', val: '1', tone: 'text-err border-err-solid/30' },
+                  { label: 'LCs expiring ≤ 14 days', val: '1', tone: 'text-warn border-warn-solid/40' },
                   { label: 'Bonds expiring ≤ 14 days', val: '0', tone: 'text-ink-1 border-line' },
-                  { label: 'Missing required docs', val: '1', tone: 'text-amber-300 border-amber-500/35' },
+                  { label: 'Missing required docs', val: '1', tone: 'text-warn border-warn-solid/40' },
                 ].map((k) => (
                   <div key={k.label} className={`rounded-xl bg-surface-1 border p-3.5 ${k.tone}`}>
                     <div className="text-[11px] text-ink-3">{k.label}</div>
@@ -148,13 +148,13 @@ export default function ProductTour() {
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <div className="rounded-xl bg-surface-1 border border-line p-4 space-y-3">
                   <div className="text-xs font-semibold text-ink-1 flex items-center gap-2">
-                    <Ship className="w-3.5 h-3.5 text-amber-400" />
+                    <Ship className="w-3.5 h-3.5 text-warn" />
                     <span>At-risk shipments</span>
                   </div>
                   <div className="space-y-2 text-xs">
                     <div className="rounded-lg bg-surface-2/70 border border-line p-3 flex items-center justify-between gap-2">
                       <div>
-                        <div className="font-mono font-semibold text-emerald-400">
+                        <div className="font-mono font-semibold text-brand">
                           SAMPLE-SHIP-002
                         </div>
                         <div className="text-[11px] text-ink-3">
@@ -162,24 +162,24 @@ export default function ProductTour() {
                         </div>
                       </div>
                       <div className="flex items-center gap-1.5 font-mono text-[11px]">
-                        <span className="px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30">
+                        <span className="px-2 py-0.5 rounded bg-err-solid/10 text-err border border-err-solid/30">
                           2 err
                         </span>
-                        <span className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                        <span className="px-2 py-0.5 rounded bg-warn-solid/15 text-warn border border-warn-solid/40">
                           1 warn
                         </span>
                       </div>
                     </div>
                     <div className="rounded-lg bg-surface-2/40 border border-line p-3 flex items-center justify-between gap-2">
                       <div>
-                        <div className="font-mono font-semibold text-emerald-400">
+                        <div className="font-mono font-semibold text-brand">
                           SAMPLE-SHIP-001
                         </div>
                         <div className="text-[11px] text-ink-3">
                           Northwind Retail GmbH · USD 78,000.00
                         </div>
                       </div>
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[11px]">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-ok-solid/10 text-brand border border-brand/30 text-[11px]">
                         <PackageCheck className="w-3 h-3" />
                         <span>Ready to ship</span>
                       </span>
@@ -189,13 +189,13 @@ export default function ProductTour() {
 
                 <div className="rounded-xl bg-surface-1 border border-line p-4 space-y-3">
                   <div className="text-xs font-semibold text-ink-1 flex items-center gap-2">
-                    <CalendarClock className="w-3.5 h-3.5 text-emerald-400" />
+                    <CalendarClock className="w-3.5 h-3.5 text-brand" />
                     <span>Upcoming deadlines (Asia/Dhaka)</span>
                   </div>
                   <div className="space-y-2 text-xs">
                     {[
-                      { label: 'LC-2026-0457 latest shipment', due: '31 Dec 2026', badge: '12d left', tone: 'bg-amber-500/15 text-amber-300 border-amber-500/30' },
-                      { label: 'UD SAMPLE-UD-001 (80% used)', due: '18 Jan 2027', badge: '30d left', tone: 'bg-emerald-500/10 text-emerald-300 border-emerald-500/25' },
+                      { label: 'LC-2026-0457 latest shipment', due: '31 Dec 2026', badge: '12d left', tone: 'bg-warn-solid/15 text-warn border-warn-solid/40' },
+                      { label: 'UD SAMPLE-UD-001 (80% used)', due: '18 Jan 2027', badge: '30d left', tone: 'bg-ok-solid/10 text-brand border-brand/30' },
                     ].map((d) => (
                       <div
                         key={d.label}
@@ -222,7 +222,7 @@ export default function ProductTour() {
               <div className="rounded-xl bg-slate-100 dark:bg-slate-950 border border-line p-4 space-y-3">
                 <div className="flex items-center justify-between text-[11px] text-ink-3 font-mono border-b border-line pb-2">
                   <span>INV-2026-045.pdf · Page 1/1</span>
-                  <span className="inline-flex items-center gap-1 text-amber-300">
+                  <span className="inline-flex items-center gap-1 text-warn">
                     <Crosshair className="w-3 h-3" />
                     <span>Highlighting: seller_name</span>
                   </span>
@@ -250,7 +250,7 @@ export default function ProductTour() {
               <div className="rounded-xl bg-surface-1 border border-line p-4 space-y-3">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-semibold text-ink-1">Structured fields</span>
-                  <span className="font-mono text-[11px] text-emerald-400">16/19 filled · 1 বাংলা</span>
+                  <span className="font-mono text-[11px] text-brand">16/19 filled · 1 বাংলা</span>
                 </div>
                 <div className="grid grid-cols-2 gap-2.5 text-xs">
                   <div className="rounded-lg bg-surface-2 border border-line p-2.5">
@@ -264,7 +264,7 @@ export default function ProductTour() {
                   <div className="col-span-2 rounded-lg bg-surface-2 border border-amber-400/40 p-2.5">
                     <div className="flex items-center justify-between text-[10px]">
                       <span className="text-ink-3">Seller / Exporter</span>
-                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-200 font-bengali">
+                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-info-solid/20 text-ink-1 font-bengali">
                         <Languages className="w-2.5 h-2.5" />
                         <span>বাংলা</span>
                       </span>
@@ -276,7 +276,7 @@ export default function ProductTour() {
                 </div>
                 <div className="pt-2 border-t border-line flex items-center justify-between text-xs">
                   <span className="text-ink-3">Nothing is final until confirmed</span>
-                  <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-500 text-slate-950 font-semibold px-3 py-1.5">
+                  <span className="inline-flex items-center gap-1 rounded-lg bg-brand text-brand-fg font-semibold px-3 py-1.5">
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     <span>Confirm (Ctrl+Enter)</span>
                   </span>
@@ -319,15 +319,15 @@ export default function ProductTour() {
                 <div
                   key={f.rule}
                   className={`rounded-xl bg-surface-1 border p-4 space-y-2.5 ${
-                    f.sev === 'error' ? 'border-rose-500/35' : 'border-amber-500/35'
+                    f.sev === 'error' ? 'border-err-solid/30' : 'border-warn-solid/40'
                   }`}
                 >
                   <div className="flex items-center gap-2 text-xs">
                     <span
                       className={`inline-flex items-center gap-1 px-2 py-0.5 rounded font-mono border ${
                         f.sev === 'error'
-                          ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
-                          : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                          ? 'bg-err-solid/10 text-err border-err-solid/30'
+                          : 'bg-warn-solid/15 text-warn border-warn-solid/40'
                       }`}
                     >
                       {f.sev === 'error' ? (
@@ -363,11 +363,11 @@ export default function ProductTour() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 animate-fade-in">
               <div className="rounded-xl bg-surface-1 border border-line p-4 space-y-3">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-mono font-semibold text-emerald-400 flex items-center gap-1.5">
+                  <span className="font-mono font-semibold text-brand flex items-center gap-1.5">
                     <Landmark className="w-3.5 h-3.5" />
                     <span>LC-2026-0457</span>
                   </span>
-                  <span className="px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30 font-mono text-[10px]">
+                  <span className="px-2 py-0.5 rounded bg-err-solid/10 text-err border border-err-solid/30 font-mono text-[10px]">
                     108% used
                   </span>
                 </div>
@@ -382,21 +382,21 @@ export default function ProductTour() {
                   </div>
                   <div className="rounded-lg bg-surface-2 p-2">
                     <span className="text-[10px] text-ink-3 block font-sans">Incl. +5% tol</span>
-                    <span className="text-rose-400">-USD 4,000</span>
+                    <span className="text-err">-USD 4,000</span>
                   </div>
                 </div>
                 <div className="h-2.5 rounded-full bg-surface-2 overflow-hidden border border-line">
-                  <div className="h-full w-full bg-[#DD5555]" />
+                  <div className="h-full w-full bg-err-solid" />
                 </div>
               </div>
 
               <div className="rounded-xl bg-surface-1 border border-line p-4 space-y-3">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-mono font-semibold text-emerald-400 flex items-center gap-1.5">
+                  <span className="font-mono font-semibold text-brand flex items-center gap-1.5">
                     <Scale className="w-3.5 h-3.5" />
                     <span>SAMPLE-UD-001 (BGMEA)</span>
                   </span>
-                  <span className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 font-mono text-[10px]">
+                  <span className="px-2 py-0.5 rounded bg-warn-solid/15 text-warn border border-warn-solid/40 font-mono text-[10px]">
                     80% used
                   </span>
                 </div>
@@ -411,11 +411,11 @@ export default function ProductTour() {
                   </div>
                   <div className="rounded-lg bg-surface-2 p-2">
                     <span className="text-[10px] text-ink-3 block font-sans">Remaining</span>
-                    <span className="text-emerald-300">2,000 KG</span>
+                    <span className="text-brand">2,000 KG</span>
                   </div>
                 </div>
                 <div className="h-2.5 rounded-full bg-surface-2 overflow-hidden border border-line">
-                  <div className="h-full w-[80%] bg-[#165144] dark:bg-[#41B784]" />
+                  <div className="h-full w-[80%] bg-brand" />
                 </div>
               </div>
             </div>

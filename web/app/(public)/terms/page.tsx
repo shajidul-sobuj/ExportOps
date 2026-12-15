@@ -4,18 +4,18 @@ export default function TermsPage() {
   return (
     <article className="max-w-3xl mx-auto px-4 sm:px-6 py-16 space-y-8 text-sm text-ink-2 leading-relaxed">
       <div className="flex items-start gap-4">
-        <span className="w-11 h-11 rounded-2xl bg-emerald-500/12 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0 mt-0.5">
+        <span className="w-11 h-11 rounded-2xl bg-surface-2 flex items-center justify-center text-ink-2 shrink-0 mt-0.5">
           <FileText className="w-5 h-5" />
         </span>
         <div className="space-y-2">
           <h1 className="text-3xl font-bold font-display text-ink-1">Terms of Service</h1>
-          <p className="text-xs text-amber-300 font-mono">
+          <p className="text-xs text-warn font-mono">
             [FILL: Legal / trading name, registered address, support email, and legal reviewer sign-off before launch]
           </p>
         </div>
       </div>
 
-      <div className="rounded-2xl bg-surface-1 border border-line p-6 sm:p-8 space-y-6">
+      <div className="rounded-xl bg-surface-1 border border-line p-5 sm:p-6 sm:p-8 space-y-6">
         <section className="space-y-2">
           <h2 className="text-lg font-semibold text-ink-1">1. Service Operator &amp; Scope</h2>
           <p>

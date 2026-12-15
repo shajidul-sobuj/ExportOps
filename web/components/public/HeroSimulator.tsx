@@ -45,7 +45,7 @@ export default function HeroSimulator() {
             onClick={() => setFixed(false)}
             className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
               !fixed
-                ? 'bg-rose-500/12 text-rose-700 dark:text-rose-300 border border-rose-500/30'
+                ? 'bg-rose-500/12 text-err dark:text-err border border-err-solid/30'
                 : 'text-ink-3 hover:text-ink-1'
             }`}
           >
@@ -56,7 +56,7 @@ export default function HeroSimulator() {
             onClick={() => setFixed(true)}
             className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
               fixed
-                ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
+                ? 'bg-ok-solid/10 text-brand border border-brand/30'
                 : 'text-ink-3 hover:text-ink-1'
             }`}
           >
@@ -70,7 +70,7 @@ export default function HeroSimulator() {
         {/* Left: Crisp Paper Document Preview + Field Highlights */}
         <div className="lg:col-span-5 p-5 bg-surface-2/60 space-y-3.5">
           <div className="flex items-center justify-between text-xs">
-            <span className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 font-semibold">
+            <span className="inline-flex items-center gap-1.5 text-brand font-semibold">
               <ScanLine className="w-3.5 h-3.5" />
               <span>Document OCR + Field Locator</span>
             </span>
@@ -91,13 +91,13 @@ export default function HeroSimulator() {
               onClick={() => setActiveField('seller')}
               className={`w-full text-left rounded-lg p-2.5 border transition-colors ${
                 activeField === 'seller'
-                  ? 'border-amber-500 bg-amber-500/10'
+                  ? 'border-amber-500 bg-warn-solid/15'
                   : 'border-line bg-surface-2/50 hover:border-line-strong'
               }`}
             >
               <div className="flex items-center justify-between text-[10px] font-medium text-ink-3">
                 <span>SELLER / EXPORTER</span>
-                <span className="px-1.5 py-0.5 rounded bg-indigo-500/12 border border-indigo-500/30 text-indigo-700 dark:text-indigo-300 font-bengali font-semibold">
+                <span className="px-1.5 py-0.5 rounded bg-info-solid/10 border border-info-solid/30 text-info font-bengali font-semibold">
                   বাংলা verified
                 </span>
               </div>
@@ -113,7 +113,7 @@ export default function HeroSimulator() {
                 onClick={() => setActiveField('amount')}
                 className={`text-left rounded-lg p-2.5 border transition-colors ${
                   activeField === 'amount'
-                    ? 'border-amber-500 bg-amber-500/10'
+                    ? 'border-amber-500 bg-warn-solid/15'
                     : 'border-line bg-surface-2/50 hover:border-line-strong'
                 }`}
               >
@@ -129,7 +129,7 @@ export default function HeroSimulator() {
                 onClick={() => setActiveField('qty')}
                 className={`text-left rounded-lg p-2.5 border transition-colors ${
                   activeField === 'qty'
-                    ? 'border-amber-500 bg-amber-500/10'
+                    ? 'border-amber-500 bg-warn-solid/15'
                     : 'border-line bg-surface-2/50 hover:border-line-strong'
                 }`}
               >
@@ -146,7 +146,7 @@ export default function HeroSimulator() {
               onClick={() => setActiveField('lc')}
               className={`w-full text-left rounded-lg p-2.5 border transition-colors ${
                 activeField === 'lc'
-                  ? 'border-amber-500 bg-amber-500/10'
+                  ? 'border-amber-500 bg-warn-solid/15'
                   : 'border-line bg-surface-2/50 hover:border-line-strong'
               }`}
             >
@@ -169,7 +169,7 @@ export default function HeroSimulator() {
         <div className="lg:col-span-7 p-5 space-y-4 bg-surface-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <FileCheck2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              <FileCheck2 className="w-4 h-4 text-brand dark:text-brand" />
               <span className="text-xs font-semibold uppercase tracking-wider text-ink-2">
                 Deterministic Rule Engine (R01–R28)
               </span>
@@ -177,8 +177,8 @@ export default function HeroSimulator() {
             <span
               className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${
                 fixed
-                  ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
-                  : 'bg-rose-500/12 text-rose-700 dark:text-rose-300 border-rose-500/30'
+                  ? 'bg-ok-solid/10 text-brand border-brand/30'
+                  : 'bg-rose-500/12 text-err dark:text-err border-err-solid/30'
               }`}
             >
               {fixed ? (
@@ -196,8 +196,8 @@ export default function HeroSimulator() {
           </div>
 
           {fixed ? (
-            <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/8 p-4 space-y-1.5">
-              <div className="flex items-center gap-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300">
+            <div className="rounded-xl border border-brand/30 bg-brand/5 p-4 space-y-1.5">
+              <div className="flex items-center gap-2 text-sm font-semibold text-brand">
                 <CheckCircle2 className="w-4 h-4" />
                 <span>No problems found. Documents agree with each other and with the LC.</span>
               </div>
@@ -207,24 +207,24 @@ export default function HeroSimulator() {
             </div>
           ) : (
             <div className="space-y-2.5">
-              <div className="rounded-xl border border-rose-500/30 bg-rose-500/6 p-3.5 space-y-1.5">
+              <div className="rounded-xl border border-err-solid/30 bg-rose-500/6 p-3.5 space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-[11px] font-bold px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-700 dark:text-rose-300">
+                    <span className="font-mono text-[11px] font-bold px-1.5 py-0.5 rounded bg-err-solid/10 text-err dark:text-err">
                       R03
                     </span>
                     <span className="text-xs font-semibold text-ink-1">
                       Cumulative LC utilization exceeds +5% tolerance
                     </span>
                   </div>
-                  <span className="text-[10px] font-mono uppercase text-rose-600 dark:text-rose-400 font-semibold">
+                  <span className="text-[10px] font-mono uppercase text-err dark:text-err font-semibold">
                     Error
                   </span>
                 </div>
                 <div className="grid grid-cols-2 gap-2 text-[11px] font-mono bg-surface-1 rounded-lg p-2 border border-line">
                   <div>
                     <span className="text-ink-3 block text-[10px]">Cumulative Invoices</span>
-                    <span className="text-rose-700 dark:text-rose-300 font-semibold">USD 130,000.00</span>
+                    <span className="text-err dark:text-err font-semibold">USD 130,000.00</span>
                   </div>
                   <div>
                     <span className="text-ink-3 block text-[10px]">LC Max (+5% Tol.)</span>
@@ -233,17 +233,17 @@ export default function HeroSimulator() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-rose-500/30 bg-rose-500/6 p-3.5 space-y-1.5">
+              <div className="rounded-xl border border-err-solid/30 bg-rose-500/6 p-3.5 space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-[11px] font-bold px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-700 dark:text-rose-300">
+                    <span className="font-mono text-[11px] font-bold px-1.5 py-0.5 rounded bg-err-solid/10 text-err dark:text-err">
                       R13
                     </span>
                     <span className="text-xs font-semibold text-ink-1">
                       Invoice vs Packing List quantity mismatch
                     </span>
                   </div>
-                  <span className="text-[10px] font-mono uppercase text-rose-600 dark:text-rose-400 font-semibold">
+                  <span className="text-[10px] font-mono uppercase text-err dark:text-err font-semibold">
                     Error
                   </span>
                 </div>
@@ -254,22 +254,22 @@ export default function HeroSimulator() {
                   </div>
                   <div>
                     <span className="text-ink-3 block text-[10px]">Packing List</span>
-                    <span className="text-rose-700 dark:text-rose-300 font-semibold">5,940 PCS (-60)</span>
+                    <span className="text-err dark:text-err font-semibold">5,940 PCS (-60)</span>
                   </div>
                 </div>
               </div>
 
-              <div className="rounded-xl border border-amber-500/30 bg-amber-500/8 p-3 flex items-center justify-between gap-3">
+              <div className="rounded-xl border border-warn-solid/40 bg-amber-500/8 p-3 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2 text-xs">
-                  <AlertTriangle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
-                  <span className="font-mono text-[11px] font-bold text-amber-700 dark:text-amber-300">
+                  <AlertTriangle className="w-3.5 h-3.5 text-warn dark:text-warn shrink-0" />
+                  <span className="font-mono text-[11px] font-bold text-warn dark:text-warn">
                     R09
                   </span>
                   <span className="text-ink-1 font-medium">
                     Invoice does not quote linked LC-2026-0457
                   </span>
                 </div>
-                <span className="text-[10px] font-mono uppercase text-amber-700 dark:text-amber-300 font-semibold">
+                <span className="text-[10px] font-mono uppercase text-warn dark:text-warn font-semibold">
                   Warn
                 </span>
               </div>
@@ -284,7 +284,7 @@ export default function HeroSimulator() {
               </span>
               <span
                 className={`font-mono font-semibold tabular-nums ${
-                  lcUsed > lcMaxTol ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400'
+                  lcUsed > lcMaxTol ? 'text-err' : 'text-brand'
                 }`}
               >
                 USD {lcUsed.toLocaleString()} / {lcBase.toLocaleString()} (+5% = 126k)
@@ -293,7 +293,7 @@ export default function HeroSimulator() {
             <div className="relative h-2 rounded-full bg-surface-1 border border-line overflow-hidden">
               <div
                 className={`h-full rounded-full transition-all duration-500 ${
-                  lcUsed > lcMaxTol ? 'bg-rose-500' : 'bg-emerald-500'
+                  lcUsed > lcMaxTol ? 'bg-err-solid' : 'bg-ok-solid'
                 }`}
                 style={{ width: `${barPct}%` }}
               />

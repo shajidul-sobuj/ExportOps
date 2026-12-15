@@ -75,7 +75,7 @@ export default function PricingPage() {
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 space-y-12">
       <div className="text-center max-w-2xl mx-auto space-y-3">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#D2E3AA]/45 dark:bg-[#41B784]/15 border border-[#165144]/20 dark:border-[#41B784]/30 text-xs font-medium text-[#165144] dark:text-[#41B784]">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#D2E3AA]/45 dark:bg-[#41B784]/15 border border-brand/30 text-xs font-medium text-brand">
           <CreditCard className="w-3.5 h-3.5" />
           <span>Transparent RMG export plans</span>
         </div>
@@ -96,7 +96,7 @@ export default function PricingPage() {
               key={t.name}
               className={`relative rounded-2xl p-6 flex flex-col justify-between space-y-6 border transition-colors ${
                 t.highlight
-                  ? 'bg-surface-1 border-[#165144]/50 dark:border-[#41B784]/60 shadow-md ring-1 ring-[#165144]/15 dark:ring-[#41B784]/20'
+                  ? 'bg-surface-1 border-brand/30 shadow-md ring-1 ring-focus/40'
                   : 'bg-surface-1 border-line hover:border-line-strong'
               }`}
             >
@@ -105,14 +105,14 @@ export default function PricingPage() {
                   <span
                     className={`w-10 h-10 rounded-xl border flex items-center justify-center ${
                       t.highlight
-                        ? 'bg-[#D2E3AA]/45 dark:bg-[#41B784]/15 border-[#165144]/25 dark:border-[#41B784]/35 text-[#165144] dark:text-[#41B784]'
+                        ? 'bg-[#D2E3AA]/45 dark:bg-[#41B784]/15 border-brand/30 text-brand'
                         : 'bg-surface-2 border-line text-ink-2'
                     }`}
                   >
                     <Icon className="w-5 h-5" />
                   </span>
                   {t.badge && (
-                    <span className="px-2.5 py-0.5 rounded-full bg-[#D2E3AA]/50 dark:bg-[#41B784]/15 border border-[#165144]/25 dark:border-[#41B784]/35 text-[11px] font-semibold text-[#165144] dark:text-[#41B784]">
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#D2E3AA]/50 dark:bg-[#41B784]/15 border border-brand/30 text-[11px] font-semibold text-brand">
                       {t.badge}
                     </span>
                   )}
@@ -120,7 +120,7 @@ export default function PricingPage() {
 
                 <div>
                   <h2 className="text-lg font-bold font-display text-ink-1">{t.name}</h2>
-                  <div className="mt-2 text-sm font-mono tabular-nums font-semibold text-[#165144] dark:text-[#41B784]">
+                  <div className="mt-2 text-sm font-mono tabular-nums font-semibold text-brand">
                     {t.price}
                   </div>
                   <p className="mt-2 text-xs text-ink-3 leading-relaxed">{t.description}</p>
@@ -129,7 +129,7 @@ export default function PricingPage() {
                 <ul className="space-y-2.5 text-xs text-ink-2 pt-2 border-t border-line">
                   {t.features.map((f) => (
                     <li key={f} className="flex items-start gap-2">
-                      <Check className="w-4 h-4 text-[#165144] dark:text-[#41B784] shrink-0 mt-0.5" />
+                      <Check className="w-4 h-4 text-brand shrink-0 mt-0.5" />
                       <span>{f}</span>
                     </li>
                   ))}
@@ -140,7 +140,7 @@ export default function PricingPage() {
                 href={t.href}
                 className={`inline-flex items-center justify-center gap-1.5 rounded-xl py-2.5 px-4 text-xs font-semibold transition-colors ${
                   t.highlight
-                    ? 'bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0b1612]'
+                    ? 'bg-brand hover:bg-brand-hover text-brand-fg'
                     : 'border border-line-strong bg-surface-2 hover:bg-surface-1 text-ink-1'
                 }`}
               >
@@ -152,9 +152,9 @@ export default function PricingPage() {
         })}
       </div>
 
-      <section className="rounded-2xl bg-surface-1 border border-line p-6 space-y-2.5 text-sm text-ink-3">
+      <section className="rounded-xl bg-surface-1 border border-line p-5 sm:p-6 space-y-2.5 text-sm text-ink-3">
         <h2 className="text-base font-semibold text-ink-1 flex items-center gap-2">
-          <Landmark className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+          <Landmark className="w-4 h-4 text-brand dark:text-brand" />
           <span>Billing &amp; payment instructions</span>
         </h2>
         <p>
@@ -162,7 +162,7 @@ export default function PricingPage() {
           pay via SSLCommerz or generate an instant A4 Proforma / Tax Invoice (with your BIN/VAT
           number) for bank transfer or bKash settlement.
         </p>
-        <p className="text-xs text-amber-300 font-mono">
+        <p className="text-xs text-warn font-mono">
           [FILL: bank transfer account details, bKash merchant number, and invoicing process]
         </p>
       </section>

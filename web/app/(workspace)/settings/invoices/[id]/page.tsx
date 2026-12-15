@@ -122,7 +122,7 @@ export default async function BillingInvoicePage({
       />
 
       {sp.paid === '1' && (
-        <div className="print:hidden rounded-xl border border-[#41B784]/40 bg-[#41B784]/10 px-4 py-3 text-sm text-[#165144] dark:text-[#41B784] font-medium">
+        <div className="print:hidden rounded-xl border border-[#41B784]/40 bg-[#41B784]/10 px-4 py-3 text-sm text-brand font-medium">
           Payment verified! Your workspace plan has been upgraded automatically.
         </div>
       )}
@@ -146,7 +146,7 @@ export default async function BillingInvoicePage({
               className={`inline-block rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wider border ${
                 isPaid
                   ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
-                  : 'bg-amber-50 border-amber-300 text-amber-800'
+                  : 'bg-amber-50 border-amber-300 text-warn'
               }`}
             >
               {isPaid ? 'PAID' : String(invoice.status).toUpperCase()}

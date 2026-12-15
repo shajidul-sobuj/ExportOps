@@ -79,7 +79,7 @@ export default function RuleCatalogueExplorer() {
             onClick={() => setGroupKey(key)}
             className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors border ${
               groupKey === key
-                ? 'bg-emerald-600 text-white border-emerald-600 dark:bg-emerald-500 dark:text-slate-950 dark:border-emerald-500 shadow-sm'
+                ? 'bg-brand text-brand-fg border-brand shadow-sm'
                 : 'bg-surface-1 text-ink-2 border-line hover:text-ink-1 hover:border-line-strong'
             }`}
           >
@@ -95,14 +95,14 @@ export default function RuleCatalogueExplorer() {
             className="rounded-xl bg-surface-1 border border-line hover:border-line-strong p-4 space-y-1.5 transition-colors"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-xs font-bold text-emerald-700 dark:text-emerald-400">
+              <span className="font-mono text-xs font-bold text-brand">
                 {rule.id}
               </span>
               <span
                 className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold uppercase border ${
                   rule.severity === 'error'
-                    ? 'bg-rose-500/12 text-rose-700 dark:text-rose-300 border-rose-500/30'
-                    : 'bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/30'
+                    ? 'bg-rose-500/12 text-err dark:text-err border-err-solid/30'
+                    : 'bg-amber-500/12 text-warn dark:text-warn border-warn-solid/40'
                 }`}
               >
                 {rule.severity}

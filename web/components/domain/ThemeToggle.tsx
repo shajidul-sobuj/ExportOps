@@ -32,9 +32,9 @@ export default function ThemeToggle({ className = '' }: { className?: string }) 
       className={`inline-flex items-center justify-center p-2 rounded-lg border border-line bg-surface-2 hover:bg-surface-1 text-ink-2 hover:text-ink-1 transition-colors ${className}`}
     >
       {mounted && dark ? (
-        <Sun className="w-4 h-4 text-amber-400" />
+        <Sun className="w-4 h-4 text-warn" />
       ) : (
-        <Moon className="w-4 h-4 text-slate-600 dark:text-slate-300" />
+        <Moon className="w-4 h-4 text-ink-2" />
       )}
     </button>
   );

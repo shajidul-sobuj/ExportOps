@@ -30,7 +30,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       </main>
 
       <footer className="relative z-10 max-w-md w-full mx-auto text-center text-xs text-ink-3 flex items-center justify-center gap-1.5">
-        <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+        <ShieldCheck className="w-3.5 h-3.5 text-brand shrink-0" />
         <span>ExportOps Control Tower &middot; English &amp; বাংলা document verification</span>
       </footer>
     </div>

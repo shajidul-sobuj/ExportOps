@@ -65,7 +65,7 @@ export default function ResetPasswordPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-start gap-3">
-        <span className="w-10 h-10 rounded-xl bg-[#D2E3AA]/60 dark:bg-[#165144]/40 border border-[#165144]/20 flex items-center justify-center text-[#165144] dark:text-[#41B784] shrink-0 mt-0.5">
+        <span className="w-10 h-10 rounded-xl bg-brand-soft/40 dark:bg-brand-soft/30 border border-[#165144]/20 flex items-center justify-center text-brand shrink-0 mt-0.5">
           <ShieldCheck className="w-5 h-5" />
         </span>
         <div>
@@ -79,9 +79,9 @@ export default function ResetPasswordPage() {
       {error && (
         <div
           role="alert"
-          className="rounded-xl border border-rose-500/35 bg-rose-500/10 px-3.5 py-2.5 text-sm text-rose-700 dark:text-rose-200 flex items-center gap-2"
+          className="rounded-xl border border-err-solid/30 bg-err-solid/10 px-3.5 py-2.5 text-sm text-err dark:text-ink-1 flex items-center gap-2"
         >
-          <AlertOctagon className="w-4 h-4 shrink-0 text-rose-600 dark:text-rose-400" />
+          <AlertOctagon className="w-4 h-4 shrink-0 text-err dark:text-err" />
           <span>{error}</span>
         </div>
       )}
@@ -89,10 +89,10 @@ export default function ResetPasswordPage() {
       {done ? (
         <div
           role="status"
-          className="rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-4 py-4 text-sm text-emerald-800 dark:text-emerald-200 space-y-2"
+          className="rounded-xl border border-ok-solid/30 bg-ok-solid/10 px-4 py-4 text-sm text-ink-1 space-y-2"
         >
           <div className="flex items-center gap-2 font-semibold">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+            <CheckCircle2 className="w-4 h-4 text-brand dark:text-brand shrink-0" />
             <span>Password updated successfully</span>
           </div>
           <p className="text-xs opacity-85">Redirecting you to your Control Tower...</p>
@@ -150,7 +150,7 @@ export default function ResetPasswordPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] disabled:opacity-50 text-white dark:text-[#0b1612] font-semibold text-sm py-2.5 px-4 transition-colors"
+            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-brand hover:bg-brand-hover disabled:opacity-50 text-brand-fg font-semibold text-sm py-2.5 px-4 transition-colors"
           >
             <span>{loading ? 'Updating password...' : 'Update password'}</span>
             {!loading && <ArrowRight className="w-4 h-4" />}
@@ -159,7 +159,7 @@ export default function ResetPasswordPage() {
       )}
 
       <p className="text-center text-xs text-ink-3">
-        <Link href="/login" className="text-[#165144] dark:text-[#41B784] hover:underline font-medium">
+        <Link href="/login" className="text-brand hover:underline font-medium">
           Back to sign in
         </Link>
       </p>

@@ -201,7 +201,7 @@ export default function ShipmentExcelSheet({
         <div className="text-lg font-bold text-[#165144]">
           ExportOps — Pre-Shipment OCR Compliance Sheet
         </div>
-        <div className="text-xs text-slate-600 mt-1">
+        <div className="text-xs text-ink-2 mt-1">
           Shipment: {shipmentRef} · Buyer: {buyerName || 'Not set'} · Planned Ship Date:{' '}
           {plannedShipDate || 'TBD'}
         </div>

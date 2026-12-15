@@ -45,7 +45,7 @@ export default function HelpPage() {
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-16 space-y-10">
       <div className="flex items-start gap-4">
-        <span className="w-12 h-12 rounded-2xl bg-emerald-500/12 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0 mt-0.5">
+        <span className="w-12 h-12 rounded-2xl bg-surface-2 flex items-center justify-center text-ink-2 shrink-0 mt-0.5">
           <BookOpen className="w-6 h-6" />
         </span>
         <div className="space-y-1.5">
@@ -64,7 +64,7 @@ export default function HelpPage() {
               key={article.title}
               className="rounded-2xl bg-surface-1 border border-line hover:border-line-strong p-6 space-y-3 transition-colors"
             >
-              <span className="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-center text-emerald-400">
+              <span className="w-9 h-9 rounded-xl bg-surface-2 flex items-center justify-center text-ink-2">
                 <Icon className="w-4 h-4" />
               </span>
               <h2 className="text-base font-semibold text-ink-1">{article.title}</h2>

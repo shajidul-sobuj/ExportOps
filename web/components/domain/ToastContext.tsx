@@ -52,16 +52,16 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             role={t.tone === 'error' ? 'alert' : 'status'}
             className={`pointer-events-auto rounded-xl border px-3.5 py-2.5 shadow-xl backdrop-blur-md flex items-center gap-2.5 text-xs font-medium transition-all ${
               t.tone === 'error'
-                ? 'bg-surface-1/95 border-rose-500/40 text-rose-700 dark:text-rose-200'
+                ? 'bg-surface-1/95 border-err-solid/30 text-err dark:text-ink-1'
                 : t.tone === 'info'
                   ? 'bg-surface-1/95 border-line-strong text-ink-1'
-                  : 'bg-surface-1/95 border-[#41B784]/50 text-[#165144] dark:text-[#D2E3AA]'
+                  : 'bg-surface-1/95 border-[#41B784]/50 text-brand'
             }`}
           >
             {t.tone === 'error' ? (
-              <AlertOctagon className="w-4 h-4 text-[#DD5555] shrink-0" />
+              <AlertOctagon className="w-4 h-4 text-err shrink-0" />
             ) : t.tone === 'info' ? (
-              <Info className="w-4 h-4 text-[#165144] dark:text-[#41B784] shrink-0" />
+              <Info className="w-4 h-4 text-brand shrink-0" />
             ) : (
               <CheckCircle2 className="w-4 h-4 text-[#41B784] shrink-0" />
             )}

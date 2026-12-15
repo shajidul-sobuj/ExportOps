@@ -157,85 +157,9 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ── Light-mode surface depth & Semantic contrast harmonization (excludes intentional .dark-stage panels) ── */
+/* Light-mode surface depth */
 html:not(.dark) .bg-surface-1 {
   box-shadow: 0 1px 2px rgba(20, 26, 23, 0.04), 0 1px 3px rgba(22, 81, 68, 0.03);
-}
-
-html:not(.dark) :is(.text-emerald-200, .text-emerald-300, .text-emerald-400, .text-emerald-600, .text-emerald-700):not(.dark-stage):not(.dark-stage *) {
-  color: #165144 !important;
-}
-
-html:not(.dark) :is(.text-amber-200, .text-amber-300):not(.dark-stage):not(.dark-stage *) {
-  color: #9a6700 !important;
-}
-
-html:not(.dark) .text-amber-400:not(.dark-stage):not(.dark-stage *) {
-  color: #a16207 !important;
-}
-
-html:not(.dark) :is(.text-rose-200, .text-rose-300):not(.dark-stage):not(.dark-stage *) {
-  color: #b83232 !important;
-}
-
-html:not(.dark) .text-rose-400:not(.dark-stage):not(.dark-stage *) {
-  color: #b83232 !important;
-}
-
-html:not(.dark) :is(.text-sky-200, .text-sky-300):not(.dark-stage):not(.dark-stage *) {
-  color: #0369a1 !important;
-}
-
-html:not(.dark) .text-sky-400:not(.dark-stage):not(.dark-stage *) {
-  color: #0284c7 !important;
-}
-
-html:not(.dark) :is(.text-indigo-200, .text-indigo-300):not(.dark-stage):not(.dark-stage *) {
-  color: #165144 !important;
-}
-
-html:not(.dark) :is(.text-slate-300, .text-slate-400):not(.dark-stage):not(.dark-stage *) {
-  color: #3d4843 !important;
-}
-
-html:not(.dark) :is(.hover\:bg-white\/\[0\.02\]:hover, .hover\:bg-white\/\[0\.025\]:hover, .hover\:bg-white\/\[0\.03\]:hover, .hover\:bg-white\/\[0\.04\]:hover, .hover\:bg-white\/\[0\.05\]:hover, .hover\:bg-white\/\[0\.06\]:hover):not(.dark-stage):not(.dark-stage *) {
-  background-color: rgba(22, 81, 68, 0.05) !important;
-}
-
-html:not(.dark) :is(.bg-white\/\[0\.015\], .bg-white\/\[0\.02\]):not(.dark-stage):not(.dark-stage *) {
-  background-color: rgba(22, 81, 68, 0.03) !important;
-}
-
-html:not(.dark) :is(.bg-emerald-500, .bg-emerald-600):not(.dark-stage):not(.dark-stage *) {
-  background-color: #165144 !important;
-  color: #ffffff !important;
-}
-
-html:not(.dark) :is(.bg-emerald-500:hover, .bg-emerald-600:hover):not(.dark-stage):not(.dark-stage *) {
-  background-color: #103d33 !important;
-  color: #ffffff !important;
-}
-
-html:not(.dark) :is(.bg-emerald-500, .bg-emerald-600):not(.dark-stage):not(.dark-stage *) svg {
-  color: #ffffff !important;
-}
-
-html:not(.dark) :is(.bg-emerald-500\/10, .bg-emerald-500\/12, .bg-emerald-500\/15):not(.dark-stage):not(.dark-stage *) {
-  background-color: rgba(210, 227, 170, 0.36);
-}
-
-html:not(.dark) :is(.border-emerald-500\/25, .border-emerald-500\/30, .border-emerald-500\/35, .border-emerald-500\/40):not(.dark-stage):not(.dark-stage *) {
-  border-color: rgba(22, 81, 68, 0.22);
-}
-
-.dark .bg-emerald-500 {
-  background-color: #41b784 !important;
-  color: #0b1612 !important;
-}
-
-.dark .bg-emerald-500:hover {
-  background-color: #52c693 !important;
-  color: #0b1612 !important;
 }
 
 html:not(.dark) .bg-dot-grid {

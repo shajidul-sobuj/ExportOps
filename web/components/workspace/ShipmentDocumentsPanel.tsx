@@ -302,7 +302,7 @@ export default function ShipmentDocumentsPanel({
         onDrop={handleDrop}
         className={`rounded-2xl border-2 border-dashed p-6 space-y-4 transition-all focus:outline-none focus:ring-2 focus:ring-focus/40 ${
           dragging
-            ? 'border-emerald-400 bg-emerald-500/[0.08]'
+            ? 'border-brand bg-brand/5'
             : 'border-line-strong bg-surface-1 hover:border-brand/30'
         }`}
       >

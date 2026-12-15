@@ -938,7 +938,7 @@ function NewShipmentFormInner() {
                               ? 'bg-[#41B784]/15 text-brand'
                               : set.badgeTone === 'bn'
                                 ? 'bg-brand-soft/40 dark:bg-brand-soft/30 text-brand'
-                                : 'bg-sky-500/15 text-sky-700 dark:text-info'
+                                : 'bg-info-solid/15 text-info'
                         }`}
                       >
                         {set.badge}
