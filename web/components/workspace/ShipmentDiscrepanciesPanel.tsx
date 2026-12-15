@@ -2,21 +2,16 @@
 
 import React, { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import {
-  AlertOctagon,
-  AlertTriangle,
-  CheckCircle2,
-  Filter,
-  Grid2x2Check,
-  Mail,
-  RefreshCw,
-  X,
-} from 'lucide-react';
+import { AlertOctagon, AlertTriangle, CheckCircle2, Mail, RefreshCw, X } from 'lucide-react';
+import { Badge, Banner, Button, Card, EmptyState } from '@/components/ui';
+import { SegmentedControl } from '@/components/ui/segmented';
 import FindingCard, { type DiscrepancyItem } from '@/components/domain/FindingCard';
 import DiscrepancyDraftModal from '@/components/workspace/DiscrepancyDraftModal';
 
 const SEV_ORDER: Record<string, number> = { error: 0, warning: 1, info: 2 };
 const STATUS_ORDER: Record<string, number> = { open: 0, acknowledged: 1, resolved: 2 };
+
+type StatusFilter = 'all' | 'open' | 'acknowledged' | 'resolved';
 
 const ALL_RULE_IDS = Array.from({ length: 28 }, (_, i) => `R${String(i + 1).padStart(2, '0')}`);
 
@@ -37,7 +32,9 @@ export default function ShipmentDiscrepanciesPanel({
 }) {
   const router = useRouter();
   const [findings, setFindings] = useState<DiscrepancyItem[]>(initialFindings);
-  const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>(
+    initialFindings.some((f) => f.status === 'open') ? 'open' : 'all'
+  );
   const [selectedRuleId, setSelectedRuleId] = useState<string | null>(null);
   const [draftOpen, setDraftOpen] = useState(false);
   const [running, setRunning] = useState(false);
@@ -56,7 +53,7 @@ export default function ShipmentDiscrepanciesPanel({
     return { openErrors, openWarnings, resolved };
   }, [findings]);
 
-  // Rule status lookup for the compact R01-R28 matrix (Brainie numbered map pattern)
+  // Per-rule state for the R01–R28 disclosure grid
   const ruleStateMap = useMemo(() => {
     const map = new Map<string, 'error' | 'warning' | 'resolved' | 'pass'>();
     for (const f of findings) {
@@ -122,157 +119,91 @@ export default function ShipmentDiscrepanciesPanel({
     }
   }
 
+  const flaggedRules = ALL_RULE_IDS.length - passedRulesCount;
+  const openTotal = counts.openErrors + counts.openWarnings;
+
   return (
     <section className="space-y-4">
-      {/* Compact R01-R28 Compliance Rule Map (Brainie Numbered Matrix pattern) */}
-      <div className="rounded-2xl bg-surface-1 border border-line p-4 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-xs font-semibold text-ink-1">
-            <Grid2x2Check className="w-4 h-4 text-[#165144] dark:text-[#41B784]" />
-            <span>28-Rule Compliance Matrix (R01–R28)</span>
-            <span className="px-2 py-0.5 rounded-full bg-[#D2E3AA]/60 dark:bg-[#165144]/40 text-[#165144] dark:text-[#D2E3AA] font-mono text-[11px]">
-              {passedRulesCount}/28 Clear
+      <Card className="space-y-3 p-4">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            {counts.openErrors > 0 && <Badge tone="err" icon={AlertOctagon}>{counts.openErrors} error{counts.openErrors === 1 ? '' : 's'}</Badge>}
+            {counts.openWarnings > 0 && <Badge tone="warn" icon={AlertTriangle}>{counts.openWarnings} warning{counts.openWarnings === 1 ? '' : 's'}</Badge>}
+            {openTotal === 0 && <Badge tone="ok" icon={CheckCircle2}>No open findings</Badge>}
+            <span className="text-ink-3">
+              {passedRulesCount} of {ALL_RULE_IDS.length} rules pass{counts.resolved > 0 ? ` · ${counts.resolved} resolved` : ''}
             </span>
           </div>
-          {selectedRuleId && (
-            <button
-              type="button"
-              onClick={() => setSelectedRuleId(null)}
-              className="inline-flex items-center gap-1 text-[11px] font-medium text-[#165144] dark:text-[#41B784] hover:underline"
-            >
-              <X className="w-3 h-3" />
-              <span>Clear filter ({selectedRuleId})</span>
-            </button>
-          )}
-        </div>
-
-        <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
-          {ALL_RULE_IDS.map((rid) => {
-            const state = ruleStateMap.get(rid) ?? 'pass';
-            const isSelected = selectedRuleId === rid;
-            const tileClass =
-              state === 'error'
-                ? 'bg-[#DD5555] text-white border-[#DD5555] font-bold shadow-sm'
-                : state === 'warning'
-                  ? 'bg-[#EFC352] text-[#212121] border-[#EFC352] font-bold shadow-sm'
-                  : state === 'resolved'
-                    ? 'bg-[#D2E3AA]/70 text-[#165144] border-[#165144]/25 dark:bg-[#165144]/45 dark:text-[#D2E3AA] dark:border-[#41B784]/35 font-semibold'
-                    : 'bg-surface-2/80 text-ink-3 border-line hover:border-line-strong';
-            return (
-              <button
-                key={rid}
-                type="button"
-                onClick={() => setSelectedRuleId((prev) => (prev === rid ? null : rid))}
-                title={`${rid}: ${state === 'pass' ? 'Clear' : state}`}
-                className={`h-8 rounded-lg border text-[10px] font-mono flex items-center justify-center transition-all ${tileClass} ${
-                  isSelected ? 'ring-2 ring-[#165144] dark:ring-white ring-offset-1 ring-offset-surface-1 scale-105' : ''
-                }`}
-              >
-                {rid}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Filter & Action Toolbar */}
-      <div className="rounded-2xl bg-surface-1 border border-line p-3.5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2 text-xs">
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#DD5555]/12 border border-[#DD5555]/30 text-[#b83232] dark:text-[#FCA5A5] font-mono tabular-nums font-semibold">
-              <AlertOctagon className="w-3.5 h-3.5" />
-              <span>{counts.openErrors} err</span>
-            </span>
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#EFC352]/20 border border-[#EFC352]/40 text-[#9a6b00] dark:text-[#EFC352] font-mono font-semibold">
-              <AlertTriangle className="w-3.5 h-3.5" />
-              <span>{counts.openWarnings} warn</span>
-            </span>
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#D2E3AA]/55 dark:bg-[#41B784]/15 border border-[#165144]/20 text-[#165144] dark:text-[#41B784] font-mono font-semibold">
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>{counts.resolved} resolved</span>
-            </span>
-          </div>
-
-          <div className="relative flex items-center">
-            <Filter className="w-3.5 h-3.5 text-ink-3 absolute left-2.5 pointer-events-none" />
-            <label htmlFor="findingFilter" className="sr-only">
-              Filter discrepancies by status
-            </label>
-            <select
-              id="findingFilter"
+          <div className="flex flex-wrap items-center gap-2">
+            <SegmentedControl
+              label="Filter findings by status"
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="rounded-xl bg-surface-2 border border-line-strong pl-8 pr-3 py-1.5 text-xs text-ink-1"
-            >
-              <option value="all">All ({findings.length})</option>
-              <option value="open">
-                Open ({findings.filter((f) => f.status === 'open').length})
-              </option>
-              <option value="acknowledged">
-                Acknowledged ({findings.filter((f) => f.status === 'acknowledged').length})
-              </option>
-              <option value="resolved">
-                Resolved ({findings.filter((f) => f.status === 'resolved').length})
-              </option>
-            </select>
+              onChange={(v) => setStatusFilter(v)}
+              options={[
+                { value: 'all', label: 'All', count: findings.length },
+                { value: 'open', label: 'Open', count: findings.filter((f) => f.status === 'open').length },
+                { value: 'acknowledged', label: 'Acknowledged' },
+                { value: 'resolved', label: 'Resolved' },
+              ]}
+            />
+            <Button size="sm" onClick={() => setDraftOpen(true)} disabled={openTotal === 0}>
+              <Mail className="h-4 w-4" aria-hidden="true" />
+              Draft notice
+            </Button>
+            <Button size="sm" onClick={() => void handleRerun()} loading={running}>
+              {!running && <RefreshCw className="h-4 w-4" aria-hidden="true" />}
+              Re-run checks
+            </Button>
           </div>
         </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setDraftOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-surface-2 hover:bg-surface-1 text-ink-1 font-semibold px-3 py-2 text-xs transition-colors"
-          >
-            <Mail className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784]" />
-            <span>Draft Amendment Notice</span>
-          </button>
-          <button
-            type="button"
-            disabled={running}
-            onClick={() => void handleRerun()}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0b1612] font-semibold px-3.5 py-2 text-xs transition-colors"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${running ? 'animate-spin' : ''}`} />
-            <span>{running ? 'Running checks...' : 'Re-run checks'}</span>
-          </button>
-        </div>
-      </div>
-
-      {error && (
-        <div
-          role="alert"
-          className="rounded-xl border border-[#DD5555]/30 bg-[#DD5555]/10 px-4 py-3 text-xs text-[#b83232] dark:text-rose-200 flex items-center gap-2"
-        >
-          <AlertOctagon className="w-4 h-4 shrink-0 text-[#DD5555]" />
-          <span>{error}</span>
-        </div>
-      )}
-
-      {notice && (
-        <div
-          role="status"
-          className="rounded-xl border border-[#165144]/25 bg-[#D2E3AA]/40 dark:bg-[#165144]/30 px-4 py-3 text-xs text-[#165144] dark:text-[#D2E3AA] flex items-center gap-2"
-        >
-          <CheckCircle2 className="w-4 h-4 shrink-0" />
-          <span>{notice}</span>
-        </div>
-      )}
-
-      {sorted.length === 0 ? (
-        <div className="rounded-2xl bg-surface-1 border border-line p-10 text-center space-y-2.5">
-          <div className="w-12 h-12 rounded-2xl bg-[#D2E3AA]/60 dark:bg-[#165144]/40 flex items-center justify-center text-[#165144] dark:text-[#41B784] mx-auto">
-            <CheckCircle2 className="w-6 h-6" />
+        {flaggedRules > 0 && (
+          <details className="group text-xs">
+            <summary className="cursor-pointer select-none text-ink-3 hover:text-ink-1">Show all {ALL_RULE_IDS.length} rules</summary>
+            <div className="mt-2 grid grid-cols-7 gap-1 sm:grid-cols-[repeat(14,minmax(0,1fr))]">
+              {ALL_RULE_IDS.map((rid) => {
+                const state = ruleStateMap.get(rid) ?? 'pass';
+                const active = selectedRuleId === rid;
+                return (
+                  <button
+                    key={rid}
+                    type="button"
+                    onClick={() => setSelectedRuleId(active ? null : state === 'pass' ? null : rid)}
+                    aria-pressed={active}
+                    title={state === 'pass' ? `${rid}: passing` : `${rid}: ${state}`}
+                    className={`h-7 rounded-md border font-mono text-[11px] tabular-nums transition-colors ${
+                      state === 'error'
+                        ? 'border-err-solid/40 bg-err-solid/10 font-semibold text-err'
+                        : state === 'warning'
+                          ? 'border-warn-solid/50 bg-warn-solid/15 font-semibold text-warn'
+                          : 'border-line text-ink-3'
+                    } ${active ? 'ring-2 ring-focus/50' : ''}`}
+                  >
+                    {rid}
+                  </button>
+                );
+              })}
+            </div>
+          </details>
+        )}
+        {selectedRuleId && (
+          <div className="flex items-center gap-2 text-xs text-ink-2">
+            Showing <span className="font-mono">{selectedRuleId}</span> only
+            <button type="button" onClick={() => setSelectedRuleId(null)} className="inline-flex items-center gap-0.5 text-brand hover:underline">
+              <X className="h-3 w-3" aria-hidden="true" /> Clear
+            </button>
           </div>
-          <p className="text-sm font-semibold text-ink-1">
-            {selectedRuleId
-              ? `Rule ${selectedRuleId} passed with no active discrepancies.`
-              : 'No problems found. Documents agree with each other and with the LC.'}
-          </p>
-          <p className="text-xs text-ink-3">
-            Deterministic rules R01–R28 re-run automatically whenever you confirm a document.
-          </p>
-        </div>
+        )}
+      </Card>
+
+      {error && <Banner tone="err">{error}</Banner>}
+      {notice && <Banner tone="info">{notice}</Banner>}
+
+      {findings.length === 0 ? (
+        <Banner tone="ok">No problems found. Documents agree with each other and with the LC.</Banner>
+      ) : sorted.length === 0 ? (
+        <Card>
+          <EmptyState compact title="No findings match this filter." />
+        </Card>
       ) : (
         <div className="space-y-3">
           {sorted.map((finding) => (

@@ -3,7 +3,6 @@ import { createClient } from '@/lib/supabase/server';
 import { getAuthContext } from '@/lib/auth/tenancy';
 import { canDeleteData } from '@/lib/auth/roles';
 import { reapStuckDocuments } from '@/lib/alerts/reaper';
-import Breadcrumbs from '@/components/domain/Breadcrumbs';
 import ShipmentTabsClient, {
   type RequiredDocChecklistRow,
   type TimelineEntry,
@@ -212,14 +211,7 @@ export default async function ShipmentDetailPage({
   });
 
   return (
-    <div className="space-y-4">
-      <Breadcrumbs
-        items={[
-          { label: 'Shipments', href: '/shipments' },
-          { label: String(shipment.reference), mono: true },
-        ]}
-      />
-
+    <div>
       <ShipmentTabsClient
         companyId={companyId}
         shipment={{
@@ -246,7 +238,7 @@ export default async function ShipmentDetailPage({
           lcObj ? (lcObj as { required_documents?: unknown }).required_documents : null
         )}
         autoFocusUpload={sp.focus === 'upload'}
-        initialTab={sp.tab === 'sheet' ? 'sheet' : undefined}
+        initialTab={(['overview', 'documents', 'discrepancies', 'sheet', 'activity'] as const).find((t) => t === sp.tab)}
         initialSheetRows={initialSheetRows}
         canDeleteDocs={ctx.role ? canDeleteData(ctx.role) : false}
       />
