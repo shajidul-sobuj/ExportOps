@@ -1,0 +1,63 @@
+# ExportOps — Operations Runbook
+
+How to deploy, monitor and recover the production stack. Security and privacy incidents follow `docs/INCIDENT.md`. Showcase specifics are in `docs/DEMO_DAY.md`.
+
+## 1. Stack at a glance
+
+| Part | Where | Notes |
+|---|---|---|
+| Web | Vercel, auto-deploys `web/` from `main` | Merge only when **CI** (`.github/workflows/ci.yml`) is green. |
+| Worker | Azure Container Apps, **koreacentral** (Seoul) | Image `ghcr.io/<owner>/exportops-worker:latest`, published only after Pytest passes. **Never move it to `eastasia` (Hong Kong): Gemini geoblocks it** (`400 FAILED_PRECONDITION`). |
+| Database, auth, storage | Supabase, ap-northeast-1 (Tokyo) | RLS on every tenant table; private `documents` bucket. |
+
+## 2. Deploying
+
+1. Open a PR. CI runs tsc, Vitest, the build, e2e (pitch, business flows, visual + axe), worker Pytest and the RLS suite.
+2. Merge to `main`. Vercel deploys the web app; the worker workflow publishes a new image if `worker/` changed. Then restart the Container App revision to pick up `latest`.
+3. **Database migrations are not automatic.** Apply new files in `supabase/migrations/` in order (Supabase SQL editor or `supabase db push`) *before* deploying code that needs them.
+   - Pending as of 2026-12-15: **`0010_rate_limits.sql`** (shared rate limiter). Until it is applied, the app logs one warning and falls back to the per-instance limiter.
+4. After deploying: `cd web && npx tsx ../scripts/preflight.ts` (with production env vars loaded) and open `/api/health`.
+
+## 3. Monitoring (set up once)
+
+- **Errors:** set `NEXT_PUBLIC_SENTRY_DSN` (web, Vercel) and `SENTRY_DSN` (worker).
+  - The web app reports server errors (`instrumentation.ts`, including route handlers and server components via `onRequestError`), browser errors (`instrumentation-client.ts`) and error boundaries.
+  - Emails, cookies and auth headers are stripped before sending (`lib/monitoring.ts`).
+  - Releases are tagged with the Vercel commit SHA. On Vercel, turn on "Automatically expose System Environment Variables" so the browser sees `NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA`.
+- **Uptime:** point a monitor (for example UptimeRobot or Better Stack, both free) at:
+  - `https://<app>/api/health?strict=1`. It returns **503** when the database or worker is down; without `strict` it always returns 200.
+  - `https://<worker>/health`.
+  - Alert by email and phone to the on-call person. `[FILL: tool, alert contacts]`
+- **Usage and cost:** the Gemini cost per document is stored on each extraction. Review it weekly in `/admin`.
+
+## 4. Common incidents
+
+| Symptom | Check | Fix |
+|---|---|---|
+| Documents stuck in "Reading" | `/api/health` → `worker:false`? Container App logs | Restart the revision. Stuck jobs are re-queued by the daily reaper (migration 0008); retry single documents from `/admin` → OCR jobs. |
+| Gemini `400 FAILED_PRECONDITION` | Worker region | Must be `koreacentral` (or another Gemini-supported region). |
+| Many 429 responses | `rate_limit_buckets` in Supabase | Limits are 60/min for mutations and 30/min for uploads per user. Clear a key with `delete from rate_limit_buckets where key = '<scope>:<user_id>'`. |
+| Sign-in loop or 401s everywhere | Supabase status page; `NEXT_PUBLIC_SUPABASE_*` env vars on Vercel | Re-deploy after fixing env; never paste keys into issues or chat. |
+| Daily alerts not sent | Vercel cron logs for `/api/cron/daily` | Check `CRON_SECRET`, Resend and WhatsApp keys; trigger manually from `/admin` → Overview. |
+
+## 5. Backups and restore
+
+- Turn on **Point-in-Time Recovery** in Supabase (paid add-on) before onboarding paying customers. Without it, Supabase keeps daily backups for the plan's retention window.
+- Restore drill (once before launch, then each quarter):
+  1. Restore into a *new* project.
+  2. Point a preview deployment at it.
+  3. Run the pitch spec against that preview.
+  4. Delete the project.
+- Storage files (`documents` bucket) are not covered by database PITR. Keep a scheduled bucket copy if customers need file-level recovery.
+
+## 6. Secrets and rotation
+
+- Secrets live only in Vercel / Azure / GitHub settings. Never commit them; `web/.env.example` and `worker/.env.example` list names only.
+- Rotate on staff change or suspected leak:
+  1. Supabase service role key
+  2. `WORKER_SECRET` (web and worker together)
+  3. Gemini key
+  4. Resend and WhatsApp tokens
+  5. `CRON_SECRET`
+  Redeploy after each change.
+- `ENABLE_DEMO_LOGIN` must be `false` in production. The preflight script fails if it is `true`.

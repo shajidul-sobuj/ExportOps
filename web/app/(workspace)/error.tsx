@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import Link from 'next/link';
 import { Card } from '@/components/ui/card';
 import { ErrorState } from '@/components/ui/feedback';
+import { reportError } from '@/lib/monitoring';
 
 export default function WorkspaceError({
   error,
@@ -14,6 +15,7 @@ export default function WorkspaceError({
 }) {
   useEffect(() => {
     console.error(error);
+    reportError(error, { digest: error.digest, boundary: 'workspace' });
   }, [error]);
 
   return (

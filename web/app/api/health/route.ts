@@ -37,13 +37,18 @@ async function pingWorker(): Promise<boolean> {
   }
 }
 
-export async function GET() {
+/**
+ * `GET /api/health` → `{ ok, db, worker }` (IMPLEMENTATION.md §7), always 200 so dashboards can read it.
+ * `GET /api/health?strict=1` returns 503 when the database or worker is down, for uptime monitors.
+ */
+export async function GET(request: Request) {
   const [db, worker] = await Promise.all([pingSupabase(), pingWorker()]);
+  const strict = new URL(request.url).searchParams.get('strict') === '1';
 
   return NextResponse.json(
     { ok: true, db, worker },
     {
-      status: 200,
+      status: strict && !(db && worker) ? 503 : 200,
       headers: { 'Cache-Control': 'no-store' },
     }
   );
