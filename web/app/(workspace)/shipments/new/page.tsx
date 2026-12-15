@@ -30,6 +30,8 @@ import {
 } from 'lucide-react';
 import Breadcrumbs from '@/components/domain/Breadcrumbs';
 import { useToast } from '@/components/domain/ToastContext';
+import { useLanguage } from '@/components/domain/LanguageContext';
+import type { MessageKey } from '@/lib/i18n/translations';
 import PortCombobox from '@/components/workspace/PortCombobox';
 import ShipmentExcelSheet from '@/components/workspace/ShipmentExcelSheet';
 import { buildMaritimeCorridor, getPortByLocode, resolveWorldPort } from '@/lib/ports';
@@ -60,12 +62,12 @@ interface CreatedShipment {
   notes: string | null;
 }
 
-const SCAN_DOC_SLOTS: Array<{ type: DocType; label: string; shortLabel: string }> = [
-  { type: 'invoice', label: 'Commercial Invoice', shortLabel: 'Invoice' },
-  { type: 'packing_list', label: 'Packing List', shortLabel: 'Packing List' },
-  { type: 'letter_of_credit', label: 'Letter of Credit (L/C)', shortLabel: 'L/C' },
-  { type: 'bill_of_lading', label: 'Bill of Lading (B/L)', shortLabel: 'B/L' },
-  { type: 'utilization_declaration', label: 'Utilization Declaration (UD)', shortLabel: 'UD' },
+const SCAN_DOC_SLOTS: Array<{ type: DocType; label: string; shortKey: MessageKey }> = [
+  { type: 'invoice', label: 'Commercial Invoice', shortKey: 'wiz.slot_invoice' },
+  { type: 'packing_list', label: 'Packing List', shortKey: 'wiz.slot_pl' },
+  { type: 'letter_of_credit', label: 'Letter of Credit (L/C)', shortKey: 'wiz.slot_lc' },
+  { type: 'bill_of_lading', label: 'Bill of Lading (B/L)', shortKey: 'wiz.slot_bl' },
+  { type: 'utilization_declaration', label: 'Utilization Declaration (UD)', shortKey: 'wiz.slot_ud' },
 ];
 
 function createTinySamplePng(name: string): File {
@@ -80,6 +82,7 @@ function createTinySamplePng(name: string): File {
 function NewShipmentFormInner() {
   const searchParams = useSearchParams();
   const { notify } = useToast();
+  const { t } = useLanguage();
 
   const [step, setStep] = useState<WizardStep>(1);
 
@@ -145,7 +148,7 @@ function NewShipmentFormInner() {
     setError(null);
 
     if (!reference.trim()) {
-      setError('Shipment reference is required.');
+      setError(t('wiz.err_ref'));
       return;
     }
 
@@ -173,18 +176,18 @@ function NewShipmentFormInner() {
         error?: { message?: string };
       };
       if (!res.ok || !json.shipment) {
-        setError(json.error?.message ?? 'Could not create shipment.');
+        setError(json.error?.message ?? t('wiz.err_create'));
         return;
       }
 
       setCreatedShipment(json.shipment);
       setStep(2);
       notify(
-        `Shipment ${json.shipment.reference} created. Upload its documents next.`,
+        t('wiz.created', { ref: json.shipment.reference }),
         'success'
       );
     } catch {
-      setError('Network error while creating shipment.');
+      setError(t('wiz.err_network'));
     } finally {
       setSubmitting(false);
     }
@@ -289,11 +292,11 @@ function NewShipmentFormInner() {
     };
 
     if (!res.ok) {
-      throw new Error(json.error?.message ?? `OCR scan failed for ${file.name} (HTTP ${res.status}).`);
+      throw new Error(json.error?.message ?? t('wiz.ocr_failed', { name: file.name, status: res.status }));
     }
     if (!json.text?.trim()) {
       throw new Error(
-        `No readable text detected in ${file.name}. Try a brighter, clearer photo or upload the original PDF.`
+        t('wiz.ocr_empty', { name: file.name })
       );
     }
 
@@ -323,12 +326,12 @@ function NewShipmentFormInner() {
       }
       notify(
         okCount === 1
-          ? `${fileArr[0].name} scanned & checked via OCR`
-          : `${okCount} documents scanned & cross-checked via OCR!`,
+          ? t('wiz.scanned_single', { name: fileArr[0].name })
+          : t('wiz.scanned_batch', { count: okCount }),
         'success'
       );
     } catch (err) {
-      setScanError(err instanceof Error ? err.message : 'Network error during OCR scan.');
+      setScanError(err instanceof Error ? err.message : t('wiz.ocr_network'));
     } finally {
       setScanning(false);
     }
@@ -346,11 +349,11 @@ function NewShipmentFormInner() {
         await scanSingleFile(file, doc.docType, ocrLang);
       }
       notify(
-        `${sampleSet.title} (${sampleSet.docs.map((d) => d.docId).join(' + ')}) scanned via OCR — Excel Sheet ready!`,
+        t('wiz.sample_scanned', { title: sampleSet.title, ids: sampleSet.docs.map((d) => d.docId).join(' + ') }),
         'success'
       );
     } catch (err) {
-      setScanError(err instanceof Error ? err.message : 'Sample set OCR scan failed.');
+      setScanError(err instanceof Error ? err.message : t('wiz.sample_failed'));
     } finally {
       setScanning(false);
     }
@@ -375,44 +378,44 @@ function NewShipmentFormInner() {
   }, [createdShipment, reference, buyerName, poNumbers, portOfLoading, portOfDischarge, plannedShipDate, scannedDocs]);
 
   const schedulerTasks: SchedulerTaskRow[] = useMemo(() => {
-    const shipDate = createdShipment?.planned_ship_date || plannedShipDate || 'Set ship date';
+    const shipDate = createdShipment?.planned_ship_date || plannedShipDate || t('wiz.set_ship_date');
     const mismatchCount = sheetRows.filter((r) => r.status === 'mismatch').length;
     return [
       {
-        title: `Shipment ${createdShipment?.reference || reference || 'Draft'} created`,
+        title: t('wiz.task_created', { ref: createdShipment?.reference || reference || t('wiz.draft') }),
         done: Boolean(createdShipment),
-        dueLabel: 'Done',
+        dueLabel: t('wiz.task_done'),
       },
       {
-        title: 'Commercial Invoice scanned & checked via OCR',
+        title: t('wiz.task_invoice'),
         done: Boolean(scannedDocs.invoice),
-        dueLabel: scannedDocs.invoice ? 'OCR Checked' : 'Required first',
+        dueLabel: scannedDocs.invoice ? t('wiz.task_ocr_checked') : t('wiz.task_required_first'),
       },
       {
-        title: 'Packing List scanned & cross-checked against Invoice',
+        title: t('wiz.task_pl'),
         done: Boolean(scannedDocs.packing_list),
-        dueLabel: scannedDocs.packing_list ? 'OCR Checked' : 'Pending scan',
+        dueLabel: scannedDocs.packing_list ? t('wiz.task_ocr_checked') : t('wiz.task_pending_scan'),
       },
       {
-        title: 'Letter of Credit (L/C) terms verified',
+        title: t('wiz.task_lc'),
         done: Boolean(scannedDocs.letter_of_credit),
-        dueLabel: scannedDocs.letter_of_credit ? 'Verified' : 'Link / Scan L/C',
+        dueLabel: scannedDocs.letter_of_credit ? t('wiz.task_verified') : t('wiz.task_link_lc'),
       },
       {
-        title: 'Bill of Lading (B/L) & BGMEA UD attached',
+        title: t('wiz.task_bl'),
         done: Boolean(scannedDocs.bill_of_lading || scannedDocs.utilization_declaration),
-        dueLabel: `Target: ${shipDate}`,
+        dueLabel: t('wiz.task_target', { date: shipDate }),
       },
       {
         title:
           mismatchCount > 0
-            ? `Resolve ${mismatchCount} OCR discrepancy mismatch(es) before vessel cut-off`
-            : 'Zero OCR discrepancies — ready for Bank Submission Pack',
+            ? t('wiz.task_resolve', { count: mismatchCount })
+            : t('wiz.task_zero'),
         done: Boolean(scannedDocs.invoice && scannedDocs.packing_list && mismatchCount === 0),
         dueLabel: shipDate,
       },
     ];
-  }, [createdShipment, reference, plannedShipDate, scannedDocs, sheetRows]);
+  }, [createdShipment, reference, plannedShipDate, scannedDocs, sheetRows, t]);
 
   const scannedCount = Object.keys(scannedDocs).length;
   const mismatchCount = sheetRows.filter((r) => r.status === 'mismatch').length;
@@ -423,8 +426,8 @@ function NewShipmentFormInner() {
       <div className="print:hidden">
         <Breadcrumbs
           items={[
-            { label: 'Shipments', href: '/shipments' },
-            { label: 'New shipment' },
+            { label: t('nav.shipments'), href: '/shipments' },
+            { label: t('wiz.crumb_new') },
           ]}
         />
       </div>
@@ -444,17 +447,17 @@ function NewShipmentFormInner() {
           <div>
             <h1 className="text-2xl font-bold font-display text-ink-1">
               {step === 1
-                ? 'New shipment'
+                ? t('wiz.crumb_new')
                 : step === 2
-                  ? `Upload documents · ${createdShipment?.reference}`
-                  : `Check sheet · ${createdShipment?.reference}`}
+                  ? t('wiz.title_upload', { ref: createdShipment?.reference ?? '' })
+                  : t('wiz.title_check', { ref: createdShipment?.reference ?? '' })}
             </h1>
             <p className="mt-0.5 text-sm text-ink-3">
               {step === 1
-                ? 'Start with the reference and route. Next you upload its documents, and ExportOps reads them in English and বাংলা.'
+                ? t('wiz.sub_1')
                 : step === 2
-                  ? 'Upload or photograph the invoice, packing list, LC, B/L or UD. Each one is read in English and বাংলা for you to check.'
-                  : 'Check and edit the values side by side, then download .xls / .csv or print on A4.'}
+                  ? t('wiz.sub_2')
+                  : t('wiz.sub_3')}
             </p>
           </div>
         </div>
@@ -463,9 +466,9 @@ function NewShipmentFormInner() {
       {/* Interactive Stepper */}
       <div className="print:hidden grid grid-cols-1 sm:grid-cols-3 gap-2.5">
         {[
-          { num: 1 as const, title: '1. Shipment details', sub: 'Reference, buyer and route', icon: PackagePlus },
-          { num: 2 as const, title: '2. Upload documents', sub: 'Read in English and বাংলা', icon: ScanText },
-          { num: 3 as const, title: '3. Check sheet', sub: 'Download or print', icon: FileSpreadsheet },
+          { num: 1 as const, title: t('wiz.step1'), sub: t('wiz.step1_sub'), icon: PackagePlus },
+          { num: 2 as const, title: t('wiz.step2'), sub: t('wiz.step2_sub'), icon: ScanText },
+          { num: 3 as const, title: t('wiz.step3'), sub: t('wiz.step3_sub'), icon: FileSpreadsheet },
         ].map((item) => {
           const Icon = item.icon;
           const active = step === item.num;
@@ -518,7 +521,7 @@ function NewShipmentFormInner() {
           <div className="rounded-2xl bg-surface-1 border border-line px-4 py-3 flex flex-wrap items-center gap-2">
             <span className="text-[11px] font-bold uppercase tracking-wider text-ink-3 inline-flex items-center gap-1.5 mr-1">
               <FileStack className="w-3.5 h-3.5 text-brand" />
-              Sample presets:
+              {t('wiz.presets')}
             </span>
             {LINKED_SAMPLE_SETS.map((preset) => (
               <button
@@ -560,7 +563,7 @@ function NewShipmentFormInner() {
                 >
                   <Hash className="w-3.5 h-3.5 text-brand" />
                   <span>
-                    Shipment reference <span className="text-err">*</span>
+                    {t('wiz.reference')} <span className="text-err">*</span>
                   </span>
                 </label>
                 <input
@@ -569,7 +572,7 @@ function NewShipmentFormInner() {
                   required
                   value={reference}
                   onChange={(e) => setReference(e.target.value)}
-                  placeholder="e.g. EXP-2026-048"
+                  placeholder={t('wiz.reference_ph')}
                   className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 font-mono placeholder:text-ink-3/60 focus:outline-none focus:ring-2 focus:ring-[#165144]/40"
                 />
               </div>
@@ -580,14 +583,14 @@ function NewShipmentFormInner() {
                   className="flex items-center gap-1.5 text-xs font-medium text-ink-2 mb-1.5"
                 >
                   <Building2 className="w-3.5 h-3.5 text-ink-3" />
-                  <span>Buyer name</span>
+                  <span>{t('wiz.buyer')}</span>
                 </label>
                 <input
                   id="buyerName"
                   type="text"
                   value={buyerName}
                   onChange={(e) => setBuyerName(e.target.value)}
-                  placeholder="e.g. Northwind Retail GmbH (or auto-fill via OCR)"
+                  placeholder={t('wiz.buyer_ph')}
                   className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 placeholder:text-ink-3/60 focus:outline-none focus:ring-2 focus:ring-[#165144]/40"
                 />
               </div>
@@ -599,7 +602,7 @@ function NewShipmentFormInner() {
                 className="flex items-center gap-1.5 text-xs font-medium text-ink-2 mb-1.5"
               >
                 <Tag className="w-3.5 h-3.5 text-ink-3" />
-                <span>PO numbers</span>
+                <span>{t('wiz.po')}</span>
               </label>
               <div className="flex gap-2">
                 <input
@@ -613,7 +616,7 @@ function NewShipmentFormInner() {
                       addPoNumber();
                     }
                   }}
-                  placeholder="Add PO number (e.g. 4471) and press Enter"
+                  placeholder={t('wiz.po_ph')}
                   className="flex-1 rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 font-mono placeholder:text-ink-3/60 focus:outline-none focus:ring-2 focus:ring-[#165144]/40"
                 />
                 <button
@@ -622,7 +625,7 @@ function NewShipmentFormInner() {
                   className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-surface-2 hover:bg-surface-1 px-3.5 py-2 text-xs font-semibold text-ink-1 transition-colors"
                 >
                   <Plus className="w-3.5 h-3.5 text-brand" />
-                  <span>Add</span>
+                  <span>{t('wiz.add')}</span>
                 </button>
               </div>
               {poNumbers.length > 0 && (
@@ -636,7 +639,7 @@ function NewShipmentFormInner() {
                       <span>{po}</span>
                       <button
                         type="button"
-                        aria-label={`Remove PO ${po}`}
+                        aria-label={t('wiz.remove_po', { po })}
                         onClick={() => setPoNumbers((prev) => prev.filter((item) => item !== po))}
                         className="hover:opacity-70"
                       >
@@ -652,19 +655,19 @@ function NewShipmentFormInner() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <PortCombobox
                   id="portOfLoading"
-                  label="Port of loading (POL)"
+                  label={t('wiz.pol')}
                   value={portOfLoading}
                   onChange={setPortOfLoading}
-                  placeholder="Search Chattogram, Mongla..."
+                  placeholder={t('wiz.pol_ph')}
                   isOrigin
                 />
 
                 <PortCombobox
                   id="portOfDischarge"
-                  label="Port of discharge (POD)"
+                  label={t('wiz.pod')}
                   value={portOfDischarge}
                   onChange={setPortOfDischarge}
-                  placeholder="Search Hamburg, Felixstowe, NYC..."
+                  placeholder={t('wiz.pod_ph')}
                 />
 
                 <div>
@@ -673,7 +676,7 @@ function NewShipmentFormInner() {
                     className="flex items-center gap-1.5 text-xs font-medium text-ink-2 mb-1.5"
                   >
                     <Calendar className="w-3.5 h-3.5 text-ink-3" />
-                    <span>Planned ship date</span>
+                    <span>{t('wiz.ship_date')}</span>
                   </label>
                   <input
                     id="plannedShipDate"
@@ -709,14 +712,14 @@ function NewShipmentFormInner() {
                 className="flex items-center gap-1.5 text-xs font-medium text-ink-2 mb-1.5"
               >
                 <StickyNote className="w-3.5 h-3.5 text-ink-3" />
-                <span>Notes</span>
+                <span>{t('wiz.notes')}</span>
               </label>
               <textarea
                 id="notes"
                 rows={2}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="Optional vessel cut-off or C&F notes"
+                placeholder={t('wiz.notes_ph')}
                 className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 placeholder:text-ink-3/60 focus:outline-none focus:ring-2 focus:ring-[#165144]/40"
               />
             </div>
@@ -726,7 +729,7 @@ function NewShipmentFormInner() {
                 href="/shipments"
                 className="rounded-xl border border-line-strong px-4 py-2.5 text-sm text-ink-2 hover:text-ink-1 transition-colors"
               >
-                Cancel
+                {t('wiz.cancel')}
               </Link>
               <button
                 type="submit"
@@ -736,12 +739,12 @@ function NewShipmentFormInner() {
                 {submitting ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Creating shipment...</span>
+                    <span>{t('wiz.creating')}</span>
                   </>
                 ) : (
                   <>
                     <ScanText className="w-4 h-4" />
-                    <span>Create &amp; Open Doc Scanner</span>
+                    <span>{t('wiz.create')}</span>
                     <ArrowRight className="w-4 h-4" />
                   </>
                 )}
@@ -761,7 +764,7 @@ function NewShipmentFormInner() {
             {/* Document Type Selector */}
             <div className="space-y-2">
               <div className="text-xs font-semibold uppercase tracking-wider text-ink-3">
-                1. Choose Document Type to Scan
+                {t('wiz.choose_type')}
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {SCAN_DOC_SLOTS.map((slot) => {
@@ -778,7 +781,7 @@ function NewShipmentFormInner() {
                           : 'bg-surface-2/60 border-line hover:border-line-strong text-ink-2'
                       }`}
                     >
-                      <span className="truncate">{slot.shortLabel}</span>
+                      <span className="truncate">{t(slot.shortKey)}</span>
                       {isScanned ? (
                         <CheckCircle2 className="w-3.5 h-3.5 text-[#41B784] shrink-0" />
                       ) : (
@@ -794,7 +797,7 @@ function NewShipmentFormInner() {
             <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-line">
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-2">
                 <Languages className="w-3.5 h-3.5 text-brand" />
-                OCR Language:
+                {t('wiz.ocr_lang')}
               </span>
               <div className="inline-flex rounded-xl bg-surface-2 p-1 border border-line gap-1">
                 {(
@@ -880,20 +883,20 @@ function NewShipmentFormInner() {
                 <div className="space-y-2 py-2">
                   <Loader2 className="w-8 h-8 mx-auto text-brand animate-spin" />
                   <div className="text-sm font-semibold text-ink-1">
-                    Scanning documents with Tesseract OCR ({ocrLang})...
+                    {t('wiz.scanning', { lang: ocrLang })}
                   </div>
                   <div className="text-xs text-ink-3">
-                    Extracting English &amp; বাংলা fields and running compliance checks
+                    {t('wiz.extracting')}
                   </div>
                 </div>
               ) : (
                 <>
                   <UploadCloud className="w-8 h-8 mx-auto text-brand mb-2" />
                   <div className="text-sm font-bold text-ink-1">
-                    Drop 1 or multiple export docs (INV / PL / LC / B/L) or click to scan
+                    {t('wiz.drop')}
                   </div>
                   <div className="text-xs text-ink-3 mt-1">
-                    PDF, JPEG, PNG, or WebP · Auto-detects doc type from filename (e.g. INV-05.jpg, PL-05.jpg, LC-04.jpg)
+                    {t('wiz.drop_hint')}
                   </div>
                 </>
               )}
@@ -907,7 +910,7 @@ function NewShipmentFormInner() {
                 className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-line-strong bg-surface-2 hover:bg-surface-1 text-xs font-semibold text-ink-1 transition-colors disabled:opacity-50"
               >
                 <Camera className="w-3.5 h-3.5 text-brand" />
-                <span>Scan with Phone Camera</span>
+                <span>{t('wiz.camera')}</span>
               </button>
             </div>
 
@@ -916,7 +919,7 @@ function NewShipmentFormInner() {
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-ink-3 inline-flex items-center gap-1.5">
                   <FileStack className="w-3.5 h-3.5 text-brand" />
-                  Sample Document Sets (20-File Reference Kit)
+                  {t('wiz.sample_sets')}
                 </span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -965,7 +968,7 @@ function NewShipmentFormInner() {
             {lastScannedText && (
               <div className="space-y-1.5 pt-2 border-t border-line">
                 <div className="text-[11px] font-semibold uppercase tracking-wider text-ink-3">
-                  Latest Raw OCR Output (UTF-8)
+                  {t('wiz.raw_ocr')}
                 </div>
                 <pre className="rounded-xl bg-surface-2 border border-line p-3 text-xs text-ink-2 font-bengali whitespace-pre-wrap max-h-36 overflow-y-auto leading-relaxed">
                   {lastScannedText}
@@ -978,9 +981,9 @@ function NewShipmentFormInner() {
           <div className="lg:col-span-5 rounded-2xl bg-surface-1 border border-line-strong p-5 space-y-4">
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-line">
               <div>
-                <h2 className="text-sm font-bold text-ink-1">Live OCR Check &amp; Progress</h2>
+                <h2 className="text-sm font-bold text-ink-1">{t('wiz.live_check')}</h2>
                 <p className="text-xs text-ink-3">
-                  {scannedCount} of 5 doc types scanned 
+                  {t('wiz.types_scanned', { count: scannedCount })} 
                 </p>
               </div>
               <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-full bg-[#D2E3AA]/60 dark:bg-[#41B784]/15 text-brand">
@@ -994,11 +997,11 @@ function NewShipmentFormInner() {
                 <div className="text-lg font-bold font-mono tabular-nums text-brand">
                   {scannedCount}
                 </div>
-                <div className="text-[10px] text-ink-3 uppercase font-semibold">Scanned</div>
+                <div className="text-[10px] text-ink-3 uppercase font-semibold">{t('wiz.scanned')}</div>
               </div>
               <div className="rounded-xl bg-surface-2 p-2.5 border border-line">
                 <div className="text-lg font-bold font-mono tabular-nums text-brand">{matchCount}</div>
-                <div className="text-[10px] text-ink-3 uppercase font-semibold">Matched</div>
+                <div className="text-[10px] text-ink-3 uppercase font-semibold">{t('wiz.matched')}</div>
               </div>
               <div className="rounded-xl bg-surface-2 p-2.5 border border-line">
                 <div
@@ -1008,14 +1011,14 @@ function NewShipmentFormInner() {
                 >
                   {mismatchCount}
                 </div>
-                <div className="text-[10px] text-ink-3 uppercase font-semibold">Mismatches</div>
+                <div className="text-[10px] text-ink-3 uppercase font-semibold">{t('wiz.mismatches')}</div>
               </div>
             </div>
 
             {/* Completed vs Remaining Checklist */}
             <div className="space-y-1.5">
               <div className="text-[11px] font-semibold uppercase tracking-wider text-ink-3">
-                What&apos;s Done vs Remaining (<span className="font-bengali">কি হয়েছে / বাকি</span>)
+                {t('wiz.done_vs_remaining')}
               </div>
               {schedulerTasks.map((task) => (
                 <div
@@ -1045,7 +1048,7 @@ function NewShipmentFormInner() {
                 className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-brand-fg font-semibold text-sm transition-colors shadow-sm"
               >
                 <FileSpreadsheet className="w-4 h-4" />
-                <span>Build Excel Compliance Sheet &amp; Print</span>
+                <span>{t('wiz.build_sheet')}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
 
@@ -1054,7 +1057,7 @@ function NewShipmentFormInner() {
                 className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl border border-line-strong bg-surface-2 hover:bg-surface-1 text-xs font-semibold text-ink-1 transition-colors"
               >
                 <LayoutDashboard className="w-3.5 h-3.5 text-brand" />
-                <span>Open dashboard</span>
+                <span>{t('wiz.open_dashboard')}</span>
               </Link>
             </div>
           </div>
@@ -1081,7 +1084,7 @@ function NewShipmentFormInner() {
               className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-line-strong bg-surface-1 hover:bg-surface-2 text-sm font-medium text-ink-1 transition-colors"
             >
               <ArrowLeft className="w-4 h-4" />
-              <span>Scan More Documents</span>
+              <span>{t('wiz.scan_more')}</span>
             </button>
 
             <div className="flex flex-wrap items-center gap-2.5">
@@ -1090,13 +1093,13 @@ function NewShipmentFormInner() {
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-line-strong bg-surface-1 hover:bg-surface-2 text-sm font-semibold text-ink-1 transition-colors"
               >
                 <FileText className="w-4 h-4 text-brand" />
-                <span>Open Shipment Workspace</span>
+                <span>{t('wiz.open_workspace')}</span>
               </Link>
               <Link
                 href={createdShipment ? `/shipments/${createdShipment.id}` : '/shipments'}
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-brand-fg text-sm font-semibold transition-colors shadow-sm"
               >
-                <span>Open the shipment</span>
+                <span>{t('wiz.open_shipment')}</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
@@ -1108,8 +1111,9 @@ function NewShipmentFormInner() {
 }
 
 export default function NewShipmentPage() {
+  const { t } = useLanguage();
   return (
-    <Suspense fallback={<div className="text-sm text-ink-3 p-6">Loading shipment intake...</div>}>
+    <Suspense fallback={<div className="text-sm text-ink-3 p-6">{t('wiz.loading')}</div>}>
       <NewShipmentFormInner />
     </Suspense>
   );
