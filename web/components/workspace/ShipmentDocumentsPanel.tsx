@@ -75,7 +75,7 @@ export default function ShipmentDocumentsPanel({
   autoFocusUpload?: boolean;
   canDelete?: boolean;
 }) {
-  const { locale } = useLanguage();
+  const { t, locale } = useLanguage();
   const [documents, setDocuments] = useState<ShipmentDocumentItem[]>(initialDocuments);
   const [docType, setDocType] = useState<DocType>('invoice');
   const [uploading, setUploading] = useState(false);
@@ -151,7 +151,7 @@ export default function ShipmentDocumentsPanel({
 
     if (!isAllowedMime(file.type) || file.size <= 0 || file.size > MAX_UPLOAD_BYTES) {
       setError(
-        "We couldn't upload this file. Check that it is a PDF or image under 10 MB and try again."
+        t('upload.failed')
       );
       return;
     }
@@ -178,7 +178,7 @@ export default function ShipmentDocumentsPanel({
       if (!initRes.ok || !initJson.document_id || !initJson.upload_url) {
         setError(
           initJson.error?.message ??
-            "We couldn't upload this file. Check that it is a PDF or image under 10 MB and try again."
+            t('upload.failed')
         );
         return;
       }
@@ -192,7 +192,7 @@ export default function ShipmentDocumentsPanel({
         });
         if (!putRes.ok) {
           setError(
-            "We couldn't upload this file. Check that it is a PDF or image under 10 MB and try again."
+            t('upload.failed')
           );
           return;
         }
@@ -206,16 +206,16 @@ export default function ShipmentDocumentsPanel({
         const procJson = (await procRes.json()) as { error?: { message?: string } };
         setError(
           procJson.error?.message ??
-            "We couldn't read this document. You can retry, or enter the details manually."
+            t('upload.read_failed')
         );
       } else {
-        setNotice(`Uploaded ${file.name} and queued extraction.`);
+        setNotice(t('upload.queued', { name: file.name }));
       }
 
       await refreshDocuments();
     } catch {
       setError(
-        "We couldn't upload this file. Check that it is a PDF or image under 10 MB and try again."
+        t('upload.failed')
       );
     } finally {
       setUploading(false);
@@ -234,10 +234,10 @@ export default function ShipmentDocumentsPanel({
         const json = (await res.json()) as { error?: { message?: string } };
         setError(
           json.error?.message ??
-            "We couldn't read this document. You can retry, or enter the details manually."
+            t('upload.read_failed')
         );
       } else {
-        setNotice('Document re-queued for extraction.');
+        setNotice(t('upload.requeued'));
       }
       await refreshDocuments();
     } finally {
@@ -272,11 +272,11 @@ export default function ShipmentDocumentsPanel({
       });
       if (!res.ok) {
         const json = (await res.json()) as { error?: { message?: string } };
-        setError(json.error?.message ?? 'Could not delete document.');
+        setError(json.error?.message ?? t('upload.delete_failed'));
         return;
       }
       setConfirmDeleteId(null);
-      setNotice('Document deleted.');
+      setNotice(t('upload.deleted'));
       setDocuments((prev) => prev.filter((d) => d.id !== documentId));
       await refreshDocuments();
     } finally {
@@ -316,17 +316,17 @@ export default function ShipmentDocumentsPanel({
             </div>
             <div>
               <h2 className="text-sm font-semibold text-ink-1">
-                {dragging ? 'Drop document here to upload' : 'Upload shipping document'}
+                {dragging ? t('upload.drop_here') : t('upload.title')}
               </h2>
               <p className="text-xs text-ink-3 mt-0.5">
-                Drag &amp; drop or select PDF, JPEG, PNG, or WebP up to 10 MB (English &amp; বাংলা supported).
+                {t('upload.hint')}
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
             <label htmlFor="docType" className="text-xs font-medium text-ink-3">
-              Type:
+              {t('upload.type')}
             </label>
             <select
               id="docType"
@@ -346,7 +346,7 @@ export default function ShipmentDocumentsPanel({
         <div className="flex flex-wrap items-center gap-3 pt-1">
           <label className="cursor-pointer inline-flex items-center gap-2 rounded-xl bg-brand hover:bg-brand-hover text-brand-fg font-semibold text-xs px-4 py-2.5 transition-colors">
             <UploadCloud className="w-4 h-4" />
-            <span>{uploading ? 'Uploading...' : 'Choose file'}</span>
+            <span>{uploading ? t('upload.uploading') : t('upload.choose_file')}</span>
             <input
               type="file"
               accept="application/pdf,image/jpeg,image/png,image/webp"
@@ -362,7 +362,7 @@ export default function ShipmentDocumentsPanel({
 
           <label className="cursor-pointer inline-flex items-center gap-2 rounded-xl border border-line-strong bg-surface-2 hover:bg-surface-2 text-ink-1 font-medium text-xs px-4 py-2.5 transition-colors">
             <Camera className="w-4 h-4 text-brand" />
-            <span>Take photo</span>
+            <span>{t('upload.take_photo')}</span>
             <input
               type="file"
               accept="image/*,application/pdf"
@@ -403,7 +403,7 @@ export default function ShipmentDocumentsPanel({
         <div className="px-5 py-3.5 border-b border-line bg-surface-2/40 flex items-center justify-between">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-3 flex items-center gap-2">
             <FileText className="w-3.5 h-3.5 text-brand" />
-            <span>Documents ({documents.length})</span>
+            <span>{t('docs.heading_count', { count: documents.length })}</span>
           </h3>
           <button
             type="button"
@@ -411,7 +411,7 @@ export default function ShipmentDocumentsPanel({
             className="inline-flex items-center gap-1.5 text-xs text-ink-3 hover:text-ink-1 transition-colors"
           >
             <RefreshCw className="w-3.5 h-3.5" />
-            <span>Refresh</span>
+            <span>{t('action.refresh')}</span>
           </button>
         </div>
 
@@ -419,7 +419,7 @@ export default function ShipmentDocumentsPanel({
           <div className="p-10 text-center space-y-2">
             <FileText className="w-7 h-7 text-ink-3/60 mx-auto" />
             <p className="text-sm text-ink-3">
-              No documents uploaded for this shipment yet. Upload an invoice or packing list above.
+              {t('docs.none_for_shipment')}
             </p>
           </div>
         ) : (
@@ -448,7 +448,7 @@ export default function ShipmentDocumentsPanel({
                         {doc.page_count ? (
                           <>
                             <span>&middot;</span>
-                            <span>{doc.page_count} page(s)</span>
+                            <span>{t('docs.pages', { count: doc.page_count })}</span>
                           </>
                         ) : null}
                       </div>
@@ -468,8 +468,8 @@ export default function ShipmentDocumentsPanel({
                       type="button"
                       disabled={downloadingId === doc.id}
                       onClick={() => void handleDownloadOriginal(doc.id)}
-                      title="Download original"
-                      aria-label={`Download ${doc.original_filename}`}
+                      title={t('docs.download_original')}
+                      aria-label={t('docs.download_named', { name: doc.original_filename })}
                       className="p-1.5 rounded-lg border border-line bg-surface-2 hover:bg-surface-2 text-ink-3 hover:text-ink-1 transition-colors"
                     >
                       <Download className="w-3.5 h-3.5" />
@@ -481,16 +481,16 @@ export default function ShipmentDocumentsPanel({
                           type="button"
                           disabled={deletingId === doc.id}
                           onClick={() => void handleDeleteDocument(doc.id)}
-                          className="rounded-lg bg-rose-600 hover:bg-rose-500 text-white px-2.5 py-1.5 text-xs font-semibold transition-colors"
+                          className="rounded-lg bg-err-solid hover:bg-err-solid/90 text-white px-2.5 py-1.5 text-xs font-semibold transition-colors"
                         >
-                          {deletingId === doc.id ? 'Deleting...' : 'Confirm delete'}
+                          {deletingId === doc.id ? t('docs.deleting') : t('docs.confirm_delete')}
                         </button>
                       ) : (
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteId(doc.id)}
-                          title="Delete document"
-                          aria-label={`Delete ${doc.original_filename}`}
+                          title={t('docs.delete_document')}
+                          aria-label={t('docs.delete_named', { name: doc.original_filename })}
                           className="p-1.5 rounded-lg border border-line bg-surface-2 hover:bg-err-solid/10 text-ink-3 hover:text-err transition-colors"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -509,12 +509,12 @@ export default function ShipmentDocumentsPanel({
                         {doc.status === 'confirmed' ? (
                           <>
                             <Eye className="w-3.5 h-3.5" />
-                            <span>View</span>
+                            <span>{t('action.view')}</span>
                           </>
                         ) : (
                           <>
                             <ScanSearch className="w-3.5 h-3.5" />
-                            <span>Review</span>
+                            <span>{t('action.review')}</span>
                           </>
                         )}
                       </Link>
@@ -526,18 +526,18 @@ export default function ShipmentDocumentsPanel({
                           href={`/documents/${doc.id}/review`}
                           className="rounded-lg border border-line-strong bg-surface-2 hover:bg-surface-2 px-3 py-1.5 text-xs font-medium text-ink-1"
                         >
-                          Enter manually
+                          {t('docs.enter_manually')}
                         </Link>
                         <button
                           type="button"
                           disabled={retryingId === doc.id}
                           onClick={() => void handleRetry(doc.id)}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-warn-solid/15 hover:bg-amber-500/25 border border-warn-solid/40 px-3 py-1.5 text-xs font-medium text-ink-1"
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-warn-solid/15 hover:bg-warn-solid/25 border border-warn-solid/40 px-3 py-1.5 text-xs font-medium text-ink-1"
                         >
                           <RefreshCw
                             className={`w-3.5 h-3.5 ${retryingId === doc.id ? 'animate-spin' : ''}`}
                           />
-                          <span>{retryingId === doc.id ? 'Retrying...' : 'Retry'}</span>
+                          <span>{retryingId === doc.id ? t('docs.retrying') : t('action.retry')}</span>
                         </button>
                       </>
                     )}

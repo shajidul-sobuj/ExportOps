@@ -7,6 +7,7 @@ import ShipmentsListClient, {
   type ShipmentListRow,
 } from '@/components/workspace/ShipmentsListClient';
 import type { ShipmentStatus } from '@/lib/documents/constants';
+import { getTranslator } from '@/lib/i18n/server';
 
 const FILTER_VALUES: ShipmentFilter[] = ['all', 'errors', 'missing', 'draft', 'in_progress', 'ready_to_ship', 'shipped', 'closed'];
 
@@ -27,6 +28,7 @@ export default async function ShipmentsPage({
   const initialFilter = FILTER_VALUES.includes(sp.filter as ShipmentFilter) ? (sp.filter as ShipmentFilter) : 'all';
 
   const supabase = await createClient();
+  const { t } = await getTranslator();
   const companyId = ctx.activeCompany.id;
 
   const [{ data }, { data: openDiscrepancies }] = await Promise.all([
@@ -55,8 +57,8 @@ export default async function ShipmentsPage({
     const manual = (row.manual_checklist as Record<string, boolean> | null) ?? {};
     const confirmed = new Set(docs.filter((d) => d.status === 'confirmed').map((d) => String(d.doc_type)));
     const missing: string[] = [];
-    if (!confirmed.has('invoice') && !manual['Commercial Invoice']) missing.push('Invoice');
-    if (!confirmed.has('packing_list') && !manual['Packing List']) missing.push('Packing list');
+    if (!confirmed.has('invoice') && !manual['Commercial Invoice']) missing.push(t('dash.missing_invoice'));
+    if (!confirmed.has('packing_list') && !manual['Packing List']) missing.push(t('dash.missing_packing_list'));
     const sid = String(row.id);
     return {
       id: sid,

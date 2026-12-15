@@ -1,4 +1,5 @@
 'use client';
+import { useLanguage } from '@/components/domain/LanguageContext';
 
 import React, { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -31,6 +32,7 @@ export default function ShipmentDiscrepanciesPanel({
   lcNumber?: string | null;
   plannedShipDate?: string | null;
 }) {
+  const { t, tn } = useLanguage();
   const router = useRouter();
   const [findings, setFindings] = useState<DiscrepancyItem[]>(initialFindings);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>(
@@ -106,15 +108,15 @@ export default function ShipmentDiscrepanciesPanel({
         error?: { message?: string };
       };
       if (!res.ok) {
-        setError(json.error?.message ?? 'Could not run discrepancy checks.');
+        setError(json.error?.message ?? t('disc.run_failed'));
         return;
       }
       setNotice(
-        `Checks complete: ${json.errors ?? 0} error(s), ${json.warnings ?? 0} warning(s), ${json.infos ?? 0} info.`
+        t('disc.run_done', { errors: json.errors ?? 0, warnings: json.warnings ?? 0, infos: json.infos ?? 0 })
       );
       router.refresh();
     } catch {
-      setError('Network error while running checks.');
+      setError(t('disc.network_error'));
     } finally {
       setRunning(false);
     }
@@ -128,38 +130,38 @@ export default function ShipmentDiscrepanciesPanel({
       <Card className="space-y-3 p-4">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            {counts.openErrors > 0 && <Badge tone="err" icon={AlertOctagon}>{counts.openErrors} error{counts.openErrors === 1 ? '' : 's'}</Badge>}
-            {counts.openWarnings > 0 && <Badge tone="warn" icon={AlertTriangle}>{counts.openWarnings} warning{counts.openWarnings === 1 ? '' : 's'}</Badge>}
-            {openTotal === 0 && <Badge tone="ok" icon={CheckCircle2}>No open findings</Badge>}
+            {counts.openErrors > 0 && <Badge tone="err" icon={AlertOctagon}>{tn('count.errors', counts.openErrors)}</Badge>}
+            {counts.openWarnings > 0 && <Badge tone="warn" icon={AlertTriangle}>{tn('count.warnings', counts.openWarnings)}</Badge>}
+            {openTotal === 0 && <Badge tone="ok" icon={CheckCircle2}>{t('disc.none_open')}</Badge>}
             <span className="text-ink-3">
-              {passedRulesCount} of {ALL_RULE_IDS.length} rules pass{counts.resolved > 0 ? ` · ${counts.resolved} resolved` : ''}
+              {t('disc.rules_pass', { passed: passedRulesCount, total: ALL_RULE_IDS.length })}{counts.resolved > 0 ? t('disc.resolved_count', { count: counts.resolved }) : ''}
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <SegmentedControl
-              label="Filter findings by status"
+              label={t('disc.filter_label')}
               value={statusFilter}
               onChange={(v) => setStatusFilter(v)}
               options={[
-                { value: 'all', label: 'All', count: findings.length },
-                { value: 'open', label: 'Open', count: findings.filter((f) => f.status === 'open').length },
-                { value: 'acknowledged', label: 'Acknowledged' },
-                { value: 'resolved', label: 'Resolved' },
+                { value: 'all', label: t('filter.all'), count: findings.length },
+                { value: 'open', label: t('finding.status.open'), count: findings.filter((f) => f.status === 'open').length },
+                { value: 'acknowledged', label: t('finding.status.acknowledged') },
+                { value: 'resolved', label: t('finding.status.resolved') },
               ]}
             />
             <Button size="sm" onClick={() => setDraftOpen(true)} disabled={openTotal === 0}>
               <Mail className="h-4 w-4" aria-hidden="true" />
-              Draft notice
+              {t('disc.draft_notice')}
             </Button>
             <Button size="sm" onClick={() => void handleRerun()} loading={running}>
               {!running && <RefreshCw className="h-4 w-4" aria-hidden="true" />}
-              Re-run checks
+              {t('ship.rerun_checks')}
             </Button>
           </div>
         </div>
         {flaggedRules > 0 && (
           <details className="group text-xs">
-            <summary className="cursor-pointer select-none text-ink-3 hover:text-ink-1">Show all {ALL_RULE_IDS.length} rules</summary>
+            <summary className="cursor-pointer select-none text-ink-3 hover:text-ink-1">{t('disc.show_all_rules', { count: ALL_RULE_IDS.length })}</summary>
             <div className="mt-2 grid grid-cols-7 gap-1 sm:grid-cols-[repeat(14,minmax(0,1fr))]">
               {ALL_RULE_IDS.map((rid) => {
                 const state = ruleStateMap.get(rid) ?? 'pass';
@@ -170,7 +172,7 @@ export default function ShipmentDiscrepanciesPanel({
                     type="button"
                     onClick={() => setSelectedRuleId(active ? null : state === 'pass' ? null : rid)}
                     aria-pressed={active}
-                    title={state === 'pass' ? `${rid}: passing` : `${rid}: ${state}`}
+                    title={state === 'pass' ? t('disc.rule_passing', { rule: rid }) : `${rid}: ${t(state === 'error' ? 'severity.error' : 'severity.warning')}`}
                     className={`h-7 rounded-md border font-mono text-[11px] tabular-nums transition-colors ${
                       state === 'error'
                         ? 'border-err-solid/40 bg-err-solid/10 font-semibold text-err'
@@ -188,9 +190,9 @@ export default function ShipmentDiscrepanciesPanel({
         )}
         {selectedRuleId && (
           <div className="flex items-center gap-2 text-xs text-ink-2">
-            Showing <span className="font-mono">{selectedRuleId}</span> only
+            {t('disc.showing_only', { rule: selectedRuleId })}
             <button type="button" onClick={() => setSelectedRuleId(null)} className="inline-flex items-center gap-0.5 text-brand hover:underline">
-              <X className="h-3 w-3" aria-hidden="true" /> Clear
+              <X className="h-3 w-3" aria-hidden="true" /> {t('action.clear')}
             </button>
           </div>
         )}
@@ -200,10 +202,10 @@ export default function ShipmentDiscrepanciesPanel({
       {notice && <Banner tone="info">{notice}</Banner>}
 
       {findings.length === 0 ? (
-        <Banner tone="ok">No problems found. Documents agree with each other and with the LC.</Banner>
+        <Banner tone="ok">{t('ship.no_problems')}</Banner>
       ) : sorted.length === 0 ? (
         <Card>
-          <EmptyState compact title="No findings match this filter." />
+          <EmptyState compact title={t('disc.no_match')} />
         </Card>
       ) : (
         <div className="space-y-3">

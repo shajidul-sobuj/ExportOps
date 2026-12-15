@@ -1,4 +1,5 @@
 'use client';
+import { useLanguage } from '@/components/domain/LanguageContext';
 
 import React, { useMemo, useState } from 'react';
 import {
@@ -42,6 +43,7 @@ export default function ShipmentExcelSheet({
   onRowsChange,
 }: ShipmentExcelSheetProps) {
   const { notify } = useToast();
+  const { t, tn } = useLanguage();
   const [rows, setRows] = useState<ComplianceSheetRow[]>(initialRows);
 
   // Sync if parent supplies fresh OCR-scanned rows
@@ -83,7 +85,7 @@ export default function ShipmentExcelSheet({
   function handleReset() {
     setRows(initialRows);
     onRowsChange?.(initialRows);
-    notify('Spreadsheet reset to scanned OCR values', 'info');
+    notify(t('sheet.reset_done'), 'info');
   }
 
   function handleDownloadExcel() {
@@ -101,7 +103,7 @@ export default function ShipmentExcelSheet({
     a.download = `${shipmentRef.replace(/[^a-zA-Z0-9_-]/g, '_')}_OCR_Compliance_Sheet.xls`;
     a.click();
     URL.revokeObjectURL(url);
-    notify('Excel workbook (.xls) downloaded with OCR Sheet + Scheduler tabs', 'success');
+    notify(t('sheet.xls_done'), 'success');
   }
 
   function handleDownloadCsv() {
@@ -113,7 +115,7 @@ export default function ShipmentExcelSheet({
     a.download = `${shipmentRef.replace(/[^a-zA-Z0-9_-]/g, '_')}_OCR_Compliance_Sheet.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    notify('UTF-8 CSV downloaded (Excel Bengali-ready)', 'success');
+    notify(t('sheet.csv_done'), 'success');
   }
 
   function handlePrint() {
@@ -134,28 +136,28 @@ export default function ShipmentExcelSheet({
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-base font-bold text-ink-1">
-                OCR Export Compliance Sheet —{' '}
+                {t('sheet.title')}{' '}
                 <span className="font-mono text-brand">{shipmentRef}</span>
               </h2>
             </div>
             <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#41B784]/15 text-brand font-semibold">
                 <CheckCircle2 className="w-3 h-3" />
-                {counts.match} matched
+                {t('sheet.matched', { count: counts.match })}
               </span>
               {counts.mismatch > 0 && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-err-solid/15 text-err font-semibold">
                   <AlertOctagon className="w-3 h-3" />
-                  {counts.mismatch} mismatch{counts.mismatch > 1 ? 'es' : ''}
+                  {tn('sheet.mismatch', counts.mismatch)}
                 </span>
               )}
               {counts.missing > 0 && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#EFC352]/18 text-warn font-semibold">
                   <Clock className="w-3 h-3" />
-                  {counts.missing} pending
+                  {t('sheet.pending', { count: counts.missing })}
                 </span>
               )}
-              <span className="text-ink-3 hidden sm:inline">· Click any cell to edit inline</span>
+              <span className="text-ink-3 hidden sm:inline">{t('sheet.click_to_edit')}</span>
             </div>
           </div>
         </div>
@@ -167,7 +169,7 @@ export default function ShipmentExcelSheet({
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-line-strong bg-surface-2 hover:bg-surface-1 text-xs font-semibold text-ink-2 hover:text-ink-1 transition-colors"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            <span>Reset</span>
+            <span>{t('sheet.reset')}</span>
           </button>
           <button
             type="button"
@@ -183,7 +185,7 @@ export default function ShipmentExcelSheet({
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand hover:bg-brand-hover text-brand-fg text-xs font-semibold transition-colors shadow-sm"
           >
             <FileSpreadsheet className="w-3.5 h-3.5" />
-            <span>Download Excel (.xls)</span>
+            <span>{t('sheet.download_xls')}</span>
           </button>
           <button
             type="button"
@@ -191,7 +193,7 @@ export default function ShipmentExcelSheet({
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-brand/30 bg-[#D2E3AA]/40 dark:bg-[#41B784]/12 hover:bg-[#D2E3AA]/65 dark:hover:bg-[#41B784]/20 text-brand text-xs font-semibold transition-colors"
           >
             <Printer className="w-3.5 h-3.5" />
-            <span>Print Sheet</span>
+            <span>{t('sheet.print')}</span>
           </button>
         </div>
       </div>
@@ -321,12 +323,12 @@ export default function ShipmentExcelSheet({
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-brand flex items-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4" />
-                Completed (<span className="font-bengali">কি কি হয়েছে</span>)
+                {t('sheet.completed')}
               </span>
               <span className="text-xs font-mono text-ink-3">{completedTasks.length}</span>
             </div>
             {completedTasks.length === 0 ? (
-              <p className="text-xs text-ink-3">No milestones completed yet.</p>
+              <p className="text-xs text-ink-3">{t('sheet.none_completed')}</p>
             ) : (
               <ul className="space-y-1.5">
                 {completedTasks.map((t) => (
@@ -349,13 +351,13 @@ export default function ShipmentExcelSheet({
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-warn flex items-center gap-1.5">
                 <Clock className="w-4 h-4" />
-                Remaining (<span className="font-bengali">কি বাকি আছে</span>)
+                {t('sheet.remaining')}
               </span>
               <span className="text-xs font-mono text-ink-3">{remainingTasks.length}</span>
             </div>
             {remainingTasks.length === 0 ? (
               <p className="text-xs text-brand font-medium">
-                All export compliance milestones are complete! Ready to ship.
+                {t('sheet.all_complete')}
               </p>
             ) : (
               <ul className="space-y-1.5">

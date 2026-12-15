@@ -1,4 +1,5 @@
 'use client';
+import { useLanguage } from '@/components/domain/LanguageContext';
 
 import React, { useState } from 'react';
 import Link from 'next/link';
@@ -31,6 +32,7 @@ const SEV_RAIL: Record<DiscrepancyItem['severity'], string> = {
 };
 
 function ValueBox({ label, value, docId }: { label: string; value: string | null; docId: string | null }) {
+  const { t } = useLanguage();
   return (
     <div className="min-w-0 rounded-lg border border-line bg-surface-2/50 p-3">
       <div className="flex items-center justify-between gap-2">
@@ -42,13 +44,13 @@ function ValueBox({ label, value, docId }: { label: string; value: string | null
             href={`/documents/${docId}/review`}
             className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-brand hover:underline"
           >
-            Open document
+            {t('finding.open_document')}
             <ExternalLink className="h-3 w-3" aria-hidden="true" />
           </Link>
         )}
       </div>
       <p className={cn('mt-1 break-words text-sm font-semibold tabular-nums text-ink-1', hasBengali(value) && 'font-bengali')}>
-        {value === null || value === '' ? <span className="font-normal text-ink-3">Not on document</span> : value}
+        {value === null || value === '' ? <span className="font-normal text-ink-3">{t('finding.not_on_document')}</span> : value}
       </p>
     </div>
   );
@@ -65,6 +67,7 @@ export default function FindingCard({
   finding: DiscrepancyItem;
   onStatusUpdated: (updated: DiscrepancyItem) => void;
 }) {
+  const { t } = useLanguage();
   const [ackOpen, setAckOpen] = useState(false);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
@@ -74,7 +77,7 @@ export default function FindingCard({
   async function changeStatus(nextStatus: 'open' | 'acknowledged' | 'resolved') {
     setErr(null);
     if (nextStatus === 'acknowledged' && note.trim().length < 3) {
-      setErr('Add a short note (at least 3 characters) to acknowledge this finding.');
+      setErr(t('finding.note_required'));
       return;
     }
     setBusy(true);
@@ -86,14 +89,14 @@ export default function FindingCard({
       });
       const json = (await res.json()) as { discrepancy?: DiscrepancyItem; error?: { message?: string } };
       if (!res.ok || !json.discrepancy) {
-        setErr(json.error?.message ?? 'Could not update this finding. Try again.');
+        setErr(json.error?.message ?? t('finding.update_failed'));
         return;
       }
       setAckOpen(false);
       setNote('');
       onStatusUpdated(json.discrepancy);
     } catch {
-      setErr('Network problem while updating this finding. Check your connection and try again.');
+      setErr(t('finding.network_error'));
     } finally {
       setBusy(false);
     }
@@ -111,12 +114,12 @@ export default function FindingCard({
         <SeverityChip severity={finding.severity} prefix={finding.rule_id} />
         {finding.status === 'acknowledged' && (
           <Badge tone="neutral" icon={MessageSquare} size="sm">
-            Acknowledged
+            {t('finding.status.acknowledged')}
           </Badge>
         )}
         {resolved && (
           <Badge tone="ok" icon={CheckCircle2} size="sm">
-            Resolved
+            {t('finding.status.resolved')}
           </Badge>
         )}
       </div>
@@ -125,8 +128,8 @@ export default function FindingCard({
 
       {(finding.value_a !== null || finding.value_b !== null) && (
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <ValueBox label={humanizeFindingField(finding.field_a, 'Document A')} value={finding.value_a} docId={finding.doc_a} />
-          <ValueBox label={humanizeFindingField(finding.field_b, 'Document B')} value={finding.value_b} docId={finding.doc_b} />
+          <ValueBox label={humanizeFindingField(finding.field_a, t('finding.document_a'))} value={finding.value_a} docId={finding.doc_a} />
+          <ValueBox label={humanizeFindingField(finding.field_b, t('finding.document_b'))} value={finding.value_b} docId={finding.doc_b} />
         </div>
       )}
 
@@ -145,21 +148,21 @@ export default function FindingCard({
           }}
         >
           <label htmlFor={`ack-${finding.id}`} className="block text-sm font-medium text-ink-1">
-            Why is this acceptable? <span className="font-normal text-ink-3">(required)</span>
+            {t('finding.why_acceptable')} <span className="font-normal text-ink-3">{t('finding.required')}</span>
           </label>
           <Input
             id={`ack-${finding.id}`}
             autoFocus
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="e.g. Buyer approved the tolerance amendment by email"
+            placeholder={t('finding.ack_placeholder')}
           />
           <div className="flex gap-2">
             <Button type="submit" size="sm" variant="primary" loading={busy}>
-              Acknowledge
+              {t('finding.acknowledge')}
             </Button>
             <Button size="sm" variant="ghost" onClick={() => setAckOpen(false)}>
-              Cancel
+              {t('action.cancel')}
             </Button>
           </div>
         </form>
@@ -170,19 +173,19 @@ export default function FindingCard({
           <>
             <Button size="sm" disabled={busy} onClick={() => void changeStatus('resolved')}>
               <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-              Mark resolved
+              {t('finding.mark_resolved')}
             </Button>
             {!ackOpen && (
               <Button size="sm" variant="ghost" disabled={busy} onClick={() => setAckOpen(true)}>
                 <MessageSquare className="h-4 w-4" aria-hidden="true" />
-                Acknowledge…
+                {t('finding.acknowledge_more')}
               </Button>
             )}
           </>
         ) : (
           <Button size="sm" variant="ghost" disabled={busy} onClick={() => void changeStatus('open')}>
             <RotateCcw className="h-4 w-4" aria-hidden="true" />
-            Re-open
+            {t('finding.reopen')}
           </Button>
         )}
       </div>

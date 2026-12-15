@@ -104,7 +104,7 @@ export default function ShipmentTabsClient({
   initialSheetRows?: ComplianceSheetRow[];
   canDeleteDocs?: boolean;
 }) {
-  const { locale } = useLanguage();
+  const { t, tn, locale } = useLanguage();
   const router = useRouter();
   const { notify } = useToast();
   const [tab, setTab] = useState<TabId>(initialTab ?? (autoFocusUpload ? 'documents' : 'overview'));
@@ -150,7 +150,7 @@ export default function ShipmentTabsClient({
       });
       if (!res.ok) {
         const body = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
-        notify(body?.error?.message ?? 'Could not save. Please try again.', 'error');
+        notify(body?.error?.message ?? t('ship.save_failed'), 'error');
         return false;
       }
       if (successMsg) notify(successMsg, 'success');
@@ -166,10 +166,10 @@ export default function ShipmentTabsClient({
     try {
       const res = await fetch(`/api/shipments/${encodeURIComponent(shipment.id)}/validate`, { method: 'POST' });
       if (res.ok) {
-        notify('Checks re-run', 'success');
+        notify(t('ship.checks_rerun'), 'success');
         router.refresh();
       } else {
-        notify('Could not run checks. The checking service did not respond; try again shortly.', 'error');
+        notify(t('ship.checks_failed'), 'error');
       }
     } finally {
       setBusy(false);
@@ -195,7 +195,7 @@ export default function ShipmentTabsClient({
         po_numbers: edit.pos.split(',').map((s) => s.trim()).filter(Boolean),
         notes: edit.notes.trim() || null,
       },
-      'Shipment updated'
+      t('ship.updated')
     );
     if (ok) setEditOpen(false);
   }
@@ -205,55 +205,55 @@ export default function ShipmentTabsClient({
   if (reviewDoc) {
     primary = (
       <Button asChild variant="primary">
-        <Link href={`/documents/${reviewDoc.id}/review`}>Review {(docTypeLabel(locale, reviewDoc.doc_type as DocType) ?? 'document').toLowerCase()}</Link>
+        <Link href={`/documents/${reviewDoc.id}/review`}>{t('ship.review_doc', { type: docTypeLabel(locale, reviewDoc.doc_type as DocType) })}</Link>
       </Button>
     );
   } else if (openErrors > 0) {
     primary = (
       <Button variant="primary" onClick={() => setTab('discrepancies')}>
-        Fix {openErrors} error{openErrors === 1 ? '' : 's'}
+        {tn('ship.fix_errors', openErrors)}
       </Button>
     );
   } else if (live && missingExtractable.length > 0) {
     primary = (
       <Button variant="primary" onClick={() => setTab('documents')}>
         <UploadCloud className="h-4 w-4" aria-hidden="true" />
-        Upload documents
+        {t('ship.upload_documents')}
       </Button>
     );
   } else if (shipment.status === 'ready_to_ship') {
     primary = (
-      <Button variant="primary" loading={busy} onClick={() => void patchShipment({ status: 'shipped' }, 'Marked as shipped')}>
+      <Button variant="primary" loading={busy} onClick={() => void patchShipment({ status: 'shipped' }, t('ship.marked_shipped'))}>
         <Ship className="h-4 w-4" aria-hidden="true" />
-        Mark shipped
+        {t('ship.mark_shipped')}
       </Button>
     );
   } else if (shipment.status === 'shipped') {
     primary = (
-      <Button variant="primary" loading={busy} onClick={() => void patchShipment({ status: 'closed' }, 'Shipment closed')}>
-        Close shipment
+      <Button variant="primary" loading={busy} onClick={() => void patchShipment({ status: 'closed' }, t('ship.closed'))}>
+        {t('ship.close')}
       </Button>
     );
   } else {
     primary = (
       <Button variant="primary" onClick={() => setTab('documents')}>
         <UploadCloud className="h-4 w-4" aria-hidden="true" />
-        Upload documents
+        {t('ship.upload_documents')}
       </Button>
     );
   }
 
   const schedulerTasks: SchedulerTaskRow[] = [
-    { title: `Shipment ${shipment.reference} created`, done: true, dueLabel: 'Done' },
+    { title: t('ship.task_created', { ref: shipment.reference }), done: true, dueLabel: t('setup.done') },
     ...checklistRows.map((r) => ({
-      title: `${r.label} ${r.done ? 'confirmed' : 'outstanding'}`,
+      title: t(r.done ? 'ship.task_confirmed' : 'ship.task_outstanding', { label: r.extractableType ? docTypeLabel(locale, r.extractableType) : r.label }),
       done: r.done,
-      dueLabel: shipment.planned_ship_date ? formatDhakaDate(shipment.planned_ship_date) : 'Pending',
+      dueLabel: shipment.planned_ship_date ? formatDhakaDate(shipment.planned_ship_date) : t('ship.task_pending'),
     })),
     {
-      title: openErrors > 0 ? `Resolve ${openErrors} open error(s)` : 'No open errors',
+      title: openErrors > 0 ? tn('ship.task_resolve', openErrors) : t('dash.stat_errors_none'),
       done: openErrors === 0 && documents.length > 0,
-      dueLabel: shipment.planned_ship_date ? formatDhakaDate(shipment.planned_ship_date) : 'TBD',
+      dueLabel: shipment.planned_ship_date ? formatDhakaDate(shipment.planned_ship_date) : t('ship.task_tbd'),
     },
   ];
 
@@ -261,9 +261,9 @@ export default function ShipmentTabsClient({
     <div className="space-y-6">
       <PageHeader
         eyebrow={
-          <nav aria-label="Breadcrumb" className="flex items-center gap-1">
+          <nav aria-label={t('ship.breadcrumb')} className="flex items-center gap-1">
             <Link href="/shipments" className="hover:text-ink-1 hover:underline">
-              Shipments
+              {t('ships.title')}
             </Link>
             <ChevronRight className="h-3 w-3" aria-hidden="true" />
             <span className="font-mono text-ink-2" aria-current="page">
@@ -274,7 +274,7 @@ export default function ShipmentTabsClient({
         title={<span className="font-mono tracking-normal">{shipment.reference}</span>}
         description={
           <span className={/[ঀ-৿]/.test(shipment.buyer_name ?? '') ? 'font-bengali' : undefined}>
-            {shipment.buyer_name || 'Buyer not set'}
+            {shipment.buyer_name || t('ship.buyer_not_set')}
           </span>
         }
         meta={
@@ -282,12 +282,12 @@ export default function ShipmentTabsClient({
             <ShipmentStatusChip status={shipment.status} />
             {openErrors > 0 && (
               <button type="button" onClick={() => setTab('discrepancies')} className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40">
-                <Badge tone="err" icon={AlertOctagon}>{openErrors} error{openErrors === 1 ? '' : 's'}</Badge>
+                <Badge tone="err" icon={AlertOctagon}>{tn('count.errors', openErrors)}</Badge>
               </button>
             )}
             {openWarnings > 0 && (
               <button type="button" onClick={() => setTab('discrepancies')} className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40">
-                <Badge tone="warn" icon={AlertTriangle}>{openWarnings} warning{openWarnings === 1 ? '' : 's'}</Badge>
+                <Badge tone="warn" icon={AlertTriangle}>{tn('count.warnings', openWarnings)}</Badge>
               </button>
             )}
           </>
@@ -297,42 +297,42 @@ export default function ShipmentTabsClient({
             <Button asChild>
               <Link href={`/shipments/${shipment.id}/report`}>
                 <Printer className="h-4 w-4" aria-hidden="true" />
-                Bank pack (PDF)
+                {t('ship.bank_pack')}
               </Link>
             </Button>
             {primary}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button size="icon" aria-label="More shipment actions">
+                <Button size="icon" aria-label={t('ship.more_actions')}>
                   <MoreHorizontal className="h-4 w-4" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent>
                 <DropdownMenuItem onSelect={() => setEditOpen(true)}>
                   <Pencil />
-                  Edit details
+                  {t('ship.edit_details')}
                 </DropdownMenuItem>
                 <DropdownMenuItem disabled={busy} onSelect={() => void revalidate()}>
                   <RefreshCw />
-                  Re-run checks
+                  {t('ship.rerun_checks')}
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => setTab('sheet')}>
                   <FileSpreadsheet />
-                  Excel sheet
+                  {t('ship.excel_sheet')}
                 </DropdownMenuItem>
                 {live && shipment.status !== 'ready_to_ship' && (
                   <>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem disabled={busy} onSelect={() => void patchShipment({ status: 'shipped' }, 'Marked as shipped')}>
+                    <DropdownMenuItem disabled={busy} onSelect={() => void patchShipment({ status: 'shipped' }, t('ship.marked_shipped'))}>
                       <Ship />
-                      Mark shipped
+                      {t('ship.mark_shipped')}
                     </DropdownMenuItem>
                   </>
                 )}
                 {shipment.status !== 'closed' && shipment.status !== 'shipped' && (
-                  <DropdownMenuItem disabled={busy} onSelect={() => void patchShipment({ status: 'closed' }, 'Shipment closed')}>
+                  <DropdownMenuItem disabled={busy} onSelect={() => void patchShipment({ status: 'closed' }, t('ship.closed'))}>
                     <Archive />
-                    Close shipment
+                    {t('ship.close')}
                   </DropdownMenuItem>
                 )}
               </DropdownMenuContent>
@@ -344,17 +344,17 @@ export default function ShipmentTabsClient({
       {/* Summary */}
       <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Card className="p-4">
-          <dt className="text-xs font-medium text-ink-3">Planned ship date</dt>
+          <dt className="text-xs font-medium text-ink-3">{t('ship.planned_ship_date')}</dt>
           <dd className="mt-1 text-sm font-semibold text-ink-1">{formatDhakaDate(shipment.planned_ship_date)}</dd>
           {live && shipment.planned_ship_date && (
             <dd className="mt-0.5 inline-flex items-center gap-1.5 text-xs text-ink-2">
               <Dot tone={deadlineTone(daysLeft)} />
-              {formatDaysLeft(daysLeft)}
+              {formatDaysLeft(daysLeft, locale)}
             </dd>
           )}
         </Card>
         <Card className="p-4">
-          <dt className="text-xs font-medium text-ink-3">Letter of credit</dt>
+          <dt className="text-xs font-medium text-ink-3">{t('ship.letter_of_credit')}</dt>
           {shipment.lc_id && shipment.lc_number ? (
             <>
               <dd className="mt-1 truncate text-sm font-semibold">
@@ -365,8 +365,8 @@ export default function ShipmentTabsClient({
               {shipment.lc_remaining !== null && (
                 <dd className={`mt-0.5 text-xs tabular-nums ${shipment.lc_remaining < 0 ? 'font-semibold text-err' : 'text-ink-2'}`}>
                   {shipment.lc_remaining < 0
-                    ? `${formatMoney(Math.abs(shipment.lc_remaining), shipment.lc_currency)} over`
-                    : `${formatMoney(shipment.lc_remaining, shipment.lc_currency)} left`}
+                    ? t('dash.balance_over', { amount: formatMoney(Math.abs(shipment.lc_remaining), shipment.lc_currency) })
+                    : t('dash.balance_left', { amount: formatMoney(shipment.lc_remaining, shipment.lc_currency) })}
                 </dd>
               )}
             </>
@@ -374,14 +374,14 @@ export default function ShipmentTabsClient({
             <dd className="mt-1">
               <Select
                 inputSize="sm"
-                aria-label="Link an open LC"
+                aria-label={t('ship.link_lc')}
                 value=""
                 disabled={busy || openLcs.length === 0}
                 onChange={(e) => {
-                  if (e.target.value) void patchShipment({ lc_id: e.target.value }, 'LC linked');
+                  if (e.target.value) void patchShipment({ lc_id: e.target.value }, t('ship.lc_linked'));
                 }}
               >
-                <option value="">{openLcs.length ? 'Link an open LC…' : 'No open LCs'}</option>
+                <option value="">{openLcs.length ? t('ship.link_lc_option') : t('ship.no_open_lcs')}</option>
                 {openLcs.map((l) => (
                   <option key={l.id} value={l.id}>
                     {l.lc_number}
@@ -392,14 +392,14 @@ export default function ShipmentTabsClient({
           )}
         </Card>
         <Card className="p-4">
-          <dt className="text-xs font-medium text-ink-3">Required documents</dt>
+          <dt className="text-xs font-medium text-ink-3">{t('ship.required_documents')}</dt>
           <dd className="mt-1 text-sm font-semibold tabular-nums text-ink-1">
-            {doneCount} of {checklistRows.length} ready
+            {t('ship.ready_count', { done: doneCount, total: checklistRows.length })}
           </dd>
-          <dd className="mt-0.5 text-xs text-ink-2">{documents.length} file{documents.length === 1 ? '' : 's'} uploaded</dd>
+          <dd className="mt-0.5 text-xs text-ink-2">{tn('ship.files_uploaded', documents.length)}</dd>
         </Card>
         <Card className="p-4">
-          <dt className="text-xs font-medium text-ink-3">Route</dt>
+          <dt className="text-xs font-medium text-ink-3">{t('ship.route')}</dt>
           <dd className="mt-1 truncate text-sm font-semibold text-ink-1" title={`${shipment.port_of_loading ?? '—'} → ${shipment.port_of_discharge ?? '—'}`}>
             {shipment.port_of_loading || '—'} → {shipment.port_of_discharge || '—'}
           </dd>
@@ -409,23 +409,23 @@ export default function ShipmentTabsClient({
                 PO <span className="font-mono">{shipment.po_numbers.join(', ')}</span>
               </>
             ) : (
-              'No PO numbers'
+              t('ship.no_po')
             )}
           </dd>
         </Card>
       </dl>
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as TabId)}>
-        <TabsList aria-label="Shipment sections">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
+        <TabsList aria-label={t('ship.sections')}>
+          <TabsTrigger value="overview">{t('ship.tab_overview')}</TabsTrigger>
           <TabsTrigger value="documents">
-            Documents <TabCount>{documents.length}</TabCount>
+            {t('ship.tab_documents')} <TabCount>{documents.length}</TabCount>
           </TabsTrigger>
           <TabsTrigger value="discrepancies">
-            Discrepancies {open.length > 0 && <TabCount tone={openErrors > 0 ? 'err' : 'neutral'}>{open.length}</TabCount>}
+            {t('ship.tab_discrepancies')} {open.length > 0 && <TabCount tone={openErrors > 0 ? 'err' : 'neutral'}>{open.length}</TabCount>}
           </TabsTrigger>
-          <TabsTrigger value="sheet">Excel sheet</TabsTrigger>
-          <TabsTrigger value="activity">Activity</TabsTrigger>
+          <TabsTrigger value="sheet">{t('ship.excel_sheet')}</TabsTrigger>
+          <TabsTrigger value="activity">{t('ship.tab_activity')}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview">
@@ -433,12 +433,12 @@ export default function ShipmentTabsClient({
             <div className="min-w-0 space-y-6">
               <Card>
                 <CardHeader
-                  title="Required documents"
-                  description={shipment.lc_number ? `From LC ${shipment.lc_number}` : 'Invoice and packing list (no LC linked)'}
+                  title={t('ship.required_documents')}
+                  description={shipment.lc_number ? t('ship.from_lc', { lc: shipment.lc_number }) : t('ship.no_lc_required')}
                   action={
                     <Button size="sm" variant="ghost" onClick={() => setTab('documents')}>
                       <UploadCloud className="h-4 w-4" aria-hidden="true" />
-                      Upload
+                      {t('action.upload')}
                     </Button>
                   }
                 />
@@ -448,11 +448,11 @@ export default function ShipmentTabsClient({
                       {r.extractableType ? (
                         <span className="flex min-w-0 items-center gap-2.5 text-sm">
                           {r.done ? (
-                            <CheckCircle2 className="h-4 w-4 shrink-0 text-ok" aria-label="Ready" />
+                            <CheckCircle2 className="h-4 w-4 shrink-0 text-ok" aria-label={t('ship.ready')} />
                           ) : (
-                            <Circle className="h-4 w-4 shrink-0 text-ink-3" aria-label="Not ready" />
+                            <Circle className="h-4 w-4 shrink-0 text-ink-3" aria-label={t('ship.not_ready')} />
                           )}
-                          <span className="font-medium text-ink-1">{r.label}</span>
+                          <span className="font-medium text-ink-1">{docTypeLabel(locale, r.extractableType)}</span>
                         </span>
                       ) : (
                         <button
@@ -469,7 +469,7 @@ export default function ShipmentTabsClient({
                             <Square className="h-4 w-4 shrink-0 text-ink-3" aria-hidden="true" />
                           )}
                           <span className="font-medium text-ink-1">{r.label}</span>
-                          <span className="text-xs text-ink-3">(tick when received)</span>
+                          <span className="text-xs text-ink-3">{t('ship.tick_when_received')}</span>
                         </button>
                       )}
                       <span className="flex items-center gap-2">
@@ -478,19 +478,19 @@ export default function ShipmentTabsClient({
                             <>
                               <DocStatusChip status={r.doc.status} />
                               <Button asChild size="sm" variant={r.doc.status === 'needs_review' ? 'primary' : 'secondary'}>
-                                <Link href={`/documents/${r.doc.id}/review`}>{r.doc.status === 'needs_review' ? 'Review' : 'Open'}</Link>
+                                <Link href={`/documents/${r.doc.id}/review`}>{r.doc.status === 'needs_review' ? t('action.review') : t('action.open')}</Link>
                               </Button>
                             </>
                           ) : (
                             <>
-                              <Badge tone={live ? 'warn' : 'neutral'}>Missing</Badge>
+                              <Badge tone={live ? 'warn' : 'neutral'}>{t('ship.missing')}</Badge>
                               <Button size="sm" onClick={() => setTab('documents')}>
-                                Upload
+                                {t('action.upload')}
                               </Button>
                             </>
                           )
                         ) : (
-                          <Badge tone={checklist[r.label] ? 'ok' : 'neutral'}>{checklist[r.label] ? 'Received' : 'Manual check'}</Badge>
+                          <Badge tone={checklist[r.label] ? 'ok' : 'neutral'}>{checklist[r.label] ? t('ship.received') : t('ship.manual_check')}</Badge>
                         )}
                       </span>
                     </li>
@@ -500,12 +500,12 @@ export default function ShipmentTabsClient({
 
               <Card>
                 <CardHeader
-                  title="Open findings"
-                  description="Rule checks across the LC, invoice and packing list"
+                  title={t('ship.open_findings')}
+                  description={t('ship.open_findings_desc')}
                   action={
                     open.length > 0 ? (
                       <Button size="sm" variant="ghost" onClick={() => setTab('discrepancies')}>
-                        View all
+                        {t('action.view_all')}
                       </Button>
                     ) : undefined
                   }
@@ -513,9 +513,9 @@ export default function ShipmentTabsClient({
                 {open.length === 0 ? (
                   <div className="border-t border-line px-5 py-4">
                     {documents.some((d) => d.status === 'confirmed') ? (
-                      <Banner tone="ok">No problems found. Documents agree with each other and with the LC.</Banner>
+                      <Banner tone="ok">{t('ship.no_problems')}</Banner>
                     ) : (
-                      <p className="text-sm text-ink-3">Checks run after you confirm the first document.</p>
+                      <p className="text-sm text-ink-3">{t('ship.checks_after_confirm')}</p>
                     )}
                   </div>
                 ) : (
@@ -540,30 +540,30 @@ export default function ShipmentTabsClient({
             <div className="space-y-6">
               {shipment.notes && (
                 <Card>
-                  <CardHeader title="Notes" />
+                  <CardHeader title={t('ship.notes')} />
                   <p className="whitespace-pre-wrap px-5 pb-5 text-sm leading-relaxed text-ink-2">{shipment.notes}</p>
                 </Card>
               )}
               <Card>
                 <CardHeader
-                  title="Recent activity"
+                  title={t('dash.activity_title')}
                   action={
                     timeline.length > 6 ? (
                       <Button size="sm" variant="ghost" onClick={() => setTab('activity')}>
-                        All
+                        {t('filter.all')}
                       </Button>
                     ) : undefined
                   }
                 />
                 {timeline.length === 0 ? (
-                  <p className="px-5 pb-5 text-sm text-ink-3">No activity yet.</p>
+                  <p className="px-5 pb-5 text-sm text-ink-3">{t('dash.activity_empty')}</p>
                 ) : (
                   <ol className="space-y-3 px-5 pb-5">
                     {timeline.slice(0, 6).map((ev) => (
                       <li key={ev.id} className="text-sm">
-                        <p className="text-ink-1">{humanizeAction(ev.action)}</p>
+                        <p className="text-ink-1">{humanizeAction(ev.action, locale)}</p>
                         <time dateTime={ev.created_at} className="text-xs text-ink-3">
-                          {formatRelativeDhakaTime(ev.created_at)}
+                          {formatRelativeDhakaTime(ev.created_at, undefined, locale)}
                         </time>
                       </li>
                     ))}
@@ -608,14 +608,14 @@ export default function ShipmentTabsClient({
         <TabsContent value="activity">
           <Card>
             {timeline.length === 0 ? (
-              <EmptyState compact title="No activity recorded for this shipment yet." />
+              <EmptyState compact title={t('ship.no_activity')} />
             ) : (
               <ol className="divide-y divide-line">
                 {timeline.map((ev) => (
                   <li key={ev.id} className="flex flex-col gap-0.5 px-5 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
-                    <span className="text-ink-1">{humanizeAction(ev.action)}</span>
+                    <span className="text-ink-1">{humanizeAction(ev.action, locale)}</span>
                     <time dateTime={ev.created_at} className="shrink-0 text-xs text-ink-3">
-                      {formatRelativeDhakaTime(ev.created_at)}
+                      {formatRelativeDhakaTime(ev.created_at, undefined, locale)}
                     </time>
                   </li>
                 ))}
@@ -629,18 +629,18 @@ export default function ShipmentTabsClient({
         <DialogContent
           title={
             <>
-              Edit shipment <span className="font-mono">{shipment.reference}</span>
+              {t('ship.edit_title')} <span className="font-mono">{shipment.reference}</span>
             </>
           }
           size="lg"
         >
           <form id="edit-shipment" onSubmit={handleSaveEdit} className="grid gap-4 sm:grid-cols-2">
-            <Field label="Buyer" htmlFor="e-buyer">
+            <Field label={t('ship.f_buyer')} htmlFor="e-buyer">
               <Input id="e-buyer" value={edit.buyer} onChange={(e) => setEdit({ ...edit, buyer: e.target.value })} />
             </Field>
-            <Field label="Linked LC" htmlFor="e-lc">
+            <Field label={t('ship.f_linked_lc')} htmlFor="e-lc">
               <Select id="e-lc" value={edit.lcId} onChange={(e) => setEdit({ ...edit, lcId: e.target.value })}>
-                <option value="">None</option>
+                <option value="">{t('state.none')}</option>
                 {openLcs.map((l) => (
                   <option key={l.id} value={l.id}>
                     {l.lc_number}
@@ -648,25 +648,25 @@ export default function ShipmentTabsClient({
                 ))}
               </Select>
             </Field>
-            <Field label="Planned ship date" htmlFor="e-date">
+            <Field label={t('ship.planned_ship_date')} htmlFor="e-date">
               <Input id="e-date" type="date" value={edit.shipDate} onChange={(e) => setEdit({ ...edit, shipDate: e.target.value })} />
             </Field>
-            <Field label="PO numbers" htmlFor="e-pos" hint="Separate with commas">
+            <Field label={t('ship.f_po')} htmlFor="e-pos" hint={t('ship.f_po_hint')}>
               <Input id="e-pos" className="font-mono" value={edit.pos} onChange={(e) => setEdit({ ...edit, pos: e.target.value })} />
             </Field>
-            <Field label="Port of loading" htmlFor="e-pol">
+            <Field label={t('ship.f_pol')} htmlFor="e-pol">
               <Input id="e-pol" value={edit.pol} onChange={(e) => setEdit({ ...edit, pol: e.target.value })} />
             </Field>
-            <Field label="Port of discharge" htmlFor="e-pod">
+            <Field label={t('ship.f_pod')} htmlFor="e-pod">
               <Input id="e-pod" value={edit.pod} onChange={(e) => setEdit({ ...edit, pod: e.target.value })} />
             </Field>
-            <Field label="Notes" htmlFor="e-notes" className="sm:col-span-2">
+            <Field label={t('ship.notes')} htmlFor="e-notes" className="sm:col-span-2">
               <Textarea id="e-notes" rows={3} value={edit.notes} onChange={(e) => setEdit({ ...edit, notes: e.target.value })} />
             </Field>
             <div className="flex justify-end gap-2 border-t border-line pt-4 sm:col-span-2">
-              <Button onClick={() => setEditOpen(false)}>Cancel</Button>
+              <Button onClick={() => setEditOpen(false)}>{t('action.cancel')}</Button>
               <Button type="submit" variant="primary" loading={busy}>
-                Save changes
+                {t('action.save_changes')}
               </Button>
             </div>
           </form>

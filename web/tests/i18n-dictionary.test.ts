@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { commonMessages } from '@/lib/i18n/messages/common';
 import { shellMessages } from '@/lib/i18n/messages/shell';
 import { dashboardMessages } from '@/lib/i18n/messages/dashboard';
+import { shipmentsMessages } from '@/lib/i18n/messages/shipments';
+import { shipmentDetailMessages } from '@/lib/i18n/messages/shipment-detail';
+import { documentsMessages } from '@/lib/i18n/messages/documents';
 import { createTranslator, parseLocale, translate, translateCount, UI_STRINGS } from '@/lib/i18n/translations';
 import { docStatusLabel, docTypeLabel, DOC_TYPE_KEYS, shipmentStatusLabel } from '@/lib/i18n/labels';
 import { DOC_STATUSES, SHIPMENT_STATUSES } from '@/lib/documents/constants';
 
-const MODULES = { shell: shellMessages, common: commonMessages, dashboard: dashboardMessages };
+const MODULES = { shell: shellMessages, common: commonMessages, dashboard: dashboardMessages, shipments: shipmentsMessages, 'shipment-detail': shipmentDetailMessages, 'documents': documentsMessages };
 
 function placeholders(s: string): string[] {
   return [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();

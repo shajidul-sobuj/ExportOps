@@ -1,4 +1,5 @@
 'use client';
+import { useLanguage } from '@/components/domain/LanguageContext';
 
 import React, { useMemo, useState } from 'react';
 import { Check, Copy, ExternalLink } from 'lucide-react';
@@ -31,6 +32,7 @@ export default function DiscrepancyDraftModal({
   findings: DiscrepancyItem[];
 }) {
   const { notify } = useToast();
+  const { t, tn } = useLanguage();
   const [channel, setChannel] = useState<Channel>('email');
   const [copied, setCopied] = useState(false);
 
@@ -45,10 +47,10 @@ export default function DiscrepancyDraftModal({
     try {
       await navigator.clipboard.writeText(activeText);
       setCopied(true);
-      notify(channel === 'email' ? 'Email draft copied.' : 'WhatsApp message copied.', 'success');
+      notify(channel === 'email' ? t('draft.email_copied') : t('draft.whatsapp_copied'), 'success');
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      notify('Could not copy. Select the text and copy it manually.', 'error');
+      notify(t('draft.copy_failed'), 'error');
     }
   }
 
@@ -56,12 +58,11 @@ export default function DiscrepancyDraftModal({
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
       <DialogContent
         size="lg"
-        title="Draft a discrepancy notice"
+        title={t('draft.title')}
         description={
           <>
-            From {draft.errorCount} open error{draft.errorCount === 1 ? '' : 's'} and {draft.warningCount} warning
-            {draft.warningCount === 1 ? '' : 's'} on <span className="font-mono font-medium text-ink-1">{reference}</span>.
-            Check the text before you send it.
+            {t('draft.from_findings', { errors: tn('count.errors', draft.errorCount), warnings: tn('count.warnings', draft.warningCount) })}{' '}
+            <span className="font-mono font-medium text-ink-1">{reference}</span>. {t('draft.check_before_send')}
           </>
         }
         footer={
@@ -73,34 +74,34 @@ export default function DiscrepancyDraftModal({
                 rel={channel === 'whatsapp' ? 'noopener noreferrer' : undefined}
               >
                 <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                {channel === 'email' ? 'Open in mail app' : 'Open in WhatsApp'}
+                {channel === 'email' ? t('draft.open_mail') : t('draft.open_whatsapp')}
               </a>
             </Button>
             <Button type="button" variant="secondary" onClick={onClose}>
-              Close
+              {t('action.close')}
             </Button>
             <Button type="button" variant="primary" onClick={() => void handleCopy()}>
               {copied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
-              {copied ? 'Copied' : 'Copy text'}
+              {copied ? t('draft.copied') : t('draft.copy_text')}
             </Button>
           </>
         }
       >
         <div className="space-y-4">
           <SegmentedControl<Channel>
-            label="Message type"
+            label={t('draft.message_type')}
             value={channel}
             onChange={setChannel}
             options={[
-              { value: 'email', label: 'Email to buyer or bank' },
-              { value: 'whatsapp', label: 'WhatsApp message' },
+              { value: 'email', label: t('draft.email_option') },
+              { value: 'whatsapp', label: t('draft.whatsapp_option') },
             ]}
           />
           <Textarea
             readOnly
             rows={12}
             value={activeText}
-            aria-label={channel === 'email' ? 'Email draft' : 'WhatsApp draft'}
+            aria-label={channel === 'email' ? t('draft.email_label') : t('draft.whatsapp_label')}
             className="font-mono text-xs leading-relaxed"
           />
         </div>

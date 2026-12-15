@@ -1,5 +1,8 @@
 'use client';
 
+import { useLanguage } from '@/components/domain/LanguageContext';
+import type { MessageKey } from '@/lib/i18n/translations';
+
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -27,6 +30,16 @@ type ViewMode = 'table' | 'map' | 'vessel';
 const PAGE_SIZE = 25;
 const FILTERS = SHIPMENT_FILTERS;
 const matchesFilter = matchesShipmentFilter;
+const FILTER_KEYS: Record<ShipmentFilter, MessageKey> = {
+  all: 'filter.all',
+  errors: 'ships.filter_errors',
+  missing: 'ships.filter_missing',
+  draft: 'status.shipment.draft',
+  in_progress: 'status.shipment.in_progress',
+  ready_to_ship: 'status.shipment.ready_to_ship',
+  shipped: 'status.shipment.shipped',
+  closed: 'status.shipment.closed',
+};
 
 function SortHeader({
   label,
@@ -55,11 +68,12 @@ function SortHeader({
 }
 
 function Findings({ s }: { s: ShipmentListRow }) {
+  const { tn } = useLanguage();
   if (s.open_errors === 0 && s.open_warnings === 0) return <span className="text-ink-3">—</span>;
   return (
     <span className="inline-flex flex-wrap gap-1">
-      {s.open_errors > 0 && <Badge tone="err" size="sm">{s.open_errors} error{s.open_errors === 1 ? '' : 's'}</Badge>}
-      {s.open_warnings > 0 && <Badge tone="warn" size="sm">{s.open_warnings} warning{s.open_warnings === 1 ? '' : 's'}</Badge>}
+      {s.open_errors > 0 && <Badge tone="err" size="sm">{tn('count.errors', s.open_errors)}</Badge>}
+      {s.open_warnings > 0 && <Badge tone="warn" size="sm">{tn('count.warnings', s.open_warnings)}</Badge>}
     </span>
   );
 }
@@ -72,6 +86,7 @@ export default function ShipmentsListClient({
   initialFilter?: ShipmentFilter;
 }) {
   const router = useRouter();
+  const { t, tn, locale } = useLanguage();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [view, setView] = useState<ViewMode>('table');
@@ -139,18 +154,18 @@ export default function ShipmentsListClient({
 
   const header = (
     <PageHeader
-      title="Shipments"
-      description={`${initialShipments.length} shipment${initialShipments.length === 1 ? '' : 's'}`}
+      title={t('ships.title')}
+      description={tn('count.shipments', initialShipments.length)}
       actions={
         <>
           <Button onClick={handleExportCsv} disabled={filtered.length === 0}>
             <Download className="h-4 w-4" aria-hidden="true" />
-            Export CSV
+            {t('action.export_csv')}
           </Button>
           <Button asChild variant="primary">
             <Link href="/shipments/new">
               <Plus className="h-4 w-4" aria-hidden="true" />
-              New shipment
+              {t('nav.new_shipment')}
             </Link>
           </Button>
         </>
@@ -165,11 +180,11 @@ export default function ShipmentsListClient({
         <Card>
           <EmptyState
             icon={PackagePlus}
-            title="No shipments yet"
-            description="Create a shipment, then upload its invoice and packing list to check them against the LC."
+            title={t('ships.empty_title')}
+            description={t('ships.empty_desc')}
             action={
               <Button asChild variant="primary">
-                <Link href="/shipments/new">Create your first shipment</Link>
+                <Link href="/shipments/new">{t('ships.create_first')}</Link>
               </Button>
             }
           />
@@ -193,30 +208,30 @@ export default function ShipmentsListClient({
                 inputSize="sm"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search reference, buyer, LC or PO number"
-                aria-label="Search shipments"
+                placeholder={t('ships.search_placeholder')}
+                aria-label={t('ships.search_label')}
                 className="pl-9"
               />
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <div className="grid w-full grid-cols-2 items-center gap-2 sm:flex sm:w-auto">
-                <span className="col-span-2 text-xs text-ink-3 sm:col-span-1">Ship date</span>
-                <Input type="date" inputSize="sm" value={from} onChange={(e) => setFrom(e.target.value)} aria-label="Planned ship date from" className="sm:w-[9.5rem]" />
-                <Input type="date" inputSize="sm" value={to} onChange={(e) => setTo(e.target.value)} aria-label="Planned ship date to" className="sm:w-[9.5rem]" />
+                <span className="col-span-2 text-xs text-ink-3 sm:col-span-1">{t('ships.ship_date')}</span>
+                <Input type="date" inputSize="sm" value={from} onChange={(e) => setFrom(e.target.value)} aria-label={t('ships.date_from')} className="sm:w-[9.5rem]" />
+                <Input type="date" inputSize="sm" value={to} onChange={(e) => setTo(e.target.value)} aria-label={t('ships.date_to')} className="sm:w-[9.5rem]" />
               </div>
               <SegmentedControl
-                label="View"
+                label={t('ships.view')}
                 value={view}
                 onChange={setView}
                 options={[
-                  { value: 'table', label: 'Table', icon: LayoutList },
-                  { value: 'map', label: 'Map', icon: Globe2 },
-                  { value: 'vessel', label: 'Vessel', icon: Ship },
+                  { value: 'table', label: t('ships.view_table'), icon: LayoutList },
+                  { value: 'map', label: t('ships.view_map'), icon: Globe2 },
+                  { value: 'vessel', label: t('ships.view_vessel'), icon: Ship },
                 ]}
               />
             </div>
           </div>
-          <div className="-mx-1 flex items-center gap-1.5 overflow-x-auto px-1 pb-0.5" role="group" aria-label="Filter by status">
+          <div className="-mx-1 flex items-center gap-1.5 overflow-x-auto px-1 pb-0.5" role="group" aria-label={t('filter.label_status')}>
             {FILTERS.map((f) => {
               const activeF = filter === f.id;
               return (
@@ -230,7 +245,7 @@ export default function ShipmentsListClient({
                     activeF ? 'border-brand bg-brand text-brand-fg' : 'border-line bg-surface-1 text-ink-2 hover:bg-surface-2 hover:text-ink-1'
                   )}
                 >
-                  {f.label}
+                  {t(FILTER_KEYS[f.id])}
                   <span className={cn('tabular-nums', activeF ? 'opacity-80' : 'text-ink-3')}>{counts[f.id]}</span>
                 </button>
               );
@@ -247,14 +262,14 @@ export default function ShipmentsListClient({
                 className="ml-1 inline-flex h-7 shrink-0 items-center gap-1 rounded-full px-2 text-xs font-medium text-ink-3 hover:text-ink-1"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
-                Clear
+                {t('action.clear')}
               </button>
             )}
           </div>
         </div>
 
         {filtered.length === 0 ? (
-          <EmptyState compact title="No shipments match these filters." action={<Button size="sm" onClick={() => { setQuery(''); setFrom(''); setTo(''); changeFilter('all'); }}>Clear filters</Button>} />
+          <EmptyState compact title={t('ships.no_match')} action={<Button size="sm" onClick={() => { setQuery(''); setFrom(''); setTo(''); changeFilter('all'); }}>{t('ships.clear_filters')}</Button>} />
         ) : view === 'table' ? (
           <>
             {/* Desktop table */}
@@ -262,13 +277,13 @@ export default function ShipmentsListClient({
               <Table>
                 <THead className="border-t-0">
                   <tr>
-                    <SortHeader label="Reference" k="reference" sort={sort} dir={dir} onSort={onSort} />
-                    <Th>Buyer</Th>
-                    <Th>LC</Th>
-                    <SortHeader label="Ship date" k="ship_date" sort={sort} dir={dir} onSort={onSort} />
-                    <Th>Status</Th>
-                    <SortHeader label="Findings" k="findings" sort={sort} dir={dir} onSort={onSort} />
-                    <Th numeric>Documents</Th>
+                    <SortHeader label={t('dash.col_reference')} k="reference" sort={sort} dir={dir} onSort={onSort} />
+                    <Th>{t('dash.col_buyer')}</Th>
+                    <Th>{t('ships.col_lc')}</Th>
+                    <SortHeader label={t('dash.col_ship_date')} k="ship_date" sort={sort} dir={dir} onSort={onSort} />
+                    <Th>{t('dash.col_status')}</Th>
+                    <SortHeader label={t('dash.col_findings')} k="findings" sort={sort} dir={dir} onSort={onSort} />
+                    <Th numeric>{t('ships.col_documents')}</Th>
                   </tr>
                 </THead>
                 <TBody>
@@ -283,13 +298,13 @@ export default function ShipmentsListClient({
                           </Link>
                         </Td>
                         <Td className="max-w-[240px] truncate" title={s.buyer_name ?? undefined}>{s.buyer_name ?? '—'}</Td>
-                        <Td className="whitespace-nowrap font-mono text-xs">{s.lc_number ?? <span className="font-sans text-ink-3">Not linked</span>}</Td>
+                        <Td className="whitespace-nowrap font-mono text-xs">{s.lc_number ?? <span className="font-sans text-ink-3">{t('ships.not_linked')}</span>}</Td>
                         <Td className="whitespace-nowrap">
                           <div>{formatDhakaDate(s.planned_ship_date)}</div>
                           {live && s.planned_ship_date && (
                             <div className="mt-0.5 inline-flex items-center gap-1.5 text-xs text-ink-3">
                               <Dot tone={deadlineTone(days)} />
-                              {formatDaysLeft(days)}
+                              {formatDaysLeft(days, locale)}
                             </div>
                           )}
                         </Td>
@@ -297,9 +312,9 @@ export default function ShipmentsListClient({
                         <Td><Findings s={s} /></Td>
                         <Td numeric>
                           <span className="text-ink-1">{s.docs_confirmed}</span>
-                          <span className="text-ink-3">/{s.docs_total} confirmed</span>
+                          <span className="text-ink-3">{t('ships.confirmed_of', { total: s.docs_total })}</span>
                           {live && (s.missing_docs?.length ?? 0) > 0 && (
-                            <div className="mt-0.5 text-xs text-warn">Missing {s.missing_docs!.join(', ').toLowerCase()}</div>
+                            <div className="mt-0.5 text-xs text-warn">{t('ships.missing', { list: s.missing_docs!.join(', ') })}</div>
                           )}
                         </Td>
                       </Tr>
@@ -326,9 +341,9 @@ export default function ShipmentsListClient({
                         <span className="inline-flex items-center gap-1.5">
                           {live && <Dot tone={deadlineTone(days)} />}
                           {formatDhakaDate(s.planned_ship_date)}
-                          {live && s.planned_ship_date ? ` · ${formatDaysLeft(days)}` : ''}
+                          {live && s.planned_ship_date ? ` · ${formatDaysLeft(days, locale)}` : ''}
                         </span>
-                        <span className="tabular-nums">{s.docs_confirmed}/{s.docs_total} docs</span>
+                        <span className="tabular-nums">{t('ships.docs_short', { confirmed: s.docs_confirmed, total: s.docs_total })}</span>
                         {(s.open_errors > 0 || s.open_warnings > 0) && <Findings s={s} />}
                       </div>
                     </Link>
@@ -340,16 +355,16 @@ export default function ShipmentsListClient({
             {/* Pagination */}
             <div className="flex items-center justify-between gap-3 border-t border-line px-4 py-3 text-xs text-ink-3 sm:px-5">
               <span className="tabular-nums">
-                {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, filtered.length)} of {filtered.length}
+                {t('ships.range', { from: (page - 1) * PAGE_SIZE + 1, to: Math.min(page * PAGE_SIZE, filtered.length), total: filtered.length })}
               </span>
               <div className="flex items-center gap-1">
-                <Button size="icon-sm" variant="ghost" aria-label="Previous page" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+                <Button size="icon-sm" variant="ghost" aria-label={t('ships.prev_page')} disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
                   <ChevronLeft className="h-4 w-4" />
                 </Button>
                 <span className="tabular-nums px-1">
-                  Page {page} of {pageCount}
+                  {t('ships.page_of', { page, total: pageCount })}
                 </span>
-                <Button size="icon-sm" variant="ghost" aria-label="Next page" disabled={page >= pageCount} onClick={() => setPage((p) => p + 1)}>
+                <Button size="icon-sm" variant="ghost" aria-label={t('ships.next_page')} disabled={page >= pageCount} onClick={() => setPage((p) => p + 1)}>
                   <ChevronRight className="h-4 w-4" />
                 </Button>
               </div>
@@ -390,10 +405,10 @@ export default function ShipmentsListClient({
                 />
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-sm text-ink-2">
-                    <span className="font-mono font-medium text-ink-1">{selected.reference}</span> · {selected.buyer_name ?? '—'} · ships {formatDhakaDate(selected.planned_ship_date)}
+                    <span className="font-mono font-medium text-ink-1">{selected.reference}</span> · {selected.buyer_name ?? '—'} · {t('ships.ships_on', { date: formatDhakaDate(selected.planned_ship_date) })}
                   </p>
                   <Button asChild size="sm">
-                    <Link href={`/shipments/${selected.id}`}>Open shipment</Link>
+                    <Link href={`/shipments/${selected.id}`}>{t('ships.open_shipment')}</Link>
                   </Button>
                 </div>
               </div>

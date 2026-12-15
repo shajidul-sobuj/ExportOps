@@ -1,4 +1,6 @@
-/** Plain-language labels for audit_log actions shown in activity lists. */
+import { UI_STRINGS, type UiLocale } from '@/lib/i18n/translations';
+
+/** Plain-language labels for audit_log actions shown in activity lists (English source; see messages/shipment-detail.ts). */
 const ACTION_LABELS: Record<string, string> = {
   'document.upload_init': 'Document uploaded',
   'document.queued': 'Document queued for reading',
@@ -22,8 +24,9 @@ const ACTION_LABELS: Record<string, string> = {
   'member.remove': 'Member removed',
 };
 
-export function humanizeAction(action: string): string {
+export function humanizeAction(action: string, locale: UiLocale = 'en'): string {
   return (
+    UI_STRINGS[locale][`activity.${action}`] ??
     ACTION_LABELS[action] ??
     action
       .replaceAll('.', ' ')

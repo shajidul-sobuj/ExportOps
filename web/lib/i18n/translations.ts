@@ -12,6 +12,9 @@
 import { shellMessages } from './messages/shell';
 import { commonMessages } from './messages/common';
 import { dashboardMessages } from './messages/dashboard';
+import { shipmentsMessages } from './messages/shipments';
+import { shipmentDetailMessages } from './messages/shipment-detail';
+import { documentsMessages } from './messages/documents';
 
 export type UiLocale = 'en' | 'bn';
 
@@ -21,12 +24,18 @@ const en = {
   ...shellMessages.en,
   ...commonMessages.en,
   ...dashboardMessages.en,
+  ...shipmentsMessages.en,
+  ...shipmentDetailMessages.en,
+  ...documentsMessages.en,
 };
 
 const bn: Record<keyof typeof en, string> = {
   ...shellMessages.bn,
   ...commonMessages.bn,
   ...dashboardMessages.bn,
+  ...shipmentsMessages.bn,
+  ...shipmentDetailMessages.bn,
+  ...documentsMessages.bn,
 };
 
 export type MessageKey = keyof typeof en;
