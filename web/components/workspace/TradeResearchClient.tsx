@@ -21,6 +21,8 @@ import {
   X,
 } from 'lucide-react';
 import { useToast } from '@/components/domain/ToastContext';
+import { useLanguage } from '@/components/domain/LanguageContext';
+import type { MessageKey } from '@/lib/i18n/translations';
 import type { SearchCategory, WebSearchResult } from '@/lib/search/google';
 
 export interface TradeResearchClientProps {
@@ -67,15 +69,15 @@ interface OcrApiResponse {
 
 const SEARCH_CATEGORIES: Array<{
   id: SearchCategory;
-  label: string;
-  hint: string;
+  label: MessageKey;
+  hint: MessageKey;
   icon: React.ComponentType<{ className?: string }>;
 }> = [
-  { id: 'hs_code', label: 'HS Code & Tariff', hint: 'NBR & EU/US duties', icon: Tag },
-  { id: 'buyer_bank', label: 'Buyer / Bank SWIFT', hint: 'BIC & registry check', icon: Building2 },
-  { id: 'port_notice', label: 'Port Advisories', hint: 'CPA berth & cut-off', icon: Ship },
-  { id: 'bgmea_ud', label: 'BGMEA / BB Circulars', hint: 'UD & export policy', icon: BookOpenCheck },
-  { id: 'general', label: 'General Web', hint: 'Open Google search', icon: Globe },
+  { id: 'hs_code', label: 'res.cat_hs', hint: 'res.cat_hs_hint', icon: Tag },
+  { id: 'buyer_bank', label: 'res.cat_bank', hint: 'res.cat_bank_hint', icon: Building2 },
+  { id: 'port_notice', label: 'res.cat_port', hint: 'res.cat_port_hint', icon: Ship },
+  { id: 'bgmea_ud', label: 'res.cat_bgmea', hint: 'res.cat_bgmea_hint', icon: BookOpenCheck },
+  { id: 'general', label: 'res.cat_general', hint: 'res.cat_general_hint', icon: Globe },
 ];
 
 const EXAMPLE_QUERIES: Array<{ query: string; category: SearchCategory }> = [
@@ -85,10 +87,10 @@ const EXAMPLE_QUERIES: Array<{ query: string; category: SearchCategory }> = [
   { query: 'BGMEA online UD amendment procedure', category: 'bgmea_ud' },
 ];
 
-const OCR_LANGUAGES: Array<{ id: OcrLang; label: string; sub: string }> = [
-  { id: 'eng+ben', label: 'English + বাংলা', sub: 'Mixed RMG & BD forms' },
-  { id: 'ben', label: 'বাংলা (ben)', sub: 'Bengali-only documents' },
-  { id: 'eng', label: 'English (eng)', sub: 'Commercial invoices & B/L' },
+const OCR_LANGUAGES: Array<{ id: OcrLang; label: string; sub: MessageKey }> = [
+  { id: 'eng+ben', label: 'English + বাংলা', sub: 'res.lang_mixed_sub' },
+  { id: 'ben', label: 'বাংলা (ben)', sub: 'res.lang_ben_sub' },
+  { id: 'eng', label: 'English (eng)', sub: 'res.lang_eng_sub' },
 ];
 
 function providerBadgeLabel(provider: SearchApiResponse['provider']): string {
@@ -119,6 +121,7 @@ export default function TradeResearchClient({
   isDemoMode,
 }: TradeResearchClientProps) {
   const { notify } = useToast();
+  const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState<ActiveTab>('search');
 
   // --- Google Web Search state ---
@@ -139,34 +142,34 @@ export default function TradeResearchClient({
 
   const googleStatus = useMemo(() => {
     if (hasGoogleCse && hasGeminiGrounding) {
-      return { label: 'Google CSE + Gemini Live', tone: 'live' as const };
+      return { label: t('res.status_cse_gemini'), tone: 'live' as const };
     }
     if (hasGoogleCse) {
-      return { label: 'Google Custom Search Live', tone: 'live' as const };
+      return { label: t('res.status_cse'), tone: 'live' as const };
     }
     if (hasGeminiGrounding) {
-      return { label: 'Gemini Grounding Live', tone: 'live' as const };
+      return { label: t('res.status_gemini'), tone: 'live' as const };
     }
     if (isDemoMode) {
-      return { label: 'Google Search · Demo Mode', tone: 'demo' as const };
+      return { label: t('res.status_search_demo'), tone: 'demo' as const };
     }
-    return { label: 'Google Search · Setup Needed', tone: 'warn' as const };
-  }, [hasGoogleCse, hasGeminiGrounding, isDemoMode]);
+    return { label: t('res.status_search_setup'), tone: 'warn' as const };
+  }, [hasGoogleCse, hasGeminiGrounding, isDemoMode, t]);
 
   const ocrStatus = useMemo(() => {
     if (hasOcrWorker) {
-      return { label: 'Tesseract EN + বাংলা Live', tone: 'live' as const };
+      return { label: t('res.status_ocr_live'), tone: 'live' as const };
     }
     if (isDemoMode) {
-      return { label: 'Tesseract OCR · Demo Mode', tone: 'demo' as const };
+      return { label: t('res.status_ocr_demo'), tone: 'demo' as const };
     }
-    return { label: 'OCR Worker · Setup Needed', tone: 'warn' as const };
-  }, [hasOcrWorker, isDemoMode]);
+    return { label: t('res.status_ocr_setup'), tone: 'warn' as const };
+  }, [hasOcrWorker, isDemoMode, t]);
 
   async function runSearch(nextQuery: string, nextCategory: SearchCategory) {
     const trimmed = nextQuery.trim();
     if (trimmed.length < 2) {
-      setSearchError('Enter at least 2 characters to search.');
+      setSearchError(t('res.err_min'));
       return;
     }
     setSearching(true);
@@ -179,13 +182,13 @@ export default function TradeResearchClient({
       });
       const json = (await res.json()) as SearchApiResponse;
       if (!res.ok) {
-        setSearchError(json.error?.message ?? `Search failed (HTTP ${res.status}).`);
+        setSearchError(json.error?.message ?? t('res.err_search', { status: res.status }));
         setSearchData(null);
         return;
       }
       setSearchData(json);
     } catch (err) {
-      setSearchError(err instanceof Error ? err.message : 'Network error running web search.');
+      setSearchError(err instanceof Error ? err.message : t('res.err_search_network'));
     } finally {
       setSearching(false);
     }
@@ -222,14 +225,14 @@ export default function TradeResearchClient({
       });
       const json = (await res.json()) as OcrApiResponse;
       if (!res.ok) {
-        setOcrError(json.error?.message ?? `OCR failed (HTTP ${res.status}).`);
+        setOcrError(json.error?.message ?? t('res.err_ocr', { status: res.status }));
         setOcrData(null);
         return;
       }
       setOcrData(json);
-      notify(`OCR complete (${json.language}) · ${json.page_count} page(s)`, 'success');
+      notify(t('res.ocr_done', { lang: json.language, pages: json.page_count }), 'success');
     } catch (err) {
-      setOcrError(err instanceof Error ? err.message : 'Network error running OCR.');
+      setOcrError(err instanceof Error ? err.message : t('res.err_ocr_network'));
     } finally {
       setOcrLoading(false);
     }
@@ -237,7 +240,7 @@ export default function TradeResearchClient({
 
   async function handleRunOcr() {
     if (!ocrFile) {
-      setOcrError('Select a PDF, PNG, JPEG, or WebP document first.');
+      setOcrError(t('res.err_select'));
       return;
     }
     await executeOcr(ocrFile, ocrLang);
@@ -258,9 +261,9 @@ export default function TradeResearchClient({
   async function copyToClipboard(text: string, label: string) {
     try {
       await navigator.clipboard.writeText(text);
-      notify(`${label} copied to clipboard`, 'success');
+      notify(t('res.copied', { label }), 'success');
     } catch {
-      notify('Could not copy to clipboard', 'error');
+      notify(t('res.copy_failed'), 'error');
     }
   }
 
@@ -292,14 +295,13 @@ export default function TradeResearchClient({
         <div className="space-y-1">
           <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-brand">
             <BookOpenCheck className="w-3.5 h-3.5" />
-            <span>Trade Reference &amp; Document Reader</span>
+            <span>{t('res.eyebrow')}</span>
           </div>
           <h1 className="text-2xl font-bold font-display tracking-tight text-ink-1">
-            Trade Research &amp; Instant OCR
+            {t('res.title')}
           </h1>
           <p className="text-sm text-ink-3 max-w-2xl">
-            Run Google web searches for HS tariffs, SWIFT banks, port notices, and BGMEA circulars —
-            or extract Unicode text from English &amp; Bengali (<span className="font-bengali">বাংলা</span>) export documents using self-hosted Tesseract OCR.
+            {t('res.subtitle')}
           </p>
         </div>
 
@@ -333,7 +335,7 @@ export default function TradeResearchClient({
       {/* Mode Switcher */}
       <div
         role="tablist"
-        aria-label="Research and OCR tools"
+        aria-label={t('res.tabs')}
         className="inline-flex p-1 rounded-xl bg-surface-2 border border-line gap-1"
       >
         <button
@@ -348,7 +350,7 @@ export default function TradeResearchClient({
           }`}
         >
           <Globe className="w-4 h-4" />
-          <span>Google Web &amp; Trade Search</span>
+          <span>{t('res.tab_search')}</span>
         </button>
 
         <button
@@ -363,9 +365,7 @@ export default function TradeResearchClient({
           }`}
         >
           <ScanText className="w-4 h-4" />
-          <span>
-            Instant OCR Reader (EN + <span className="font-bengali">বাংলা</span>)
-          </span>
+          <span>{t('res.tab_ocr')}</span>
         </button>
       </div>
 
@@ -380,14 +380,14 @@ export default function TradeResearchClient({
                   type="text"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search HS codes, buyer bank SWIFT, Chattogram port advisories, BGMEA circulars..."
+                  placeholder={t('res.search_ph')}
                   className="w-full pl-10 pr-9 py-2.5 rounded-xl bg-surface-2 border border-line-strong text-sm text-ink-1 placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-[#165144]/40 dark:focus:ring-[#41B784]/40"
                 />
                 {query && (
                   <button
                     type="button"
                     onClick={() => setQuery('')}
-                    aria-label="Clear search query"
+                    aria-label={t('res.clear')}
                     className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded text-ink-3 hover:text-ink-1"
                   >
                     <X className="w-3.5 h-3.5" />
@@ -402,12 +402,12 @@ export default function TradeResearchClient({
                 {searching ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Searching...</span>
+                    <span>{t('res.searching')}</span>
                   </>
                 ) : (
                   <>
                     <Search className="w-4 h-4" />
-                    <span>Search Google</span>
+                    <span>{t('res.search')}</span>
                   </>
                 )}
               </button>
@@ -431,8 +431,8 @@ export default function TradeResearchClient({
                   >
                     <Icon className="w-4 h-4 shrink-0" />
                     <div className="min-w-0">
-                      <div className="text-xs font-semibold truncate">{cat.label}</div>
-                      <div className="text-[11px] opacity-75 truncate">{cat.hint}</div>
+                      <div className="text-xs font-semibold truncate">{t(cat.label)}</div>
+                      <div className="text-[11px] opacity-75 truncate">{t(cat.hint)}</div>
                     </div>
                   </button>
                 );
@@ -442,7 +442,7 @@ export default function TradeResearchClient({
             {/* Quick Example Queries */}
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-3">
-                Quick lookups:
+                {t('res.quick')}
               </span>
               {EXAMPLE_QUERIES.map((ex) => (
                 <button
@@ -465,7 +465,7 @@ export default function TradeResearchClient({
             >
               <AlertCircle className="w-4 h-4 text-err shrink-0 mt-0.5" />
               <div>
-                <div className="font-semibold">Search unavailable</div>
+                <div className="font-semibold">{t('res.unavailable')}</div>
                 <div className="text-xs mt-0.5 opacity-90">{searchError}</div>
               </div>
             </div>
@@ -481,13 +481,13 @@ export default function TradeResearchClient({
                     {providerBadgeLabel(searchData.provider)}
                   </span>
                   <span>
-                    Effective query:{' '}
+                    {t('res.effective')}{' '}
                     <code className="font-mono text-ink-2 bg-surface-2 px-1.5 py-0.5 rounded">
                       {searchData.effectiveQuery}
                     </code>
                   </span>
                 </div>
-                <span>{searchData.results.length} source(s)</span>
+                <span>{t('res.sources', { count: searchData.results.length })}</span>
               </div>
 
               {searchData.summary && (
@@ -495,15 +495,15 @@ export default function TradeResearchClient({
                   <div className="flex items-center justify-between gap-2">
                     <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-brand">
                       <FileText className="w-3.5 h-3.5" />
-                      <span>Search Summary</span>
+                      <span>{t('res.summary')}</span>
                     </div>
                     <button
                       type="button"
-                      onClick={() => void copyToClipboard(searchData.summary ?? '', 'Summary')}
+                      onClick={() => void copyToClipboard(searchData.summary ?? '', t('res.label_summary'))}
                       className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-lg bg-surface-2 hover:bg-surface-2/80 border border-line text-ink-2 hover:text-ink-1 transition-colors"
                     >
                       <Copy className="w-3 h-3" />
-                      <span>Copy</span>
+                      <span>{t('res.copy')}</span>
                     </button>
                   </div>
                   <p className="text-sm text-ink-1 whitespace-pre-line leading-relaxed font-bengali">
@@ -515,7 +515,7 @@ export default function TradeResearchClient({
               <div className="grid grid-cols-1 gap-3">
                 {searchData.results.length === 0 ? (
                   <div className="rounded-2xl bg-surface-1 border border-line p-8 text-center text-sm text-ink-3">
-                    No matching web results found. Try broadening your query or switching to General Web.
+                    {t('res.no_results')}
                   </div>
                 ) : (
                   searchData.results.map((item) => (
@@ -551,11 +551,10 @@ export default function TradeResearchClient({
             <div className="rounded-2xl bg-surface-1 border border-line border-dashed p-8 text-center space-y-2">
               <Globe className="w-8 h-8 text-brand mx-auto opacity-80" />
               <div className="text-sm font-semibold text-ink-1">
-                Ready for Google Web &amp; Trade Search
+                {t('res.ready')}
               </div>
               <p className="text-xs text-ink-3 max-w-md mx-auto">
-                Pick a preset above or click a quick lookup to verify HS codes, buyer issuing banks,
-                port congestion notices, or Bangladesh Bank &amp; BGMEA circulars.
+                {t('res.ready_body')}
               </p>
             </div>
           )}
@@ -570,7 +569,7 @@ export default function TradeResearchClient({
             <div className="space-y-2">
               <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-ink-3">
                 <Languages className="w-3.5 h-3.5 text-brand" />
-                <span>Tesseract OCR Language Pack</span>
+                <span>{t('res.lang_pack')}</span>
               </div>
               <div className="grid grid-cols-1 gap-2">
                 {OCR_LANGUAGES.map((opt) => {
@@ -588,7 +587,7 @@ export default function TradeResearchClient({
                     >
                       <div>
                         <div className="text-sm font-semibold font-bengali">{opt.label}</div>
-                        <div className="text-[11px] opacity-80">{opt.sub}</div>
+                        <div className="text-[11px] opacity-80">{t(opt.sub)}</div>
                       </div>
                       <code className="text-[11px] font-mono px-2 py-0.5 rounded bg-surface-1 border border-line text-ink-2">
                         {opt.id}
@@ -602,7 +601,7 @@ export default function TradeResearchClient({
             {/* File Dropzone */}
             <div className="space-y-2">
               <div className="text-xs font-semibold uppercase tracking-wider text-ink-3">
-                Document Upload (PDF, PNG, JPG, WebP)
+                {t('res.upload')}
               </div>
               <input
                 ref={fileInputRef}
@@ -639,10 +638,10 @@ export default function TradeResearchClient({
               >
                 <UploadCloud className="w-7 h-7 mx-auto text-brand mb-2" />
                 <div className="text-sm font-semibold text-ink-1">
-                  Drop export document or click to browse
+                  {t('res.drop')}
                 </div>
                 <div className="text-xs text-ink-3 mt-1">
-                  PDF, JPEG, PNG, or WebP · max 10 MB · UTF-8 Bengali preserved
+                  {t('res.drop_hint')}
                 </div>
               </div>
 
@@ -656,7 +655,7 @@ export default function TradeResearchClient({
                   <button
                     type="button"
                     onClick={() => setOcrFile(null)}
-                    aria-label="Remove selected file"
+                    aria-label={t('res.remove_file')}
                     className="p-1 rounded text-ink-3 hover:text-ink-1"
                   >
                     <X className="w-3.5 h-3.5" />
@@ -675,12 +674,12 @@ export default function TradeResearchClient({
                 {ocrLoading ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Reading Document ({ocrLang})...</span>
+                    <span>{t('res.reading', { lang: ocrLang })}</span>
                   </>
                 ) : (
                   <>
                     <ScanText className="w-4 h-4" />
-                    <span>Extract Text (Tesseract OCR)</span>
+                    <span>{t('res.extract')}</span>
                   </>
                 )}
               </button>
@@ -693,7 +692,7 @@ export default function TradeResearchClient({
                   className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-surface-2 hover:bg-surface-2/80 border border-line-strong text-xs font-semibold text-ink-1 transition-colors disabled:opacity-50"
                 >
                   <FileText className="w-3.5 h-3.5 text-brand" />
-                  <span>Load Sample (<span className="font-bengali">বাংলা</span> + EN Invoice)</span>
+                  <span>{t('res.load_sample')}</span>
                 </button>
               )}
             </div>
@@ -709,20 +708,20 @@ export default function TradeResearchClient({
           <div className="lg:col-span-7 rounded-2xl bg-surface-1 border border-line p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-line">
               <div className="space-y-0.5">
-                <h2 className="text-sm font-semibold text-ink-1">Extracted UTF-8 Text</h2>
+                <h2 className="text-sm font-semibold text-ink-1">{t('res.extracted')}</h2>
                 <p className="text-xs text-ink-3">
-                  Bengali Unicode &amp; English export fields preserved exactly as printed.
+                  {t('res.extracted_sub')}
                 </p>
               </div>
               {ocrData && (
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => void copyToClipboard(ocrData.text, 'OCR text')}
+                    onClick={() => void copyToClipboard(ocrData.text, t('res.label_ocr_text'))}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-2 hover:bg-surface-2/80 border border-line text-xs font-semibold text-ink-1 transition-colors"
                   >
                     <Copy className="w-3.5 h-3.5" />
-                    <span>Copy Text</span>
+                    <span>{t('res.copy_text')}</span>
                   </button>
                   <button
                     type="button"
@@ -743,7 +742,7 @@ export default function TradeResearchClient({
               >
                 <AlertCircle className="w-4 h-4 text-err shrink-0 mt-0.5" />
                 <div>
-                  <div className="font-semibold">OCR extraction error</div>
+                  <div className="font-semibold">{t('res.ocr_error')}</div>
                   <div className="text-xs mt-0.5 opacity-90">{ocrError}</div>
                 </div>
               </div>
@@ -760,10 +759,10 @@ export default function TradeResearchClient({
                     lang={ocrData.language}
                   </span>
                   <span className="px-2.5 py-1 rounded-full bg-surface-2 border border-line text-ink-2">
-                    {ocrData.page_count} page(s)
+                    {t('res.pages', { count: ocrData.page_count })}
                   </span>
                   <span className="px-2.5 py-1 rounded-full bg-surface-2 border border-line text-ink-2">
-                    {totalOcrWords} word(s)
+                    {t('res.words', { count: totalOcrWords })}
                   </span>
                 </div>
 
@@ -771,7 +770,7 @@ export default function TradeResearchClient({
                   readOnly
                   value={ocrData.text}
                   rows={14}
-                  aria-label="Extracted OCR text"
+                  aria-label={t('res.ocr_text_label')}
                   className="w-full rounded-xl bg-surface-2 border border-line p-4 text-sm text-ink-1 leading-relaxed font-bengali focus:outline-none resize-y"
                 />
 
@@ -782,7 +781,7 @@ export default function TradeResearchClient({
                         key={p.page}
                         className="text-[11px] px-2.5 py-1 rounded-lg bg-surface-2 border border-line text-ink-3 font-mono"
                       >
-                        Page {p.page}: {p.word_count} words ({p.width}×{p.height}px)
+                        {t('res.page_line', { page: p.page, words: p.word_count, w: p.width, h: p.height })}
                       </div>
                     ))}
                   </div>
@@ -791,9 +790,9 @@ export default function TradeResearchClient({
             ) : (
               <div className="rounded-xl bg-surface-2/40 border border-line border-dashed p-10 text-center space-y-2">
                 <ScanText className="w-8 h-8 text-brand mx-auto opacity-80" />
-                <div className="text-sm font-semibold text-ink-1">No document scanned yet</div>
+                <div className="text-sm font-semibold text-ink-1">{t('res.empty')}</div>
                 <p className="text-xs text-ink-3 max-w-sm mx-auto">
-                  Upload any scanned Commercial Invoice, Packing List, EXP form, or Bengali customs notice on the left to extract clean UTF-8 text instantly.
+                  {t('res.empty_body')}
                 </p>
               </div>
             )}

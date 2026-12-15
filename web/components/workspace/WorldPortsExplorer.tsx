@@ -16,6 +16,7 @@ import {
   Waves,
 } from 'lucide-react';
 import ExportRouteMap from '@/components/workspace/ExportRouteMap';
+import { useLanguage } from '@/components/domain/LanguageContext';
 import {
   buildMaritimeCorridor,
   DEFAULT_DEST_PORT,
@@ -38,6 +39,7 @@ export default function WorldPortsExplorer({
 }: {
   activeShipmentLocodes?: ActivePortShipmentSummary[];
 }) {
+  const { t } = useLanguage();
   const [originLocode, setOriginLocode] = useState<string>(DEFAULT_ORIGIN_PORT.locode);
   const [destLocode, setDestLocode] = useState<string>(DEFAULT_DEST_PORT.locode);
   const [selectedPort, setSelectedPort] = useState<WorldPort>(DEFAULT_DEST_PORT);
@@ -93,28 +95,28 @@ export default function WorldPortsExplorer({
           <div>
             <div className="flex flex-wrap items-center gap-2.5">
               <h1 className="text-2xl font-bold font-display text-ink-1">
-                World Ports &amp; Sea Lanes
+                {t('ports.title')}
               </h1>
               <span className="px-2.5 py-0.5 rounded-full bg-surface-2 border border-line text-[11px] font-mono text-ink-2">
-                {WORLD_PORTS.length} UN/LOCODE ports · {PORT_REGIONS.length} regions
+                {t('ports.count', { ports: WORLD_PORTS.length, regions: PORT_REGIONS.length })}
               </span>
             </div>
             <p className="text-xs sm:text-sm text-ink-3 mt-0.5">
-              Interactive Natural Earth maritime atlas with exact WGS-84 port coordinates, vessel drafts, transshipment hubs, and live sea-lane distances.
+              {t('ports.subtitle')}
             </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <span className="px-3 py-1.5 rounded-xl bg-surface-1 border border-line text-xs font-mono text-ink-2">
-            <strong className="text-brand">{bdGatewayCount}</strong> BD Origin Gateways
+            <strong className="text-brand">{bdGatewayCount}</strong> {t('ports.bd_gateways')}
           </span>
           <Link
             href={`/shipments/new?pol=${encodeURIComponent(originPort.locode)}&pod=${encodeURIComponent(destPort.locode)}`}
             className="inline-flex items-center gap-1.5 rounded-xl bg-brand hover:bg-brand-hover text-brand-fg font-semibold text-xs px-4 py-2 transition-colors shadow-sm"
           >
             <PackagePlus className="w-4 h-4" />
-            <span>Create Shipment on Route</span>
+            <span>{t('ports.create_on_route')}</span>
           </Link>
         </div>
       </div>
@@ -126,7 +128,7 @@ export default function WorldPortsExplorer({
             htmlFor="port-origin-select"
             className="text-[11px] font-semibold uppercase tracking-wider text-ink-3 block"
           >
-            Origin Port (POL)
+            {t('ports.origin')}
           </label>
           <select
             id="port-origin-select"
@@ -151,7 +153,7 @@ export default function WorldPortsExplorer({
             htmlFor="port-dest-select"
             className="text-[11px] font-semibold uppercase tracking-wider text-ink-3 block"
           >
-            Destination Port (POD)
+            {t('ports.dest')}
           </label>
           <select
             id="port-dest-select"
@@ -207,7 +209,7 @@ export default function WorldPortsExplorer({
                       : 'bg-surface-1 border border-line text-ink-3 hover:text-ink-1'
                   }`}
                 >
-                  {reg}
+                  {reg === 'All' ? t('ports.all') : reg}
                 </button>
               );
             })}
@@ -242,7 +244,7 @@ export default function WorldPortsExplorer({
               </div>
               {activeCountByLocode.get(selectedPort.locode) ? (
                 <span className="px-2 py-0.5 rounded-full bg-[#41B784]/15 text-brand font-mono text-[10px] font-bold">
-                  {activeCountByLocode.get(selectedPort.locode)} Active
+                  {t('ports.active', { count: activeCountByLocode.get(selectedPort.locode) ?? 0 })}
                 </span>
               ) : null}
             </div>
@@ -263,7 +265,7 @@ export default function WorldPortsExplorer({
             <div className="rounded-xl bg-surface-2/70 border border-line p-3 space-y-0.5">
               <div className="text-[10px] text-ink-3 flex items-center gap-1">
                 <Compass className="w-3 h-3" />
-                <span>WGS-84 Location</span>
+                <span>{t('ports.location')}</span>
               </div>
               <div className="font-mono font-bold text-ink-1">
                 {formatCoordinates(selectedPort.lat, selectedPort.lon)}
@@ -273,7 +275,7 @@ export default function WorldPortsExplorer({
             <div className="rounded-xl bg-surface-2/70 border border-line p-3 space-y-0.5">
               <div className="text-[10px] text-ink-3 flex items-center gap-1">
                 <Clock className="w-3 h-3" />
-                <span>Transit from CGP</span>
+                <span>{t('ports.transit')}</span>
               </div>
               <div className="font-mono font-bold text-brand">
                 {selectedPort.transitFromCgp}
@@ -283,7 +285,7 @@ export default function WorldPortsExplorer({
             <div className="rounded-xl bg-surface-2/70 border border-line p-3 space-y-0.5">
               <div className="text-[10px] text-ink-3 flex items-center gap-1">
                 <Waves className="w-3 h-3" />
-                <span>Max Vessel Draft</span>
+                <span>{t('ports.draft')}</span>
               </div>
               <div className="font-mono font-bold text-ink-1">
                 {selectedPort.maxDraftM > 0 ? `${selectedPort.maxDraftM.toFixed(1)} m` : 'ICD / Air'}
@@ -293,7 +295,7 @@ export default function WorldPortsExplorer({
             <div className="rounded-xl bg-surface-2/70 border border-line p-3 space-y-0.5">
               <div className="text-[10px] text-ink-3 flex items-center gap-1">
                 <Ship className="w-3 h-3" />
-                <span>Annual Scale</span>
+                <span>{t('ports.scale')}</span>
               </div>
               <div className="font-mono font-bold text-ink-1 truncate">
                 {selectedPort.throughputTier}
@@ -303,7 +305,7 @@ export default function WorldPortsExplorer({
             <div className="col-span-2 rounded-xl bg-surface-2/70 border border-line p-3 space-y-0.5">
               <div className="text-[10px] text-ink-3 flex items-center gap-1">
                 <Navigation className="w-3 h-3" />
-                <span>Primary Transshipment &amp; Timezone</span>
+                <span>{t('ports.hub_tz')}</span>
               </div>
               <div className="text-xs font-semibold text-ink-1">
                 {selectedPort.transshipmentHub}{' '}
@@ -323,14 +325,14 @@ export default function WorldPortsExplorer({
               onClick={() => setOriginLocode(selectedPort.locode)}
               className="rounded-xl border border-line-strong bg-surface-2 hover:bg-surface-1 px-3 py-2 text-xs font-semibold text-ink-1 transition-colors"
             >
-              Set as Origin
+              {t('ports.set_origin')}
             </button>
             <button
               type="button"
               onClick={() => setDestLocode(selectedPort.locode)}
               className="rounded-xl bg-brand hover:bg-brand-hover text-brand-fg px-3 py-2 text-xs font-semibold transition-colors"
             >
-              Plot as Destination
+              {t('ports.plot_dest')}
             </button>
           </div>
         </div>
@@ -342,10 +344,10 @@ export default function WorldPortsExplorer({
           <div className="flex items-center gap-2">
             <Anchor className="w-4 h-4 text-brand" />
             <h2 className="text-sm font-bold font-display text-ink-1">
-              Global Port Directory
+              {t('ports.directory')}
             </h2>
             <span className="px-2 py-0.5 rounded-full bg-surface-2 border border-line font-mono text-[11px] text-ink-2">
-              {filteredPorts.length} shown
+              {t('ports.shown', { count: filteredPorts.length })}
             </span>
           </div>
 
@@ -355,7 +357,7 @@ export default function WorldPortsExplorer({
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search UN/LOCODE, port, city, country..."
+              placeholder={t('ports.search_ph')}
               className="w-full rounded-xl bg-surface-2 border border-line pl-9 pr-3 py-2 text-xs text-ink-1 placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-[#165144]/30"
             />
           </div>
@@ -366,12 +368,12 @@ export default function WorldPortsExplorer({
             <thead className="sticky top-0 z-10 bg-surface-2 text-[11px] uppercase tracking-[0.05em] text-ink-3 border-b border-line">
               <tr>
                 <th className="text-left px-4 py-3 font-medium">UN/LOCODE</th>
-                <th className="text-left px-4 py-3 font-medium">Port &amp; Country</th>
-                <th className="text-left px-4 py-3 font-medium">Region</th>
-                <th className="text-left px-4 py-3 font-medium">Coordinates</th>
-                <th className="text-left px-4 py-3 font-medium">Draft / Scale</th>
-                <th className="text-left px-4 py-3 font-medium">Transit from CGP</th>
-                <th className="text-right px-4 py-3 font-medium">Map</th>
+                <th className="text-left px-4 py-3 font-medium">{t('ports.col_port')}</th>
+                <th className="text-left px-4 py-3 font-medium">{t('ports.col_region')}</th>
+                <th className="text-left px-4 py-3 font-medium">{t('ports.col_coords')}</th>
+                <th className="text-left px-4 py-3 font-medium">{t('ports.col_draft')}</th>
+                <th className="text-left px-4 py-3 font-medium">{t('ports.transit')}</th>
+                <th className="text-right px-4 py-3 font-medium">{t('ports.col_map')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -421,7 +423,7 @@ export default function WorldPortsExplorer({
                         }}
                         className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand hover:underline"
                       >
-                        <span>Plot</span>
+                        <span>{t('ports.plot')}</span>
                         <ArrowRight className="w-3 h-3" />
                       </button>
                     </td>

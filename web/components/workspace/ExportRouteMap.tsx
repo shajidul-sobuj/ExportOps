@@ -7,6 +7,7 @@ import type { GeometryCollection, Topology } from 'topojson-specification';
 import worldAtlas from 'world-atlas/countries-110m.json';
 import { Anchor, Compass, Minus, Plus, RotateCcw, Ship, X } from 'lucide-react';
 import type { ShipmentStatus } from '@/lib/documents/constants';
+import { useLanguage } from '@/components/domain/LanguageContext';
 import {
   buildMaritimeCorridor,
   formatCoordinates,
@@ -142,6 +143,7 @@ export default function ExportRouteMap({
   showBuiltInPortCard?: boolean;
   heightClass?: string;
 }) {
+  const { t, tn } = useLanguage();
   const uid = useId().replace(/:/g, '');
   const [zoom, setZoom] = useState<number>(1);
   const [hoveredPort, setHoveredPort] = useState<WorldPort | null>(null);
@@ -221,14 +223,16 @@ export default function ExportRouteMap({
 
   const statusPill =
     openErrors > 0
-      ? `${openErrors} Error${openErrors > 1 ? 's' : ''} · Action Needed`
+      ? tn('map.errors', openErrors)
       : status === 'ready_to_ship'
-        ? 'Bank-Ready · Cleared'
+        ? t('map.bank_ready')
         : status === 'shipped'
-          ? 'In Transit · Shipped'
+          ? t('map.in_transit')
           : daysLeft !== null
-            ? `${daysLeft < 0 ? `${Math.abs(daysLeft)}d late` : `${daysLeft}d to cut-off`}`
-            : 'Active Sea Corridor';
+            ? daysLeft < 0
+              ? t('map.days_late', { days: Math.abs(daysLeft) })
+              : t('map.days_to_cutoff', { days: daysLeft })
+            : t('map.active_corridor');
 
   const tx = MAP_W / 2 - routeData.focusX * zoom;
   const ty = MAP_H / 2 - routeData.focusY * zoom;
@@ -273,7 +277,7 @@ export default function ExportRouteMap({
             <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.05] border border-white/10 text-white/70 font-mono text-[10px]">
               <Compass className="w-3 h-3 text-[#41B784]" />
               <span>
-                {routeData.corridor.seaDistanceNm.toLocaleString()} nm ({routeData.corridor.seaDistanceKm.toLocaleString()} km) · {visiblePorts.length} world ports
+                {routeData.corridor.seaDistanceNm.toLocaleString()} nm ({routeData.corridor.seaDistanceKm.toLocaleString()} km) · {t('map.world_ports', { count: visiblePorts.length })}
               </span>
             </span>
           )}
@@ -307,7 +311,7 @@ export default function ExportRouteMap({
           preserveAspectRatio="xMidYMid meet"
           className="w-full h-full relative z-10"
           role="img"
-          aria-label={`Global maritime route from ${origin.name} to ${dest.name} with ${visiblePorts.length} plotted world ports`}
+          aria-label={t('map.aria', { from: origin.name, to: dest.name, count: visiblePorts.length })}
         >
           <defs>
             <pattern
@@ -551,7 +555,7 @@ export default function ExportRouteMap({
               <button
                 type="button"
                 onClick={() => setInternalPort(null)}
-                aria-label="Close port info"
+                aria-label={t('map.close_info')}
                 className="p-1 rounded-lg text-white/60 hover:text-white hover:bg-white/10"
               >
                 <X className="w-3.5 h-3.5" />
@@ -560,25 +564,25 @@ export default function ExportRouteMap({
 
             <div className="grid grid-cols-2 gap-1.5 text-[10px] font-mono">
               <div className="rounded-lg bg-white/[0.06] border border-white/10 px-2 py-1.5">
-                <div className="text-white/50">Coordinates</div>
+                <div className="text-white/50">{t('map.coords')}</div>
                 <div className="text-white font-semibold">
                   {formatCoordinates(inspectedPort.lat, inspectedPort.lon)}
                 </div>
               </div>
               <div className="rounded-lg bg-white/[0.06] border border-white/10 px-2 py-1.5">
-                <div className="text-white/50">From CGP</div>
+                <div className="text-white/50">{t('map.from_cgp')}</div>
                 <div className="text-[#41B784] font-semibold truncate">
                   {inspectedPort.transitFromCgp}
                 </div>
               </div>
               <div className="rounded-lg bg-white/[0.06] border border-white/10 px-2 py-1.5">
-                <div className="text-white/50">Max Draft</div>
+                <div className="text-white/50">{t('map.max_draft')}</div>
                 <div className="text-white font-semibold">
                   {inspectedPort.maxDraftM > 0 ? `${inspectedPort.maxDraftM} m` : 'ICD / Air'}
                 </div>
               </div>
               <div className="rounded-lg bg-white/[0.06] border border-white/10 px-2 py-1.5">
-                <div className="text-white/50">Scale</div>
+                <div className="text-white/50">{t('map.scale')}</div>
                 <div className="text-white font-semibold truncate">
                   {inspectedPort.throughputTier}
                 </div>
@@ -596,7 +600,7 @@ export default function ExportRouteMap({
               style={{ left: `${markerPctX}%`, top: `${Math.max(10, markerPctY - 8)}%` }}
               className="hidden sm:inline-flex absolute z-20 -translate-x-1/2 -translate-y-full items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#151a20]/92 border border-white/18 text-[11px] text-white backdrop-blur-md shadow-lg whitespace-nowrap pointer-events-none transition-all duration-300"
             >
-              <span className="text-white/55">Sea Lane</span>
+              <span className="text-white/55">{t('map.sea_lane')}</span>
               <span className="font-semibold text-[#D2E3AA]">
                 {routeData.corridor.corridorName}
               </span>
@@ -606,7 +610,7 @@ export default function ExportRouteMap({
               style={{ left: `${originPctX}%`, top: `${Math.min(86, originPctY + 8)}%` }}
               className="hidden sm:inline-flex absolute z-20 -translate-x-1/2 items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#151a20]/92 border border-white/18 text-[11px] text-white backdrop-blur-md shadow-lg whitespace-nowrap pointer-events-none transition-all duration-300"
             >
-              <span className="text-white/55">From</span>
+              <span className="text-white/55">{t('map.from')}</span>
               <span className="font-semibold">{origin.city}</span>
               <span className="font-mono text-[#D2E3AA]">{origin.code}</span>
             </div>
@@ -615,7 +619,7 @@ export default function ExportRouteMap({
               style={{ left: `${destPctX}%`, top: `${Math.min(82, destPctY - 7)}%` }}
               className="hidden sm:inline-flex absolute z-20 -translate-x-1/2 -translate-y-full items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#151a20]/92 border border-white/18 text-[11px] text-white backdrop-blur-md shadow-lg whitespace-nowrap pointer-events-none transition-all duration-300"
             >
-              <span className="text-white/55">Dest</span>
+              <span className="text-white/55">{t('map.dest')}</span>
               <span className="font-semibold">{dest.city}</span>
               <span className="font-mono text-[#41B784]">{dest.code}</span>
             </div>
@@ -627,8 +631,8 @@ export default function ExportRouteMap({
           <button
             type="button"
             onClick={() => setZoom((z) => Math.min(2.6, Math.round((z + 0.4) * 10) / 10))}
-            aria-label="Zoom in map"
-            title="Zoom in"
+            aria-label={t('map.zoom_in')}
+            title={t('map.zoom_in')}
             className="w-7 h-7 rounded-lg bg-[#151a20]/90 hover:bg-[#1f262e] border border-white/15 text-white/85 hover:text-white flex items-center justify-center transition-colors backdrop-blur-md"
           >
             <Plus className="w-3.5 h-3.5" />
@@ -636,8 +640,8 @@ export default function ExportRouteMap({
           <button
             type="button"
             onClick={() => setZoom((z) => Math.max(1, Math.round((z - 0.4) * 10) / 10))}
-            aria-label="Zoom out map"
-            title="Zoom out"
+            aria-label={t('map.zoom_out')}
+            title={t('map.zoom_out')}
             className="w-7 h-7 rounded-lg bg-[#151a20]/90 hover:bg-[#1f262e] border border-white/15 text-white/85 hover:text-white flex items-center justify-center transition-colors backdrop-blur-md"
           >
             <Minus className="w-3.5 h-3.5" />
@@ -646,8 +650,8 @@ export default function ExportRouteMap({
             <button
               type="button"
               onClick={() => setZoom(1)}
-              aria-label="Reset map zoom"
-              title="Reset zoom"
+              aria-label={t('map.zoom_reset')}
+              title={t('map.zoom_reset')}
               className="w-7 h-7 rounded-lg bg-[#151a20]/90 hover:bg-[#1f262e] border border-white/15 text-[#D2E3AA] flex items-center justify-center transition-colors backdrop-blur-md"
             >
               <RotateCcw className="w-3 h-3" />
@@ -662,32 +666,32 @@ export default function ExportRouteMap({
           <div className="flex items-center gap-3.5 whitespace-nowrap">
             <span className="inline-flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-[#D2E3AA]" />
-              BD Origin
+              {t('map.bd_origin')}
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-[#7DD3FC]" />
-              Global Hub
+              {t('map.global_hub')}
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-[#41B784]" />
-              Active Port
+              {t('map.active_port')}
             </span>
           </div>
-          <span className="truncate">Click any port dot for UN/LOCODE &amp; maritime specs</span>
+          <span className="truncate">{t('map.click_hint')}</span>
         </div>
       )}
 
       {/* Mobile Compact Route Footer (< sm) */}
       <div className="sm:hidden relative z-20 px-4 pb-3 flex items-center justify-between gap-2 text-[11px]">
         <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/10 border border-white/15 text-white">
-          <span className="text-white/60">From</span>
+          <span className="text-white/60">{t('map.from')}</span>
           <span className="font-semibold">{origin.code}</span>
         </div>
         <span className="font-mono text-[10px] text-white/65">
           {routeData.corridor.seaDistanceNm.toLocaleString()} nm
         </span>
         <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/10 border border-white/15 text-white">
-          <span className="text-white/60">Dest</span>
+          <span className="text-white/60">{t('map.dest')}</span>
           <span className="font-semibold">{dest.code}</span>
         </div>
       </div>

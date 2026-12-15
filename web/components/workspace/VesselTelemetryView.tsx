@@ -17,6 +17,7 @@ import {
 import { resolvePortPoint } from '@/components/workspace/ExportRouteMap';
 import { daysUntilDhaka, formatDhakaDate } from '@/lib/format';
 import type { ShipmentStatus } from '@/lib/documents/constants';
+import { useLanguage } from '@/components/domain/LanguageContext';
 
 export interface VesselTelemetryShipment {
   id: string;
@@ -121,6 +122,7 @@ export default function VesselTelemetryView({
   onSelectId?: (id: string) => void;
   previewMode?: boolean;
 }) {
+  const { t, tn } = useLanguage();
   const [internalId, setInternalId] = useState<string>(shipments[0]?.id ?? '');
   const activeId = controlledSelectedId ?? internalId;
   const setActiveId = (id: string) => {
@@ -167,12 +169,12 @@ export default function VesselTelemetryView({
       id: 'invoice',
       label:
         selected.open_errors > 0
-          ? `${selected.open_errors} Signal${selected.open_errors > 1 ? 's' : ''} Detected · R01–R28`
-          : 'Invoice & LC Match Clear',
+          ? tn('vt.signals', selected.open_errors)
+          : t('vt.invoice_clear'),
       detail:
         selected.open_errors > 0
-          ? 'Commercial Invoice / LC discrepancy requires sign-off before bank submission.'
-          : 'Prices, currency, and HS totals verified against LC terms.',
+          ? t('vt.invoice_err_detail')
+          : t('vt.invoice_ok_detail'),
       xPct: 45,
       yPct: 47,
       tone: selected.open_errors > 0 ? 'err' : 'ok',
@@ -181,12 +183,12 @@ export default function VesselTelemetryView({
       id: 'packing',
       label:
         selected.docs_confirmed < selected.docs_total
-          ? `Docs ${selected.docs_confirmed}/${selected.docs_total} Confirmed`
-          : 'Packing List & Cartons Verified',
+          ? t('vt.docs_confirmed', { done: selected.docs_confirmed, total: selected.docs_total })
+          : t('vt.packing_ok'),
       detail:
         selected.docs_confirmed < selected.docs_total
-          ? 'Pending document review in Review Studio.'
-          : 'Carton counts, net/gross weights, and PO references aligned.',
+          ? t('vt.docs_pending_detail')
+          : t('vt.packing_ok_detail'),
       xPct: 54,
       yPct: 37,
       tone:
@@ -196,10 +198,10 @@ export default function VesselTelemetryView({
     },
     {
       id: 'lc',
-      label: selected.lc_number ? `LC ${selected.lc_number}` : 'No LC Linked Yet',
+      label: selected.lc_number ? `LC ${selected.lc_number}` : t('vt.no_lc'),
       detail: selected.lc_number
-        ? 'Linked to BondIQ ledger for tolerance & expiry monitoring.'
-        : 'Attach a Letter of Credit to activate full R01–R28 compliance checks.',
+        ? t('vt.lc_linked_detail')
+        : t('vt.lc_missing_detail'),
       xPct: 47,
       yPct: 64,
       tone: !selected.lc_number ? 'warn' : selected.open_errors > 1 ? 'err' : 'ok',
@@ -208,11 +210,11 @@ export default function VesselTelemetryView({
       id: 'vessel',
       label:
         dLeft === null
-          ? 'Cut-off Unscheduled'
+          ? t('vt.cutoff_unscheduled')
           : dLeft < 0
-            ? `Cut-off Overdue (${Math.abs(dLeft)}d)`
-            : `Vessel Cut-off · ${dLeft}d left`,
-      detail: `${origin.code} → ${dest.code} · Planned ${formatDhakaDate(selected.planned_ship_date)}`,
+            ? t('vt.cutoff_overdue', { days: Math.abs(dLeft) })
+            : t('vt.cutoff_left', { days: dLeft }),
+      detail: t('vt.planned', { route: `${origin.code} → ${dest.code}`, date: formatDhakaDate(selected.planned_ship_date) }),
       xPct: 50,
       yPct: 24,
       tone: dLeft !== null && dLeft < 0 ? 'err' : dLeft !== null && dLeft <= 5 ? 'warn' : 'ok',
@@ -268,7 +270,7 @@ export default function VesselTelemetryView({
           <div>
             <div className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-wider text-[#D2E3AA]">
               <Ship className="w-3.5 h-3.5" />
-              <span>{previewMode ? 'Sample Vessel Deck Telemetry' : 'Shipments Deck Telemetry'}</span>
+              <span>{previewMode ? t('vt.sample_title') : t('vt.title')}</span>
             </div>
             <h2 className="text-lg sm:text-xl font-bold font-display tracking-tight text-white mt-0.5">
               {selected.reference}{' '}
@@ -280,13 +282,13 @@ export default function VesselTelemetryView({
 
           <div className="flex flex-wrap items-center gap-2">
             <span className="px-2.5 py-1 rounded-lg bg-white/10 backdrop-blur-md border border-white/15 text-[11px] font-mono text-white/90">
-              Region: {origin.code} / Global
+              {t('vt.region', { code: origin.code })}
             </span>
             <Link
               href={detailHref}
               className="inline-flex items-center gap-1.5 rounded-lg bg-white text-[#062426] hover:bg-[#D2E3AA] font-semibold text-xs px-3 py-1.5 transition-colors shadow-sm"
             >
-              <span>{previewMode ? 'Try Live Demo' : 'Open Workspace'}</span>
+              <span>{previewMode ? t('vt.try_demo') : t('vt.open_workspace')}</span>
               <ArrowUpRight className="w-3.5 h-3.5" />
             </Link>
           </div>
@@ -385,10 +387,10 @@ export default function VesselTelemetryView({
                 }}
               >
                 {selTone === 'err'
-                  ? 'Action Needed'
+                  ? t('vt.action_needed')
                   : selTone === 'warn'
-                    ? 'In Progress'
-                    : 'Bank-Ready'}
+                    ? t('vt.in_progress')
+                    : t('vt.bank_ready')}
               </span>
             </div>
 
@@ -417,21 +419,21 @@ export default function VesselTelemetryView({
 
             <div className="grid grid-cols-3 gap-2 text-[10px] font-mono text-white/80 pt-0.5">
               <div className="rounded-lg bg-white/8 border border-white/10 px-2 py-1.5">
-                <div className="text-white/50">Docs</div>
+                <div className="text-white/50">{t('vt.docs')}</div>
                 <div className="font-bold text-white">
                   {selected.docs_confirmed}/{selected.docs_total}
                 </div>
               </div>
               <div className="rounded-lg bg-white/8 border border-white/10 px-2 py-1.5">
-                <div className="text-white/50">Cut-off</div>
+                <div className="text-white/50">{t('vt.cutoff')}</div>
                 <div className="font-bold text-white">
-                  {dLeft === null ? 'TBD' : dLeft < 0 ? `${Math.abs(dLeft)}d late` : `${dLeft}d`}
+                  {dLeft === null ? t('vt.tbd') : dLeft < 0 ? t('vt.late', { days: Math.abs(dLeft) }) : t('vt.days', { days: dLeft })}
                 </div>
               </div>
               <div className="rounded-lg bg-white/8 border border-white/10 px-2 py-1.5">
                 <div className="text-white/50">LC</div>
                 <div className="font-bold text-[#D2E3AA] truncate">
-                  {selected.lc_number ? selected.lc_number.slice(-6) : 'None'}
+                  {selected.lc_number ? selected.lc_number.slice(-6) : t('vt.none')}
                 </div>
               </div>
             </div>
@@ -441,17 +443,17 @@ export default function VesselTelemetryView({
               {selected.open_errors > 0 ? (
                 <span className="inline-flex items-center gap-1.5 text-[#ff8f8f] font-semibold">
                   <AlertOctagon className="w-3.5 h-3.5 shrink-0" />
-                  <span>{selected.open_errors} open error{selected.open_errors > 1 ? 's' : ''}</span>
+                  <span>{tn('vt.open_errors', selected.open_errors)}</span>
                 </span>
               ) : selected.open_warnings > 0 ? (
                 <span className="inline-flex items-center gap-1.5 text-[#EFC352] font-semibold">
                   <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                  <span>{selected.open_warnings} warning{selected.open_warnings > 1 ? 's' : ''}</span>
+                  <span>{tn('vt.warnings', selected.open_warnings)}</span>
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1.5 text-[#41B784] font-semibold">
                   <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-                  <span>All 28 rules clear</span>
+                  <span>{t('vt.all_clear')}</span>
                 </span>
               )}
 
@@ -460,7 +462,7 @@ export default function VesselTelemetryView({
                 className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#D2E3AA] hover:underline"
               >
                 <Printer className="w-3 h-3" />
-                <span>Bank Pack</span>
+                <span>{t('vt.bank_pack')}</span>
               </Link>
             </div>
           </div>
@@ -473,26 +475,26 @@ export default function VesselTelemetryView({
         <div className="lg:col-span-5 rounded-2xl bg-white/[0.04] border border-white/10 p-4 flex flex-col justify-between gap-4">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <div className="text-xs font-medium text-white/70">Compliance Signal Health</div>
+              <div className="text-xs font-medium text-white/70">{t('vt.signal_health')}</div>
               <div className="mt-1 flex items-baseline gap-2">
                 <span className="text-2xl font-bold font-mono text-white tabular-nums">
                   {aggregate.cleanPct}%
                 </span>
-                <span className="text-[11px] text-[#41B784] font-medium">Clear Rate</span>
+                <span className="text-[11px] text-[#41B784] font-medium">{t('vt.clear_rate')}</span>
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2.5 text-[10px] font-mono text-white/70">
               <span className="inline-flex items-center gap-1">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#41B784]" />
-                {aggregate.clearCount} Clear
+                {t('vt.n_clear', { count: aggregate.clearCount })}
               </span>
               <span className="inline-flex items-center gap-1">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#EFC352]" />
-                {aggregate.warnCount} Review
+                {t('vt.n_review', { count: aggregate.warnCount })}
               </span>
               <span className="inline-flex items-center gap-1">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#DD5555]" />
-                {aggregate.errCount} Err
+                {t('vt.n_err', { count: aggregate.errCount })}
               </span>
             </div>
           </div>
@@ -526,11 +528,11 @@ export default function VesselTelemetryView({
           <div className="flex items-center justify-between text-[10px] font-mono text-white/55 border-t border-white/10 pt-2.5">
             <span className="inline-flex items-center gap-1">
               <FileCheck2 className="w-3 h-3 text-[#D2E3AA]" />
-              <span>R01–R28 Deterministic Engine</span>
+              <span>{t('vt.engine')}</span>
             </span>
             <span className="inline-flex items-center gap-1">
               <Landmark className="w-3 h-3 text-[#41B784]" />
-              <span>BondIQ Synced</span>
+              <span>{t('vt.bondiq')}</span>
             </span>
           </div>
         </div>
@@ -539,9 +541,9 @@ export default function VesselTelemetryView({
         <div className="lg:col-span-7 rounded-2xl bg-white/[0.04] border border-white/10 p-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <div className="text-xs font-medium text-white/70">Shipment Readiness Schedule</div>
+              <div className="text-xs font-medium text-white/70">{t('vt.schedule')}</div>
               <div className="text-[11px] text-white/50 mt-0.5">
-                Click any row to inspect its container deck telemetry above
+                {t('vt.schedule_hint')}
               </div>
             </div>
             <span className="px-2 py-0.5 rounded-md bg-white/8 border border-white/12 font-mono text-[11px] text-[#D2E3AA]">
@@ -597,12 +599,12 @@ export default function VesselTelemetryView({
                     />
                     <span className="text-white/90">
                       {dl === null
-                        ? 'TBD'
+                        ? t('vt.tbd')
                         : dl < 0
-                          ? `${Math.abs(dl)}d late`
+                          ? t('vt.late', { days: Math.abs(dl) })
                           : dl === 0
-                            ? 'Today'
-                            : `${dl}d left`}
+                            ? t('vt.today')
+                            : t('vt.days_left', { days: dl })}
                     </span>
                   </div>
                 </button>
