@@ -4,6 +4,7 @@
 
 /* ── Signature ExportOps Light Theme (#165144 Forest + #D2E3AA Sage + Crisp Alabaster Surface) ── */
 :root {
+  color-scheme: light;
   --background: #f6f8f7;
   --foreground: #141a17;
 
@@ -47,6 +48,7 @@
 
 /* ── Matte Forest-Obsidian Dark Theme (Cohesive Cool-Neutral Elevation) ── */
 .dark {
+  color-scheme: dark;
   --background: #111413;
   --foreground: #f2f6f4;
 

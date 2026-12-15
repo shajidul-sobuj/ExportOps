@@ -1,12 +1,20 @@
+import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { getAuthContext } from '@/lib/auth/tenancy';
 import ShipmentsListClient, {
+  type ShipmentFilter,
   type ShipmentListRow,
 } from '@/components/workspace/ShipmentsListClient';
 import type { ShipmentStatus } from '@/lib/documents/constants';
 
-export default async function ShipmentsPage() {
+const FILTER_VALUES: ShipmentFilter[] = ['all', 'errors', 'missing', 'draft', 'in_progress', 'ready_to_ship', 'shipped', 'closed'];
+
+export default async function ShipmentsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ filter?: string }>;
+}) {
   const ctx = await getAuthContext();
   if (!ctx) {
     redirect('/login');
@@ -15,6 +23,9 @@ export default async function ShipmentsPage() {
     redirect(ctx.isPlatformAdmin ? '/admin' : '/onboarding');
   }
 
+  const sp = await searchParams;
+  const initialFilter = FILTER_VALUES.includes(sp.filter as ShipmentFilter) ? (sp.filter as ShipmentFilter) : 'all';
+
   const supabase = await createClient();
   const companyId = ctx.activeCompany.id;
 
@@ -22,16 +33,12 @@ export default async function ShipmentsPage() {
     supabase
       .from('shipments')
       .select(
-        'id, reference, buyer_name, po_numbers, status, port_of_loading, port_of_discharge, planned_ship_date, lcs ( lc_number ), documents ( id, status )'
+        'id, reference, buyer_name, po_numbers, status, port_of_loading, port_of_discharge, planned_ship_date, manual_checklist, created_at, lcs ( lc_number ), documents ( id, doc_type, status )'
       )
       .eq('company_id', companyId)
       .order('created_at', { ascending: false })
-      .limit(50),
-    supabase
-      .from('discrepancies')
-      .select('shipment_id, severity')
-      .eq('company_id', companyId)
-      .eq('status', 'open'),
+      .limit(500),
+    supabase.from('discrepancies').select('shipment_id, severity').eq('company_id', companyId).eq('status', 'open'),
   ]);
 
   const errMap = new Map<string, number>();
@@ -44,7 +51,12 @@ export default async function ShipmentsPage() {
 
   const rows: ShipmentListRow[] = (data ?? []).map((row) => {
     const lcObj = Array.isArray(row.lcs) ? row.lcs[0] : row.lcs;
-    const docs = Array.isArray(row.documents) ? row.documents : [];
+    const docs = (Array.isArray(row.documents) ? row.documents : []) as { doc_type?: string; status?: string }[];
+    const manual = (row.manual_checklist as Record<string, boolean> | null) ?? {};
+    const confirmed = new Set(docs.filter((d) => d.status === 'confirmed').map((d) => String(d.doc_type)));
+    const missing: string[] = [];
+    if (!confirmed.has('invoice') && !manual['Commercial Invoice']) missing.push('Invoice');
+    if (!confirmed.has('packing_list') && !manual['Packing List']) missing.push('Packing list');
     const sid = String(row.id);
     return {
       id: sid,
@@ -56,12 +68,18 @@ export default async function ShipmentsPage() {
       port_of_discharge: (row.port_of_discharge as string | null) ?? null,
       planned_ship_date: (row.planned_ship_date as string | null) ?? null,
       lc_number: lcObj ? String((lcObj as { lc_number?: string }).lc_number ?? '') || null : null,
-      docs_confirmed: docs.filter((d) => (d as { status?: string }).status === 'confirmed').length,
+      docs_confirmed: docs.filter((d) => d.status === 'confirmed').length,
       docs_total: docs.length,
       open_errors: errMap.get(sid) ?? 0,
       open_warnings: warnMap.get(sid) ?? 0,
+      missing_docs: missing,
+      created_at: (row.created_at as string | null) ?? null,
     };
   });
 
-  return <ShipmentsListClient initialShipments={rows} />;
+  return (
+    <Suspense>
+      <ShipmentsListClient initialShipments={rows} initialFilter={initialFilter} />
+    </Suspense>
+  );
 }
