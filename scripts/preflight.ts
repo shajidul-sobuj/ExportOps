@@ -7,7 +7,7 @@
  *  3. Optional live /api/health probe when NEXT_PUBLIC_APP_URL is configured.
  *
  * Usage:
- *   npx tsx scripts/preflight.ts
+ *   cd web && npx tsx ../scripts/preflight.ts
  */
 
 import fs from 'fs';
@@ -43,7 +43,8 @@ const PUBLIC_FILES_TO_CHECK = [
 ];
 
 async function main() {
-  const root = process.cwd();
+  // Works from the repo root or from web/ (where tsx is installed).
+  const root = fs.existsSync(path.join(process.cwd(), 'web')) ? process.cwd() : path.resolve(process.cwd(), '..');
   let blockers = 0;
 
   console.log('\n=== ExportOps Production Preflight Check ===\n');
