@@ -135,22 +135,22 @@ export default function ShipmentExcelSheet({
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-base font-bold text-ink-1">
                 OCR Export Compliance Sheet —{' '}
-                <span className="font-mono text-[#165144] dark:text-[#41B784]">{shipmentRef}</span>
+                <span className="font-mono text-brand">{shipmentRef}</span>
               </h2>
             </div>
             <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#41B784]/15 text-[#165144] dark:text-[#41B784] font-semibold">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#41B784]/15 text-brand font-semibold">
                 <CheckCircle2 className="w-3 h-3" />
                 {counts.match} matched
               </span>
               {counts.mismatch > 0 && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#DD5555]/15 text-[#DD5555] font-semibold">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-err-solid/15 text-err font-semibold">
                   <AlertOctagon className="w-3 h-3" />
                   {counts.mismatch} mismatch{counts.mismatch > 1 ? 'es' : ''}
                 </span>
               )}
               {counts.missing > 0 && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#EFC352]/18 text-amber-800 dark:text-[#EFC352] font-semibold">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#EFC352]/18 text-warn font-semibold">
                   <Clock className="w-3 h-3" />
                   {counts.missing} pending
                 </span>
@@ -174,13 +174,13 @@ export default function ShipmentExcelSheet({
             onClick={handleDownloadCsv}
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-line-strong bg-surface-2 hover:bg-surface-1 text-xs font-semibold text-ink-1 transition-colors"
           >
-            <Download className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784]" />
+            <Download className="w-3.5 h-3.5 text-brand" />
             <span>CSV</span>
           </button>
           <button
             type="button"
             onClick={handleDownloadExcel}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0b1612] text-xs font-semibold transition-colors shadow-sm"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand hover:bg-brand-hover text-brand-fg text-xs font-semibold transition-colors shadow-sm"
           >
             <FileSpreadsheet className="w-3.5 h-3.5" />
             <span>Download Excel (.xls)</span>
@@ -188,7 +188,7 @@ export default function ShipmentExcelSheet({
           <button
             type="button"
             onClick={handlePrint}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#165144]/35 dark:border-[#41B784]/40 bg-[#D2E3AA]/40 dark:bg-[#41B784]/12 hover:bg-[#D2E3AA]/65 dark:hover:bg-[#41B784]/20 text-[#165144] dark:text-[#D2E3AA] text-xs font-semibold transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-brand/30 bg-[#D2E3AA]/40 dark:bg-[#41B784]/12 hover:bg-[#D2E3AA]/65 dark:hover:bg-[#41B784]/20 text-brand text-xs font-semibold transition-colors"
           >
             <Printer className="w-3.5 h-3.5" />
             <span>Print Sheet</span>
@@ -251,7 +251,7 @@ export default function ShipmentExcelSheet({
                   key={row.key}
                   className={`transition-colors ${
                     row.status === 'mismatch'
-                      ? 'bg-[#DD5555]/[0.06]'
+                      ? 'bg-err-solid/[0.06]'
                       : idx % 2 === 1
                         ? 'bg-surface-2/35'
                         : 'bg-surface-1'
@@ -281,19 +281,19 @@ export default function ShipmentExcelSheet({
                   <td className="py-2 px-3 align-middle">
                     <div className="flex items-center gap-1.5">
                       {row.status === 'match' && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#41B784]/15 text-[#165144] dark:text-[#41B784] font-bold text-[10px] uppercase tracking-wider">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#41B784]/15 text-brand font-bold text-[10px] uppercase tracking-wider">
                           <CheckCircle2 className="w-3 h-3" />
                           Pass
                         </span>
                       )}
                       {row.status === 'mismatch' && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#DD5555]/15 text-[#b83232] dark:text-[#FCA5A5] font-bold text-[10px] uppercase tracking-wider">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-err-solid/15 text-err font-bold text-[10px] uppercase tracking-wider">
                           <AlertOctagon className="w-3 h-3" />
                           Mismatch
                         </span>
                       )}
                       {row.status === 'missing' && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#EFC352]/20 text-amber-800 dark:text-[#EFC352] font-bold text-[10px] uppercase tracking-wider">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#EFC352]/20 text-warn font-bold text-[10px] uppercase tracking-wider">
                           <Clock className="w-3 h-3" />
                           Pending
                         </span>
@@ -319,7 +319,7 @@ export default function ShipmentExcelSheet({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="rounded-2xl bg-surface-1 border border-line p-4 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-[#165144] dark:text-[#41B784] flex items-center gap-1.5">
+              <span className="text-xs font-bold uppercase tracking-wider text-brand flex items-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4" />
                 Completed (<span className="font-bengali">কি কি হয়েছে</span>)
               </span>
@@ -347,14 +347,14 @@ export default function ShipmentExcelSheet({
 
           <div className="rounded-2xl bg-surface-1 border border-line p-4 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-[#EFC352] flex items-center gap-1.5">
+              <span className="text-xs font-bold uppercase tracking-wider text-warn flex items-center gap-1.5">
                 <Clock className="w-4 h-4" />
                 Remaining (<span className="font-bengali">কি বাকি আছে</span>)
               </span>
               <span className="text-xs font-mono text-ink-3">{remainingTasks.length}</span>
             </div>
             {remainingTasks.length === 0 ? (
-              <p className="text-xs text-[#165144] dark:text-[#41B784] font-medium">
+              <p className="text-xs text-brand font-medium">
                 All export compliance milestones are complete! Ready to ship.
               </p>
             ) : (
@@ -365,7 +365,7 @@ export default function ShipmentExcelSheet({
                     className="flex items-center justify-between gap-2 text-xs px-2.5 py-1.5 rounded-lg bg-[#EFC352]/12 text-ink-1"
                   >
                     <span className="inline-flex items-center gap-1.5 font-medium">
-                      <Clock className="w-3.5 h-3.5 text-amber-600 dark:text-[#EFC352] shrink-0" />
+                      <Clock className="w-3.5 h-3.5 text-warn dark:text-[#EFC352] shrink-0" />
                       {t.title}
                     </span>
                     <span className="text-[11px] text-ink-3 font-mono shrink-0">{t.dueLabel}</span>

@@ -66,8 +66,8 @@ export default function CommandPalette({
     const base: PaletteItem[] = [
       {
         id: 'nav-dashboard',
-        label: 'Control Tower',
-        sublabel: 'Weekly risk overview & deadlines',
+        label: 'Dashboard',
+        sublabel: 'What is at risk this week',
         href: '/dashboard',
         group: 'Navigation',
         icon: LayoutDashboard,
@@ -281,7 +281,7 @@ export default function CommandPalette({
         {/* Search input */}
         <div className="px-4 py-3.5 border-b border-line flex items-center gap-3">
           {loading ? (
-            <Loader2 className="w-4 h-4 text-[#165144] dark:text-[#41B784] animate-spin shrink-0" />
+            <Loader2 className="w-4 h-4 text-brand animate-spin shrink-0" />
           ) : (
             <Search className="w-4 h-4 text-ink-3 shrink-0" />
           )}
@@ -331,7 +331,7 @@ export default function CommandPalette({
                         onClick={() => selectItem(item)}
                         className={`w-full rounded-xl px-3 py-2.5 flex items-center justify-between gap-3 text-left transition-colors ${
                           isFocused
-                            ? 'bg-[#D2E3AA]/40 dark:bg-[#41B784]/15 border border-[#165144]/25 dark:border-[#41B784]/35 text-ink-1'
+                            ? 'bg-[#D2E3AA]/40 dark:bg-[#41B784]/15 border border-brand/30 text-ink-1'
                             : 'border border-transparent text-ink-2 hover:bg-surface-2'
                         }`}
                       >
@@ -339,7 +339,7 @@ export default function CommandPalette({
                           <span
                             className={`w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 ${
                               isFocused
-                                ? 'bg-[#D2E3AA]/60 dark:bg-[#41B784]/20 border-[#165144]/30 dark:border-[#41B784]/40 text-[#165144] dark:text-[#41B784]'
+                                ? 'bg-[#D2E3AA]/60 dark:bg-[#41B784]/20 border-brand/30 text-brand'
                                 : 'bg-surface-2 border-line text-ink-3'
                             }`}
                           >
@@ -364,7 +364,7 @@ export default function CommandPalette({
                           )}
                           <ArrowRight
                             className={`w-3.5 h-3.5 ${
-                              isFocused ? 'text-[#165144] dark:text-[#41B784]' : 'text-ink-3/50'
+                              isFocused ? 'text-brand' : 'text-ink-3/50'
                             }`}
                           />
                         </div>

@@ -87,7 +87,7 @@ export default function WorldPortsExplorer({
       {/* Top Header & Global Port KPI Strip */}
       <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#D2E3AA]/60 dark:bg-[#165144]/40 border border-[#165144]/20 flex items-center justify-center text-[#165144] dark:text-[#D2E3AA] shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-brand-soft/40 dark:bg-brand-soft/30 border border-[#165144]/20 flex items-center justify-center text-brand shrink-0">
             <Globe2 className="w-5 h-5" />
           </div>
           <div>
@@ -107,11 +107,11 @@ export default function WorldPortsExplorer({
 
         <div className="flex flex-wrap items-center gap-2">
           <span className="px-3 py-1.5 rounded-xl bg-surface-1 border border-line text-xs font-mono text-ink-2">
-            <strong className="text-[#165144] dark:text-[#41B784]">{bdGatewayCount}</strong> BD Origin Gateways
+            <strong className="text-brand">{bdGatewayCount}</strong> BD Origin Gateways
           </span>
           <Link
             href={`/shipments/new?pol=${encodeURIComponent(originPort.locode)}&pod=${encodeURIComponent(destPort.locode)}`}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0b1612] font-semibold text-xs px-4 py-2 transition-colors shadow-sm"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-brand hover:bg-brand-hover text-brand-fg font-semibold text-xs px-4 py-2 transition-colors shadow-sm"
           >
             <PackagePlus className="w-4 h-4" />
             <span>Create Shipment on Route</span>
@@ -183,7 +183,7 @@ export default function WorldPortsExplorer({
               </span>
             </div>
           </div>
-          <span className="px-2 py-1 rounded-lg bg-[#D2E3AA]/60 dark:bg-[#165144]/50 text-[#165144] dark:text-[#D2E3AA] font-mono text-[11px] font-semibold shrink-0">
+          <span className="px-2 py-1 rounded-lg bg-brand-soft/40 dark:bg-brand-soft/30 text-brand font-mono text-[11px] font-semibold shrink-0">
             {destPort.transitFromCgp}
           </span>
         </div>
@@ -241,7 +241,7 @@ export default function WorldPortsExplorer({
                 </span>
               </div>
               {activeCountByLocode.get(selectedPort.locode) ? (
-                <span className="px-2 py-0.5 rounded-full bg-[#41B784]/15 text-[#165144] dark:text-[#41B784] font-mono text-[10px] font-bold">
+                <span className="px-2 py-0.5 rounded-full bg-[#41B784]/15 text-brand font-mono text-[10px] font-bold">
                   {activeCountByLocode.get(selectedPort.locode)} Active
                 </span>
               ) : null}
@@ -251,7 +251,7 @@ export default function WorldPortsExplorer({
               {selectedPort.name}
             </h2>
             <div className="flex items-center gap-1.5 text-xs text-ink-3">
-              <MapPin className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784] shrink-0" />
+              <MapPin className="w-3.5 h-3.5 text-brand shrink-0" />
               <span>
                 {selectedPort.city}, {selectedPort.country} · {selectedPort.region}
               </span>
@@ -275,7 +275,7 @@ export default function WorldPortsExplorer({
                 <Clock className="w-3 h-3" />
                 <span>Transit from CGP</span>
               </div>
-              <div className="font-mono font-bold text-[#165144] dark:text-[#41B784]">
+              <div className="font-mono font-bold text-brand">
                 {selectedPort.transitFromCgp}
               </div>
             </div>
@@ -328,7 +328,7 @@ export default function WorldPortsExplorer({
             <button
               type="button"
               onClick={() => setDestLocode(selectedPort.locode)}
-              className="rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0b1612] px-3 py-2 text-xs font-semibold transition-colors"
+              className="rounded-xl bg-brand hover:bg-brand-hover text-brand-fg px-3 py-2 text-xs font-semibold transition-colors"
             >
               Plot as Destination
             </button>
@@ -340,7 +340,7 @@ export default function WorldPortsExplorer({
       <div className="rounded-2xl bg-surface-1 border border-line overflow-hidden">
         <div className="p-4 border-b border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <Anchor className="w-4 h-4 text-[#165144] dark:text-[#41B784]" />
+            <Anchor className="w-4 h-4 text-brand" />
             <h2 className="text-sm font-bold font-display text-ink-1">
               Global Port Directory
             </h2>
@@ -383,11 +383,11 @@ export default function WorldPortsExplorer({
                     onClick={() => setSelectedPort(port)}
                     className={`cursor-pointer transition-colors ${
                       isSelected
-                        ? 'bg-[#D2E3AA]/30 dark:bg-[#165144]/35'
+                        ? 'bg-brand-soft/40 dark:bg-brand-soft/30'
                         : 'hover:bg-surface-2/60'
                     }`}
                   >
-                    <td className="px-4 py-3 font-mono font-bold text-[#165144] dark:text-[#41B784] whitespace-nowrap">
+                    <td className="px-4 py-3 font-mono font-bold text-brand whitespace-nowrap">
                       {port.locode}
                     </td>
                     <td className="px-4 py-3">
@@ -419,7 +419,7 @@ export default function WorldPortsExplorer({
                             setDestLocode(port.locode);
                           }
                         }}
-                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#165144] dark:text-[#41B784] hover:underline"
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand hover:underline"
                       >
                         <span>Plot</span>
                         <ArrowRight className="w-3 h-3" />

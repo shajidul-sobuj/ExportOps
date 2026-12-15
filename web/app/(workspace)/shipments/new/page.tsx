@@ -180,7 +180,7 @@ function NewShipmentFormInner() {
       setCreatedShipment(json.shipment);
       setStep(2);
       notify(
-        `Shipment ${json.shipment.reference} created & synced to Control Tower — scan documents with OCR now.`,
+        `Shipment ${json.shipment.reference} created. Upload its documents next.`,
         'success'
       );
     } catch {
@@ -379,7 +379,7 @@ function NewShipmentFormInner() {
     const mismatchCount = sheetRows.filter((r) => r.status === 'mismatch').length;
     return [
       {
-        title: `Shipment ${createdShipment?.reference || reference || 'Draft'} registered in Control Tower`,
+        title: `Shipment ${createdShipment?.reference || reference || 'Draft'} created`,
         done: Boolean(createdShipment),
         dueLabel: 'Done',
       },
@@ -424,7 +424,7 @@ function NewShipmentFormInner() {
         <Breadcrumbs
           items={[
             { label: 'Shipments', href: '/shipments' },
-            { label: 'New Shipment & OCR Intake' },
+            { label: 'New shipment' },
           ]}
         />
       </div>
@@ -432,7 +432,7 @@ function NewShipmentFormInner() {
       {/* Header + 3-Step Flow Indicator */}
       <div className="print:hidden flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex items-start gap-3.5">
-          <div className="w-11 h-11 rounded-2xl bg-[#D2E3AA]/60 dark:bg-[#165144]/40 border border-[#165144]/20 flex items-center justify-center text-[#165144] dark:text-[#D2E3AA] shrink-0">
+          <div className="w-11 h-11 rounded-2xl bg-brand-soft/40 dark:bg-brand-soft/30 border border-[#165144]/20 flex items-center justify-center text-brand shrink-0">
             {step === 1 ? (
               <PackagePlus className="w-5 h-5" />
             ) : step === 2 ? (
@@ -444,17 +444,17 @@ function NewShipmentFormInner() {
           <div>
             <h1 className="text-2xl font-bold font-display text-ink-1">
               {step === 1
-                ? 'New Shipment Intake'
+                ? 'New shipment'
                 : step === 2
-                  ? `Document Scanner & OCR — ${createdShipment?.reference}`
-                  : `Excel Compliance Sheet — ${createdShipment?.reference}`}
+                  ? `Upload documents · ${createdShipment?.reference}`
+                  : `Check sheet · ${createdShipment?.reference}`}
             </h1>
             <p className="mt-0.5 text-sm text-ink-3">
               {step === 1
-                ? 'Create a shipment, then immediately scan your export documents with EN + বাংলা OCR to auto-build your printable Excel sheet & Control Tower schedule.'
+                ? 'Start with the reference and route. Next you upload its documents, and ExportOps reads them in English and বাংলা.'
                 : step === 2
-                  ? 'Upload or capture Invoice, Packing List, L/C, B/L, or UD. Tesseract OCR checks fields in English & বাংলা and updates your Control Tower.'
-                  : 'Review or edit scanned fields inline like Excel, download (.xls / .csv), print A4, or open the Control Tower scheduler.'}
+                  ? 'Upload or photograph the invoice, packing list, LC, B/L or UD. Each one is read in English and বাংলা for you to check.'
+                  : 'Check and edit the values side by side, then download .xls / .csv or print on A4.'}
             </p>
           </div>
         </div>
@@ -463,9 +463,9 @@ function NewShipmentFormInner() {
       {/* Interactive Stepper */}
       <div className="print:hidden grid grid-cols-1 sm:grid-cols-3 gap-2.5">
         {[
-          { num: 1 as const, title: '1. New Shipment', sub: 'Reference, Buyer & Route', icon: PackagePlus },
-          { num: 2 as const, title: '2. OCR Doc Scanner', sub: 'Scan EN + বাংলা & Check', icon: ScanText },
-          { num: 3 as const, title: '3. Excel Sheet & Print', sub: 'Export .xls & Control Tower', icon: FileSpreadsheet },
+          { num: 1 as const, title: '1. Shipment details', sub: 'Reference, buyer and route', icon: PackagePlus },
+          { num: 2 as const, title: '2. Upload documents', sub: 'Read in English and বাংলা', icon: ScanText },
+          { num: 3 as const, title: '3. Check sheet', sub: 'Download or print', icon: FileSpreadsheet },
         ].map((item) => {
           const Icon = item.icon;
           const active = step === item.num;
@@ -483,7 +483,7 @@ function NewShipmentFormInner() {
                 active
                   ? 'bg-[#165144] text-white dark:bg-[#41B784] dark:text-[#0b1612] border-transparent shadow-sm'
                   : completed
-                    ? 'bg-[#D2E3AA]/40 dark:bg-[#41B784]/12 border-[#165144]/30 dark:border-[#41B784]/35 text-ink-1'
+                    ? 'bg-[#D2E3AA]/40 dark:bg-[#41B784]/12 border-brand/30 text-ink-1'
                     : 'bg-surface-1 border-line text-ink-3 disabled:opacity-55'
               }`}
             >
@@ -492,7 +492,7 @@ function NewShipmentFormInner() {
                   active
                     ? 'bg-white/20 dark:bg-black/15'
                     : completed
-                      ? 'bg-[#41B784]/20 text-[#165144] dark:text-[#41B784]'
+                      ? 'bg-[#41B784]/20 text-brand'
                       : 'bg-surface-2 text-ink-3'
                 }`}
               >
@@ -517,7 +517,7 @@ function NewShipmentFormInner() {
           {/* Quick-fill Test Kit Presets */}
           <div className="rounded-2xl bg-surface-1 border border-line px-4 py-3 flex flex-wrap items-center gap-2">
             <span className="text-[11px] font-bold uppercase tracking-wider text-ink-3 inline-flex items-center gap-1.5 mr-1">
-              <FileStack className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784]" />
+              <FileStack className="w-3.5 h-3.5 text-brand" />
               Sample presets:
             </span>
             {LINKED_SAMPLE_SETS.map((preset) => (
@@ -541,9 +541,9 @@ function NewShipmentFormInner() {
           {error && (
             <div
               role="alert"
-              className="rounded-xl border border-rose-500/35 bg-rose-500/10 px-4 py-3 text-sm text-rose-700 dark:text-rose-200 flex items-center gap-2.5"
+              className="rounded-xl border border-err-solid/30 bg-err-solid/10 px-4 py-3 text-sm text-err dark:text-ink-1 flex items-center gap-2.5"
             >
-              <AlertOctagon className="w-4 h-4 shrink-0 text-rose-600 dark:text-rose-400" />
+              <AlertOctagon className="w-4 h-4 shrink-0 text-err dark:text-err" />
               <span>{error}</span>
             </div>
           )}
@@ -558,9 +558,9 @@ function NewShipmentFormInner() {
                   htmlFor="reference"
                   className="flex items-center gap-1.5 text-xs font-medium text-ink-2 mb-1.5"
                 >
-                  <Hash className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784]" />
+                  <Hash className="w-3.5 h-3.5 text-brand" />
                   <span>
-                    Shipment reference <span className="text-[#DD5555]">*</span>
+                    Shipment reference <span className="text-err">*</span>
                   </span>
                 </label>
                 <input
@@ -621,7 +621,7 @@ function NewShipmentFormInner() {
                   onClick={addPoNumber}
                   className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-surface-2 hover:bg-surface-1 px-3.5 py-2 text-xs font-semibold text-ink-1 transition-colors"
                 >
-                  <Plus className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784]" />
+                  <Plus className="w-3.5 h-3.5 text-brand" />
                   <span>Add</span>
                 </button>
               </div>
@@ -630,7 +630,7 @@ function NewShipmentFormInner() {
                   {poNumbers.map((po) => (
                     <span
                       key={po}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#D2E3AA]/60 dark:bg-[#165144]/45 border border-[#165144]/25 text-xs font-mono text-[#165144] dark:text-[#D2E3AA]"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-brand-soft/40 dark:bg-brand-soft/30 border border-[#165144]/25 text-xs font-mono text-brand"
                     >
                       <Tag className="w-3 h-3" />
                       <span>{po}</span>
@@ -686,16 +686,16 @@ function NewShipmentFormInner() {
               </div>
 
               {seaLanePreview && (
-                <div className="rounded-xl bg-[#D2E3AA]/35 dark:bg-[#165144]/35 border border-[#165144]/20 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="rounded-xl bg-brand-soft/40 dark:bg-brand-soft/30 border border-[#165144]/20 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
                   <div className="inline-flex items-center gap-2 text-ink-1 font-medium">
-                    <Compass className="w-4 h-4 text-[#165144] dark:text-[#41B784] shrink-0" />
+                    <Compass className="w-4 h-4 text-brand shrink-0" />
                     <span className="font-mono font-bold">
                       {seaLanePreview.origin.locode} → {seaLanePreview.dest.locode}
                     </span>
                     <span className="text-ink-3">·</span>
                     <span>{seaLanePreview.corridor.corridorName}</span>
                   </div>
-                  <div className="font-mono text-[11px] text-[#165144] dark:text-[#D2E3AA] font-semibold">
+                  <div className="font-mono text-[11px] text-brand font-semibold">
                     {seaLanePreview.corridor.seaDistanceNm.toLocaleString()} nm ·{' '}
                     {seaLanePreview.dest.transitFromCgp}
                   </div>
@@ -731,7 +731,7 @@ function NewShipmentFormInner() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] disabled:opacity-50 text-white dark:text-[#0b1612] font-semibold text-sm px-5 py-2.5 transition-colors shadow-sm"
+                className="inline-flex items-center gap-2 rounded-xl bg-brand hover:bg-brand-hover disabled:opacity-50 text-brand-fg font-semibold text-sm px-5 py-2.5 transition-colors shadow-sm"
               >
                 {submitting ? (
                   <>
@@ -774,7 +774,7 @@ function NewShipmentFormInner() {
                       onClick={() => setSelectedDocType(slot.type)}
                       className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all ${
                         active
-                          ? 'bg-[#D2E3AA]/45 dark:bg-[#41B784]/15 border-[#165144] dark:border-[#41B784] text-[#165144] dark:text-[#D2E3AA]'
+                          ? 'bg-[#D2E3AA]/45 dark:bg-[#41B784]/15 border-[#165144] dark:border-[#41B784] text-brand'
                           : 'bg-surface-2/60 border-line hover:border-line-strong text-ink-2'
                       }`}
                     >
@@ -793,7 +793,7 @@ function NewShipmentFormInner() {
             {/* OCR Language Selector */}
             <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-line">
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-2">
-                <Languages className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784]" />
+                <Languages className="w-3.5 h-3.5 text-brand" />
                 OCR Language:
               </span>
               <div className="inline-flex rounded-xl bg-surface-2 p-1 border border-line gap-1">
@@ -878,7 +878,7 @@ function NewShipmentFormInner() {
             >
               {scanning ? (
                 <div className="space-y-2 py-2">
-                  <Loader2 className="w-8 h-8 mx-auto text-[#165144] dark:text-[#41B784] animate-spin" />
+                  <Loader2 className="w-8 h-8 mx-auto text-brand animate-spin" />
                   <div className="text-sm font-semibold text-ink-1">
                     Scanning documents with Tesseract OCR ({ocrLang})...
                   </div>
@@ -888,7 +888,7 @@ function NewShipmentFormInner() {
                 </div>
               ) : (
                 <>
-                  <UploadCloud className="w-8 h-8 mx-auto text-[#165144] dark:text-[#41B784] mb-2" />
+                  <UploadCloud className="w-8 h-8 mx-auto text-brand mb-2" />
                   <div className="text-sm font-bold text-ink-1">
                     Drop 1 or multiple export docs (INV / PL / LC / B/L) or click to scan
                   </div>
@@ -906,7 +906,7 @@ function NewShipmentFormInner() {
                 onClick={() => cameraInputRef.current?.click()}
                 className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-line-strong bg-surface-2 hover:bg-surface-1 text-xs font-semibold text-ink-1 transition-colors disabled:opacity-50"
               >
-                <Camera className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784]" />
+                <Camera className="w-3.5 h-3.5 text-brand" />
                 <span>Scan with Phone Camera</span>
               </button>
             </div>
@@ -915,7 +915,7 @@ function NewShipmentFormInner() {
             <div className="space-y-2 pt-3 border-t border-line">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-ink-3 inline-flex items-center gap-1.5">
-                  <FileStack className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784]" />
+                  <FileStack className="w-3.5 h-3.5 text-brand" />
                   Sample Document Sets (20-File Reference Kit)
                 </span>
               </div>
@@ -933,12 +933,12 @@ function NewShipmentFormInner() {
                       <span
                         className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md ${
                           set.badgeTone === 'err'
-                            ? 'bg-[#DD5555]/15 text-[#DD5555]'
+                            ? 'bg-err-solid/15 text-err'
                             : set.badgeTone === 'ok'
-                              ? 'bg-[#41B784]/15 text-[#165144] dark:text-[#41B784]'
+                              ? 'bg-[#41B784]/15 text-brand'
                               : set.badgeTone === 'bn'
-                                ? 'bg-[#D2E3AA]/60 dark:bg-[#165144]/50 text-[#165144] dark:text-[#D2E3AA]'
-                                : 'bg-sky-500/15 text-sky-700 dark:text-sky-300'
+                                ? 'bg-brand-soft/40 dark:bg-brand-soft/30 text-brand'
+                                : 'bg-sky-500/15 text-sky-700 dark:text-info'
                         }`}
                       >
                         {set.badge}
@@ -955,9 +955,9 @@ function NewShipmentFormInner() {
             {scanError && (
               <div
                 role="alert"
-                className="rounded-xl border border-[#DD5555]/40 bg-[#DD5555]/10 px-4 py-3 text-xs text-rose-700 dark:text-rose-200 flex items-center gap-2"
+                className="rounded-xl border border-[#DD5555]/40 bg-err-solid/10 px-4 py-3 text-xs text-err dark:text-ink-1 flex items-center gap-2"
               >
-                <AlertOctagon className="w-4 h-4 text-[#DD5555] shrink-0" />
+                <AlertOctagon className="w-4 h-4 text-err shrink-0" />
                 <span>{scanError}</span>
               </div>
             )}
@@ -980,10 +980,10 @@ function NewShipmentFormInner() {
               <div>
                 <h2 className="text-sm font-bold text-ink-1">Live OCR Check &amp; Progress</h2>
                 <p className="text-xs text-ink-3">
-                  {scannedCount} of 5 doc types scanned · synced to Control Tower
+                  {scannedCount} of 5 doc types scanned 
                 </p>
               </div>
-              <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-full bg-[#D2E3AA]/60 dark:bg-[#41B784]/15 text-[#165144] dark:text-[#41B784]">
+              <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-full bg-[#D2E3AA]/60 dark:bg-[#41B784]/15 text-brand">
                 {Math.round((schedulerTasks.filter((t) => t.done).length / schedulerTasks.length) * 100)}%
               </span>
             </div>
@@ -991,19 +991,19 @@ function NewShipmentFormInner() {
             {/* Quick Check Counters */}
             <div className="grid grid-cols-3 gap-2 text-center">
               <div className="rounded-xl bg-surface-2 p-2.5 border border-line">
-                <div className="text-lg font-bold font-mono tabular-nums text-[#165144] dark:text-[#41B784]">
+                <div className="text-lg font-bold font-mono tabular-nums text-brand">
                   {scannedCount}
                 </div>
                 <div className="text-[10px] text-ink-3 uppercase font-semibold">Scanned</div>
               </div>
               <div className="rounded-xl bg-surface-2 p-2.5 border border-line">
-                <div className="text-lg font-bold font-mono tabular-nums text-[#165144] dark:text-[#41B784]">{matchCount}</div>
+                <div className="text-lg font-bold font-mono tabular-nums text-brand">{matchCount}</div>
                 <div className="text-[10px] text-ink-3 uppercase font-semibold">Matched</div>
               </div>
               <div className="rounded-xl bg-surface-2 p-2.5 border border-line">
                 <div
                   className={`text-lg font-bold font-mono tabular-nums ${
-                    mismatchCount > 0 ? 'text-[#b83232] dark:text-[#FCA5A5]' : 'text-ink-2'
+                    mismatchCount > 0 ? 'text-err' : 'text-ink-2'
                   }`}
                 >
                   {mismatchCount}
@@ -1030,7 +1030,7 @@ function NewShipmentFormInner() {
                     {task.done ? (
                       <CheckCircle2 className="w-3.5 h-3.5 text-[#41B784] shrink-0 mt-0.5" />
                     ) : (
-                      <Clock className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
+                      <Clock className="w-3.5 h-3.5 text-warn shrink-0 mt-0.5" />
                     )}
                     <span>{task.title}</span>
                   </span>
@@ -1042,7 +1042,7 @@ function NewShipmentFormInner() {
               <button
                 type="button"
                 onClick={() => setStep(3)}
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0b1612] font-semibold text-sm transition-colors shadow-sm"
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-brand-fg font-semibold text-sm transition-colors shadow-sm"
               >
                 <FileSpreadsheet className="w-4 h-4" />
                 <span>Build Excel Compliance Sheet &amp; Print</span>
@@ -1053,8 +1053,8 @@ function NewShipmentFormInner() {
                 href="/dashboard"
                 className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl border border-line-strong bg-surface-2 hover:bg-surface-1 text-xs font-semibold text-ink-1 transition-colors"
               >
-                <LayoutDashboard className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784]" />
-                <span>View in Control Tower</span>
+                <LayoutDashboard className="w-3.5 h-3.5 text-brand" />
+                <span>Open dashboard</span>
               </Link>
             </div>
           </div>
@@ -1089,15 +1089,14 @@ function NewShipmentFormInner() {
                 href={`/shipments/${createdShipment.id}`}
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-line-strong bg-surface-1 hover:bg-surface-2 text-sm font-semibold text-ink-1 transition-colors"
               >
-                <FileText className="w-4 h-4 text-[#165144] dark:text-[#41B784]" />
+                <FileText className="w-4 h-4 text-brand" />
                 <span>Open Shipment Workspace</span>
               </Link>
               <Link
-                href="/dashboard"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0b1612] text-sm font-semibold transition-colors shadow-sm"
+                href={createdShipment ? `/shipments/${createdShipment.id}` : '/shipments'}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-brand-fg text-sm font-semibold transition-colors shadow-sm"
               >
-                <LayoutDashboard className="w-4 h-4" />
-                <span>Go to Control Tower &amp; Scheduler</span>
+                <span>Open the shipment</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </div>

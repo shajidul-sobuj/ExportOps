@@ -131,7 +131,7 @@ export default function DiscrepancyDraftModal({
               rel={channel === 'whatsapp' ? 'noopener noreferrer' : undefined}
               className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-surface-2 hover:bg-surface-1 px-3.5 py-2 text-xs font-semibold text-ink-1 transition-colors"
             >
-              <ExternalLink className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784]" />
+              <ExternalLink className="w-3.5 h-3.5 text-brand" />
               <span>{channel === 'email' ? 'Open in Mail App' : 'Open in WhatsApp'}</span>
             </a>
 
@@ -146,7 +146,7 @@ export default function DiscrepancyDraftModal({
               <button
                 type="button"
                 onClick={() => void handleCopy()}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0b1612] font-semibold text-xs px-4 py-2 transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-brand hover:bg-brand-hover text-brand-fg font-semibold text-xs px-4 py-2 transition-colors"
               >
                 {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                 <span>{copied ? 'Copied!' : 'Copy Draft'}</span>

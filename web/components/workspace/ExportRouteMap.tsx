@@ -498,7 +498,7 @@ export default function ExportRouteMap({
               filter={`url(#softGlow-${uid})`}
             >
               <circle r={10.5 / zoom} fill={routeColor} fillOpacity="0.26" />
-              <g transform={`rotate(${routeData.headingDeg}) scale(${1 / zoom})`}>
+              <g transform={`rotate(${routeData.headingDeg.toFixed(2)}) scale(${1 / zoom})`}>
                 <path
                   d="M7,0 L-5,-4.5 L-2.5,0 L-5,4.5 Z"
                   fill={routeColor}

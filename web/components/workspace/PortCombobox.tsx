@@ -92,7 +92,7 @@ export default function PortCombobox({
                 </div>
               </div>
               <div className="text-right shrink-0">
-                <span className="px-1.5 py-0.5 rounded bg-[#D2E3AA]/60 dark:bg-[#165144]/50 text-[#165144] dark:text-[#D2E3AA] font-mono text-[10px] font-bold">
+                <span className="px-1.5 py-0.5 rounded bg-brand-soft/40 dark:bg-brand-soft/30 text-brand font-mono text-[10px] font-bold">
                   {port.locode}
                 </span>
                 <div className="text-[10px] font-mono text-ink-3 mt-0.5">

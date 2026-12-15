@@ -290,7 +290,7 @@ export default function TradeResearchClient({
       {/* Page Header & Engine Status */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#165144] dark:text-[#41B784]">
+          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-brand">
             <BookOpenCheck className="w-3.5 h-3.5" />
             <span>Trade Reference &amp; Document Reader</span>
           </div>
@@ -309,10 +309,10 @@ export default function TradeResearchClient({
               key={st.label}
               className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${
                 st.tone === 'live'
-                  ? 'bg-[#41B784]/12 border-[#41B784]/35 text-[#165144] dark:text-[#D2E3AA]'
+                  ? 'bg-[#41B784]/12 border-[#41B784]/35 text-brand'
                   : st.tone === 'demo'
                     ? 'bg-surface-2 border-line-strong text-ink-2'
-                    : 'bg-[#EFC352]/12 border-[#EFC352]/40 text-amber-800 dark:text-[#EFC352]'
+                    : 'bg-[#EFC352]/12 border-[#EFC352]/40 text-warn'
               }`}
             >
               <span
@@ -397,7 +397,7 @@ export default function TradeResearchClient({
               <button
                 type="submit"
                 disabled={searching}
-                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0b1612] font-semibold text-sm transition-colors disabled:opacity-60 shrink-0"
+                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-brand-fg font-semibold text-sm transition-colors disabled:opacity-60 shrink-0"
               >
                 {searching ? (
                   <>
@@ -425,7 +425,7 @@ export default function TradeResearchClient({
                     onClick={() => setCategory(cat.id)}
                     className={`flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition-all ${
                       active
-                        ? 'bg-[#D2E3AA]/45 dark:bg-[#41B784]/15 border-[#165144]/35 dark:border-[#41B784]/45 text-[#165144] dark:text-[#D2E3AA]'
+                        ? 'bg-[#D2E3AA]/45 dark:bg-[#41B784]/15 border-brand/30 text-brand'
                         : 'bg-surface-2/60 border-line hover:border-line-strong text-ink-2 hover:text-ink-1'
                     }`}
                   >
@@ -461,9 +461,9 @@ export default function TradeResearchClient({
           {searchError && (
             <div
               role="alert"
-              className="rounded-xl border border-[#DD5555]/40 bg-[#DD5555]/10 px-4 py-3 text-sm text-rose-700 dark:text-rose-200 flex items-start gap-2.5"
+              className="rounded-xl border border-[#DD5555]/40 bg-err-solid/10 px-4 py-3 text-sm text-err dark:text-ink-1 flex items-start gap-2.5"
             >
-              <AlertCircle className="w-4 h-4 text-[#DD5555] shrink-0 mt-0.5" />
+              <AlertCircle className="w-4 h-4 text-err shrink-0 mt-0.5" />
               <div>
                 <div className="font-semibold">Search unavailable</div>
                 <div className="text-xs mt-0.5 opacity-90">{searchError}</div>
@@ -491,9 +491,9 @@ export default function TradeResearchClient({
               </div>
 
               {searchData.summary && (
-                <div className="rounded-2xl bg-surface-1 border border-[#165144]/25 dark:border-[#41B784]/35 p-5 space-y-2.5">
+                <div className="rounded-2xl bg-surface-1 border border-brand/30 p-5 space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#165144] dark:text-[#41B784]">
+                    <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-brand">
                       <FileText className="w-3.5 h-3.5" />
                       <span>Search Summary</span>
                     </div>
@@ -528,7 +528,7 @@ export default function TradeResearchClient({
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0 space-y-1">
-                          <div className="text-xs font-mono text-[#165144] dark:text-[#41B784] truncate">
+                          <div className="text-xs font-mono text-brand truncate">
                             {item.displayLink}
                           </div>
                           <h3 className="text-base font-semibold text-ink-1 group-hover:text-[#165144] dark:group-hover:text-[#41B784] transition-colors">
@@ -549,7 +549,7 @@ export default function TradeResearchClient({
 
           {!searchData && !searchError && !searching && (
             <div className="rounded-2xl bg-surface-1 border border-line border-dashed p-8 text-center space-y-2">
-              <Globe className="w-8 h-8 text-[#165144] dark:text-[#41B784] mx-auto opacity-80" />
+              <Globe className="w-8 h-8 text-brand mx-auto opacity-80" />
               <div className="text-sm font-semibold text-ink-1">
                 Ready for Google Web &amp; Trade Search
               </div>
@@ -569,7 +569,7 @@ export default function TradeResearchClient({
           <div className="lg:col-span-5 rounded-2xl bg-surface-1 border border-line p-5 space-y-5">
             <div className="space-y-2">
               <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-ink-3">
-                <Languages className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784]" />
+                <Languages className="w-3.5 h-3.5 text-brand" />
                 <span>Tesseract OCR Language Pack</span>
               </div>
               <div className="grid grid-cols-1 gap-2">
@@ -582,7 +582,7 @@ export default function TradeResearchClient({
                       onClick={() => setOcrLang(opt.id)}
                       className={`flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border text-left transition-all ${
                         selected
-                          ? 'bg-[#D2E3AA]/45 dark:bg-[#41B784]/15 border-[#165144]/40 dark:border-[#41B784]/50 text-[#165144] dark:text-[#D2E3AA]'
+                          ? 'bg-[#D2E3AA]/45 dark:bg-[#41B784]/15 border-brand/30 text-brand'
                           : 'bg-surface-2/60 border-line hover:border-line-strong text-ink-2'
                       }`}
                     >
@@ -637,7 +637,7 @@ export default function TradeResearchClient({
                     : 'border-line-strong hover:border-[#165144]/50 dark:hover:border-[#41B784]/50 bg-surface-2/50'
                 }`}
               >
-                <UploadCloud className="w-7 h-7 mx-auto text-[#165144] dark:text-[#41B784] mb-2" />
+                <UploadCloud className="w-7 h-7 mx-auto text-brand mb-2" />
                 <div className="text-sm font-semibold text-ink-1">
                   Drop export document or click to browse
                 </div>
@@ -649,7 +649,7 @@ export default function TradeResearchClient({
               {ocrFile && (
                 <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-surface-2 border border-line text-xs">
                   <div className="flex items-center gap-2 min-w-0">
-                    <FileText className="w-4 h-4 text-[#165144] dark:text-[#41B784] shrink-0" />
+                    <FileText className="w-4 h-4 text-brand shrink-0" />
                     <span className="font-medium text-ink-1 truncate">{ocrFile.name}</span>
                     <span className="text-ink-3 shrink-0">({formatBytes(ocrFile.size)})</span>
                   </div>
@@ -670,7 +670,7 @@ export default function TradeResearchClient({
                 type="button"
                 onClick={() => void handleRunOcr()}
                 disabled={ocrLoading || !ocrFile}
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0b1612] font-semibold text-sm transition-colors disabled:opacity-50"
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-brand-fg font-semibold text-sm transition-colors disabled:opacity-50"
               >
                 {ocrLoading ? (
                   <>
@@ -692,7 +692,7 @@ export default function TradeResearchClient({
                   disabled={ocrLoading}
                   className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-surface-2 hover:bg-surface-2/80 border border-line-strong text-xs font-semibold text-ink-1 transition-colors disabled:opacity-50"
                 >
-                  <FileText className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784]" />
+                  <FileText className="w-3.5 h-3.5 text-brand" />
                   <span>Load Sample (<span className="font-bengali">বাংলা</span> + EN Invoice)</span>
                 </button>
               )}
@@ -739,9 +739,9 @@ export default function TradeResearchClient({
             {ocrError && (
               <div
                 role="alert"
-                className="rounded-xl border border-[#DD5555]/40 bg-[#DD5555]/10 px-4 py-3 text-sm text-rose-700 dark:text-rose-200 flex items-start gap-2.5"
+                className="rounded-xl border border-[#DD5555]/40 bg-err-solid/10 px-4 py-3 text-sm text-err dark:text-ink-1 flex items-start gap-2.5"
               >
-                <AlertCircle className="w-4 h-4 text-[#DD5555] shrink-0 mt-0.5" />
+                <AlertCircle className="w-4 h-4 text-err shrink-0 mt-0.5" />
                 <div>
                   <div className="font-semibold">OCR extraction error</div>
                   <div className="text-xs mt-0.5 opacity-90">{ocrError}</div>
@@ -752,7 +752,7 @@ export default function TradeResearchClient({
             {ocrData ? (
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#41B784]/12 border border-[#41B784]/35 text-[#165144] dark:text-[#D2E3AA] font-medium">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#41B784]/12 border border-[#41B784]/35 text-brand font-medium">
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     {ocrData.engine}
                   </span>
@@ -790,7 +790,7 @@ export default function TradeResearchClient({
               </div>
             ) : (
               <div className="rounded-xl bg-surface-2/40 border border-line border-dashed p-10 text-center space-y-2">
-                <ScanText className="w-8 h-8 text-[#165144] dark:text-[#41B784] mx-auto opacity-80" />
+                <ScanText className="w-8 h-8 text-brand mx-auto opacity-80" />
                 <div className="text-sm font-semibold text-ink-1">No document scanned yet</div>
                 <p className="text-xs text-ink-3 max-w-sm mx-auto">
                   Upload any scanned Commercial Invoice, Packing List, EXP form, or Bengali customs notice on the left to extract clean UTF-8 text instantly.

@@ -182,7 +182,7 @@ export default function NotificationBell({
       >
         <Bell className="w-4 h-4" />
         {unreadCount > 0 ? (
-          <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#DD5555] text-white text-[10px] font-bold font-mono tabular-nums flex items-center justify-center">
+          <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-err-solid text-white text-[10px] font-bold font-mono tabular-nums flex items-center justify-center">
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
         ) : status === 'live' ? (
@@ -202,7 +202,7 @@ export default function NotificationBell({
               <span
                 className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md font-mono text-[10px] font-semibold uppercase ${
                   status === 'live'
-                    ? 'bg-[#165144]/10 dark:bg-[#41B784]/15 text-[#165144] dark:text-[#41B784]'
+                    ? 'bg-brand/10 text-brand'
                     : 'bg-surface-2 text-ink-3'
                 }`}
               >
@@ -226,7 +226,7 @@ export default function NotificationBell({
                 <button
                   type="button"
                   onClick={() => void markAllRead()}
-                  className="inline-flex items-center gap-1 text-[#165144] dark:text-[#41B784] hover:underline font-medium"
+                  className="inline-flex items-center gap-1 text-brand hover:underline font-medium"
                 >
                   <CheckCheck className="w-3.5 h-3.5" />
                   <span>Mark all</span>
@@ -264,7 +264,7 @@ export default function NotificationBell({
                     onClick={() => setTab(item.id)}
                     className={`px-2 py-1 rounded-md font-medium transition-colors inline-flex items-center gap-1 ${
                       active
-                        ? 'bg-[#165144] dark:bg-[#41B784] text-white dark:text-[#0B1612]'
+                        ? 'bg-brand text-brand-fg'
                         : 'text-ink-2 hover:text-ink-1'
                     }`}
                   >
@@ -290,7 +290,7 @@ export default function NotificationBell({
                 title={browserAlertsEnabled ? 'Pause desktop alerts' : 'Enable desktop alerts'}
                 className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium border transition-colors ${
                   browserAlertsEnabled
-                    ? 'border-[#165144]/30 dark:border-[#41B784]/40 bg-[#165144]/10 dark:bg-[#41B784]/15 text-[#165144] dark:text-[#41B784]'
+                    ? 'border-brand/30 bg-brand/10 text-brand'
                     : 'border-line-strong bg-surface-1 text-ink-3 hover:text-ink-1'
                 }`}
               >
@@ -338,18 +338,18 @@ export default function NotificationBell({
                     className={`group p-3.5 text-xs flex items-start gap-3 transition-colors border-l-2 ${
                       isUnread
                         ? isErr
-                          ? 'border-l-[#DD5555] bg-[#DD5555]/[0.06] dark:bg-[#DD5555]/10 hover:bg-[#DD5555]/[0.1] dark:hover:bg-[#DD5555]/15'
-                          : 'border-l-[#165144] dark:border-l-[#41B784] bg-[#D2E3AA]/25 dark:bg-[#165144]/25 hover:bg-[#D2E3AA]/40 dark:hover:bg-[#165144]/35'
+                          ? 'border-l-[#DD5555] bg-err-solid/[0.06] dark:bg-err-solid/10 hover:bg-err-solid/[0.1] dark:hover:bg-err-solid/15'
+                          : 'border-l-[#165144] dark:border-l-[#41B784] bg-brand-soft/40 dark:bg-brand-soft/30 hover:bg-[#D2E3AA]/40 dark:hover:bg-[#165144]/35'
                         : 'border-l-transparent bg-surface-1 hover:bg-surface-2/60'
                     }`}
                   >
                     <div
                       className={`w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 mt-0.5 ${
                         isErr
-                          ? 'bg-[#DD5555]/12 border-[#DD5555]/30 text-[#b83232] dark:text-[#FCA5A5]'
+                          ? 'bg-err-solid/12 border-[#DD5555]/30 text-err'
                           : isInfo
-                            ? 'bg-[#165144]/10 dark:bg-[#41B784]/12 border-[#165144]/25 dark:border-[#41B784]/30 text-[#165144] dark:text-[#41B784]'
-                            : 'bg-[#EFC352]/18 border-[#EFC352]/35 text-amber-800 dark:text-[#EFC352]'
+                            ? 'bg-brand/10 border-brand/30 text-brand'
+                            : 'bg-[#EFC352]/18 border-[#EFC352]/35 text-warn'
                       }`}
                     >
                       <Icon className="w-3.5 h-3.5" />
@@ -372,11 +372,11 @@ export default function NotificationBell({
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-ink-3">
                         <span className="inline-flex items-center gap-1">
                           {isErr ? (
-                            <AlertOctagon className="w-3 h-3 text-[#b83232] dark:text-[#FCA5A5]" />
+                            <AlertOctagon className="w-3 h-3 text-err" />
                           ) : isInfo ? (
-                            <Info className="w-3 h-3 text-[#165144] dark:text-[#41B784]" />
+                            <Info className="w-3 h-3 text-brand" />
                           ) : (
-                            <AlertTriangle className="w-3 h-3 text-amber-800 dark:text-[#EFC352]" />
+                            <AlertTriangle className="w-3 h-3 text-warn" />
                           )}
                           <span className="capitalize">{a.severity}</span>
                         </span>
@@ -391,7 +391,7 @@ export default function NotificationBell({
                         {a.due_date && (
                           <>
                             <span>&middot;</span>
-                            <span className="font-mono tabular-nums text-amber-800 dark:text-[#EFC352]">
+                            <span className="font-mono tabular-nums text-warn">
                               Due {formatDhakaDate(a.due_date)}
                             </span>
                           </>
@@ -402,7 +402,7 @@ export default function NotificationBell({
                             if (isUnread) void markRead(a.id);
                             setOpen(false);
                           }}
-                          className="ml-auto inline-flex items-center gap-0.5 font-medium text-[#165144] dark:text-[#41B784] hover:underline"
+                          className="ml-auto inline-flex items-center gap-0.5 font-medium text-brand hover:underline"
                         >
                           <span>{dest.cta}</span>
                           <ArrowUpRight className="w-3 h-3" />
@@ -421,7 +421,7 @@ export default function NotificationBell({
                       aria-label={isUnread ? 'Mark as read' : 'Mark as unread'}
                       className={`p-1 rounded-md shrink-0 transition-colors ${
                         isUnread
-                          ? 'text-[#165144] dark:text-[#41B784] hover:bg-surface-1'
+                          ? 'text-brand hover:bg-surface-1'
                           : 'text-ink-3 opacity-0 group-hover:opacity-100 focus:opacity-100 hover:text-ink-1 hover:bg-surface-2'
                       }`}
                     >
@@ -444,7 +444,7 @@ export default function NotificationBell({
             <Link
               href="/notifications"
               onClick={() => setOpen(false)}
-              className="font-semibold text-[#165144] dark:text-[#41B784] hover:underline"
+              className="font-semibold text-brand hover:underline"
             >
               Open Notification Center →
             </Link>

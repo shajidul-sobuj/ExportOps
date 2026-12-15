@@ -719,7 +719,7 @@ export default function AdminConsoleClient({
       value: metrics.totalDocsProcessed.toLocaleString(),
       sub: `${metrics.failedDocs} failed (${metrics.failureRatePct.toFixed(1)}%)`,
       icon: FileCheck2,
-      tone: metrics.failedDocs > 0 ? 'text-[#b83232] dark:text-[#FCA5A5]' : 'text-[#165144] dark:text-[#41B784]',
+      tone: metrics.failedDocs > 0 ? 'text-err' : 'text-brand',
     },
     {
       label: 'Pending Invoices',
@@ -727,7 +727,7 @@ export default function AdminConsoleClient({
       sub: `${planRequests.filter((r) => r.status === 'new').length} new plan requests`,
       icon: CreditCard,
       tone:
-        billingSummary.pendingCount > 0 ? 'text-amber-700 dark:text-[#EFC352]' : 'text-ink-2',
+        billingSummary.pendingCount > 0 ? 'text-warn' : 'text-ink-2',
     },
     {
       label: 'Month AI Spend',
@@ -764,7 +764,7 @@ export default function AdminConsoleClient({
               <span
                 className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold uppercase ${
                   realtimeStatus === 'live'
-                    ? 'bg-[#41B784]/15 text-[#165144] dark:text-[#41B784]'
+                    ? 'bg-[#41B784]/15 text-brand'
                     : 'bg-surface-2 border border-line text-ink-3'
                 }`}
               >
@@ -784,7 +784,7 @@ export default function AdminConsoleClient({
             onClick={() => setCreateCompanyOpen(true)}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-line-strong bg-surface-1 hover:bg-surface-2 text-xs font-semibold text-ink-1 transition-colors"
           >
-            <Plus className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784]" />
+            <Plus className="w-3.5 h-3.5 text-brand" />
             <span>New Company</span>
           </button>
           <button
@@ -793,7 +793,7 @@ export default function AdminConsoleClient({
             onClick={() => void triggerDailyCron()}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-line-strong bg-surface-1 hover:bg-surface-2 text-xs font-semibold text-ink-1 transition-colors disabled:opacity-50"
           >
-            <Play className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784]" />
+            <Play className="w-3.5 h-3.5 text-brand" />
             <span>{runningCron ? 'Running Cron...' : 'Run Daily Cron'}</span>
           </button>
           <button
@@ -802,7 +802,7 @@ export default function AdminConsoleClient({
               void checkHealth();
               router.refresh();
             }}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0b1612] text-xs font-semibold transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand hover:bg-brand-hover text-brand-fg text-xs font-semibold transition-colors"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${checkingHealth ? 'animate-spin' : ''}`} />
             <span>Refresh</span>
@@ -813,9 +813,9 @@ export default function AdminConsoleClient({
       {showFreeTierWarning && (
         <div
           role="alert"
-          className="rounded-xl border border-[#DD5555]/40 bg-[#DD5555]/10 px-4 py-3 text-sm text-rose-800 dark:text-rose-200 font-medium flex items-center gap-2.5"
+          className="rounded-xl border border-[#DD5555]/40 bg-err-solid/10 px-4 py-3 text-sm text-err dark:text-ink-1 font-medium flex items-center gap-2.5"
         >
-          <AlertTriangle className="w-4 h-4 shrink-0 text-[#DD5555]" />
+          <AlertTriangle className="w-4 h-4 shrink-0 text-err" />
           <span>Free-tier AI key in use: do not process real customer documents.</span>
         </div>
       )}
@@ -823,16 +823,16 @@ export default function AdminConsoleClient({
       {error && (
         <div
           role="alert"
-          className="rounded-xl border border-[#DD5555]/40 bg-[#DD5555]/10 px-4 py-3 text-sm text-rose-800 dark:text-rose-200 flex items-center gap-2.5"
+          className="rounded-xl border border-[#DD5555]/40 bg-err-solid/10 px-4 py-3 text-sm text-err dark:text-ink-1 flex items-center gap-2.5"
         >
-          <AlertOctagon className="w-4 h-4 shrink-0 text-[#DD5555]" />
+          <AlertOctagon className="w-4 h-4 shrink-0 text-err" />
           <span>{error}</span>
         </div>
       )}
 
       {cronResult && (
         <div className="rounded-xl border border-[#41B784]/40 bg-[#41B784]/10 px-4 py-3 text-xs text-ink-1 space-y-1">
-          <div className="font-semibold text-[#165144] dark:text-[#41B784]">
+          <div className="font-semibold text-brand">
             Daily Cron Execution Output
           </div>
           <code className="block font-mono text-[11px] break-all text-ink-2">{cronResult}</code>
@@ -908,7 +908,7 @@ export default function AdminConsoleClient({
             <section className="rounded-2xl bg-surface-1 border border-line p-5 space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <BarChart3 className="w-4 h-4 text-[#165144] dark:text-[#41B784]" />
+                  <BarChart3 className="w-4 h-4 text-brand" />
                   <h2 className="text-sm font-semibold text-ink-1">Customer Plan Distribution</h2>
                 </div>
                 <span className="text-[11px] font-mono text-ink-3">
@@ -926,7 +926,7 @@ export default function AdminConsoleClient({
                     </div>
                     <div className="h-2 rounded-full bg-surface-2 overflow-hidden">
                       <div
-                        className="h-full bg-[#165144] dark:bg-[#41B784]"
+                        className="h-full bg-brand"
                         style={{ width: `${companies.length > 0 ? row.pct : 0}%` }}
                       />
                     </div>
@@ -939,7 +939,7 @@ export default function AdminConsoleClient({
             <section className="rounded-2xl bg-surface-1 border border-line p-5 space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <FileCheck2 className="w-4 h-4 text-[#165144] dark:text-[#41B784]" />
+                  <FileCheck2 className="w-4 h-4 text-brand" />
                   <h2 className="text-sm font-semibold text-ink-1">
                     Document OCR Pipeline &amp; Shipments
                   </h2>
@@ -954,7 +954,7 @@ export default function AdminConsoleClient({
                   {
                     label: 'Confirmed',
                     count: docPipeline.confirmed,
-                    barClass: 'bg-[#165144] dark:bg-[#41B784]',
+                    barClass: 'bg-brand',
                   },
                   {
                     label: 'Needs Human Review',
@@ -969,7 +969,7 @@ export default function AdminConsoleClient({
                   {
                     label: 'Failed',
                     count: docPipeline.failed,
-                    barClass: 'bg-[#DD5555]',
+                    barClass: 'bg-err-solid',
                   },
                 ].map((stage) => {
                   const pct =
@@ -998,7 +998,7 @@ export default function AdminConsoleClient({
           <section className="rounded-2xl bg-surface-1 border border-line p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <Server className="w-4 h-4 text-[#165144] dark:text-[#41B784]" />
+                <Server className="w-4 h-4 text-brand" />
                 <h2 className="text-sm font-semibold text-ink-1">Live Infrastructure Health</h2>
                 {health && (
                   <span className="text-[11px] font-mono text-ink-3">
@@ -1059,7 +1059,7 @@ export default function AdminConsoleClient({
                       svc.ok ? (
                         <CheckCircle2 className="w-4 h-4 text-[#41B784] shrink-0" />
                       ) : (
-                        <XCircle className="w-4 h-4 text-[#DD5555] shrink-0" />
+                        <XCircle className="w-4 h-4 text-err shrink-0" />
                       )
                     ) : (
                       <span className="text-[10px] font-mono text-ink-3">...</span>
@@ -1099,7 +1099,7 @@ export default function AdminConsoleClient({
                     <span
                       className={`shrink-0 px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold uppercase ${
                         item.configured
-                          ? 'bg-[#41B784]/15 text-[#165144] dark:text-[#41B784]'
+                          ? 'bg-[#41B784]/15 text-brand'
                           : 'bg-surface-1 border border-line text-ink-3'
                       }`}
                     >
@@ -1121,7 +1121,7 @@ export default function AdminConsoleClient({
         <section className="rounded-2xl bg-surface-1 border border-line overflow-hidden">
           <div className="px-5 py-4 border-b border-line bg-surface-2/40 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <Building2 className="w-4 h-4 text-[#165144] dark:text-[#41B784]" />
+              <Building2 className="w-4 h-4 text-brand" />
               <h2 className="text-sm font-semibold text-ink-1">
                 Tenant Companies ({filteredCompanies.length})
               </h2>
@@ -1153,7 +1153,7 @@ export default function AdminConsoleClient({
               <button
                 type="button"
                 onClick={() => setCreateCompanyOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0b1612] text-xs font-semibold transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand hover:bg-brand-hover text-brand-fg text-xs font-semibold transition-colors"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Create Company</span>
@@ -1220,7 +1220,7 @@ export default function AdminConsoleClient({
                           <span
                             className={`px-1.5 py-0.5 rounded text-[10px] font-mono uppercase ${
                               c.email_digest_enabled
-                                ? 'bg-[#41B784]/15 text-[#165144] dark:text-[#41B784]'
+                                ? 'bg-[#41B784]/15 text-brand'
                                 : 'bg-surface-2 text-ink-3'
                             }`}
                           >
@@ -1229,7 +1229,7 @@ export default function AdminConsoleClient({
                           <span
                             className={`px-1.5 py-0.5 rounded text-[10px] font-mono uppercase ${
                               c.whatsapp_alerts_enabled
-                                ? 'bg-[#41B784]/15 text-[#165144] dark:text-[#41B784]'
+                                ? 'bg-[#41B784]/15 text-brand'
                                 : 'bg-surface-2 text-ink-3'
                             }`}
                           >
@@ -1249,7 +1249,7 @@ export default function AdminConsoleClient({
                             className="inline-flex items-center gap-1 rounded-lg border border-line-strong bg-surface-2 hover:bg-surface-1 px-2 py-1.5 text-ink-1 transition-colors"
                             title="Extend plan expiry by 30 days"
                           >
-                            <CalendarPlus className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784]" />
+                            <CalendarPlus className="w-3.5 h-3.5 text-brand" />
                             <span>+30d</span>
                           </button>
                           <button
@@ -1257,7 +1257,7 @@ export default function AdminConsoleClient({
                             onClick={() => setEditingCompanyId(c.id)}
                             className="inline-flex items-center gap-1 rounded-lg border border-line-strong bg-surface-1 hover:bg-surface-2 px-2.5 py-1.5 font-semibold text-ink-1 transition-colors"
                           >
-                            <Settings2 className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784]" />
+                            <Settings2 className="w-3.5 h-3.5 text-brand" />
                             <span>Manage</span>
                           </button>
                         </div>
@@ -1278,7 +1278,7 @@ export default function AdminConsoleClient({
         <section className="rounded-2xl bg-surface-1 border border-line overflow-hidden">
           <div className="px-5 py-4 border-b border-line bg-surface-2/40 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <Users className="w-4 h-4 text-[#165144] dark:text-[#41B784]" />
+              <Users className="w-4 h-4 text-brand" />
               <h2 className="text-sm font-semibold text-ink-1">
                 Registered Accounts ({filteredUsers.length})
               </h2>
@@ -1351,15 +1351,15 @@ export default function AdminConsoleClient({
                       </td>
                       <td className="px-4 py-3.5">
                         {u.suspended ? (
-                          <span className="inline-flex px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase bg-[#DD5555]/15 text-[#b83232] dark:text-[#FCA5A5]">
+                          <span className="inline-flex px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase bg-err-solid/15 text-err">
                             Suspended
                           </span>
                         ) : u.email_confirmed ? (
-                          <span className="inline-flex px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase bg-[#41B784]/15 text-[#165144] dark:text-[#41B784]">
+                          <span className="inline-flex px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase bg-[#41B784]/15 text-brand">
                             Verified
                           </span>
                         ) : (
-                          <span className="inline-flex px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase bg-[#EFC352]/18 text-amber-800 dark:text-[#EFC352]">
+                          <span className="inline-flex px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase bg-[#EFC352]/18 text-warn">
                             Unverified
                           </span>
                         )}
@@ -1396,7 +1396,7 @@ export default function AdminConsoleClient({
                           onClick={() => setEditingUserId(u.id)}
                           className="inline-flex items-center gap-1 rounded-lg border border-line-strong bg-surface-1 hover:bg-surface-2 px-2.5 py-1.5 font-semibold text-ink-1 transition-colors"
                         >
-                          <SlidersHorizontal className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784]" />
+                          <SlidersHorizontal className="w-3.5 h-3.5 text-brand" />
                           <span>Manage Access</span>
                         </button>
                       </td>
@@ -1418,7 +1418,7 @@ export default function AdminConsoleClient({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="rounded-2xl bg-surface-1 border border-line p-4 space-y-1">
               <div className="text-[11px] font-medium text-ink-3">Collected Revenue (BDT)</div>
-              <div className="text-xl font-bold font-mono text-[#165144] dark:text-[#41B784]">
+              <div className="text-xl font-bold font-mono text-brand">
                 {formatMoney(billingSummary.paidBdt, 'BDT')}
               </div>
             </div>
@@ -1440,7 +1440,7 @@ export default function AdminConsoleClient({
           <section className="rounded-2xl bg-surface-1 border border-line overflow-hidden">
             <div className="px-5 py-4 border-b border-line bg-surface-2/40 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <CreditCard className="w-4 h-4 text-[#165144] dark:text-[#41B784]" />
+                <CreditCard className="w-4 h-4 text-brand" />
                 <h2 className="text-sm font-semibold text-ink-1">
                   Billing &amp; Proforma Invoices ({invoices.length})
                 </h2>
@@ -1475,7 +1475,7 @@ export default function AdminConsoleClient({
                         <td className="px-4 py-3.5">
                           <Link
                             href={`/settings/invoices/${inv.id}`}
-                            className="font-mono font-semibold text-[#165144] dark:text-[#41B784] hover:underline"
+                            className="font-mono font-semibold text-brand hover:underline"
                           >
                             {inv.invoice_number}
                           </Link>
@@ -1500,10 +1500,10 @@ export default function AdminConsoleClient({
                           <span
                             className={`inline-flex px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase ${
                               inv.status === 'paid'
-                                ? 'bg-[#41B784]/15 text-[#165144] dark:text-[#41B784]'
+                                ? 'bg-[#41B784]/15 text-brand'
                                 : inv.status === 'cancelled'
-                                  ? 'bg-[#DD5555]/12 text-[#b83232] dark:text-[#FCA5A5]'
-                                  : 'bg-[#EFC352]/18 text-amber-800 dark:text-[#EFC352]'
+                                  ? 'bg-err-solid/12 text-err'
+                                  : 'bg-[#EFC352]/18 text-warn'
                             }`}
                           >
                             {inv.status}
@@ -1516,7 +1516,7 @@ export default function AdminConsoleClient({
                                 type="button"
                                 disabled={busyId === inv.id}
                                 onClick={() => void updateInvoiceStatus(inv.id, 'paid')}
-                                className="px-2.5 py-1.5 rounded-lg bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0b1612] font-semibold text-[11px] transition-colors disabled:opacity-50"
+                                className="px-2.5 py-1.5 rounded-lg bg-brand hover:bg-brand-hover text-brand-fg font-semibold text-[11px] transition-colors disabled:opacity-50"
                               >
                                 Mark Paid &amp; Upgrade
                               </button>
@@ -1554,7 +1554,7 @@ export default function AdminConsoleClient({
           {/* Upgrade requests */}
           <section className="rounded-2xl bg-surface-1 border border-line overflow-hidden">
             <div className="px-5 py-4 border-b border-line bg-surface-2/40 flex items-center gap-2">
-              <ArrowUpRight className="w-4 h-4 text-[#165144] dark:text-[#41B784]" />
+              <ArrowUpRight className="w-4 h-4 text-brand" />
               <h2 className="text-sm font-semibold text-ink-1">
                 Upgrade Requests ({planRequests.length})
               </h2>
@@ -1572,7 +1572,7 @@ export default function AdminConsoleClient({
                       <div className="font-medium text-ink-1 flex items-center gap-1.5">
                         <span>{r.company_name}</span>
                         <ArrowRight className="w-3.5 h-3.5 text-ink-3" />
-                        <span className="capitalize text-[#165144] dark:text-[#41B784] font-semibold">
+                        <span className="capitalize text-brand font-semibold">
                           {r.requested_plan}
                         </span>
                       </div>
@@ -1609,7 +1609,7 @@ export default function AdminConsoleClient({
           <section className="rounded-2xl bg-surface-1 border border-line overflow-hidden">
             <div className="px-5 py-4 border-b border-line bg-surface-2/40 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <FileWarning className="w-4 h-4 text-[#DD5555]" />
+                <FileWarning className="w-4 h-4 text-err" />
                 <h2 className="text-sm font-semibold text-ink-1">
                   Failed &amp; In-Flight OCR Jobs ({problemDocs.length})
                 </h2>
@@ -1649,8 +1649,8 @@ export default function AdminConsoleClient({
                           <span
                             className={`inline-flex px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase ${
                               d.status === 'failed'
-                                ? 'bg-[#DD5555]/15 text-[#b83232] dark:text-[#FCA5A5]'
-                                : 'bg-[#EFC352]/18 text-amber-800 dark:text-[#EFC352]'
+                                ? 'bg-err-solid/15 text-err'
+                                : 'bg-[#EFC352]/18 text-warn'
                             }`}
                           >
                             {d.status}
@@ -1681,7 +1681,7 @@ export default function AdminConsoleClient({
           <section className="rounded-2xl bg-surface-1 border border-line overflow-hidden">
             <div className="px-5 py-4 border-b border-line bg-surface-2/40 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Ship className="w-4 h-4 text-[#165144] dark:text-[#41B784]" />
+                <Ship className="w-4 h-4 text-brand" />
                 <h2 className="text-sm font-semibold text-ink-1">
                   Recent Global Shipments ({shipments.length})
                 </h2>
@@ -1757,7 +1757,7 @@ export default function AdminConsoleClient({
         <section className="rounded-2xl bg-surface-1 border border-line overflow-hidden">
           <div className="px-5 py-4 border-b border-line bg-surface-2/40 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-start gap-2.5">
-              <FlaskConical className="w-4 h-4 text-[#165144] dark:text-[#41B784] mt-0.5 shrink-0" />
+              <FlaskConical className="w-4 h-4 text-brand mt-0.5 shrink-0" />
               <div>
                 <h2 className="text-sm font-semibold text-ink-1">
                   Admin Testing &amp; Sandbox Panel ({sandboxCompanies.length})
@@ -1769,7 +1769,7 @@ export default function AdminConsoleClient({
             </div>
             <Link
               href="/onboarding"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0b1612] text-xs font-semibold transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-brand hover:bg-brand-hover text-brand-fg text-xs font-semibold transition-colors"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>New Test Workspace</span>
@@ -1812,7 +1812,7 @@ export default function AdminConsoleClient({
                       onClick={() => void openSandboxWorkspace(c.id)}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-2 hover:bg-surface-1 border border-line-strong text-xs font-semibold text-ink-1 transition-colors"
                     >
-                      <ArrowUpRight className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784]" />
+                      <ArrowUpRight className="w-3.5 h-3.5 text-brand" />
                       <span>Open Test Workspace</span>
                     </button>
 
@@ -1821,7 +1821,7 @@ export default function AdminConsoleClient({
                       onClick={() => setEditingCompanyId(c.id)}
                       className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-line-strong bg-surface-1 hover:bg-surface-2 text-xs font-semibold text-ink-1 transition-colors"
                     >
-                      <Settings2 className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784]" />
+                      <Settings2 className="w-3.5 h-3.5 text-brand" />
                       <span>Manage</span>
                     </button>
 
@@ -1831,7 +1831,7 @@ export default function AdminConsoleClient({
                           type="button"
                           disabled={busyId === c.id}
                           onClick={() => void deleteSandboxCompany(c.id)}
-                          className="px-2.5 py-1.5 rounded-lg bg-[#DD5555] hover:bg-rose-600 text-white text-xs font-semibold transition-colors"
+                          className="px-2.5 py-1.5 rounded-lg bg-err-solid hover:bg-rose-600 text-white text-xs font-semibold transition-colors"
                         >
                           Confirm Delete
                         </button>
@@ -1847,7 +1847,7 @@ export default function AdminConsoleClient({
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(c.id)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#DD5555]/35 bg-[#DD5555]/10 hover:bg-[#DD5555]/20 text-[#b83232] dark:text-[#FCA5A5] text-xs font-semibold transition-colors"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#DD5555]/35 bg-err-solid/10 hover:bg-err-solid/20 text-err text-xs font-semibold transition-colors"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                         <span>Delete</span>
@@ -1868,7 +1868,7 @@ export default function AdminConsoleClient({
         <section className="rounded-2xl bg-surface-1 border border-line overflow-hidden">
           <div className="px-5 py-4 border-b border-line bg-surface-2/40 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <History className="w-4 h-4 text-[#165144] dark:text-[#41B784]" />
+              <History className="w-4 h-4 text-brand" />
               <h2 className="text-sm font-semibold text-ink-1">
                 Cross-Tenant Audit Stream ({filteredAudits.length})
               </h2>
@@ -1890,7 +1890,7 @@ export default function AdminConsoleClient({
                 onClick={exportAuditsCsv}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-line-strong bg-surface-1 hover:bg-surface-2 text-xs font-semibold text-ink-1 disabled:opacity-50"
               >
-                <Download className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784]" />
+                <Download className="w-3.5 h-3.5 text-brand" />
                 <span>Export CSV</span>
               </button>
             </div>
@@ -1921,7 +1921,7 @@ export default function AdminConsoleClient({
                         {formatDhakaDate(a.created_at)}
                       </td>
                       <td className="px-4 py-3 font-medium text-ink-1">{a.company_name}</td>
-                      <td className="px-4 py-3 font-mono text-[#165144] dark:text-[#41B784]">
+                      <td className="px-4 py-3 font-mono text-brand">
                         {a.action}
                       </td>
                       <td className="px-4 py-3 font-mono text-ink-2">{a.entity}</td>
