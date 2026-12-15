@@ -15,6 +15,8 @@ vi.mock('@/lib/auth/demo', () => ({
 
 import { POST as postWebSearch } from '@/app/api/web-search/route';
 import { POST as postOcr } from '@/app/api/ocr/route';
+
+const PNG_BYTES = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d]);
 import { buildEffectiveQuery } from '@/lib/search/google';
 
 const AUTH_CTX = {
@@ -192,9 +194,19 @@ describe('Google Web Search & Bengali OCR APIs', () => {
     expect(json.error.code).toBe('invalid_language');
   });
 
+  it('POST /api/ocr rejects files whose bytes are not a real PDF/JPEG/PNG/WebP', async () => {
+    const form = new FormData();
+    form.append('file', new Blob(['MZ fake executable'], { type: 'image/png' }), 'invoice.png');
+    form.append('lang', 'eng');
+    const res = await postOcr(new Request('http://localhost/api/ocr', { method: 'POST', body: form }));
+    const json = await res.json();
+    expect(res.status).toBe(400);
+    expect(json.error.code).toBe('unsupported_type');
+  });
+
   it('POST /api/ocr returns 503 when worker is unconfigured in live mode', async () => {
     const form = new FormData();
-    form.append('file', new Blob(['fake-png'], { type: 'image/png' }), 'invoice.png');
+    form.append('file', new Blob([PNG_BYTES], { type: 'image/png' }), 'invoice.png');
     form.append('lang', 'ben');
 
     const res = await postOcr(new Request('http://localhost/api/ocr', { method: 'POST', body: form }));
@@ -223,7 +235,7 @@ describe('Google Web Search & Bengali OCR APIs', () => {
     global.fetch = fetchMock as unknown as typeof fetch;
 
     const form = new FormData();
-    form.append('file', new Blob(['\x89PNG\r\n\x1a\n'], { type: 'image/png' }), 'bangla-invoice.png');
+    form.append('file', new Blob([PNG_BYTES], { type: 'image/png' }), 'bangla-invoice.png');
     form.append('lang', 'eng+ben');
 
     const res = await postOcr(new Request('http://localhost/api/ocr', { method: 'POST', body: form }));

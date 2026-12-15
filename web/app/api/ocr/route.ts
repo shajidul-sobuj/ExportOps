@@ -7,6 +7,7 @@ import {
   detectBakeoffDocId,
   truthRecordToParsedDoc,
 } from '@/lib/ocr/bakeoff-fixtures';
+import { detectMimeFromMagicBytes } from '@/lib/documents/constants';
 
 const MAX_BYTES = 10 * 1024 * 1024; // 10 MB
 export const maxDuration = 60;
@@ -73,6 +74,16 @@ export async function POST(request: Request) {
   if (mime && !ALLOWED_MIME.has(mime)) {
     return NextResponse.json(
       { error: { code: 'unsupported_type', message: `Unsupported file type: ${mime}` } },
+      { status: 400 }
+    );
+  }
+
+  // Trust the bytes, not the declared type (IMPLEMENTATION.md §7.2): reject anything that is not
+  // really a PDF, JPEG, PNG or WebP before it reaches the worker.
+  const header = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+  if (!detectMimeFromMagicBytes(header)) {
+    return NextResponse.json(
+      { error: { code: 'unsupported_type', message: 'This file is not a valid PDF, JPEG, PNG or WebP.' } },
       { status: 400 }
     );
   }
