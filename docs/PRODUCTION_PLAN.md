@@ -56,7 +56,7 @@ Deadline that shapes the order: **showcase at DIU Ashulia, 25–26 Dec 2026 (10 
 - **Security pass:** a `security-review` of auth, uploads and admin routes; check signed-URL lifetimes and the upload magic-byte checks.
 
 ### Phase C — Premium polish (days 4–8)
-- **Full বাংলা interface** for workspace screens: dashboard, shipments, documents, Review Studio labels, bonds, notifications and settings. Every string goes through `t()`, and Bengali uses the Bengali font. Or hide the toggle until it's done (decision needed).
+- **Full বাংলা interface** for workspace screens. **Done (2026-12-15):** every workspace screen, tool page and map overlay; see DECISIONS.md, "Phase C: বাংলা interface", for what stays English. Native-speaker review still needed.
 - **First-run experience:**
   - A guided checklist on the dashboard (upload LC → create shipment → upload invoice/packing list → resolve findings → Bank Pack), with progress saved per company.
   - Better empty states with a "use sample documents" shortcut.

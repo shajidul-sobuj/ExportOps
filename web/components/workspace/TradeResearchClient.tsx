@@ -432,7 +432,7 @@ export default function TradeResearchClient({
                     <Icon className="w-4 h-4 shrink-0" />
                     <div className="min-w-0">
                       <div className="text-xs font-semibold truncate">{t(cat.label)}</div>
-                      <div className="text-[11px] opacity-75 truncate">{t(cat.hint)}</div>
+                      <div className="text-[11px] text-ink-2 truncate">{t(cat.hint)}</div>
                     </div>
                   </button>
                 );
@@ -587,7 +587,7 @@ export default function TradeResearchClient({
                     >
                       <div>
                         <div className="text-sm font-semibold font-bengali">{opt.label}</div>
-                        <div className="text-[11px] opacity-80">{t(opt.sub)}</div>
+                        <div className="text-[11px] text-ink-2">{t(opt.sub)}</div>
                       </div>
                       <code className="text-[11px] font-mono px-2 py-0.5 rounded bg-surface-1 border border-line text-ink-2">
                         {opt.id}

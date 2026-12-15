@@ -128,7 +128,7 @@ const bn = {
   'notif.status_demo': 'ডেমো',
   'notif.status_sync': 'অটো-সিঙ্ক',
   'notif.status_connecting': 'সংযোগ হচ্ছে',
-  'notif.bell_label': 'বিজ্ঞপ্তি, {count}টি অপঠিত ({status})',
+  'notif.bell_label': 'বিজ্ঞপ্তি, অপঠিত {count} ({status})',
   'notif.mark_all': 'সব পড়া',
   'notif.alert_settings': 'সতর্কতা সেটিংস',
   'notif.priority': 'অগ্রাধিকার',
