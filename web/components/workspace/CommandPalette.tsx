@@ -1,4 +1,6 @@
 'use client';
+import { useLanguage } from '@/components/domain/LanguageContext';
+import type { MessageKey } from '@/lib/i18n/translations';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -46,6 +48,13 @@ interface SearchApiResponse {
   };
 }
 
+const GROUP_KEYS: Record<'Navigation' | 'Shipments' | 'LCs' | 'Bonds & UDs', MessageKey> = {
+  Navigation: 'cmd.group_navigation',
+  Shipments: 'cmd.group_shipments',
+  LCs: 'cmd.group_lcs',
+  'Bonds & UDs': 'cmd.group_bonds',
+};
+
 export default function CommandPalette({
   open,
   onClose,
@@ -56,6 +65,7 @@ export default function CommandPalette({
   isPlatformAdmin: boolean;
 }) {
   const router = useRouter();
+  const { t: tr } = useLanguage();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(false);
@@ -66,72 +76,72 @@ export default function CommandPalette({
     const base: PaletteItem[] = [
       {
         id: 'nav-dashboard',
-        label: 'Dashboard',
-        sublabel: 'What is at risk this week',
+        label: tr('nav.dashboard'),
+        sublabel: tr('cmd.dashboard_sub'),
         href: '/dashboard',
         group: 'Navigation',
         icon: LayoutDashboard,
       },
       {
         id: 'nav-shipments',
-        label: 'Shipments',
-        sublabel: 'All export shipments & checks',
+        label: tr('nav.shipments'),
+        sublabel: tr('cmd.shipments_sub'),
         href: '/shipments',
         group: 'Navigation',
         icon: Ship,
       },
       {
         id: 'nav-documents',
-        label: 'Document Hub',
-        sublabel: 'All uploaded invoices, packing lists & LCs',
+        label: tr('nav.documents'),
+        sublabel: tr('cmd.docs_sub'),
         href: '/documents',
         group: 'Navigation',
         icon: Files,
       },
       {
         id: 'nav-new-shipment',
-        label: 'New Shipment',
-        sublabel: 'Create a shipment workspace',
+        label: tr('nav.new_shipment'),
+        sublabel: tr('cmd.new_sub'),
         href: '/shipments/new',
         group: 'Navigation',
         icon: PackagePlus,
       },
       {
         id: 'nav-bonds',
-        label: 'BondIQ — LCs & Bonds',
-        sublabel: 'LC tolerance balances & UD ledger',
+        label: tr('header.bondiq'),
+        sublabel: tr('cmd.bonds_sub'),
         href: '/bonds',
         group: 'Navigation',
         icon: Landmark,
       },
       {
         id: 'nav-research',
-        label: 'Trade Research & Bengali OCR',
-        sublabel: 'Google Web Search & Tesseract EN + বাংলা OCR',
+        label: tr('header.research'),
+        sublabel: tr('cmd.research_sub'),
         href: '/research',
         group: 'Navigation',
         icon: ScanText,
       },
       {
         id: 'nav-notifications',
-        label: 'Notifications',
-        sublabel: 'Deadline & discrepancy alerts',
+        label: tr('nav.notifications'),
+        sublabel: tr('cmd.notif_sub'),
         href: '/notifications',
         group: 'Navigation',
         icon: Bell,
       },
       {
         id: 'nav-settings',
-        label: 'Settings',
-        sublabel: 'Company, team members & plan usage',
+        label: tr('nav.settings'),
+        sublabel: tr('cmd.settings_sub'),
         href: '/settings',
         group: 'Navigation',
         icon: SlidersHorizontal,
       },
       {
         id: 'nav-help',
-        label: 'Help & Guides',
-        sublabel: 'Photo tips, rules & Bengali docs',
+        label: tr('cmd.help'),
+        sublabel: tr('cmd.help_sub'),
         href: '/help',
         group: 'Navigation',
         icon: BookOpen,
@@ -140,15 +150,15 @@ export default function CommandPalette({
     if (isPlatformAdmin) {
       base.push({
         id: 'nav-admin',
-        label: 'Platform Admin Console',
-        sublabel: 'Metrics, plans & upgrade requests',
+        label: tr('header.admin'),
+        sublabel: tr('cmd.admin_sub'),
         href: '/admin',
         group: 'Navigation',
         icon: ShieldCheck,
       });
     }
     return base;
-  }, [isPlatformAdmin]);
+  }, [isPlatformAdmin, tr]);
 
   // Reset state and focus input when opened
   useEffect(() => {
@@ -186,7 +196,7 @@ export default function CommandPalette({
           next.push({
             id: `ship-${s.id}`,
             label: s.reference,
-            sublabel: s.buyer_name ?? 'No buyer set',
+            sublabel: s.buyer_name ?? tr('cmd.no_buyer'),
             href: `/shipments/${s.id}`,
             group: 'Shipments',
             icon: Ship,
@@ -197,7 +207,7 @@ export default function CommandPalette({
           next.push({
             id: `lc-${l.id}`,
             label: l.lc_number,
-            sublabel: l.applicant_name ?? 'Applicant not set',
+            sublabel: l.applicant_name ?? tr('bonds.applicant_not_set'),
             href: `/bonds/lc/${l.id}`,
             group: 'LCs',
             icon: Landmark,
@@ -228,7 +238,7 @@ export default function CommandPalette({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [open, query]);
+  }, [open, query, tr]);
 
   const filteredNav = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -270,7 +280,7 @@ export default function CommandPalette({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Quick search and navigation"
+      aria-label={tr('cmd.dialog_label')}
       className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-start justify-center pt-[12vh] px-4"
       onClick={onClose}
     >
@@ -291,13 +301,13 @@ export default function CommandPalette({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Search shipment ref, buyer, LC number, UD, or jump to a page..."
+            placeholder={tr('cmd.placeholder')}
             className="flex-1 bg-transparent text-sm text-ink-1 placeholder:text-ink-3/70 focus:outline-none"
           />
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close search"
+            aria-label={tr('cmd.close')}
             className="p-1 rounded-lg text-ink-3 hover:text-ink-1 hover:bg-surface-2"
           >
             <X className="w-4 h-4" />
@@ -308,7 +318,7 @@ export default function CommandPalette({
         <div className="max-h-[55vh] overflow-y-auto p-2 space-y-3">
           {allItems.length === 0 ? (
             <div className="py-10 text-center text-xs text-ink-3">
-              No shipments, LCs, bonds, or pages match &ldquo;{query}&rdquo;.
+              {tr('cmd.no_match', { query })}
             </div>
           ) : (
             groupedOrder.map((group) => {
@@ -317,7 +327,7 @@ export default function CommandPalette({
               return (
                 <div key={group} className="space-y-1">
                   <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-widest text-ink-3">
-                    {group}
+                    {tr(GROUP_KEYS[group])}
                   </div>
                   {itemsInGroup.map((item) => {
                     const globalIdx = allItems.indexOf(item);
@@ -384,20 +394,20 @@ export default function CommandPalette({
               <kbd className="px-1.5 py-0.5 rounded bg-surface-1 border border-line font-mono text-[10px]">
                 ↑↓
               </kbd>
-              <span>navigate</span>
+              <span>{tr('cmd.navigate')}</span>
             </span>
             <span className="inline-flex items-center gap-1">
               <kbd className="px-1.5 py-0.5 rounded bg-surface-1 border border-line font-mono text-[10px]">
                 <CornerDownLeft className="w-2.5 h-2.5 inline" />
               </kbd>
-              <span>open</span>
+              <span>{tr('cmd.open')}</span>
             </span>
           </div>
           <span className="inline-flex items-center gap-1">
             <kbd className="px-1.5 py-0.5 rounded bg-surface-1 border border-line font-mono text-[10px]">
               Esc
             </kbd>
-            <span>close</span>
+            <span>{tr('cmd.close_hint')}</span>
           </span>
         </div>
       </div>

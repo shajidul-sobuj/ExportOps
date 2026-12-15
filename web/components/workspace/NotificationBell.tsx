@@ -1,4 +1,6 @@
 'use client';
+import { useLanguage } from '@/components/domain/LanguageContext';
+import type { MessageKey } from '@/lib/i18n/translations';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -37,21 +39,21 @@ import { useRealtime, type LiveAlertItem } from '@/components/workspace/Realtime
 
 type BellTab = 'all' | 'unread' | 'critical';
 
-function alertDestination(a: LiveAlertItem): { href: string; cta: string } {
+function alertDestination(a: LiveAlertItem): { href: string; cta: MessageKey } {
   if (a.href) {
-    if (a.href.includes('tab=billing')) return { href: a.href, cta: 'Review billing' };
-    if (a.href.includes('tab=operations')) return { href: a.href, cta: 'Inspect OCR' };
-    if (a.href.includes('tab=audit')) return { href: a.href, cta: 'View audit' };
-    return { href: a.href, cta: 'Open' };
+    if (a.href.includes('tab=billing')) return { href: a.href, cta: 'notif.cta.review_billing' };
+    if (a.href.includes('tab=operations')) return { href: a.href, cta: 'notif.cta.inspect_ocr' };
+    if (a.href.includes('tab=audit')) return { href: a.href, cta: 'notif.cta.view_audit' };
+    return { href: a.href, cta: 'notif.cta.open' };
   }
-  if (a.document_id) return { href: `/documents/${a.document_id}/review`, cta: 'Review doc' };
-  if (a.shipment_id) return { href: `/shipments/${a.shipment_id}`, cta: 'Open shipment' };
-  if (a.lc_id) return { href: `/bonds/lc/${a.lc_id}`, cta: 'View LC' };
-  if (a.bond_entry_id) return { href: `/bonds/entry/${a.bond_entry_id}`, cta: 'View bond' };
+  if (a.document_id) return { href: `/documents/${a.document_id}/review`, cta: 'notif.cta.review_document' };
+  if (a.shipment_id) return { href: `/shipments/${a.shipment_id}`, cta: 'notif.cta.open_shipment' };
+  if (a.lc_id) return { href: `/bonds/lc/${a.lc_id}`, cta: 'notif.cta.view_lc' };
+  if (a.bond_entry_id) return { href: `/bonds/entry/${a.bond_entry_id}`, cta: 'notif.cta.view_bond' };
   if (a.kind === 'billing_update' || a.kind === 'plan_updated' || a.kind === 'team_update') {
-    return { href: '/settings', cta: 'Open settings' };
+    return { href: '/settings', cta: 'notif.cta.open_settings' };
   }
-  return { href: '/notifications', cta: 'Details' };
+  return { href: '/notifications', cta: 'notif.cta.details' };
 }
 
 function kindIcon(kind: string): LucideIcon {
@@ -92,6 +94,7 @@ export default function NotificationBell({
 }: {
   hideSettingsLink?: boolean;
 } = {}) {
+  const { t, locale } = useLanguage();
   const {
     alerts,
     unreadCount,
@@ -154,12 +157,12 @@ export default function NotificationBell({
 
   const statusLabel =
     status === 'live'
-      ? 'Live'
+      ? t('notif.status_live')
       : status === 'demo'
-        ? 'Demo'
+        ? t('notif.status_demo')
         : status === 'polling'
-          ? 'Auto-sync'
-          : 'Connecting';
+          ? t('notif.status_sync')
+          : t('notif.status_connecting');
 
   const nowDate = useMemo(() => new Date(nowTick), [nowTick]);
 
@@ -173,7 +176,7 @@ export default function NotificationBell({
           if (next) void refreshNotifications();
         }}
         aria-expanded={open}
-        aria-label={`Notifications, ${unreadCount} unread (${statusLabel})`}
+        aria-label={t('notif.bell_label', { count: unreadCount, status: statusLabel })}
         className={`relative p-2 rounded-lg transition-colors ${
           open
             ? 'bg-surface-2 text-ink-1'
@@ -198,7 +201,7 @@ export default function NotificationBell({
           {/* Header */}
           <div className="px-4 py-3 border-b border-line bg-surface-1 flex items-center justify-between gap-2 text-xs">
             <span className="font-semibold text-ink-1 flex items-center gap-2 min-w-0">
-              <span>Notifications</span>
+              <span>{t('notif.title')}</span>
               <span
                 className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md font-mono text-[10px] font-semibold uppercase ${
                   status === 'live'
@@ -216,8 +219,8 @@ export default function NotificationBell({
                 type="button"
                 onClick={() => void refreshNotifications()}
                 disabled={refreshing}
-                title="Refresh notifications"
-                aria-label="Refresh notifications"
+                title={t('notif.refresh')}
+                aria-label={t('notif.refresh')}
                 className="p-1 rounded-md text-ink-3 hover:text-ink-1 hover:bg-surface-2 transition-colors disabled:opacity-50"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
@@ -229,15 +232,15 @@ export default function NotificationBell({
                   className="inline-flex items-center gap-1 text-brand hover:underline font-medium"
                 >
                   <CheckCheck className="w-3.5 h-3.5" />
-                  <span>Mark all</span>
+                  <span>{t('notif.mark_all')}</span>
                 </button>
               )}
               {!hideSettingsLink && (
                 <Link
                   href="/settings"
                   onClick={() => setOpen(false)}
-                  title="Alert settings"
-                  aria-label="Alert settings"
+                  title={t('notif.alert_settings')}
+                  aria-label={t('notif.alert_settings')}
                   className="p-1 rounded-md text-ink-3 hover:text-ink-1 hover:bg-surface-2 transition-colors"
                 >
                   <Settings className="w-3.5 h-3.5" />
@@ -251,9 +254,9 @@ export default function NotificationBell({
             <div className="inline-flex items-center gap-1 rounded-lg bg-surface-1 border border-line p-0.5 text-[11px]">
               {(
                 [
-                  { id: 'all', label: 'All', count: alerts.length },
-                  { id: 'unread', label: 'Unread', count: unreadCount },
-                  { id: 'critical', label: 'Priority', count: criticalCount },
+                  { id: 'all', label: t('filter.all'), count: alerts.length },
+                  { id: 'unread', label: t('notif.unread'), count: unreadCount },
+                  { id: 'critical', label: t('notif.priority'), count: criticalCount },
                 ] as const
               ).map((item) => {
                 const active = tab === item.id;
@@ -287,7 +290,7 @@ export default function NotificationBell({
                     void enableBrowserAlerts();
                   }
                 }}
-                title={browserAlertsEnabled ? 'Pause desktop alerts' : 'Enable desktop alerts'}
+                title={browserAlertsEnabled ? t('notif.pause_desktop') : t('notif.enable_desktop')}
                 className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium border transition-colors ${
                   browserAlertsEnabled
                     ? 'border-brand/30 bg-brand/10 text-brand'
@@ -297,12 +300,12 @@ export default function NotificationBell({
                 {browserAlertsEnabled ? (
                   <>
                     <BellRing className="w-3 h-3" />
-                    <span>Desktop On</span>
+                    <span>{t('notif.desktop_on')}</span>
                   </>
                 ) : (
                   <>
                     <BellOff className="w-3 h-3" />
-                    <span>Desktop</span>
+                    <span>{t('notif.desktop_short')}</span>
                   </>
                 )}
               </button>
@@ -318,10 +321,10 @@ export default function NotificationBell({
                 </div>
                 <p className="text-xs font-medium text-ink-2">
                   {tab === 'unread'
-                    ? 'All caught up — zero unread notifications.'
+                    ? t('notif.caught_up')
                     : tab === 'critical'
-                      ? 'No high-priority warnings or errors right now.'
-                      : 'No notifications yet. Live events appear here automatically.'}
+                      ? t('notif.no_priority')
+                      : t('notif.none_yet')}
                 </p>
               </div>
             ) : (
@@ -378,7 +381,7 @@ export default function NotificationBell({
                           ) : (
                             <AlertTriangle className="w-3 h-3 text-warn" />
                           )}
-                          <span className="capitalize">{a.severity}</span>
+                          <span className="capitalize">{t(a.severity === 'error' ? 'severity.error' : a.severity === 'warning' ? 'severity.warning' : 'severity.info')}</span>
                         </span>
                         <span>&middot;</span>
                         <time
@@ -386,13 +389,13 @@ export default function NotificationBell({
                           title={formatDhakaDateTime(a.created_at)}
                           className="font-mono tabular-nums"
                         >
-                          {formatRelativeDhakaTime(a.created_at, nowDate)}
+                          {formatRelativeDhakaTime(a.created_at, nowDate, locale)}
                         </time>
                         {a.due_date && (
                           <>
                             <span>&middot;</span>
                             <span className="font-mono tabular-nums text-warn">
-                              Due {formatDhakaDate(a.due_date)}
+                              {t('notif.due', { date: formatDhakaDate(a.due_date) })}
                             </span>
                           </>
                         )}
@@ -404,7 +407,7 @@ export default function NotificationBell({
                           }}
                           className="ml-auto inline-flex items-center gap-0.5 font-medium text-brand hover:underline"
                         >
-                          <span>{dest.cta}</span>
+                          <span>{t(dest.cta)}</span>
                           <ArrowUpRight className="w-3 h-3" />
                         </Link>
                       </div>
@@ -417,8 +420,8 @@ export default function NotificationBell({
                         if (isUnread) void markRead(a.id);
                         else void markUnread(a.id);
                       }}
-                      title={isUnread ? 'Mark as read' : 'Mark as unread'}
-                      aria-label={isUnread ? 'Mark as read' : 'Mark as unread'}
+                      title={isUnread ? t('notif.mark_read') : t('notif.mark_unread')}
+                      aria-label={isUnread ? t('notif.mark_read') : t('notif.mark_unread')}
                       className={`p-1 rounded-md shrink-0 transition-colors ${
                         isUnread
                           ? 'text-brand hover:bg-surface-1'
@@ -439,14 +442,14 @@ export default function NotificationBell({
 
           <div className="px-4 py-2.5 border-t border-line bg-surface-2/60 flex items-center justify-between text-xs">
             <span className="text-[11px] text-ink-3 font-mono tabular-nums">
-              {visibleAlerts.length} {tab === 'all' ? 'total' : tab}
+              {t(tab === 'all' ? 'notif.count_total' : tab === 'unread' ? 'notif.count_unread' : 'notif.count_critical', { count: visibleAlerts.length })}
             </span>
             <Link
               href="/notifications"
               onClick={() => setOpen(false)}
               className="font-semibold text-brand hover:underline"
             >
-              Open Notification Center →
+              {t('notif.open_center')}
             </Link>
           </div>
         </div>

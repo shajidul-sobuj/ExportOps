@@ -1,4 +1,6 @@
 'use client';
+import { useLanguage } from '@/components/domain/LanguageContext';
+import type { MessageKey } from '@/lib/i18n/translations';
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -49,41 +51,47 @@ export interface NotificationRow extends LiveAlertItem {
 type FilterTab = 'all' | 'unread' | 'priority' | 'info';
 
 const BUCKET_ORDER: TimeBucket[] = ['Today', 'Yesterday', 'This Week', 'Earlier'];
-
-const KIND_META: Record<string, { label: string; icon: LucideIcon }> = {
-  lc_expiry: { label: 'LC expiry', icon: Landmark },
-  latest_shipment: { label: 'Latest shipment', icon: Ship },
-  shipment_created: { label: 'New shipment', icon: Ship },
-  shipment_updated: { label: 'Shipment update', icon: Ship },
-  bond_expiry: { label: 'Bond expiry', icon: Scale },
-  bond_low: { label: 'Bond balance low', icon: Scale },
-  doc_missing: { label: 'Missing document', icon: FileWarning },
-  document_ready: { label: 'Ready for review', icon: FileSearch2 },
-  document_confirmed: { label: 'Document confirmed', icon: FileCheck2 },
-  document_failed: { label: 'Could not read', icon: FileWarning },
-  errors_open: { label: 'Open errors', icon: AlertOctagon },
-  discrepancy_found: { label: 'Discrepancy', icon: AlertOctagon },
-  billing_update: { label: 'Billing', icon: CreditCard },
-  plan_updated: { label: 'Plan update', icon: CreditCard },
-  team_update: { label: 'Team', icon: Users },
-  platform_event: { label: 'Platform event', icon: ShieldCheck },
+const BUCKET_KEYS: Record<TimeBucket, MessageKey> = {
+  Today: 'time.today',
+  Yesterday: 'time.yesterday',
+  'This Week': 'notif.this_week',
+  Earlier: 'time.earlier',
 };
 
-function destinationFor(a: NotificationRow): { href: string; cta: string } {
+const KIND_META: Record<string, { label: MessageKey; icon: LucideIcon }> = {
+  lc_expiry: { label: 'notif.kind.lc_expiry', icon: Landmark },
+  latest_shipment: { label: 'notif.kind.latest_shipment', icon: Ship },
+  shipment_created: { label: 'notif.kind.shipment_created', icon: Ship },
+  shipment_updated: { label: 'notif.kind.shipment_updated', icon: Ship },
+  bond_expiry: { label: 'notif.kind.bond_expiry', icon: Scale },
+  bond_low: { label: 'notif.kind.bond_low', icon: Scale },
+  doc_missing: { label: 'notif.kind.doc_missing', icon: FileWarning },
+  document_ready: { label: 'notif.kind.document_ready', icon: FileSearch2 },
+  document_confirmed: { label: 'notif.kind.document_confirmed', icon: FileCheck2 },
+  document_failed: { label: 'notif.kind.document_failed', icon: FileWarning },
+  errors_open: { label: 'notif.kind.errors_open', icon: AlertOctagon },
+  discrepancy_found: { label: 'notif.kind.discrepancy_found', icon: AlertOctagon },
+  billing_update: { label: 'notif.kind.billing_update', icon: CreditCard },
+  plan_updated: { label: 'notif.kind.plan_updated', icon: CreditCard },
+  team_update: { label: 'notif.kind.team_update', icon: Users },
+  platform_event: { label: 'notif.kind.platform_event', icon: ShieldCheck },
+};
+
+function destinationFor(a: NotificationRow): { href: string; cta: MessageKey } {
   if (a.href) {
-    if (a.href.includes('tab=billing')) return { href: a.href, cta: 'Review billing' };
-    if (a.href.includes('tab=operations')) return { href: a.href, cta: 'Open' };
-    if (a.href.includes('tab=audit')) return { href: a.href, cta: 'View audit' };
-    return { href: a.href, cta: 'Open' };
+    if (a.href.includes('tab=billing')) return { href: a.href, cta: 'notif.cta.review_billing' };
+    if (a.href.includes('tab=operations')) return { href: a.href, cta: 'notif.cta.open' };
+    if (a.href.includes('tab=audit')) return { href: a.href, cta: 'notif.cta.view_audit' };
+    return { href: a.href, cta: 'notif.cta.open' };
   }
-  if (a.document_id) return { href: `/documents/${a.document_id}/review`, cta: 'Review document' };
-  if (a.shipment_id) return { href: `/shipments/${a.shipment_id}`, cta: 'Open shipment' };
-  if (a.lc_id) return { href: `/bonds/lc/${a.lc_id}`, cta: 'View LC' };
-  if (a.bond_entry_id) return { href: `/bonds/entry/${a.bond_entry_id}`, cta: 'View bond' };
+  if (a.document_id) return { href: `/documents/${a.document_id}/review`, cta: 'notif.cta.review_document' };
+  if (a.shipment_id) return { href: `/shipments/${a.shipment_id}`, cta: 'notif.cta.open_shipment' };
+  if (a.lc_id) return { href: `/bonds/lc/${a.lc_id}`, cta: 'notif.cta.view_lc' };
+  if (a.bond_entry_id) return { href: `/bonds/entry/${a.bond_entry_id}`, cta: 'notif.cta.view_bond' };
   if (a.kind === 'billing_update' || a.kind === 'plan_updated' || a.kind === 'team_update') {
-    return { href: '/settings', cta: 'Open settings' };
+    return { href: '/settings', cta: 'notif.cta.open_settings' };
   }
-  return { href: '/dashboard', cta: 'Open dashboard' };
+  return { href: '/dashboard', cta: 'notif.cta.open_dashboard' };
 }
 
 export default function NotificationsClient({
@@ -91,6 +99,7 @@ export default function NotificationsClient({
 }: {
   initialAlerts: NotificationRow[];
 }) {
+  const { t, locale } = useLanguage();
   const {
     alerts: liveAlerts,
     hasLoaded,
@@ -164,7 +173,7 @@ export default function NotificationsClient({
       if (activeTab === 'info' && a.severity !== 'info') return false;
       if (kindFilter !== 'all' && a.kind !== kindFilter) return false;
       if (q) {
-        const metaLabel = KIND_META[a.kind]?.label ?? a.kind;
+        const metaLabel = KIND_META[a.kind] ? t(KIND_META[a.kind].label) : a.kind;
         const haystack = `${a.message} ${metaLabel} ${a.severity}`.toLowerCase();
         if (!haystack.includes(q)) return false;
       }
@@ -208,35 +217,35 @@ export default function NotificationsClient({
 
   const kindOptions = useMemo(() => {
     const kinds = new Set(alerts.map((a) => a.kind));
-    return Array.from(kinds).sort((a, b) => (KIND_META[a]?.label ?? a).localeCompare(KIND_META[b]?.label ?? b));
+    return Array.from(kinds).sort((a, b) => (KIND_META[a] ? t(KIND_META[a].label) : a).localeCompare(KIND_META[b] ? t(KIND_META[b].label) : b));
   }, [alerts]);
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Notifications"
-        description="Deadlines, documents ready for review and problems found. The daily digest goes out at 09:00 Dhaka time."
+        title={t('notif.title')}
+        description={t('notif.desc')}
         meta={
           <span className="inline-flex items-center gap-1.5 text-xs text-ink-3">
             <Dot tone={status === 'live' ? 'ok' : status === 'connecting' ? 'warn' : 'neutral'} />
-            {status === 'live' ? 'Live updates on' : status === 'polling' ? 'Checking every minute' : status === 'demo' ? 'Demo data' : 'Connecting…'}
+            {status === 'live' ? t('notif.live_on') : status === 'polling' ? t('notif.polling') : status === 'demo' ? t('notif.demo_data') : t('notif.connecting')}
           </span>
         }
         actions={
           <>
-            <Button variant="ghost" onClick={() => void refreshNotifications()} disabled={refreshing} aria-label="Refresh notifications">
+            <Button variant="ghost" onClick={() => void refreshNotifications()} disabled={refreshing} aria-label={t('notif.refresh')}>
               <RefreshCw className={cn('h-4 w-4', refreshing && 'animate-spin')} aria-hidden="true" />
-              <span className="hidden sm:inline">Refresh</span>
+              <span className="hidden sm:inline">{t('action.refresh')}</span>
             </Button>
             {browserAlertsSupported && (
               <Button onClick={() => (browserAlertsEnabled ? disableBrowserAlerts() : void enableBrowserAlerts())}>
                 {browserAlertsEnabled ? <BellOff className="h-4 w-4" aria-hidden="true" /> : <BellRing className="h-4 w-4" aria-hidden="true" />}
-                {browserAlertsEnabled ? 'Turn off desktop alerts' : 'Desktop alerts'}
+                {browserAlertsEnabled ? t('notif.desktop_off') : t('notif.desktop')}
               </Button>
             )}
             <Button variant="primary" onClick={() => void handleMarkAllRead()} disabled={stats.unread === 0}>
               <CheckCheck className="h-4 w-4" aria-hidden="true" />
-              Mark all read
+              {t('notif.mark_all_read')}
             </Button>
           </>
         }
@@ -245,23 +254,23 @@ export default function NotificationsClient({
       <Card className="overflow-hidden">
         <div className="flex flex-col gap-3 border-b border-line p-4 lg:flex-row lg:items-center lg:justify-between">
           <FilterChips
-            label="Filter notifications"
+            label={t('notif.filter')}
             value={activeTab}
             onChange={setActiveTab}
             options={[
-              { value: 'all', label: 'All', count: stats.total },
-              { value: 'unread', label: 'Unread', count: stats.unread },
-              { value: 'priority', label: 'Needs action', count: stats.priority },
-              { value: 'info', label: 'Updates', count: stats.total - stats.priority },
+              { value: 'all', label: t('filter.all'), count: stats.total },
+              { value: 'unread', label: t('notif.unread'), count: stats.unread },
+              { value: 'priority', label: t('notif.needs_action'), count: stats.priority },
+              { value: 'info', label: t('notif.updates'), count: stats.total - stats.priority },
             ]}
           />
           <div className="flex flex-col gap-2 sm:flex-row">
             <div className="sm:w-48">
-              <Select inputSize="sm" value={kindFilter} onChange={(e) => setKindFilter(e.target.value)} aria-label="Filter by kind">
-                <option value="all">All kinds</option>
+              <Select inputSize="sm" value={kindFilter} onChange={(e) => setKindFilter(e.target.value)} aria-label={t('notif.filter_kind')}>
+                <option value="all">{t('notif.all_kinds')}</option>
                 {kindOptions.map((k) => (
                   <option key={k} value={k}>
-                    {KIND_META[k]?.label ?? k}
+                    {KIND_META[k] ? t(KIND_META[k].label) : k}
                   </option>
                 ))}
               </Select>
@@ -273,8 +282,8 @@ export default function NotificationsClient({
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search notifications"
-                aria-label="Search notifications"
+                placeholder={t('notif.search')}
+                aria-label={t('notif.search')}
                 className="pl-9"
               />
             </div>
@@ -282,12 +291,12 @@ export default function NotificationsClient({
         </div>
 
         {alerts.length === 0 ? (
-          <EmptyState icon={Bell} title="Nothing yet" description="You will see LC and bond deadlines, documents ready for review and problems found here." />
+          <EmptyState icon={Bell} title={t('notif.empty_title')} description={t('notif.empty_desc')} />
         ) : grouped.length === 0 ? (
           <EmptyState
             compact
             icon={Search}
-            title="No notifications match these filters"
+            title={t('notif.no_match')}
             action={
               hasActiveFilters ? (
                 <Button
@@ -299,7 +308,7 @@ export default function NotificationsClient({
                     setSearchQuery('');
                   }}
                 >
-                  Clear filters
+                  {t('ships.clear_filters')}
                 </Button>
               ) : undefined
             }
@@ -311,11 +320,11 @@ export default function NotificationsClient({
                 id={`bucket-${group.bucket}`}
                 className="border-b border-line bg-surface-2/50 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-ink-3 sm:px-5"
               >
-                {group.bucket}
+                {t(BUCKET_KEYS[group.bucket])}
               </h2>
               <ul className="divide-y divide-line">
                 {group.items.map((a) => {
-                  const meta = KIND_META[a.kind] ?? { label: a.kind.replaceAll('_', ' '), icon: CircleDot };
+                  const meta = KIND_META[a.kind] ? { label: t(KIND_META[a.kind].label), icon: KIND_META[a.kind].icon } : { label: a.kind.replaceAll('_', ' '), icon: CircleDot };
                   const Icon = meta.icon;
                   const dest = destinationFor(a);
                   const isUnread = !a.read_at;
@@ -342,18 +351,18 @@ export default function NotificationsClient({
                           <span className={cn(a.severity !== 'info' && TONE_TEXT[tone], 'font-medium')}>{meta.label}</span>
                           <span aria-hidden="true">·</span>
                           <time dateTime={a.created_at} title={formatDhakaDateTime(a.created_at)} className="tabular-nums">
-                            {formatRelativeDhakaTime(a.created_at, nowDate)}
+                            {formatRelativeDhakaTime(a.created_at, nowDate, locale)}
                           </time>
                           {a.due_date && (
                             <>
                               <span aria-hidden="true">·</span>
                               <span className="inline-flex items-center gap-1 tabular-nums">
                                 <CalendarClock className="h-3 w-3" aria-hidden="true" />
-                                Due {formatDhakaDate(a.due_date)}
+                                {t('notif.due', { date: formatDhakaDate(a.due_date) })}
                               </span>
                             </>
                           )}
-                          <span className="text-brand sm:hidden">{dest.cta} →</span>
+                          <span className="text-brand sm:hidden">{t(dest.cta)} →</span>
                         </p>
                       </div>
                       <div className="relative z-10 flex shrink-0 items-start gap-1">
@@ -364,15 +373,15 @@ export default function NotificationsClient({
                               if (isUnread) void handleMarkRead(a.id);
                             }}
                           >
-                            {dest.cta}
+                            {t(dest.cta)}
                             <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                           </Link>
                         </Button>
                         <Button
                           size="icon-sm"
                           variant="ghost"
-                          aria-label={isUnread ? 'Mark as read' : 'Mark as unread'}
-                          title={isUnread ? 'Mark as read' : 'Mark as unread'}
+                          aria-label={isUnread ? t('notif.mark_read') : t('notif.mark_unread')}
+                          title={isUnread ? t('notif.mark_read') : t('notif.mark_unread')}
                           onClick={() => void (isUnread ? handleMarkRead(a.id) : handleMarkUnread(a.id))}
                         >
                           {isUnread ? <Check className="h-4 w-4" /> : <Dot tone="brand" />}
