@@ -387,10 +387,11 @@ function WorkspaceShellInner({
       {/* Desktop sidebar */}
       <aside
         className={cn(
-          'sticky top-0 hidden h-screen shrink-0 flex-col border-r border-line bg-surface-1 print:hidden lg:flex',
+          'hidden shrink-0 border-r border-line bg-surface-1 print:hidden lg:block',
           collapsed ? 'w-[60px]' : 'w-60'
         )}
       >
+        <div className="sticky top-0 flex h-screen flex-col">
         <div className={cn('flex h-14 items-center border-b border-line', collapsed ? 'justify-center px-2' : 'justify-between px-4')}>
           {!collapsed && (
             <Link href={homeHref} className="min-w-0" aria-label="ExportOps home">
@@ -409,6 +410,7 @@ function WorkspaceShellInner({
           </Tooltip>
         </div>
         {renderSidebar(collapsed)}
+        </div>
       </aside>
 
       {/* Mobile slide-over navigation */}

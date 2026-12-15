@@ -206,3 +206,22 @@ export function computeBondBalance(allowedQty: number, used: number) {
 function round2(n: number): number {
   return Math.round(n * 100) / 100;
 }
+
+/** Plain-language countdown for a deadline: "Today", "1 day", "5 days", "2 days late", or "—". */
+export function formatDaysLeft(days: number | null | undefined): string {
+  if (days === null || days === undefined || !Number.isFinite(days)) return '—';
+  if (days === 0) return 'Today';
+  if (days < 0) {
+    const late = Math.abs(days);
+    return `${late} day${late === 1 ? '' : 's'} late`;
+  }
+  return `${days} day${days === 1 ? '' : 's'}`;
+}
+
+/** Urgency tone for a deadline: overdue or ≤3 days is an error, ≤14 days a warning (IMPLEMENTATION.md §9.1, §10.1). */
+export function deadlineTone(days: number | null | undefined): 'err' | 'warn' | 'neutral' {
+  if (days === null || days === undefined || !Number.isFinite(days)) return 'neutral';
+  if (days <= 3) return 'err';
+  if (days <= 14) return 'warn';
+  return 'neutral';
+}
