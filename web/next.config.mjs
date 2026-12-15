@@ -10,14 +10,20 @@ function resolveSupabaseOrigin() {
 
 const SUPABASE_HOST = resolveSupabaseOrigin();
 
+const isDev = process.env.NODE_ENV !== 'production';
+
 const cspDirectives = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+  // 'unsafe-eval' is only needed by the dev server (React Refresh), never in production.
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}`,
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com data:",
   `img-src 'self' data: blob: ${SUPABASE_HOST} https://*.supabase.co`,
   "media-src 'self'",
-  `connect-src 'self' ${SUPABASE_HOST} https://*.supabase.co wss://*.supabase.co https://*.ingest.sentry.io`,
+  // Review Studio shows original PDFs from short-lived Supabase Storage signed URLs.
+  `frame-src 'self' ${SUPABASE_HOST} https://*.supabase.co`,
+  "object-src 'none'",
+  `connect-src 'self' ${SUPABASE_HOST} https://*.supabase.co wss://*.supabase.co https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.ingest.de.sentry.io`,
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",
