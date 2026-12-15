@@ -1,38 +1,20 @@
-'use client';
-
 import React from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { cn } from '@/lib/utils';
 
+/**
+ * Section wrapper for the public pages. Content is always visible: no scroll-triggered hiding, so
+ * it shows without JavaScript, in print and in full-page captures. A short fade plays on load
+ * (disabled under prefers-reduced-motion by globals.css).
+ */
 export default function Reveal({
   children,
-  className = '',
-  delayMs = 0,
-  y = 14,
+  className,
 }: {
   children: React.ReactNode;
   className?: string;
+  /** Kept for call-site compatibility; no longer used. */
   delayMs?: number;
   y?: number;
 }) {
-  const prefersReduced = useReducedMotion();
-
-  if (prefersReduced) {
-    return <div className={className}>{children}</div>;
-  }
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, y }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.12 }}
-      transition={{
-        duration: 0.55,
-        delay: delayMs / 1000,
-        ease: [0.22, 1, 0.36, 1],
-      }}
-      className={className}
-    >
-      {children}
-    </motion.div>
-  );
+  return <div className={cn('animate-fade-in', className)}>{children}</div>;
 }

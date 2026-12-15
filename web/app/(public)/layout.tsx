@@ -110,15 +110,6 @@ export default async function PublicLayout({ children }: { children: React.React
           <span>All timestamps in Asia/Dhaka (BST) · UTF-8 English &amp; বাংলা</span>
         </div>
 
-        {/* Waypoint-inspired Oversized Editorial Brand Watermark */}
-        <div
-          aria-hidden="true"
-          className="max-w-6xl mx-auto px-4 sm:px-6 pt-2 pb-1 select-none pointer-events-none overflow-hidden"
-        >
-          <div className="font-display font-extrabold tracking-tighter text-[clamp(3.2rem,13.5vw,9.5rem)] leading-[0.82] text-ink-1/[0.045] dark:text-white/[0.04] text-center uppercase">
-            EXPORTOPS
-          </div>
-        </div>
       </footer>
     </div>
   );

@@ -16,6 +16,7 @@ import Reveal from '@/components/public/Reveal';
 import IntroFilmPlayer from '@/components/public/IntroFilmPlayer';
 import MinimalShowcase from '@/components/public/MinimalShowcase';
 import FaqAccordion from '@/components/public/FaqAccordion';
+import { PLANS } from '@/lib/plans';
 
 const PILLARS = [
   {
@@ -64,26 +65,39 @@ const SECURITY_FACTS = [
   },
 ];
 
+// Limits mirror lib/plans.ts (PLANS); prices stay on /pricing until they are final.
 const PRICING_TEASER = [
   {
     name: 'Pilot',
     price: 'Free · 30 days',
-    subtitle: 'Evaluate with your real shipments',
-    limits: ['50 documents / month', '5 teammates', 'All 28 rules & Bank Pack PDF'],
+    subtitle: 'Try it with your real shipments',
+    limits: [
+      `${PLANS.pilot.shipmentsPerMonth} shipments / month`,
+      `${PLANS.pilot.docsPerMonth} documents / month`,
+      `${PLANS.pilot.seats} team seats · all 28 rules`,
+    ],
     highlight: false,
   },
   {
-    name: 'Standard',
-    price: 'BDT / USD monthly',
-    subtitle: 'For single-factory RMG export teams',
-    limits: ['300 documents / month', '15 teammates', 'Email (EN/বাংলা) + WhatsApp alerts'],
+    name: 'Starter',
+    price: 'Monthly plan',
+    subtitle: 'For exporters shipping regularly against LCs',
+    limits: [
+      `${PLANS.starter.shipmentsPerMonth} shipments / month`,
+      `${PLANS.starter.docsPerMonth} documents / month`,
+      `${PLANS.starter.seats} team seats · email & WhatsApp alerts`,
+    ],
     highlight: true,
   },
   {
     name: 'Growth',
-    price: 'Multi-factory scale',
-    subtitle: 'For garment groups & C&F operations',
-    limits: ['1,500 documents / month', 'Unlimited teammates', 'Multi-company switcher & invoices'],
+    price: 'Monthly plan',
+    subtitle: 'For factory groups and C&F agents',
+    limits: [
+      `${PLANS.growth.shipmentsPerMonth} shipments / month`,
+      `${PLANS.growth.docsPerMonth.toLocaleString('en-US')} documents / month`,
+      `${PLANS.growth.seats} team seats · multi-company switcher`,
+    ],
     highlight: false,
   },
 ];
