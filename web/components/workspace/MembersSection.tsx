@@ -47,9 +47,9 @@ interface MembersResponse {
 }
 
 function RoleIcon({ role }: { role: MemberRole }) {
-  if (role === 'owner') return <Crown className="w-3.5 h-3.5 text-amber-700 dark:text-[#EFC352]" aria-hidden="true" />;
-  if (role === 'admin') return <Shield className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784]" aria-hidden="true" />;
-  return <UserCheck className="w-3.5 h-3.5 text-sky-700 dark:text-sky-300" aria-hidden="true" />;
+  if (role === 'owner') return <Crown className="w-3.5 h-3.5 text-warn" aria-hidden="true" />;
+  if (role === 'admin') return <Shield className="w-3.5 h-3.5 text-brand" aria-hidden="true" />;
+  return <UserCheck className="w-3.5 h-3.5 text-info" aria-hidden="true" />;
 }
 
 export default function MembersSection({
@@ -230,10 +230,10 @@ export default function MembersSection({
   }
 
   return (
-    <section className="rounded-2xl bg-surface-1 border border-line-strong p-6 space-y-6">
+    <section className="rounded-xl bg-surface-1 border border-line p-5 sm:p-6 space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-start gap-3">
-          <span className="w-8 h-8 rounded-xl bg-[#165144]/10 dark:bg-[#41B784]/12 border border-[#165144]/25 dark:border-[#41B784]/30 flex items-center justify-center text-[#165144] dark:text-[#41B784] shrink-0 mt-0.5">
+          <span className="w-8 h-8 rounded-xl bg-surface-2 flex items-center justify-center text-ink-2 shrink-0 mt-0.5">
             <Users className="w-4 h-4" />
           </span>
           <div>
@@ -254,9 +254,9 @@ export default function MembersSection({
       {error && (
         <div
           role="alert"
-          className="rounded-xl border border-[#b83232]/30 dark:border-rose-500/35 bg-[#b83232]/10 dark:bg-rose-500/12 px-3.5 py-2.5 text-sm text-[#991b1b] dark:text-rose-200 flex items-center gap-2"
+          className="rounded-xl border border-err-solid/30 bg-err-solid/10 px-3.5 py-2.5 text-sm text-ink-1 flex items-center gap-2"
         >
-          <AlertOctagon className="w-4 h-4 shrink-0 text-[#b83232] dark:text-rose-400" />
+          <AlertOctagon className="w-4 h-4 shrink-0 text-err" />
           <span>{error}</span>
         </div>
       )}
@@ -264,17 +264,17 @@ export default function MembersSection({
       {feedback && (
         <div
           role="status"
-          className="rounded-xl border border-[#165144]/30 dark:border-[#41B784]/35 bg-[#165144]/8 dark:bg-[#41B784]/12 px-3.5 py-2.5 text-sm text-[#14473c] dark:text-emerald-200 flex flex-wrap items-center justify-between gap-3"
+          className="rounded-xl border border-ok-solid/30 bg-ok-solid/10 px-3.5 py-2.5 text-sm text-ink-1 flex flex-wrap items-center justify-between gap-3"
         >
           <div className="flex items-center gap-2 min-w-0">
-            <CheckCircle2 className="w-4 h-4 shrink-0 text-[#165144] dark:text-[#41B784]" />
+            <CheckCircle2 className="w-4 h-4 shrink-0 text-brand" />
             <span>{feedback}</span>
           </div>
           {lastInviteUrl && (
             <button
               type="button"
               onClick={() => void copyInviteLink(lastInviteUrl, 'banner')}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#165144] hover:bg-[#13463b] dark:bg-[#41B784] dark:hover:bg-[#35a474] text-white dark:text-slate-950 font-medium text-xs px-3 py-1.5 transition-colors shrink-0"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-brand hover:bg-brand-hover text-brand-fg font-medium text-xs px-3 py-1.5 transition-colors shrink-0"
             >
               {copiedKey === 'banner' ? (
                 <>
@@ -309,7 +309,7 @@ export default function MembersSection({
               value={inviteEmail}
               onChange={(e) => setInviteEmail(e.target.value)}
               placeholder="teammate@company.com"
-              className="w-full rounded-xl bg-surface-1 border border-line-strong pl-9 pr-3 py-2 text-sm text-ink-1 placeholder:text-ink-3/60 focus:outline-none focus:ring-2 focus:ring-[#165144]/40 dark:focus:ring-[#41B784]/45"
+              className="w-full rounded-xl bg-surface-1 border border-line-strong pl-9 pr-3 py-2 text-sm text-ink-1 placeholder:text-ink-3/60 focus:outline-none focus:ring-2 focus:ring-focus/40"
             />
           </div>
           <div>
@@ -320,7 +320,7 @@ export default function MembersSection({
               id="inviteRole"
               value={inviteRole}
               onChange={(e) => setInviteRole(e.target.value as 'member' | 'admin')}
-              className="w-full sm:w-32 rounded-xl bg-surface-1 border border-line-strong px-3 py-2 text-sm text-ink-1 focus:outline-none focus:ring-2 focus:ring-[#165144]/40 dark:focus:ring-[#41B784]/45"
+              className="w-full sm:w-32 rounded-xl bg-surface-1 border border-line-strong px-3 py-2 text-sm text-ink-1 focus:outline-none focus:ring-2 focus:ring-focus/40"
             >
               <option value="member">Member</option>
               <option value="admin">Admin</option>
@@ -329,7 +329,7 @@ export default function MembersSection({
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#165144] hover:bg-[#13463b] dark:bg-[#41B784] dark:hover:bg-[#35a474] disabled:opacity-50 text-white dark:text-slate-950 font-semibold text-sm px-4 py-2 transition-colors"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand hover:bg-brand-hover disabled:opacity-50 text-brand-fg font-semibold text-sm px-4 py-2 transition-colors"
           >
             <MailPlus className="w-4 h-4" />
             <span>{submitting ? 'Sending...' : 'Send invite'}</span>
@@ -348,7 +348,7 @@ export default function MembersSection({
           <button
             type="button"
             onClick={() => void loadMembers()}
-            className="text-[#165144] dark:text-[#41B784] hover:underline font-medium"
+            className="text-brand hover:underline font-medium"
           >
             Retry
           </button>
@@ -376,14 +376,14 @@ export default function MembersSection({
                     className="p-3.5 bg-surface-2/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="w-8 h-8 rounded-lg bg-[#165144]/10 dark:bg-[#41B784]/15 border border-[#165144]/25 dark:border-[#41B784]/30 text-[#165144] dark:text-[#41B784] text-xs font-semibold flex items-center justify-center shrink-0">
+                      <span className="w-8 h-8 rounded-lg bg-brand-soft/60 dark:bg-brand-soft/30 text-brand text-xs font-semibold flex items-center justify-center shrink-0">
                         {initials || 'M'}
                       </span>
                       <div className="min-w-0">
                         <div className="text-sm font-medium text-ink-1 truncate">
                           {member.full_name || 'Unnamed member'}{' '}
                           {isSelf && (
-                            <span className="text-xs font-medium text-[#165144] dark:text-[#41B784]">
+                            <span className="text-xs font-medium text-brand">
                               (you)
                             </span>
                           )}
@@ -426,7 +426,7 @@ export default function MembersSection({
                           disabled={busyId === member.user_id}
                           onClick={() => void handleRemove(member.user_id)}
                           aria-label={`Remove ${member.full_name || member.email || member.user_id}`}
-                          className="p-1.5 rounded-lg text-ink-3 hover:text-[#b83232] dark:hover:text-rose-400 hover:bg-[#b83232]/10 dark:hover:bg-rose-500/10 transition-colors"
+                          className="p-1.5 rounded-lg text-ink-3 hover:text-err hover:bg-err-solid/10 transition-colors"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -468,7 +468,7 @@ export default function MembersSection({
                         </div>
                       </div>
                       <div className="flex flex-wrap items-center gap-2 self-start sm:self-center">
-                        <span className="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-800 dark:text-[#EFC352] border border-amber-600/25 dark:border-amber-500/30">
+                        <span className="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-0.5 rounded-full bg-warn-solid/15 text-warn border border-warn-solid/40">
                           <Clock className="w-3 h-3" />
                           <span>Pending</span>
                         </span>
@@ -476,11 +476,11 @@ export default function MembersSection({
                           <button
                             type="button"
                             onClick={() => void copyInviteLink(invite.invite_url!, invite.id)}
-                            className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-lg bg-surface-1 border border-line-strong text-ink-2 hover:text-ink-1 hover:border-[#165144]/40 dark:hover:border-[#41B784]/40 transition-colors"
+                            className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-lg bg-surface-1 border border-line-strong text-ink-2 hover:text-ink-1 hover:border-brand/40 transition-colors"
                           >
                             {copiedKey === invite.id ? (
                               <>
-                                <Check className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784]" />
+                                <Check className="w-3.5 h-3.5 text-brand" />
                                 <span>Copied</span>
                               </>
                             ) : (
@@ -496,7 +496,7 @@ export default function MembersSection({
                           disabled={busyId === invite.id}
                           onClick={() => void handleRevokeInvite(invite.id, invite.email)}
                           aria-label={`Revoke invitation for ${invite.email}`}
-                          className="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-lg text-ink-3 hover:text-[#b83232] dark:hover:text-rose-400 hover:bg-[#b83232]/10 dark:hover:bg-rose-500/10 disabled:opacity-50 transition-colors"
+                          className="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-lg text-ink-3 hover:text-err hover:bg-err-solid/10 disabled:opacity-50 transition-colors"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                           <span>Revoke</span>

@@ -58,6 +58,7 @@ export default function SettingsWorkspaceClient({
   pilotExpired,
   initialInvoices = [],
   sslcommerzEnabled = false,
+  teamSection,
 }: {
   profile: { full_name: string; phone: string };
   company: {
@@ -80,6 +81,8 @@ export default function SettingsWorkspaceClient({
   pilotExpired: boolean;
   initialInvoices?: BillingInvoiceRow[];
   sslcommerzEnabled?: boolean;
+  /** Rendered after Plan & usage so the page reads profile → alerts → plan → team → data. */
+  teamSection?: React.ReactNode;
 }) {
   const router = useRouter();
   const { locale, setLocale } = useLanguage();
@@ -269,9 +272,9 @@ export default function SettingsWorkspaceClient({
   return (
     <div className="space-y-6">
       {pilotExpired && (
-        <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 flex flex-wrap items-center justify-between gap-3 text-sm text-amber-200">
+        <div className="rounded-2xl border border-warn-solid/40 bg-warn-solid/10 p-4 flex flex-wrap items-center justify-between gap-3 text-sm text-ink-1">
           <span className="flex items-start gap-2.5">
-            <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+            <AlertTriangle className="w-4 h-4 text-warn shrink-0 mt-0.5" />
             <span>
               Your free pilot has ended. Your data is safe and you can still view and export it.
               Request an upgrade to keep working.
@@ -280,7 +283,7 @@ export default function SettingsWorkspaceClient({
           <button
             type="button"
             onClick={() => setUpgradeOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold text-xs px-4 py-2 transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-brand hover:bg-brand-hover text-brand-fg font-semibold text-xs px-4 py-2 transition-colors"
           >
             <span>Request upgrade</span>
             <ArrowUpRight className="w-3.5 h-3.5" />
@@ -291,29 +294,30 @@ export default function SettingsWorkspaceClient({
       {error && (
         <div
           role="alert"
-          className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200 flex items-center gap-2.5"
+          className="rounded-xl border border-err-solid/30 bg-err-solid/10 px-4 py-3 text-sm text-ink-1 flex items-center gap-2.5"
         >
-          <AlertOctagon className="w-4 h-4 shrink-0 text-rose-400" />
+          <AlertOctagon className="w-4 h-4 shrink-0 text-err" />
           <span>{error}</span>
         </div>
       )}
       {feedback && (
         <div
           role="status"
-          className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200 flex items-center gap-2.5"
+          className="rounded-xl border border-ok-solid/30 bg-ok-solid/10 px-4 py-3 text-sm text-ink-1 flex items-center gap-2.5"
         >
-          <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
+          <CheckCircle2 className="w-4 h-4 shrink-0 text-brand" />
           <span>{feedback}</span>
         </div>
       )}
 
       {/* Profile & Company */}
       <form
+        id="profile"
         onSubmit={handleSaveSettings}
-        className="rounded-2xl bg-surface-1 border border-line p-6 space-y-5"
+        className="scroll-mt-20 rounded-xl bg-surface-1 border border-line p-5 sm:p-6 space-y-5"
       >
         <div className="flex items-center gap-2.5">
-          <span className="w-8 h-8 rounded-xl bg-emerald-500/12 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+          <span className="w-8 h-8 rounded-xl bg-surface-2 flex items-center justify-center text-ink-2">
             <Building2 className="w-4 h-4" />
           </span>
           <h2 className="text-base font-semibold text-ink-1">Profile &amp; Company</h2>
@@ -332,7 +336,7 @@ export default function SettingsWorkspaceClient({
               id="fullName"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+              className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 focus:outline-none focus:ring-2 focus:ring-focus/40"
             />
           </div>
           <div>
@@ -347,7 +351,7 @@ export default function SettingsWorkspaceClient({
               id="phone"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+              className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 focus:outline-none focus:ring-2 focus:ring-focus/40"
             />
           </div>
           <div>
@@ -363,7 +367,7 @@ export default function SettingsWorkspaceClient({
               disabled={!canEditCompany}
               value={companyName}
               onChange={(e) => setCompanyName(e.target.value)}
-              className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+              className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-focus/40"
             />
           </div>
           <div>
@@ -379,7 +383,7 @@ export default function SettingsWorkspaceClient({
               disabled={!canEditCompany}
               value={legalName}
               onChange={(e) => setLegalName(e.target.value)}
-              className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+              className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-focus/40"
             />
           </div>
           <div>
@@ -396,7 +400,7 @@ export default function SettingsWorkspaceClient({
               placeholder="e.g. 001234567-0101"
               value={binVatNumber}
               onChange={(e) => setBinVatNumber(e.target.value)}
-              className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm font-mono text-ink-1 disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+              className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm font-mono text-ink-1 disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-focus/40"
             />
           </div>
           <div>
@@ -414,31 +418,31 @@ export default function SettingsWorkspaceClient({
               placeholder="accounts@yourfactory.com"
               value={billingEmail}
               onChange={(e) => setBillingEmail(e.target.value)}
-              className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+              className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-focus/40"
             />
           </div>
         </div>
 
         {/* Multi-Channel Daily Alert Preferences */}
-        <div className="pt-4 border-t border-line space-y-4">
+        <div id="alerts" className="scroll-mt-20 pt-4 border-t border-line space-y-4">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-ink-3">
-            <BellRing className="w-3.5 h-3.5 text-emerald-500" />
-            <span>Alert Channels &amp; Daily 09:00 Asia/Dhaka Digest</span>
+            <BellRing className="w-3.5 h-3.5 text-brand" />
+            <span>Alerts · daily digest at 09:00 Dhaka time</span>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="rounded-xl bg-surface-2/60 border border-line p-4 space-y-3">
               <label className="flex items-center justify-between gap-3 cursor-pointer">
-                <span className="text-xs font-medium text-ink-1">Daily Email Digest (Resend)</span>
+                <span className="text-xs font-medium text-ink-1">Daily email digest</span>
                 <input
                   type="checkbox"
                   disabled={!canEditCompany}
                   checked={emailDigestEnabled}
                   onChange={(e) => setEmailDigestEnabled(e.target.checked)}
-                  className="h-4 w-4 rounded border-line-strong text-emerald-600 focus:ring-emerald-500"
+                  className="h-4 w-4 rounded border-line-strong accent-brand"
                 />
               </label>
               <div className="flex items-center justify-between gap-2 text-xs text-ink-3">
-                <span>Digest &amp; alert language:</span>
+                <span>Digest language</span>
                 <select
                   disabled={!canEditCompany}
                   value={preferredLocale}
@@ -454,15 +458,15 @@ export default function SettingsWorkspaceClient({
             <div className="rounded-xl bg-surface-2/60 border border-line p-4 space-y-3">
               <label className="flex items-center justify-between gap-3 cursor-pointer">
                 <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-1">
-                  <MessageCircle className="w-3.5 h-3.5 text-emerald-500" />
-                  <span>WhatsApp Business Alerts (Meta Cloud API)</span>
+                  <MessageCircle className="w-3.5 h-3.5 text-brand" />
+                  <span>WhatsApp alerts</span>
                 </span>
                 <input
                   type="checkbox"
                   disabled={!canEditCompany}
                   checked={whatsappEnabled}
                   onChange={(e) => setWhatsappEnabled(e.target.checked)}
-                  className="h-4 w-4 rounded border-line-strong text-emerald-600 focus:ring-emerald-500"
+                  className="h-4 w-4 rounded border-line-strong accent-brand"
                 />
               </label>
               <div className="flex items-center gap-2">
@@ -479,7 +483,7 @@ export default function SettingsWorkspaceClient({
                     type="button"
                     disabled={testingWa}
                     onClick={() => void handleTestWhatsApp()}
-                    className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 px-2.5 py-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-300 transition-colors"
+                    className="inline-flex items-center gap-1 rounded-lg border border-line-strong bg-surface-1 hover:bg-surface-2 px-2.5 py-1.5 text-xs font-medium text-brand transition-colors"
                   >
                     <Send className="w-3 h-3" />
                     <span>{testingWa ? 'Testing...' : 'Test'}</span>
@@ -500,7 +504,7 @@ export default function SettingsWorkspaceClient({
                 onClick={() => setLocale('en')}
                 className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
                   locale === 'en'
-                    ? 'bg-emerald-500 text-slate-950 font-semibold'
+                    ? 'bg-brand text-brand-fg font-semibold'
                     : 'text-ink-3 hover:text-ink-1'
                 }`}
               >
@@ -511,7 +515,7 @@ export default function SettingsWorkspaceClient({
                 onClick={() => setLocale('bn')}
                 className={`px-2.5 py-1 rounded-md text-xs font-medium font-bengali transition-colors ${
                   locale === 'bn'
-                    ? 'bg-emerald-500 text-slate-950 font-semibold'
+                    ? 'bg-brand text-brand-fg font-semibold'
                     : 'text-ink-3 hover:text-ink-1'
                 }`}
               >
@@ -522,7 +526,7 @@ export default function SettingsWorkspaceClient({
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs px-4 py-2.5 transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-brand hover:bg-brand-hover text-brand-fg font-semibold text-xs px-4 py-2.5 transition-colors"
           >
             <Save className="w-3.5 h-3.5" />
             <span>{saving ? 'Saving...' : 'Save changes'}</span>
@@ -531,16 +535,16 @@ export default function SettingsWorkspaceClient({
       </form>
 
       {/* Plan & Usage */}
-      <section className="rounded-2xl bg-surface-1 border border-line p-6 space-y-5">
+      <section id="plan" className="scroll-mt-20 rounded-xl bg-surface-1 border border-line p-5 sm:p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-start gap-3">
-            <span className="w-8 h-8 rounded-xl bg-emerald-500/12 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0 mt-0.5">
+            <span className="w-8 h-8 rounded-xl bg-surface-2 flex items-center justify-center text-ink-2 shrink-0 mt-0.5">
               <CreditCard className="w-4 h-4" />
             </span>
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-base font-semibold text-ink-1">Plan &amp; Usage</h2>
-                <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-mono uppercase">
+                <span className="px-2 py-0.5 rounded-full bg-ok-solid/10 border border-brand/30 text-brand text-xs font-mono uppercase">
                   {company.plan}
                 </span>
               </div>
@@ -554,7 +558,7 @@ export default function SettingsWorkspaceClient({
           <button
             type="button"
             onClick={() => setUpgradeOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0b1612] font-semibold text-xs px-4 py-2.5 transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-brand hover:bg-brand-hover text-brand-fg font-semibold text-xs px-4 py-2.5 transition-colors"
           >
             <ArrowUpRight className="w-3.5 h-3.5" />
             <span>Request upgrade</span>
@@ -592,7 +596,7 @@ export default function SettingsWorkspaceClient({
         <div className="pt-4 border-t border-line space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-3 flex items-center gap-1.5">
-              <FileText className="w-3.5 h-3.5 text-emerald-500" />
+              <FileText className="w-3.5 h-3.5 text-brand" />
               <span>Billing &amp; Proforma Invoices ({invoices.length})</span>
             </h3>
             <span className="text-[11px] text-ink-3">
@@ -634,8 +638,8 @@ export default function SettingsWorkspaceClient({
                         <span
                           className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium border ${
                             inv.status === 'paid'
-                              ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
-                              : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30'
+                              ? 'bg-ok-solid/10 text-brand border-brand/30'
+                              : 'bg-warn-solid/15 text-warn border-warn-solid/40'
                           }`}
                         >
                           {inv.status}
@@ -645,7 +649,7 @@ export default function SettingsWorkspaceClient({
                       <td className="px-3 py-2.5 text-right">
                         <Link
                           href={`/settings/invoices/${inv.id}`}
-                          className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 hover:underline font-medium"
+                          className="inline-flex items-center gap-1 text-brand dark:text-brand hover:underline font-medium"
                         >
                           <span>Print / PDF</span>
                           <ArrowUpRight className="w-3 h-3" />
@@ -660,10 +664,16 @@ export default function SettingsWorkspaceClient({
         </div>
       </section>
 
+      {teamSection && (
+        <div id="team" className="scroll-mt-20">
+          {teamSection}
+        </div>
+      )}
+
       {/* Sample data */}
-      <section className="rounded-2xl bg-surface-1 border border-line p-6 flex flex-wrap items-center justify-between gap-4">
+      <section id="data" className="scroll-mt-20 rounded-xl bg-surface-1 border border-line p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-start gap-3">
-          <span className="w-8 h-8 rounded-xl bg-emerald-500/12 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0 mt-0.5">
+          <span className="w-8 h-8 rounded-xl bg-surface-2 flex items-center justify-center text-ink-2 shrink-0 mt-0.5">
             <Database className="w-4 h-4" />
           </span>
           <div className="space-y-1">
@@ -678,7 +688,7 @@ export default function SettingsWorkspaceClient({
             type="button"
             disabled={sampleBusy}
             onClick={() => void handleSampleData('POST')}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 px-4 py-2 text-xs font-medium text-emerald-200 transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-surface-1 hover:bg-surface-2 px-4 py-2 text-xs font-medium text-ink-1 transition-colors"
           >
             <Database className="w-3.5 h-3.5" />
             <span>Load sample data</span>
@@ -688,7 +698,7 @@ export default function SettingsWorkspaceClient({
               type="button"
               disabled={sampleBusy}
               onClick={() => void handleSampleData('DELETE')}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-surface-2 hover:bg-white/[0.06] px-4 py-2 text-xs font-medium text-ink-2 hover:text-ink-1 transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-surface-2 hover:bg-surface-2 px-4 py-2 text-xs font-medium text-ink-2 hover:text-ink-1 transition-colors"
             >
               <Trash2 className="w-3.5 h-3.5" />
               <span>Remove sample data</span>
@@ -699,9 +709,9 @@ export default function SettingsWorkspaceClient({
 
       {/* Export Company Data (Owner / Admin) */}
       {canEditCompany && (
-        <section className="rounded-2xl bg-surface-1 border border-line p-6 flex flex-wrap items-center justify-between gap-4">
+        <section className="rounded-xl bg-surface-1 border border-line p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-start gap-3">
-            <span className="w-8 h-8 rounded-xl bg-emerald-500/12 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0 mt-0.5">
+            <span className="w-8 h-8 rounded-xl bg-surface-2 flex items-center justify-center text-ink-2 shrink-0 mt-0.5">
               <Download className="w-4 h-4" />
             </span>
             <div className="space-y-1">
@@ -714,9 +724,9 @@ export default function SettingsWorkspaceClient({
           <a
             href="/api/company/export"
             download
-            className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-surface-2 hover:bg-white/[0.06] px-4 py-2 text-xs font-medium text-ink-1 transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-surface-2 hover:bg-surface-2 px-4 py-2 text-xs font-medium text-ink-1 transition-colors"
           >
-            <Download className="w-3.5 h-3.5 text-emerald-500" />
+            <Download className="w-3.5 h-3.5 text-brand" />
             <span>Export JSON archive</span>
           </a>
         </section>
@@ -724,13 +734,13 @@ export default function SettingsWorkspaceClient({
 
       {/* Data & Privacy (Owner only delete) */}
       {isOwner && (
-        <section className="rounded-2xl bg-surface-1 border border-rose-500/30 p-6 space-y-4">
+        <section className="rounded-xl bg-surface-1 border border-err-solid/30 p-5 sm:p-6 space-y-4">
           <div className="flex items-start gap-3">
-            <span className="w-8 h-8 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400 shrink-0 mt-0.5">
+            <span className="w-8 h-8 rounded-xl bg-err-solid/10 border border-err-solid/30 flex items-center justify-center text-err shrink-0 mt-0.5">
               <AlertTriangle className="w-4 h-4" />
             </span>
             <div>
-              <h2 className="text-base font-semibold text-rose-300">
+              <h2 className="text-base font-semibold text-err">
                 Data &amp; Privacy — Delete all company data
               </h2>
               <p className="mt-1 text-xs text-ink-3 leading-relaxed">
@@ -748,12 +758,12 @@ export default function SettingsWorkspaceClient({
               value={confirmDeleteName}
               onChange={(e) => setConfirmDeleteName(e.target.value)}
               placeholder={`Type "${company.name}" to confirm`}
-              className="flex-1 rounded-xl bg-surface-2 border border-rose-500/30 px-3.5 py-2.5 text-sm text-ink-1 placeholder:text-ink-3/60 focus:outline-none focus:ring-2 focus:ring-rose-500/50"
+              className="flex-1 rounded-xl bg-surface-2 border border-err-solid/30 px-3.5 py-2.5 text-sm text-ink-1 placeholder:text-ink-3/60 focus:outline-none focus:ring-2 focus:ring-err-solid/40"
             />
             <button
               type="submit"
               disabled={deletingCompany || confirmDeleteName.trim() !== company.name}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-40 text-white font-semibold text-xs px-4 py-2.5 transition-colors"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-err-solid hover:bg-err-solid/90 disabled:opacity-40 text-white font-semibold text-xs px-4 py-2.5 transition-colors"
             >
               <Trash2 className="w-3.5 h-3.5" />
               <span>{deletingCompany ? 'Deleting...' : 'Delete all company data'}</span>
@@ -771,7 +781,7 @@ export default function SettingsWorkspaceClient({
           >
             <div className="flex items-center justify-between">
               <h2 className="text-base font-semibold text-ink-1 flex items-center gap-2">
-                <ArrowUpRight className="w-4 h-4 text-[#165144] dark:text-[#41B784]" />
+                <ArrowUpRight className="w-4 h-4 text-brand" />
                 <span>Request plan upgrade</span>
               </h2>
               <button
@@ -860,7 +870,7 @@ export default function SettingsWorkspaceClient({
               <button
                 type="submit"
                 disabled={submittingReq}
-                className="rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs px-4 py-2 transition-colors"
+                className="rounded-xl bg-brand hover:bg-brand-hover text-brand-fg font-semibold text-xs px-4 py-2 transition-colors"
               >
                 {submittingReq
                   ? 'Processing...'

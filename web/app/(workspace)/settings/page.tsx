@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
-import { SlidersHorizontal } from 'lucide-react';
+import { PageHeader } from '@/components/ui';
+import SettingsNav from '@/components/workspace/SettingsNav';
 import { createClient } from '@/lib/supabase/server';
 import { getAuthContext } from '@/lib/auth/tenancy';
 import { getPlanLimits, isPilotExpired } from '@/lib/plans';
@@ -53,18 +54,10 @@ export default async function SettingsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-start gap-3.5">
-        <div className="w-11 h-11 rounded-2xl bg-[#165144]/10 dark:bg-[#41B784]/12 border border-[#165144]/25 dark:border-[#41B784]/30 flex items-center justify-center text-[#165144] dark:text-[#41B784] shrink-0">
-          <SlidersHorizontal className="w-5 h-5" />
-        </div>
-        <div>
-          <h1 className="text-2xl font-bold font-display text-ink-1">Settings</h1>
-          <p className="mt-0.5 text-sm text-ink-3">
-            Manage your profile, company details, team members, plan usage, and privacy controls.
-          </p>
-        </div>
-      </div>
-
+      <PageHeader title="Settings" description="Your profile, company details, alerts, plan, team and data." />
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[200px_minmax(0,1fr)]">
+        <SettingsNav canManageData={ctx.role === 'owner' || ctx.role === 'admin'} />
+        <div className="min-w-0">
       <SettingsWorkspaceClient
         profile={{
           full_name: String(profile?.full_name ?? ''),
@@ -98,9 +91,10 @@ export default async function SettingsPage() {
         pilotExpired={isPilotExpired(ctx.activeCompany.plan, ctx.activeCompany.plan_expires_at)}
         initialInvoices={(invoices ?? []) as BillingInvoiceRow[]}
         sslcommerzEnabled={isSslCommerzConfigured()}
+        teamSection={<MembersSection currentUserId={ctx.user.id} currentRole={ctx.role} />}
       />
-
-      <MembersSection currentUserId={ctx.user.id} currentRole={ctx.role} />
+        </div>
+      </div>
     </div>
   );
 }
