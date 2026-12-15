@@ -172,5 +172,5 @@ export async function POST(request: NextRequest) {
   });
 
   const response = NextResponse.json({ shipment }, { status: 201 });
-  return attachDemoOverlayCookie(response, exportDemoOverlay());
+  return attachDemoOverlayCookie(response, exportDemoOverlay(supabase));
 }

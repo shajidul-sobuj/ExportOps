@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
 import { apiError } from '@/lib/api/response';
+import { exportDemoOverlay } from '@/lib/auth/demo-client';
+import { attachDemoOverlayCookie } from '@/lib/auth/demo-state';
 
 const UuidSchema = z.string().uuid();
 
@@ -90,5 +92,6 @@ export async function POST(
     },
   });
 
-  return NextResponse.json({ discrepancy: updated });
+  const response = NextResponse.json({ discrepancy: updated });
+  return attachDemoOverlayCookie(response, exportDemoOverlay(supabase));
 }

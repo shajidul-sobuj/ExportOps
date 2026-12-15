@@ -149,5 +149,5 @@ export async function POST(request: NextRequest) {
     },
     { status: 201 }
   );
-  return attachDemoOverlayCookie(response, exportDemoOverlay());
+  return attachDemoOverlayCookie(response, exportDemoOverlay(supabase));
 }

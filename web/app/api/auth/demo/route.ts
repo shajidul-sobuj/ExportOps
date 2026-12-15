@@ -5,12 +5,14 @@ import {
   DEMO_EMAIL,
   DEMO_PASSWORD,
   DEMO_SESSION_COOKIE,
+  DEMO_SANDBOX_COOKIE,
   demoCookieOptions,
   isDemoLoginEnabled,
 } from '@/lib/auth/demo';
 import { ACTIVE_COMPANY_COOKIE } from '@/lib/auth/roles';
 import { activeCompanyCookieOptions } from '@/lib/auth/tenancy';
 import { apiError } from '@/lib/api/response';
+import { DEMO_STATE_COOKIE } from '@/lib/auth/demo-state';
 
 const demoLoginSchema = z.object({
   email: z.string().email(),
@@ -57,6 +59,9 @@ export async function POST(request: NextRequest) {
     company_id: DEMO_COMPANY_ID,
   });
   response.cookies.set(DEMO_SESSION_COOKIE, '1', demoCookieOptions());
+  // Fresh private sandbox per sign-in; the old overlay is dropped so the demo starts clean.
+  response.cookies.set(DEMO_SANDBOX_COOKIE, crypto.randomUUID(), demoCookieOptions());
+  response.cookies.delete(DEMO_STATE_COOKIE);
   response.cookies.set(ACTIVE_COMPANY_COOKIE, DEMO_COMPANY_ID, activeCompanyCookieOptions());
   return response;
 }

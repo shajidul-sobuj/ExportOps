@@ -1,6 +1,6 @@
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
-import { hasDemoSessionCookie } from '@/lib/auth/demo';
+import { hasDemoSessionCookie, readDemoSandboxId } from '@/lib/auth/demo';
 import { createDemoSupabaseClient } from '@/lib/auth/demo-client';
 import { readDemoOverlayFromCookies } from '@/lib/auth/demo-state';
 
@@ -14,7 +14,7 @@ export function isSupabaseServerConfigured(): boolean {
 export async function createClient() {
   if (await hasDemoSessionCookie()) {
     const overlay = await readDemoOverlayFromCookies();
-    return createDemoSupabaseClient(overlay);
+    return createDemoSupabaseClient(overlay, await readDemoSandboxId());
   }
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();

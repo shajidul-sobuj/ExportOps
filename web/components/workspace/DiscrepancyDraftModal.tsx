@@ -1,11 +1,18 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Check, Copy, ExternalLink, Mail, MessageCircle, X } from 'lucide-react';
+import { Check, Copy, ExternalLink } from 'lucide-react';
 import type { DiscrepancyItem } from '@/components/domain/FindingCard';
 import { useToast } from '@/components/domain/ToastContext';
 import { buildDiscrepancyDrafts } from '@/lib/discrepancies/draft';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { Textarea } from '@/components/ui/form';
+import { SegmentedControl } from '@/components/ui/segmented';
 
+type Channel = 'email' | 'whatsapp';
+
+/** Buyer/bank email or WhatsApp notice drafted from a shipment's open findings. */
 export default function DiscrepancyDraftModal({
   open,
   onClose,
@@ -24,137 +31,80 @@ export default function DiscrepancyDraftModal({
   findings: DiscrepancyItem[];
 }) {
   const { notify } = useToast();
-  const [channel, setChannel] = useState<'email' | 'whatsapp'>('email');
+  const [channel, setChannel] = useState<Channel>('email');
   const [copied, setCopied] = useState(false);
 
   const draft = useMemo(
-    () =>
-      buildDiscrepancyDrafts({
-        reference,
-        buyerName,
-        lcNumber,
-        plannedShipDate,
-        findings,
-      }),
+    () => buildDiscrepancyDrafts({ reference, buyerName, lcNumber, plannedShipDate, findings }),
     [reference, buyerName, lcNumber, plannedShipDate, findings]
   );
 
-  if (!open) return null;
-
-  const activeText =
-    channel === 'email'
-      ? `Subject: ${draft.emailSubject}\n\n${draft.emailBody}`
-      : draft.whatsappText;
+  const activeText = channel === 'email' ? `Subject: ${draft.emailSubject}\n\n${draft.emailBody}` : draft.whatsappText;
 
   async function handleCopy() {
     try {
       await navigator.clipboard.writeText(activeText);
       setCopied(true);
-      notify(
-        channel === 'email' ? 'Email amendment draft copied!' : 'WhatsApp notice copied!',
-        'success'
-      );
+      notify(channel === 'email' ? 'Email draft copied.' : 'WhatsApp message copied.', 'success');
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      notify('Could not access clipboard.', 'error');
+      notify('Could not copy. Select the text and copy it manually.', 'error');
     }
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Draft LC Amendment & Discrepancy Notice"
-    >
-      <div className="w-full max-w-2xl rounded-2xl bg-surface-1 border border-line-strong shadow-2xl overflow-hidden">
-        <div className="px-5 py-4 border-b border-line flex items-center justify-between gap-3">
-          <div>
-            <h3 className="text-base font-bold font-display text-ink-1">
-              LC Amendment &amp; Discrepancy Draft
-            </h3>
-            <p className="text-xs text-ink-3 mt-0.5">
-              Auto-generated from {draft.errorCount} open error(s) and {draft.warningCount} warning(s) on{' '}
-              <span className="font-mono font-semibold text-ink-2">{reference}</span>.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close modal"
-            className="p-1.5 rounded-lg text-ink-3 hover:text-ink-1 hover:bg-surface-2"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        <div className="p-5 space-y-4">
-          {/* Channel Toggle */}
-          <div className="inline-flex rounded-xl bg-surface-2 border border-line p-1 text-xs">
-            <button
-              type="button"
-              onClick={() => setChannel('email')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold transition-colors ${
-                channel === 'email'
-                  ? 'bg-[#165144] text-white dark:bg-[#41B784] dark:text-[#0b1612]'
-                  : 'text-ink-3 hover:text-ink-1'
-              }`}
-            >
-              <Mail className="w-3.5 h-3.5" />
-              <span>Buyer / Bank Email</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setChannel('whatsapp')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold transition-colors ${
-                channel === 'whatsapp'
-                  ? 'bg-[#165144] text-white dark:bg-[#41B784] dark:text-[#0b1612]'
-                  : 'text-ink-3 hover:text-ink-1'
-              }`}
-            >
-              <MessageCircle className="w-3.5 h-3.5" />
-              <span>WhatsApp Message</span>
-            </button>
-          </div>
-
-          <textarea
+    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+      <DialogContent
+        size="lg"
+        title="Draft a discrepancy notice"
+        description={
+          <>
+            From {draft.errorCount} open error{draft.errorCount === 1 ? '' : 's'} and {draft.warningCount} warning
+            {draft.warningCount === 1 ? '' : 's'} on <span className="font-mono font-medium text-ink-1">{reference}</span>.
+            Check the text before you send it.
+          </>
+        }
+        footer={
+          <>
+            <Button asChild variant="ghost" className="mr-auto">
+              <a
+                href={channel === 'email' ? draft.mailtoHref : draft.whatsappHref}
+                target={channel === 'whatsapp' ? '_blank' : undefined}
+                rel={channel === 'whatsapp' ? 'noopener noreferrer' : undefined}
+              >
+                <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                {channel === 'email' ? 'Open in mail app' : 'Open in WhatsApp'}
+              </a>
+            </Button>
+            <Button type="button" variant="secondary" onClick={onClose}>
+              Close
+            </Button>
+            <Button type="button" variant="primary" onClick={() => void handleCopy()}>
+              {copied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
+              {copied ? 'Copied' : 'Copy text'}
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          <SegmentedControl<Channel>
+            label="Message type"
+            value={channel}
+            onChange={setChannel}
+            options={[
+              { value: 'email', label: 'Email to buyer or bank' },
+              { value: 'whatsapp', label: 'WhatsApp message' },
+            ]}
+          />
+          <Textarea
             readOnly
             rows={12}
             value={activeText}
-            className="w-full rounded-xl bg-surface-2 border border-line-strong p-3.5 text-xs font-mono text-ink-1 leading-relaxed focus:outline-none"
+            aria-label={channel === 'email' ? 'Email draft' : 'WhatsApp draft'}
+            className="font-mono text-xs leading-relaxed"
           />
-
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <a
-              href={channel === 'email' ? draft.mailtoHref : draft.whatsappHref}
-              target={channel === 'whatsapp' ? '_blank' : undefined}
-              rel={channel === 'whatsapp' ? 'noopener noreferrer' : undefined}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-surface-2 hover:bg-surface-1 px-3.5 py-2 text-xs font-semibold text-ink-1 transition-colors"
-            >
-              <ExternalLink className="w-3.5 h-3.5 text-brand" />
-              <span>{channel === 'email' ? 'Open in Mail App' : 'Open in WhatsApp'}</span>
-            </a>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={onClose}
-                className="rounded-xl border border-line-strong px-3.5 py-2 text-xs font-medium text-ink-2 hover:text-ink-1"
-              >
-                Close
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleCopy()}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-brand hover:bg-brand-hover text-brand-fg font-semibold text-xs px-4 py-2 transition-colors"
-              >
-                {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                <span>{copied ? 'Copied!' : 'Copy Draft'}</span>
-              </button>
-            </div>
-          </div>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -157,7 +157,12 @@ export default function PageViewer({ documentId, pageCount, activeBox, activeFie
         ) : null}
       </div>
 
-      <div className="flex flex-1 items-start justify-center overflow-auto bg-surface-2 p-4">
+      <div
+        tabIndex={0}
+        role="region"
+        aria-label="Page preview"
+        className="flex flex-1 items-start justify-center overflow-auto bg-surface-2 p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus/40"
+      >
         {preview === null ? (
           <div className="w-full max-w-md space-y-3" role="status" aria-busy="true" aria-label="Loading page preview">
             <Skeleton className="h-6 w-2/3 bg-line" />

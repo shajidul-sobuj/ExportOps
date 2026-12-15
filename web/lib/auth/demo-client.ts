@@ -21,8 +21,13 @@ type TableMap = Record<string, Record<string, unknown>[]>;
 
 declare global {
   // eslint-disable-next-line no-var
-  var __exportOpsDemoTables: TableMap | undefined;
+  var __exportOpsDemoStores: Map<string, TableMap> | undefined;
 }
+
+/** Each demo session gets its own sandbox tables, so visitors on the same instance never see each other's changes. */
+const SHARED_DEMO_SESSION = 'shared';
+const MAX_DEMO_SESSIONS = 300;
+const DEMO_STORE_KEY = Symbol.for('exportops.demoStore');
 
 function makePreviewSvgDataUrl(title: string, lines: string[]): string {
   const rows = lines
@@ -570,15 +575,32 @@ function buildDemoTables(): TableMap {
   };
 }
 
-function getStore(): TableMap {
-  if (!globalThis.__exportOpsDemoTables) {
-    globalThis.__exportOpsDemoTables = buildDemoTables();
+function getStore(sessionId: string = SHARED_DEMO_SESSION): TableMap {
+  const stores = (globalThis.__exportOpsDemoStores ??= new Map<string, TableMap>());
+  const existing = stores.get(sessionId);
+  if (existing) {
+    // Refresh recency so the least recently used sandbox is evicted first.
+    stores.delete(sessionId);
+    stores.set(sessionId, existing);
+    return existing;
   }
-  return globalThis.__exportOpsDemoTables;
+  const created = buildDemoTables();
+  stores.set(sessionId, created);
+  while (stores.size > MAX_DEMO_SESSIONS) {
+    const oldest = stores.keys().next().value;
+    if (oldest === undefined) break;
+    stores.delete(oldest);
+  }
+  return created;
 }
 
-export function resetDemoTables(): void {
-  globalThis.__exportOpsDemoTables = buildDemoTables();
+/** Reset one session's sandbox, or every sandbox when no session is given. */
+export function resetDemoTables(sessionId?: string): void {
+  if (sessionId) {
+    globalThis.__exportOpsDemoStores?.delete(sessionId);
+  } else {
+    globalThis.__exportOpsDemoStores?.clear();
+  }
 }
 
 const SEEDED_SHIPMENT_IDS = new Set([DEMO_SHIP_1_ID, DEMO_SHIP_2_ID]);
@@ -590,9 +612,21 @@ const SEEDED_DOC_IDS = new Set([
   DEMO_DOC_PL2_ID,
 ]);
 
-export function hydrateDemoOverlay(overlay: DemoOverlayState | null): void {
+export function hydrateDemoOverlay(overlay: DemoOverlayState | null, store: TableMap = getStore()): void {
   if (!overlay) return;
-  const store = getStore();
+
+  for (const [id, status] of Object.entries(overlay.findings ?? {})) {
+    const row = store.discrepancies.find((d) => d.id === id);
+    if (!row) continue;
+    row.status = status;
+    if (status === 'open') {
+      row.resolved_by = null;
+      row.resolved_at = null;
+    } else {
+      row.resolved_by = row.resolved_by ?? DEMO_USER_ID;
+      row.resolved_at = row.resolved_at ?? new Date().toISOString();
+    }
+  }
 
   for (const s of overlay.shipments) {
     const idx = store.shipments.findIndex((row) => row.id === s.id);
@@ -642,8 +676,11 @@ export function hydrateDemoOverlay(overlay: DemoOverlayState | null): void {
   }
 }
 
-export function exportDemoOverlay(): DemoOverlayState {
-  const store = getStore();
+/** Serialise a session's changes for the overlay cookie. Pass the request's demo client to pick its sandbox. */
+export function exportDemoOverlay(client?: unknown): DemoOverlayState {
+  const attached =
+    client && typeof client === 'object' ? (client as Record<symbol, TableMap | undefined>)[DEMO_STORE_KEY] : undefined;
+  const store: TableMap = attached ?? getStore();
   const shipments: DemoOverlayShipment[] = (store.shipments ?? [])
     .filter((s) => !SEEDED_SHIPMENT_IDS.has(String(s.id)))
     .map((s) => ({
@@ -674,7 +711,13 @@ export function exportDemoOverlay(): DemoOverlayState {
       created_at: String(d.created_at ?? new Date().toISOString()),
     }));
 
-  return { shipments, documents };
+  const findings: Record<string, 'open' | 'acknowledged' | 'resolved'> = {};
+  for (const d of store.discrepancies ?? []) {
+    const status = String(d.status ?? 'open');
+    if (status === 'acknowledged' || status === 'resolved') findings[String(d.id)] = status;
+  }
+
+  return { shipments, documents, findings };
 }
 
 /**
@@ -975,11 +1018,11 @@ class DemoQueryBuilder {
   }
 }
 
-export function createDemoSupabaseClient(overlay?: DemoOverlayState | null): SupabaseClient {
+export function createDemoSupabaseClient(overlay?: DemoOverlayState | null, sessionId?: string): SupabaseClient {
+  const store = getStore(sessionId);
   if (overlay) {
-    hydrateDemoOverlay(overlay);
+    hydrateDemoOverlay(overlay, store);
   }
-  const store = getStore();
 
   const demoClient = {
     auth: {
@@ -1055,5 +1098,6 @@ export function createDemoSupabaseClient(overlay?: DemoOverlayState | null): Sup
     },
   };
 
+  Object.defineProperty(demoClient, DEMO_STORE_KEY, { value: store, enumerable: false });
   return demoClient as unknown as SupabaseClient;
 }

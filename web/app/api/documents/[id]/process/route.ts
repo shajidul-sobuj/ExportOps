@@ -98,7 +98,7 @@ export async function POST(
     });
 
     const response = NextResponse.json({ accepted: true, status: 'needs_review' }, { status: 202 });
-    return attachDemoOverlayCookie(response, exportDemoOverlay());
+    return attachDemoOverlayCookie(response, exportDemoOverlay(supabase));
   }
 
   // Verify magic bytes server-side before queueing worker extraction (Section 7.2 & 15.1)

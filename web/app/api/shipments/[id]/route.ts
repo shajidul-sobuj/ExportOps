@@ -144,5 +144,5 @@ export async function PATCH(
   }
 
   const response = NextResponse.json({ shipment: updated });
-  return attachDemoOverlayCookie(response, exportDemoOverlay());
+  return attachDemoOverlayCookie(response, exportDemoOverlay(supabase));
 }

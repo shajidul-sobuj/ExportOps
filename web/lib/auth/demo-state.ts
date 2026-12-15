@@ -30,9 +30,13 @@ export interface DemoOverlayDocument {
   created_at: string;
 }
 
+export type DemoFindingStatus = 'open' | 'acknowledged' | 'resolved';
+
 export interface DemoOverlayState {
   shipments: DemoOverlayShipment[];
   documents: DemoOverlayDocument[];
+  /** Status of seeded findings that the user changed (id → status), so "Mark resolved" survives reloads. */
+  findings?: Record<string, DemoFindingStatus>;
 }
 
 const MAX_COOKIE_CHARS = 3400;
@@ -41,6 +45,7 @@ export function encodeDemoOverlay(state: DemoOverlayState): string {
   const trimmed: DemoOverlayState = {
     shipments: state.shipments.slice(0, 8),
     documents: state.documents.slice(0, 16),
+    ...(state.findings && Object.keys(state.findings).length > 0 ? { findings: state.findings } : {}),
   };
 
   let encoded = Buffer.from(JSON.stringify(trimmed), 'utf8').toString('base64url');
@@ -59,9 +64,16 @@ export function decodeDemoOverlay(raw: string | undefined): DemoOverlayState | n
   if (!raw) return null;
   try {
     const parsed = JSON.parse(Buffer.from(raw, 'base64url').toString('utf8')) as Partial<DemoOverlayState>;
+    const findings: Record<string, DemoFindingStatus> = {};
+    if (parsed.findings && typeof parsed.findings === 'object') {
+      for (const [id, status] of Object.entries(parsed.findings)) {
+        if (status === 'open' || status === 'acknowledged' || status === 'resolved') findings[id] = status;
+      }
+    }
     return {
       shipments: Array.isArray(parsed.shipments) ? parsed.shipments : [],
       documents: Array.isArray(parsed.documents) ? parsed.documents : [],
+      findings,
     };
   } catch {
     return null;

@@ -159,4 +159,18 @@ describe('OCR Export Parser, Excel Sheet & Demo State Persistence', () => {
     expect(decoded?.shipments).toHaveLength(1);
     expect(decoded?.shipments[0]?.reference).toBe('EXP-2026-099');
   });
+
+  it('round-trips changed finding statuses and drops invalid ones', () => {
+    const encoded = encodeDemoOverlay({
+      shipments: [],
+      documents: [],
+      findings: { 'f-1': 'resolved', 'f-2': 'acknowledged' },
+    });
+    const tampered = Buffer.from(
+      JSON.stringify({ shipments: [], documents: [], findings: { 'f-1': 'resolved', 'f-3': 'deleted' } }),
+      'utf8'
+    ).toString('base64url');
+    expect(decodeDemoOverlay(encoded)?.findings).toEqual({ 'f-1': 'resolved', 'f-2': 'acknowledged' });
+    expect(decodeDemoOverlay(tampered)?.findings).toEqual({ 'f-1': 'resolved' });
+  });
 });

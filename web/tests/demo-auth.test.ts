@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { NextRequest } from 'next/server';
 import { GET as getDemoStatus, POST as postDemoLogin } from '@/app/api/auth/demo/route';
 import { DEMO_EMAIL, DEMO_PASSWORD, DEMO_SESSION_COOKIE } from '@/lib/auth/demo';
-import { createDemoSupabaseClient, resetDemoTables } from '@/lib/auth/demo-client';
+import { createDemoSupabaseClient, exportDemoOverlay, resetDemoTables } from '@/lib/auth/demo-client';
 
 describe('Demo Testing Login API (/api/auth/demo)', () => {
   const origEnv = { ...process.env };
@@ -104,5 +104,28 @@ describe('Demo Testing Login API (/api/auth/demo)', () => {
     expect(linked).toBeTruthy();
     expect(Number(linked.lcs.amount)).toBeGreaterThan(0);
     expect(linked.lcs.expiry_date).toMatch(/^\d{4}-\d{2}-\d{2}/);
+  });
+
+  it('keeps each demo session in its own sandbox and restores changes from the overlay', async () => {
+    resetDemoTables();
+    const a = '11111111-1111-4111-8111-111111111111';
+    const b = '22222222-2222-4222-8222-222222222222';
+    const clientA = createDemoSupabaseClient(null, a);
+    const { data: findings } = await clientA.from('discrepancies').select('*').eq('status', 'open');
+    const firstId = String((findings ?? [])[0].id);
+    await clientA.from('discrepancies').update({ status: 'resolved' }).eq('id', firstId);
+
+    const openFor = async (sid: string) =>
+      ((await createDemoSupabaseClient(null, sid).from('discrepancies').select('*').eq('status', 'open')).data ?? []).length;
+    expect(await openFor(a)).toBe(2);
+    expect(await openFor(b)).toBe(3);
+
+    // The overlay carries the change to a fresh instance (new sandbox) for the same visitor.
+    const overlay = exportDemoOverlay(clientA);
+    expect(overlay.findings).toEqual({ [firstId]: 'resolved' });
+    resetDemoTables(a);
+    const restored = createDemoSupabaseClient(overlay, a);
+    const { data: stillOpen } = await restored.from('discrepancies').select('*').eq('status', 'open');
+    expect((stillOpen ?? []).length).toBe(2);
   });
 });
