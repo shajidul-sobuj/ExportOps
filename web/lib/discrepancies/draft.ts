@@ -1,5 +1,6 @@
 import type { DiscrepancyItem } from '@/components/domain/FindingCard';
 import { formatDhakaDate } from '@/lib/format';
+import { RULE_COUNT, RULE_RANGE } from '@/lib/discrepancies/rule-catalogue';
 
 export interface DiscrepancyDraftInput {
   reference: string;
@@ -35,7 +36,7 @@ export function buildDiscrepancyDrafts(input: DiscrepancyDraftInput): Discrepanc
 
   const issueLines =
     openFindings.length === 0
-      ? ['All 28 pre-shipment compliance checks (R01–R28) are currently clear.']
+      ? [`All ${RULE_COUNT} pre-shipment compliance checks (${RULE_RANGE}) are currently clear.`]
       : openFindings.map((f, idx) => {
           const sev = f.severity.toUpperCase();
           const detailLine = f.detail?.trim() || `${f.value_a ?? ''} vs ${f.value_b ?? ''}`.trim();
@@ -59,7 +60,7 @@ export function buildDiscrepancyDrafts(input: DiscrepancyDraftInput): Discrepanc
 
   const waLines =
     openFindings.length === 0
-      ? ['All 28 rules (R01-R28) are clear.']
+      ? [`All ${RULE_COUNT} rules (${RULE_RANGE}) are clear.`]
       : openFindings.map((f, idx) => {
           const detailPart = f.detail?.trim() ? ` — ${f.detail.trim()}` : '';
           return `${idx + 1}. *[${f.rule_id}] ${f.title}*${detailPart}`;

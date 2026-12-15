@@ -17,6 +17,7 @@ import IntroFilmPlayer from '@/components/public/IntroFilmPlayer';
 import MinimalShowcase from '@/components/public/MinimalShowcase';
 import FaqAccordion from '@/components/public/FaqAccordion';
 import { PLANS } from '@/lib/plans';
+import { formatPlanPrice } from '@/lib/billing/plan-prices';
 
 const PILLARS = [
   {
@@ -65,7 +66,7 @@ const SECURITY_FACTS = [
   },
 ];
 
-// Limits mirror lib/plans.ts (PLANS); prices stay on /pricing until they are final.
+// Limits and prices come from lib/plans.ts and lib/billing/plan-prices.ts.
 const PRICING_TEASER = [
   {
     name: 'Pilot',
@@ -80,7 +81,7 @@ const PRICING_TEASER = [
   },
   {
     name: 'Starter',
-    price: 'Monthly plan',
+    price: formatPlanPrice('starter', 'USD'),
     subtitle: 'For exporters shipping regularly against LCs',
     limits: [
       `${PLANS.starter.shipmentsPerMonth} shipments / month`,
@@ -91,7 +92,7 @@ const PRICING_TEASER = [
   },
   {
     name: 'Growth',
-    price: 'Monthly plan',
+    price: formatPlanPrice('growth', 'USD'),
     subtitle: 'For factory groups and C&F agents',
     limits: [
       `${PLANS.growth.shipmentsPerMonth} shipments / month`,

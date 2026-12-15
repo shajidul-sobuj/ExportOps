@@ -1,4 +1,5 @@
 import { ShieldCheck } from 'lucide-react';
+import { siteValue, SITE_CONFIG } from '@/lib/site-config';
 
 export default function PrivacyPage() {
   return (
@@ -44,8 +45,7 @@ export default function PrivacyPage() {
             </li>
             <li>Vercel (web application hosting and daily scheduled alert triggers)</li>
             <li>
-              Worker Docker host ([FILL: Render / Railway / Fly.io / Cloud Run]) for OCR and rule
-              execution
+              {SITE_CONFIG.hosting.worker}
             </li>
             <li>Resend (transactional invitations and deadline alert emails)</li>
             <li>
@@ -70,7 +70,7 @@ export default function PrivacyPage() {
           <p>
             Company owners can permanently delete all uploaded files and database records at any time
             from <strong className="text-ink-1">Settings → Data &amp; Privacy → Delete all company data</strong>. For privacy
-            requests, contact <strong className="text-ink-1">[FILL: support email]</strong>.
+            requests, contact <strong className="text-ink-1">{siteValue('supportEmail')}</strong>.
           </p>
         </section>
       </div>

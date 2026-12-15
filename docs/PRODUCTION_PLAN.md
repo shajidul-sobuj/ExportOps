@@ -1,6 +1,6 @@
 # ExportOps — Production & Premium SaaS Plan
 
-Status: **draft for team confirmation** (2026-12-15). Source of truth for context: `docs/HACKATHON_PROJECT_BRIEF.md`.
+Status: **confirmed** (2026-12-15). Scope: Phases A → B → C, as much as fits before the showcase. Source of truth for context: `docs/HACKATHON_PROJECT_BRIEF.md`.
 Deadline that shapes the order: **showcase at DIU Ashulia, 25–26 Dec 2026 (10 days)**.
 
 ## 1. Where the product stands (checked in code, not taken from the brief)
@@ -81,7 +81,12 @@ Deadline that shapes the order: **showcase at DIU Ashulia, 25–26 Dec 2026 (10 
 - Phase C: visual/axe spec still 40/40 in both languages; Lighthouse report saved.
 - Small commits, one per step. Decisions go in `docs/DECISIONS.md`.
 
-## 5. Needs from the team (cannot be invented)
+## 5. Decisions (2026-12-15)
+- **Prices:** Starter USD 49 / BDT 6,000 per month; Growth USD 129 / BDT 15,500 per month; Enterprise is a custom quote. This matches the pitch and the target market. The Product Lead can change it in `lib/billing/plan-prices.ts` alone.
+- **বাংলা UI:** translate all workspace screens. The team should have a native speaker check the copy.
+- **Rate limiting:** Supabase Postgres table + SQL function (no new service).
+
+## 6. Needs from the team (cannot be invented)
 - Final prices (USD and BDT) for Starter and Growth.
 - Legal/trading name, registered address and support email.
 - Pilot results and cited industry facts for `docs/CONCEPT.md` (these feed the pitch, not the code).

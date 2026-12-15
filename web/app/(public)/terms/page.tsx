@@ -1,4 +1,5 @@
 import { FileText } from 'lucide-react';
+import { siteValue } from '@/lib/site-config';
 
 export default function TermsPage() {
   return (
@@ -19,8 +20,8 @@ export default function TermsPage() {
         <section className="space-y-2">
           <h2 className="text-lg font-semibold text-ink-1">1. Service Operator &amp; Scope</h2>
           <p>
-            ExportOps is operated by <strong>[FILL: legal / trading name]</strong>, located at{' '}
-            <strong>[FILL: address]</strong> (contact: <strong>[FILL: support email]</strong>).
+            ExportOps is operated by <strong>{siteValue('legalName')}</strong>, located at{' '}
+            <strong>{siteValue('registeredAddress')}</strong> (contact: <strong>{siteValue('supportEmail')}</strong>).
             ExportOps provides document extraction, cross-document discrepancy checks, and LC/bond
             deadline tracking for export documentation teams.
           </p>

@@ -3,6 +3,7 @@ import { BookOpen, CreditCard, FileText, Mail, ShieldCheck } from 'lucide-react'
 import BrandLogo from '@/components/domain/BrandLogo';
 import PublicHeader from '@/components/public/PublicHeader';
 import { getAuthContext } from '@/lib/auth/tenancy';
+import { siteValue } from '@/lib/site-config';
 
 export default async function PublicLayout({ children }: { children: React.ReactNode }) {
   let isAuthenticated = false;
@@ -46,7 +47,7 @@ export default async function PublicLayout({ children }: { children: React.React
             </p>
             <p className="inline-flex items-center gap-1.5 text-ink-3">
               <Mail className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784]" />
-              <span>Support: [FILL: support email]</span>
+              <span>Support: {siteValue('supportEmail')}</span>
             </p>
           </div>
 

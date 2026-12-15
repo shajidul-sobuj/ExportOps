@@ -9,6 +9,11 @@ import {
   Landmark,
   Package,
 } from 'lucide-react';
+import { PLANS } from '@/lib/plans';
+import { DEFAULT_PLAN_PRICES, formatPlanPrice } from '@/lib/billing/plan-prices';
+import { siteValue } from '@/lib/site-config';
+
+const n = (v: number) => v.toLocaleString('en-US');
 
 const TIERS = [
   {
@@ -17,9 +22,9 @@ const TIERS = [
     price: 'Free for 30 days',
     description: 'Try ExportOps with your own shipping documents before committing.',
     features: [
-      '20 shipments / month',
-      '100 documents / month',
-      '3 team seats',
+      `${PLANS.pilot.shipmentsPerMonth} shipments / month`,
+      `${PLANS.pilot.docsPerMonth} documents / month`,
+      `${PLANS.pilot.seats} team seats`,
       'Full R01–R28 engine, B/L & UD OCR, BondIQ',
     ],
     cta: 'Start free 30-day pilot',
@@ -30,12 +35,13 @@ const TIERS = [
     name: 'Starter',
     icon: Briefcase,
     badge: 'Most popular',
-    price: '[FILL: Starter price — proposed USD 49/mo]',
+    price: formatPlanPrice('starter', 'USD'),
+    priceAlt: `or BDT ${n(DEFAULT_PLAN_PRICES.starter.monthlyBdt ?? 0)} / month`,
     description: 'For small garment exporters shipping regularly against LCs.',
     features: [
-      '100 shipments / month',
-      '500 documents / month',
-      '5 team seats',
+      `${PLANS.starter.shipmentsPerMonth} shipments / month`,
+      `${PLANS.starter.docsPerMonth} documents / month`,
+      `${PLANS.starter.seats} team seats`,
       'Daily EN / বাংলা email & WhatsApp alerts',
       'Printable A4 Bank Submission Pack (PDF)',
     ],
@@ -46,12 +52,13 @@ const TIERS = [
   {
     name: 'Growth',
     icon: Factory,
-    price: '[FILL: Growth price — proposed USD 129/mo]',
+    price: formatPlanPrice('growth', 'USD'),
+    priceAlt: `or BDT ${n(DEFAULT_PLAN_PRICES.growth.monthlyBdt ?? 0)} / month`,
     description: 'For growing factories and multi-line export documentation teams.',
     features: [
-      '500 shipments / month',
-      '2,500 documents / month',
-      '15 team seats',
+      `${PLANS.growth.shipmentsPerMonth} shipments / month`,
+      `${n(PLANS.growth.docsPerMonth)} documents / month`,
+      `${PLANS.growth.seats} team seats`,
       'Multi-factory / C&F workspace switcher',
       'Priority onboarding support',
     ],
@@ -123,6 +130,9 @@ export default function PricingPage() {
                   <div className="mt-2 text-sm font-mono tabular-nums font-semibold text-brand">
                     {t.price}
                   </div>
+                  {'priceAlt' in t && t.priceAlt && (
+                    <div className="mt-0.5 text-xs tabular-nums text-ink-3">{t.priceAlt}</div>
+                  )}
                   <p className="mt-2 text-xs text-ink-3 leading-relaxed">{t.description}</p>
                 </div>
 
@@ -163,7 +173,7 @@ export default function PricingPage() {
           number) for bank transfer or bKash settlement.
         </p>
         <p className="text-xs text-warn font-mono">
-          [FILL: bank transfer account details, bKash merchant number, and invoicing process]
+          {siteValue('paymentInstructions')}
         </p>
       </section>
     </div>

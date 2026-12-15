@@ -7,13 +7,14 @@ import { Badge, Banner, Button, Card, EmptyState } from '@/components/ui';
 import { SegmentedControl } from '@/components/ui/segmented';
 import FindingCard, { type DiscrepancyItem } from '@/components/domain/FindingCard';
 import DiscrepancyDraftModal from '@/components/workspace/DiscrepancyDraftModal';
+import { RULE_IDS } from '@/lib/discrepancies/rule-catalogue';
 
 const SEV_ORDER: Record<string, number> = { error: 0, warning: 1, info: 2 };
 const STATUS_ORDER: Record<string, number> = { open: 0, acknowledged: 1, resolved: 2 };
 
 type StatusFilter = 'all' | 'open' | 'acknowledged' | 'resolved';
 
-const ALL_RULE_IDS = Array.from({ length: 28 }, (_, i) => `R${String(i + 1).padStart(2, '0')}`);
+const ALL_RULE_IDS = RULE_IDS;
 
 export default function ShipmentDiscrepanciesPanel({
   shipmentId,

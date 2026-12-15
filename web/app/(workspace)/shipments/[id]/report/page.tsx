@@ -14,6 +14,7 @@ import { getAuthContext } from '@/lib/auth/tenancy';
 import PrintReportToolbar from '@/components/workspace/PrintReportToolbar';
 import { DOC_TYPE_LABELS, type DocStatus, type DocType } from '@/lib/documents/constants';
 import { formatDhakaDate, formatMoney } from '@/lib/format';
+import { RULE_RANGE } from '@/lib/discrepancies/rule-catalogue';
 
 export default async function ShipmentReportPage({
   params,
@@ -274,7 +275,7 @@ export default async function ShipmentReportPage({
           )}
         </section>
 
-        {/* Deterministic Rule Checks (R01-R23) */}
+        {/* Deterministic rule checks */}
         <section className="space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
@@ -365,7 +366,7 @@ export default async function ShipmentReportPage({
 
           <p className="text-[11px] text-slate-500 leading-relaxed">
             Audit events recorded: {(audits ?? []).length}. ExportOps flags possible discrepancies
-            using deterministic rules (R01–R23); your export team remains responsible for all final
+            using deterministic rules ({RULE_RANGE}); your export team remains responsible for all final
             documents submitted to banks, buyers, and customs authorities.
           </p>
         </footer>

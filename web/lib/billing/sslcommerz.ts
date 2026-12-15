@@ -1,8 +1,9 @@
 import crypto from 'crypto';
 
+import type { BillingCurrency } from './plan-prices';
+
 export type { PaidPlan, BillingCurrency, PaymentMethod } from './plan-prices';
-export { DEFAULT_PLAN_PRICES } from './plan-prices';
-import { DEFAULT_PLAN_PRICES, type PaidPlan, type BillingCurrency } from './plan-prices';
+export { DEFAULT_PLAN_PRICES, getPlanAmount, formatPlanPrice } from './plan-prices';
 
 export function isSslCommerzConfigured(): boolean {
   return Boolean(
@@ -16,10 +17,6 @@ export function generateInvoiceNumber(now: Date = new Date()): string {
   return `EO-INV-${ym}-${rand}`;
 }
 
-export function getPlanAmount(plan: PaidPlan, currency: BillingCurrency): number {
-  const entry = DEFAULT_PLAN_PRICES[plan];
-  return currency === 'USD' ? entry.monthlyUsd : entry.monthlyBdt;
-}
 
 export async function initiateSslCommerzCheckout(params: {
   tranId: string;

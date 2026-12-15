@@ -65,8 +65,9 @@ describe('Billing & Self-Serve Checkout APIs', () => {
 
   it('generates formatted invoice numbers and plan pricing amounts', () => {
     expect(generateInvoiceNumber(new Date('2026-12-08T00:00:00Z'))).toMatch(/^EO-INV-202612-[A-F0-9]{6}$/);
-    expect(getPlanAmount('starter', 'BDT')).toBe(15000);
-    expect(getPlanAmount('growth', 'USD')).toBe(379);
+    expect(getPlanAmount('starter', 'BDT')).toBe(6000);
+    expect(getPlanAmount('growth', 'USD')).toBe(129);
+    expect(getPlanAmount('enterprise', 'USD')).toBeNull();
   });
 
   it('GET /api/billing/invoices returns company-scoped invoices', async () => {
@@ -114,7 +115,7 @@ describe('Billing & Self-Serve Checkout APIs', () => {
       invoice_number: 'EO-INV-202612-ABCDEF',
       plan: 'growth',
       currency: 'BDT',
-      amount: 45000,
+      amount: 15500,
       payment_method: 'sslcommerz',
       payment_reference: null,
       status: 'pending',
@@ -169,6 +170,22 @@ describe('Billing & Self-Serve Checkout APIs', () => {
     expect(mocks.writeAuditLog).toHaveBeenCalledWith(
       expect.objectContaining({ action: 'billing.invoice_created', entityId: 'inv-123' })
     );
+  });
+
+  it('POST /api/billing/checkout refuses enterprise (custom quote) without creating an invoice', async () => {
+    const from = vi.fn();
+    mocks.createClient.mockResolvedValue({ from });
+    const res = await postBillingCheckout(
+      new NextRequest('http://localhost/api/billing/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ plan: 'enterprise', currency: 'USD', payment_method: 'bank_transfer' }),
+      })
+    );
+    const json = await res.json();
+    expect(res.status).toBe(400);
+    expect(json.error.code).toBe('quote_required');
+    expect(from).not.toHaveBeenCalled();
   });
 
   it('POST /api/billing/sslcommerz/callback rejects unverified transactions with 403', async () => {

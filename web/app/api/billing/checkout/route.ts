@@ -44,6 +44,13 @@ export async function POST(request: NextRequest) {
 
   const { plan, currency, payment_method, payment_reference, notes } = parsed.data;
   const amount = getPlanAmount(plan, currency);
+  if (amount === null) {
+    return apiError(
+      400,
+      'quote_required',
+      'Enterprise is priced per company. Send an upgrade request and our team will contact you with a quote.'
+    );
+  }
   const invoiceNumber = generateInvoiceNumber();
   const gatewayTranId =
     payment_method === 'sslcommerz' ? `EO_${crypto.randomBytes(6).toString('hex').toUpperCase()}` : null;

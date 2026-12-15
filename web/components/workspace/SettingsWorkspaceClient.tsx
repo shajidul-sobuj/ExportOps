@@ -23,18 +23,21 @@ import {
   Send,
   Trash2,
   User,
-  X,
 } from 'lucide-react';
 import BalanceBar from '@/components/domain/BalanceBar';
 import { useLanguage } from '@/components/domain/LanguageContext';
 import { formatDhakaDate, formatMoney } from '@/lib/format';
 import {
   DEFAULT_PLAN_PRICES,
+  formatPlanPrice,
   type BillingCurrency,
   type PaidPlan,
   type PaymentMethod,
 } from '@/lib/billing/plan-prices';
 import type { MemberRole } from '@/lib/auth/roles';
+import { Button } from '@/components/ui/button';
+import { Field, Input, Select, Textarea } from '@/components/ui/form';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 
 export interface BillingInvoiceRow {
   id: string;
@@ -188,6 +191,23 @@ export default function SettingsWorkspaceClient({
     setError(null);
     setFeedback(null);
     try {
+      if (reqPlan === 'enterprise') {
+        const res = await fetch('/api/plan-requests', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ requested_plan: 'enterprise', message: reqMsg.trim() || undefined }),
+        });
+        if (!res.ok) {
+          const json = (await res.json().catch(() => ({}))) as { error?: { message?: string } };
+          setError(json.error?.message ?? 'Could not send the quote request.');
+          return;
+        }
+        setUpgradeOpen(false);
+        setReqMsg('');
+        setFeedback('Quote request sent. We will contact you within 1 business day.');
+        router.refresh();
+        return;
+      }
       const res = await fetch('/api/billing/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -221,7 +241,7 @@ export default function SettingsWorkspaceClient({
       }
       setFeedback(
         json.notice ??
-          `Proforma invoice ${json.invoice?.invoice_number ?? ''} generated! We will confirm your upgrade within 1 business day.`
+          `Proforma invoice ${json.invoice?.invoice_number ?? ''} created. We will confirm your upgrade within 1 business day of payment.`
       );
       router.refresh();
     } finally {
@@ -773,116 +793,85 @@ export default function SettingsWorkspaceClient({
         </section>
       )}
 
-      {/* Upgrade modal */}
-      {upgradeOpen && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <form
-            onSubmit={handleUpgradeRequest}
-            className="max-w-md w-full rounded-2xl bg-surface-1 border border-line-strong p-6 space-y-4 shadow-2xl animate-scale-up"
-          >
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-semibold text-ink-1 flex items-center gap-2">
-                <ArrowUpRight className="w-4 h-4 text-brand" />
-                <span>Request plan upgrade</span>
-              </h2>
-              <button
-                type="button"
-                onClick={() => setUpgradeOpen(false)}
-                aria-label="Close upgrade modal"
-                className="p-1 text-ink-3 hover:text-ink-1"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-ink-3 mb-1.5">Plan</label>
-              <select
-                value={reqPlan}
-                onChange={(e) => setReqPlan(e.target.value as PaidPlan)}
-                className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1"
-              >
+      {/* Upgrade dialog */}
+      <Dialog open={upgradeOpen} onOpenChange={setUpgradeOpen}>
+        <DialogContent
+          size="md"
+          title="Request a plan upgrade"
+          description={
+            reqPlan === 'enterprise'
+              ? 'Enterprise is priced per company. We will contact you with a quote.'
+              : 'Prices are per month. Your plan changes once payment is confirmed.'
+          }
+          footer={
+            <>
+              <Button type="button" variant="secondary" onClick={() => setUpgradeOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" form="upgrade-form" variant="primary" loading={submittingReq}>
+                {reqPlan === 'enterprise'
+                  ? 'Request a quote'
+                  : reqMethod === 'sslcommerz' && sslcommerzEnabled
+                    ? 'Pay with SSLCommerz'
+                    : 'Create proforma invoice'}
+              </Button>
+            </>
+          }
+        >
+          <form id="upgrade-form" onSubmit={handleUpgradeRequest} className="space-y-4">
+            <Field label="Plan" htmlFor="upgrade-plan">
+              <Select id="upgrade-plan" value={reqPlan} onChange={(e) => setReqPlan(e.target.value as PaidPlan)}>
                 <option value="starter">
-                  Starter — {reqCurrency === 'BDT' ? `BDT ${DEFAULT_PLAN_PRICES.starter.monthlyBdt.toLocaleString()}` : `USD ${DEFAULT_PLAN_PRICES.starter.monthlyUsd}`}/mo (100 shipments · 500 docs)
+                  Starter — {formatPlanPrice('starter', reqCurrency, '/mo')} ({DEFAULT_PLAN_PRICES.starter.summary})
                 </option>
                 <option value="growth">
-                  Growth — {reqCurrency === 'BDT' ? `BDT ${DEFAULT_PLAN_PRICES.growth.monthlyBdt.toLocaleString()}` : `USD ${DEFAULT_PLAN_PRICES.growth.monthlyUsd}`}/mo (500 shipments · 2,500 docs)
+                  Growth — {formatPlanPrice('growth', reqCurrency, '/mo')} ({DEFAULT_PLAN_PRICES.growth.summary})
                 </option>
-                <option value="enterprise">
-                  Enterprise / C&amp;F Agents — {reqCurrency === 'BDT' ? `BDT ${DEFAULT_PLAN_PRICES.enterprise.monthlyBdt.toLocaleString()}` : `USD ${DEFAULT_PLAN_PRICES.enterprise.monthlyUsd}`}/mo (Unlimited)
-                </option>
-              </select>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-medium text-ink-3 mb-1.5">Currency</label>
-                <select
-                  value={reqCurrency}
-                  onChange={(e) => setReqCurrency(e.target.value as BillingCurrency)}
-                  className="w-full rounded-xl bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1"
-                >
-                  <option value="BDT">BDT (৳)</option>
-                  <option value="USD">USD ($)</option>
-                </select>
+                <option value="enterprise">Enterprise / C&amp;F agents — custom quote (unlimited)</option>
+              </Select>
+            </Field>
+            {reqPlan !== 'enterprise' && (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="Currency" htmlFor="upgrade-currency">
+                  <Select
+                    id="upgrade-currency"
+                    value={reqCurrency}
+                    onChange={(e) => setReqCurrency(e.target.value as BillingCurrency)}
+                  >
+                    <option value="BDT">BDT (৳)</option>
+                    <option value="USD">USD ($)</option>
+                  </Select>
+                </Field>
+                <Field label="Payment method" htmlFor="upgrade-method">
+                  <Select
+                    id="upgrade-method"
+                    value={reqMethod}
+                    onChange={(e) => setReqMethod(e.target.value as PaymentMethod)}
+                  >
+                    {sslcommerzEnabled && <option value="sslcommerz">SSLCommerz (card / bKash / Nagad)</option>}
+                    <option value="bkash">bKash transfer</option>
+                    <option value="bank_transfer">Bank transfer</option>
+                  </Select>
+                </Field>
               </div>
-              <div>
-                <label className="block text-xs font-medium text-ink-3 mb-1.5">Payment Method</label>
-                <select
-                  value={reqMethod}
-                  onChange={(e) => setReqMethod(e.target.value as PaymentMethod)}
-                  className="w-full rounded-xl bg-surface-2 border border-line-strong px-3 py-2 text-sm text-ink-1"
-                >
-                  <option value="sslcommerz">SSLCommerz (Card / bKash / Nagad)</option>
-                  <option value="bkash">bKash Merchant Transfer</option>
-                  <option value="bank_transfer">Bank Wire / EFT Proforma</option>
-                </select>
-              </div>
-            </div>
-            {reqMethod !== 'sslcommerz' && (
-              <div>
-                <label className="block text-xs font-medium text-ink-3 mb-1.5">
-                  bKash TrxID or Bank Reference (optional)
-                </label>
-                <input
+            )}
+            {reqPlan !== 'enterprise' && reqMethod !== 'sslcommerz' && (
+              <Field label="bKash TrxID or bank reference" htmlFor="upgrade-ref" hint="Optional. Add it now or after you pay.">
+                <Input
+                  id="upgrade-ref"
                   value={reqRef}
                   onChange={(e) => setReqRef(e.target.value)}
                   placeholder="e.g. BKS849201 or EFT-2026-091"
-                  className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2 text-sm font-mono text-ink-1"
+                  className="font-mono"
                 />
-              </div>
+              </Field>
             )}
-            <div>
-              <label className="block text-xs font-medium text-ink-3 mb-1.5">Notes (optional)</label>
-              <textarea
-                rows={2}
-                value={reqMsg}
-                onChange={(e) => setReqMsg(e.target.value)}
-                placeholder="Preferred billing contact or phone number"
-                className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1"
-              />
-            </div>
-            <div className="flex justify-end gap-2 pt-2 border-t border-line">
-              <button
-                type="button"
-                onClick={() => setUpgradeOpen(false)}
-                className="rounded-xl border border-line-strong px-4 py-2 text-xs text-ink-2 hover:text-ink-1"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={submittingReq}
-                className="rounded-xl bg-brand hover:bg-brand-hover text-brand-fg font-semibold text-xs px-4 py-2 transition-colors"
-              >
-                {submittingReq
-                  ? 'Processing...'
-                  : reqMethod === 'sslcommerz' && sslcommerzEnabled
-                    ? 'Pay via SSLCommerz'
-                    : 'Generate Proforma Invoice'}
-              </button>
-            </div>
+            <Field label="Notes" htmlFor="upgrade-notes" hint="Optional. A billing contact or phone number helps.">
+              <Textarea id="upgrade-notes" rows={2} value={reqMsg} onChange={(e) => setReqMsg(e.target.value)} />
+            </Field>
           </form>
-        </div>
-      )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

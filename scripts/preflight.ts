@@ -82,6 +82,20 @@ async function main() {
       }
     });
   }
+  // Business details live in web/lib/site-config.ts; a `null` value still renders as [FILL: …].
+  const siteConfigRel = 'web/lib/site-config.ts';
+  const siteConfigPath = path.join(root, siteConfigRel);
+  if (fs.existsSync(siteConfigPath)) {
+    fs.readFileSync(siteConfigPath, 'utf8')
+      .split('\n')
+      .forEach((line, idx) => {
+        const m = line.match(/^\s+(\w+): null as string \| null/);
+        if (m) {
+          fillCount += 1;
+          console.log(`   [FILL] ${siteConfigRel}:${idx + 1} (${m[1]})`);
+        }
+      });
+  }
   if (fillCount === 0) {
     console.log('   [OK]   All public [FILL] placeholders completed.');
   } else {
