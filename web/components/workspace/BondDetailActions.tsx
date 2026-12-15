@@ -1,4 +1,5 @@
 'use client';
+import { useLanguage } from '@/components/domain/LanguageContext';
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -7,6 +8,7 @@ import { Button } from '@/components/ui/button';
 
 export function BondCloseButton({ bondId, status }: { bondId: string; status: string }) {
   const router = useRouter();
+  const { t } = useLanguage();
   const [busy, setBusy] = useState(false);
 
   if (status === 'closed') return null;
@@ -28,7 +30,7 @@ export function BondCloseButton({ bondId, status }: { bondId: string; status: st
   return (
     <Button onClick={() => void handleClose()} loading={busy}>
       {!busy && <Lock className="h-4 w-4" aria-hidden="true" />}
-      Mark closed
+      {t('bond.mark_closed')}
     </Button>
   );
 }
@@ -41,6 +43,7 @@ export function DeleteUtilizationButton({
   utilizationId: string;
 }) {
   const router = useRouter();
+  const { t } = useLanguage();
   const [busy, setBusy] = useState(false);
 
   async function handleDelete() {
@@ -57,7 +60,7 @@ export function DeleteUtilizationButton({
   }
 
   return (
-    <Button size="icon-sm" variant="ghost" disabled={busy} onClick={() => void handleDelete()} aria-label="Delete utilization" className="hover:text-err">
+    <Button size="icon-sm" variant="ghost" disabled={busy} onClick={() => void handleDelete()} aria-label={t('bond.delete_util')} className="hover:text-err">
       <Trash2 className="h-4 w-4" aria-hidden="true" />
     </Button>
   );

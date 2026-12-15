@@ -1,4 +1,5 @@
 'use client';
+import { useLanguage } from '@/components/domain/LanguageContext';
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -63,12 +64,6 @@ export interface BondRowItem {
   status: string;
 }
 
-const KIND_LABELS: Record<BondRowItem['kind'], string> = {
-  ud: 'UD',
-  back_to_back_lc: 'Back-to-back LC',
-  bond_licence: 'Bond licence',
-};
-
 export default function BondsClient({
   lcs,
   bonds,
@@ -82,6 +77,7 @@ export default function BondsClient({
   initialTab?: 'lcs' | 'bonds';
   initialUseId?: string | null;
 }) {
+  const { t } = useLanguage();
   const router = useRouter();
   const [tab, setTab] = useState<'lcs' | 'bonds'>(initialTab);
   const [uploadingLc, setUploadingLc] = useState(false);
@@ -139,7 +135,7 @@ export default function BondsClient({
     setNotice(null);
     if (!isAllowedMime(file.type) || file.size <= 0 || file.size > MAX_UPLOAD_BYTES) {
       setError(
-        "We couldn't upload this file. Check that it is a PDF or image under 10 MB and try again."
+        t('upload.failed')
       );
       return;
     }
@@ -163,7 +159,7 @@ export default function BondsClient({
         error?: { message?: string };
       };
       if (!initRes.ok || !initJson.document_id || !initJson.upload_url) {
-        setError(initJson.error?.message ?? 'Could not start LC upload.');
+        setError(initJson.error?.message ?? t('bonds.lc_upload_start_failed'));
         return;
       }
 
@@ -174,7 +170,7 @@ export default function BondsClient({
           body: file,
         });
         if (!putRes.ok) {
-          setError('Could not upload LC file to storage.');
+          setError(t('bonds.lc_storage_failed'));
           return;
         }
       }
@@ -184,7 +180,7 @@ export default function BondsClient({
       });
       router.push(`/documents/${initJson.document_id}/review`);
     } catch {
-      setError('Network error while uploading LC.');
+      setError(t('bonds.lc_network'));
     } finally {
       setUploadingLc(false);
     }
@@ -196,7 +192,7 @@ export default function BondsClient({
     setNotice(null);
     const qty = Number.parseFloat(bondQty);
     if (!bondRef.trim() || !Number.isFinite(qty) || qty <= 0) {
-      setError('Reference number and a positive allowed quantity are required.');
+      setError(t('bonds.ref_qty_required'));
       return;
     }
 
@@ -217,7 +213,7 @@ export default function BondsClient({
       });
       const json = (await res.json()) as { error?: { message?: string } };
       if (!res.ok) {
-        setError(json.error?.message ?? 'Could not create bond entry.');
+        setError(json.error?.message ?? t('bonds.create_failed'));
         return;
       }
       setShowBondForm(false);
@@ -226,7 +222,7 @@ export default function BondsClient({
       setBondMaterial('');
       setBondQty('');
       setBondExpiry('');
-      setNotice('Bond entry added.');
+      setNotice(t('bonds.entry_added'));
       router.refresh();
     } finally {
       setSavingBond(false);
@@ -239,11 +235,11 @@ export default function BondsClient({
     setError(null);
     const qty = Number.parseFloat(utilQty);
     if (!Number.isFinite(qty) || qty <= 0) {
-      setError('Enter a positive quantity used.');
+      setError(t('bonds.qty_positive'));
       return;
     }
     if (overridePrompt && !overrideChecked) {
-      setError('Confirm the override checkbox to record above remaining balance.');
+      setError(t('bonds.confirm_override'));
       return;
     }
 
@@ -274,7 +270,7 @@ export default function BondsClient({
         return;
       }
       if (!res.ok) {
-        setError(json.error?.message ?? 'Could not record utilization.');
+        setError(json.error?.message ?? t('bonds.util_failed'));
         return;
       }
       setUtilTarget(null);
@@ -282,7 +278,7 @@ export default function BondsClient({
       setUtilNote('');
       setOverridePrompt(null);
       setOverrideChecked(false);
-      setNotice('Bond utilization recorded.');
+      setNotice(t('bonds.util_recorded'));
       router.refresh();
     } finally {
       setSavingUtil(false);
@@ -362,13 +358,13 @@ export default function BondsClient({
   return (
     <div className="space-y-6">
       <PageHeader
-        title="LCs & Bonds"
-        description="Letter of credit balances with tolerance, and UD, back-to-back LC and bond licence quantities."
+        title={t('bonds.title')}
+        description={t('bonds.desc')}
         actions={
           <>
             <Button onClick={handleExportCsv}>
               <Download className="h-4 w-4" aria-hidden="true" />
-              Export CSV
+              {t('action.export_csv')}
             </Button>
             <Button
               onClick={() => {
@@ -377,12 +373,12 @@ export default function BondsClient({
               }}
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              Add bond / UD
+              {t('bonds.add_bond')}
             </Button>
             <Button variant="primary" asChild>
               <label className={cn('cursor-pointer', uploadingLc && 'pointer-events-none opacity-60')}>
                 {uploadingLc ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <FileUp className="h-4 w-4" aria-hidden="true" />}
-                {uploadingLc ? 'Uploading…' : 'Upload LC'}
+                {uploadingLc ? t('upload.uploading') : t('bonds.upload_lc')}
                 <input
                   type="file"
                   accept="application/pdf,image/jpeg,image/png,image/webp"
@@ -401,18 +397,18 @@ export default function BondsClient({
       />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard label="Open LCs" value={summary.openLcs} icon={Landmark} />
-        <StatCard label="Open bonds & UDs" value={summary.activeBonds} icon={Scale} />
+        <StatCard label={t('bonds.stat_open_lcs')} value={summary.openLcs} icon={Landmark} />
+        <StatCard label={t('bonds.stat_open_bonds')} value={summary.activeBonds} icon={Scale} />
         <StatCard
-          label="Expiring soon"
-          hint="Within 14 days"
+          label={t('bonds.stat_expiring')}
+          hint={t('bonds.stat_expiring_hint')}
           value={summary.expiringSoon}
           icon={CalendarClock}
           tone={summary.expiringSoon > 0 ? 'warn' : 'neutral'}
         />
         <StatCard
-          label="Low bond balance"
-          hint="10% or less left"
+          label={t('bonds.stat_low')}
+          hint={t('bonds.stat_low_hint')}
           value={summary.lowBalanceBonds}
           icon={AlertTriangle}
           tone={summary.lowBalanceBonds > 0 ? 'err' : 'neutral'}
@@ -423,12 +419,12 @@ export default function BondsClient({
       {notice && <Banner tone="ok">{notice}</Banner>}
 
       <Tabs value={tab} onValueChange={changeTab}>
-        <TabsList aria-label="LCs and bonds">
+        <TabsList aria-label={t('bonds.tabs')}>
           <TabsTrigger value="lcs">
-            LCs <TabCount>{lcs.length}</TabCount>
+            {t('bonds.tab_lcs')} <TabCount>{lcs.length}</TabCount>
           </TabsTrigger>
           <TabsTrigger value="bonds">
-            Bonds &amp; UDs <TabCount>{bonds.length}</TabCount>
+            {t('bonds.tab_bonds')} <TabCount>{bonds.length}</TabCount>
           </TabsTrigger>
         </TabsList>
 
@@ -437,8 +433,8 @@ export default function BondsClient({
             <Card>
               <EmptyState
                 icon={Landmark}
-                title="No letters of credit yet"
-                description="Upload a PDF or phone photo of an LC. ExportOps reads the terms and tracks the remaining balance with tolerance."
+                title={t('bonds.lcs_empty')}
+                description={t('bonds.lcs_empty_desc')}
               />
             </Card>
           ) : (
@@ -447,15 +443,15 @@ export default function BondsClient({
                 <Table className="[&_td]:px-3 [&_th]:px-3">
                   <THead>
                     <tr>
-                      <Th>LC number</Th>
-                      <Th>Buyer</Th>
-                      <Th numeric>Amount</Th>
-                      <Th numeric>Used</Th>
-                      <Th numeric>Remaining</Th>
-                      <Th numeric>Incl. tolerance</Th>
-                      <Th>Expiry · days left</Th>
-                      <Th>Latest ship</Th>
-                      <Th>Status</Th>
+                      <Th>{t('bonds.col_lc_number')}</Th>
+                      <Th>{t('dash.col_buyer')}</Th>
+                      <Th numeric>{t('bonds.col_amount')}</Th>
+                      <Th numeric>{t('bonds.col_used')}</Th>
+                      <Th numeric>{t('bonds.col_remaining')}</Th>
+                      <Th numeric>{t('bonds.col_incl_tol')}</Th>
+                      <Th>{t('bonds.col_expiry_days')}</Th>
+                      <Th>{t('bonds.col_latest_ship')}</Th>
+                      <Th>{t('dash.col_status')}</Th>
                     </tr>
                   </THead>
                   <TBody>
@@ -519,7 +515,7 @@ export default function BondsClient({
                           <LcBondStatusChip status={lc.status} />
                         </div>
                         <p className={cn('text-sm text-ink-2', hasBengali(lc.applicant_name) && 'font-bengali leading-relaxed')}>
-                          {lc.applicant_name || 'Applicant not set'}
+                          {lc.applicant_name || t('bonds.applicant_not_set')}
                         </p>
                         <BalanceBar
                           used={lc.used}
@@ -528,12 +524,12 @@ export default function BondsClient({
                           size="sm"
                           label={
                             lc.remaining_with_tolerance < 0
-                              ? `${formatMoney(-lc.remaining_with_tolerance, lc.currency)} over incl. tolerance`
-                              : `${formatMoney(lc.remaining_with_tolerance, lc.currency)} left incl. tolerance`
+                              ? t('bonds.over_incl_tol', { amount: formatMoney(-lc.remaining_with_tolerance, lc.currency) })
+                              : t('bonds.left_incl_tol', { amount: formatMoney(lc.remaining_with_tolerance, lc.currency) })
                           }
                         />
                         <div className="flex items-center justify-between text-xs text-ink-3">
-                          <span>Expires {formatDhakaDate(lc.expiry_date)}</span>
+                          <span>{t('bonds.expires_on', { date: formatDhakaDate(lc.expiry_date) })}</span>
                           <DaysLeft days={lc.status === 'open' ? expDays : null} />
                         </div>
                       </Link>
@@ -546,18 +542,18 @@ export default function BondsClient({
         </TabsContent>
 
         <TabsContent value="bonds" className="space-y-4 pt-4">
-          <Banner tone="info">UD upload and reading is coming soon. Until then, add UDs, back-to-back LCs and bond licences here by hand.</Banner>
+          <Banner tone="info">{t('bonds.ud_coming')}</Banner>
 
           {bonds.length === 0 ? (
             <Card>
               <EmptyState
                 icon={Scale}
-                title="No bonds or UDs yet"
-                description="Add a UD, back-to-back LC or bond licence to track how much of its quantity is used."
+                title={t('bonds.bonds_empty')}
+                description={t('bonds.bonds_empty_desc')}
                 action={
                   <Button variant="primary" onClick={() => setShowBondForm(true)}>
                     <Plus className="h-4 w-4" aria-hidden="true" />
-                    Add bond / UD
+                    {t('bonds.add_bond')}
                   </Button>
                 }
               />
@@ -568,18 +564,18 @@ export default function BondsClient({
                 <Table>
                   <THead>
                     <tr>
-                      <Th>Reference</Th>
-                      <Th>Kind</Th>
-                      <Th>Issuer</Th>
-                      <Th numeric>Allowed</Th>
-                      <Th numeric>Used</Th>
-                      <Th numeric>Remaining</Th>
-                      <Th className="w-[160px]">Balance</Th>
-                      <Th>Expiry</Th>
-                      <Th numeric>Days left</Th>
-                      <Th>Status</Th>
+                      <Th>{t('dash.col_reference')}</Th>
+                      <Th>{t('bonds.col_kind')}</Th>
+                      <Th>{t('bonds.col_issuer')}</Th>
+                      <Th numeric>{t('bonds.col_allowed')}</Th>
+                      <Th numeric>{t('bonds.col_used')}</Th>
+                      <Th numeric>{t('bonds.col_remaining')}</Th>
+                      <Th className="w-[160px]">{t('bonds.col_balance')}</Th>
+                      <Th>{t('bonds.col_expiry')}</Th>
+                      <Th numeric>{t('dash.col_days_left')}</Th>
+                      <Th>{t('dash.col_status')}</Th>
                       <Th>
-                        <span className="sr-only">Actions</span>
+                        <span className="sr-only">{t('hub.col_actions')}</span>
                       </Th>
                     </tr>
                   </THead>
@@ -594,7 +590,7 @@ export default function BondsClient({
                               {b.reference_no}
                             </Link>
                           </Td>
-                          <Td className="whitespace-nowrap">{KIND_LABELS[b.kind]}</Td>
+                          <Td className="whitespace-nowrap">{t(`kind.${b.kind}`)}</Td>
                           <Td className="max-w-[160px] truncate">{b.issuer || '—'}</Td>
                           <Td numeric className="text-ink-1">{formatQty(b.allowed_qty, b.unit)}</Td>
                           <Td numeric>{formatQty(calc.used, b.unit)}</Td>
@@ -612,7 +608,7 @@ export default function BondsClient({
                           <Td className="text-right">
                             {b.status === 'open' && (
                               <Button size="sm" variant="ghost" onClick={() => openUtilization(b)}>
-                                Add use
+                                {t('bonds.add_use')}
                               </Button>
                             )}
                           </Td>
@@ -636,17 +632,17 @@ export default function BondsClient({
                         <LcBondStatusChip status={b.status} />
                       </div>
                       <p className="text-xs text-ink-3">
-                        {KIND_LABELS[b.kind]}
+                        {t(`kind.${b.kind}`)}
                         {b.issuer ? ` · ${b.issuer}` : ''}
                       </p>
-                      <BalanceBar used={b.used} limit={b.allowed_qty} size="sm" label={`${formatQty(calc.remaining, b.unit)} left of ${formatQty(b.allowed_qty, b.unit)}`} />
+                      <BalanceBar used={b.used} limit={b.allowed_qty} size="sm" label={t('bonds.left_of', { remaining: formatQty(calc.remaining, b.unit), allowed: formatQty(b.allowed_qty, b.unit) })} />
                       <div className="flex items-center justify-between gap-2 text-xs text-ink-3">
                         <span>
-                          Expires {formatDhakaDate(b.expiry_date)} · <DaysLeft days={b.status === 'open' ? daysLeft : null} />
+                          {t('bonds.expires_on', { date: formatDhakaDate(b.expiry_date) })} · <DaysLeft days={b.status === 'open' ? daysLeft : null} />
                         </span>
                         {b.status === 'open' && (
                           <Button size="sm" onClick={() => openUtilization(b)}>
-                            Add use
+                            {t('bonds.add_use')}
                           </Button>
                         )}
                       </div>
@@ -661,44 +657,44 @@ export default function BondsClient({
 
       <Dialog open={showBondForm} onOpenChange={setShowBondForm}>
         <DialogContent
-          title="Add bond or UD"
-          description="Record the quantity a UD, back-to-back LC or bond licence allows."
+          title={t('bonds.form_title')}
+          description={t('bonds.form_desc')}
           footer={
             <>
               <DialogClose asChild>
-                <Button variant="ghost">Cancel</Button>
+                <Button variant="ghost">{t('action.cancel')}</Button>
               </DialogClose>
               <Button type="submit" form="bond-form" variant="primary" loading={savingBond}>
-                Save entry
+                {t('bonds.save_entry')}
               </Button>
             </>
           }
         >
           <form id="bond-form" onSubmit={handleCreateBond} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field label="Kind" htmlFor="bond-kind" required>
+            <Field label={t('bonds.col_kind')} htmlFor="bond-kind" required>
               <Select id="bond-kind" value={bondKind} onChange={(e) => setBondKind(e.target.value as BondRowItem['kind'])}>
                 <option value="ud">UD</option>
-                <option value="back_to_back_lc">Back-to-back LC</option>
-                <option value="bond_licence">Bond licence</option>
+                <option value="back_to_back_lc">{t('kind.back_to_back_lc')}</option>
+                <option value="bond_licence">{t('kind.bond_licence')}</option>
               </Select>
             </Field>
-            <Field label="Reference number" htmlFor="bond-ref" required>
+            <Field label={t('bonds.f_reference')} htmlFor="bond-ref" required>
               <Input id="bond-ref" required className="font-mono" placeholder="UD-2026-001" value={bondRef} onChange={(e) => setBondRef(e.target.value)} />
             </Field>
-            <Field label="Issuer" htmlFor="bond-issuer">
+            <Field label={t('bonds.col_issuer')} htmlFor="bond-issuer">
               <Input id="bond-issuer" placeholder="BGMEA" value={bondIssuer} onChange={(e) => setBondIssuer(e.target.value)} />
             </Field>
-            <Field label="Expiry date" htmlFor="bond-expiry">
+            <Field label={t('bonds.f_expiry')} htmlFor="bond-expiry">
               <Input id="bond-expiry" type="date" value={bondExpiry} onChange={(e) => setBondExpiry(e.target.value)} />
             </Field>
-            <Field label="Allowed quantity" htmlFor="bond-qty" required>
+            <Field label={t('bonds.f_allowed_qty')} htmlFor="bond-qty" required>
               <Input id="bond-qty" required type="number" step="any" min="0" inputMode="decimal" className="tabular-nums" value={bondQty} onChange={(e) => setBondQty(e.target.value)} />
             </Field>
-            <Field label="Unit" htmlFor="bond-unit" hint="KG, YDS, MTR or PCS">
+            <Field label={t('bonds.f_unit')} htmlFor="bond-unit" hint={t('bonds.f_unit_hint')}>
               <Input id="bond-unit" className="uppercase" value={bondUnit} onChange={(e) => setBondUnit(e.target.value)} />
             </Field>
-            <Field label="Material description" htmlFor="bond-material" className="sm:col-span-2">
-              <Input id="bond-material" placeholder="e.g. 100% cotton knit fabric" value={bondMaterial} onChange={(e) => setBondMaterial(e.target.value)} />
+            <Field label={t('bonds.f_material')} htmlFor="bond-material" className="sm:col-span-2">
+              <Input id="bond-material" placeholder={t('bonds.f_material_ph')} value={bondMaterial} onChange={(e) => setBondMaterial(e.target.value)} />
             </Field>
             {error && (
               <Banner tone="err" className="sm:col-span-2">
@@ -722,7 +718,7 @@ export default function BondsClient({
         }}
       >
         <DialogContent
-          title={utilTarget ? `Record use of ${utilTarget.reference_no}` : 'Record use'}
+          title={utilTarget ? t('bonds.record_use_of', { ref: utilTarget.reference_no }) : t('bonds.record_use')}
           description={
             utilTarget
               ? `${formatQty(computeBondBalance(utilTarget.allowed_qty, utilTarget.used).remaining, utilTarget.unit)} remaining.`
@@ -731,10 +727,10 @@ export default function BondsClient({
           footer={
             <>
               <DialogClose asChild>
-                <Button variant="ghost">Cancel</Button>
+                <Button variant="ghost">{t('action.cancel')}</Button>
               </DialogClose>
               <Button type="submit" form="util-form" variant="primary" loading={savingUtil} disabled={Boolean(overridePrompt && !overrideChecked)}>
-                Save
+                {t('action.save')}
               </Button>
             </>
           }
@@ -742,7 +738,7 @@ export default function BondsClient({
           {utilTarget && (
             <form id="util-form" onSubmit={handleAddUtilization} className="space-y-4">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Field label={`Quantity used (${utilTarget.unit})`} htmlFor="util-qty" required>
+                <Field label={t('bonds.f_qty_used', { unit: utilTarget.unit })} htmlFor="util-qty" required>
                   <Input
                     id="util-qty"
                     type="number"
@@ -760,13 +756,13 @@ export default function BondsClient({
                     }}
                   />
                 </Field>
-                <Field label="Date" htmlFor="util-date" required>
+                <Field label={t('bonds.f_date')} htmlFor="util-date" required>
                   <Input id="util-date" type="date" required value={utilDate} onChange={(e) => setUtilDate(e.target.value)} />
                 </Field>
               </div>
-              <Field label="Shipment" htmlFor="util-ship" hint="Optional">
+              <Field label={t('hub.col_shipment')} htmlFor="util-ship" hint={t('bonds.optional')}>
                 <Select id="util-ship" value={utilShipmentId} onChange={(e) => setUtilShipmentId(e.target.value)}>
-                  <option value="">None</option>
+                  <option value="">{t('state.none')}</option>
                   {shipments.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.reference}
@@ -774,19 +770,18 @@ export default function BondsClient({
                   ))}
                 </Select>
               </Field>
-              <Field label="Note" htmlFor="util-note" hint="Optional challan or material reference">
+              <Field label={t('bonds.f_note')} htmlFor="util-note" hint={t('bonds.f_note_hint')}>
                 <Input id="util-note" value={utilNote} onChange={(e) => setUtilNote(e.target.value)} />
               </Field>
               {error && <Banner tone="err">{error}</Banner>}
               {overridePrompt && (
                 <Banner tone="warn" icon={ShieldAlert}>
                   <p>
-                    This is <span className="font-semibold tabular-nums">{formatQty(overridePrompt.overBy, utilTarget.unit)}</span> above the remaining
-                    balance. Record anyway?
+                    {t('bonds.over_prompt', { amount: formatQty(overridePrompt.overBy, utilTarget.unit) })}
                   </p>
                   <label className="mt-2 flex items-center gap-2 text-ink-1">
                     <Checkbox checked={overrideChecked} onChange={(e) => setOverrideChecked(e.target.checked)} />
-                    Yes, record it. This override is kept in the audit log.
+                    {t('bonds.override_confirm')}
                   </label>
                 </Banner>
               )}
@@ -805,17 +800,19 @@ const ROW_TINT: Record<'red' | 'amber' | 'neutral', string> = {
 };
 
 function RowToneIcon({ tone }: { tone: 'red' | 'amber' | 'neutral' }) {
-  if (tone === 'red') return <AlertOctagon className="h-3.5 w-3.5 shrink-0 text-err" aria-label="Expired or over the tolerance" />;
-  if (tone === 'amber') return <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-warn" aria-label="Needs attention soon" />;
+  const { t } = useLanguage();
+  if (tone === 'red') return <AlertOctagon className="h-3.5 w-3.5 shrink-0 text-err" aria-label={t('bonds.tone_red')} />;
+  if (tone === 'amber') return <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-warn" aria-label={t('bonds.tone_amber')} />;
   return <span className="inline-block w-3.5" aria-hidden="true" />;
 }
 
 function DaysLeft({ days }: { days: number | null }) {
+  const { locale } = useLanguage();
   if (days === null) return <span className="text-ink-3">—</span>;
   const tone = deadlineTone(days);
   return (
     <span className={cn('whitespace-nowrap tabular-nums', tone === 'neutral' ? 'text-ink-2' : `font-semibold ${TONE_TEXT[tone]}`)}>
-      {formatDaysLeft(days)}
+      {formatDaysLeft(days, locale)}
     </span>
   );
 }

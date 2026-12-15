@@ -1,8 +1,11 @@
+'use client';
+
 import React from 'react';
 import { ProgressBar } from '@/components/ui/feedback';
 import { TONE_TEXT } from '@/components/ui/badge';
 import { balanceTone } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { useLanguage } from '@/components/domain/LanguageContext';
 
 /**
  * The one balance bar used for LC amounts, UD / bond quantities and plan quotas.
@@ -29,6 +32,7 @@ export default function BalanceBar({
   size?: 'sm' | 'md';
   className?: string;
 }) {
+  const { t } = useLanguage();
   const hasTolerance = !unlimited && toleranceLimit !== undefined && toleranceLimit > limit;
   const scale = unlimited ? Math.max(used, 1) * 5 : Math.max(hasTolerance ? toleranceLimit : limit, used, 1);
   const pct = limit > 0 ? Math.round((used / limit) * 100) : 0;
@@ -41,7 +45,7 @@ export default function BalanceBar({
           {label ? <span className="min-w-0 truncate text-ink-2">{label}</span> : <span />}
           {showPercent && (
             <span className={cn('shrink-0 text-xs font-semibold tabular-nums', tone === 'brand' ? 'text-ink-2' : TONE_TEXT[tone])}>
-              {unlimited ? 'Unlimited' : `${pct}% used`}
+              {unlimited ? t('balance.unlimited') : t('balance.used_pct', { pct })}
             </span>
           )}
         </div>

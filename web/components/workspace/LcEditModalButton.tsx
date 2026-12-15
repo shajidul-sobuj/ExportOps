@@ -1,4 +1,6 @@
 'use client';
+import { useLanguage } from '@/components/domain/LanguageContext';
+import { fieldLabel } from '@/lib/i18n/labels';
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -23,6 +25,7 @@ export interface LcEditableFields {
 
 export default function LcEditModalButton({ lc }: { lc: LcEditableFields }) {
   const router = useRouter();
+  const { t, locale } = useLanguage();
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState(String(lc.amount));
   const [tolPlus, setTolPlus] = useState(String(lc.tol_plus));
@@ -60,28 +63,28 @@ export default function LcEditModalButton({ lc }: { lc: LcEditableFields }) {
       });
       if (!res.ok) {
         const json = (await res.json()) as { error?: { message?: string } };
-        setError(json.error?.message ?? 'Could not update LC terms.');
+        setError(json.error?.message ?? t('lc.update_failed'));
         return;
       }
       setOpen(false);
       router.refresh();
     } catch {
-      setError('Network error while updating LC terms.');
+      setError(t('lc.update_network'));
     } finally {
       setSaving(false);
     }
   }
 
   const fields: { id: string; label: string; value: string; set: (v: string) => void; type?: string; numeric?: boolean }[] = [
-    { id: 'lc-amount', label: `Amount (${lc.currency})`, value: amount, set: setAmount, type: 'number', numeric: true },
-    { id: 'lc-tol-plus', label: 'Tolerance + (%)', value: tolPlus, set: setTolPlus, type: 'number', numeric: true },
-    { id: 'lc-tol-minus', label: 'Tolerance − (%)', value: tolMinus, set: setTolMinus, type: 'number', numeric: true },
-    { id: 'lc-expiry', label: 'Expiry date', value: expiryDate, set: setExpiryDate, type: 'date' },
-    { id: 'lc-latest-ship', label: 'Latest shipment', value: latestShipDate, set: setLatestShipDate, type: 'date' },
-    { id: 'lc-presentation', label: 'Presentation (days)', value: presentationDays, set: setPresentationDays, type: 'number', numeric: true },
-    { id: 'lc-incoterm', label: 'Incoterm', value: incoterm, set: setIncoterm },
-    { id: 'lc-pol', label: 'Port of loading', value: pol, set: setPol },
-    { id: 'lc-pod', label: 'Port of discharge', value: pod, set: setPod },
+    { id: 'lc-amount', label: t('lc.f_amount', { currency: lc.currency }), value: amount, set: setAmount, type: 'number', numeric: true },
+    { id: 'lc-tol-plus', label: fieldLabel(locale, 'Tolerance + (%)'), value: tolPlus, set: setTolPlus, type: 'number', numeric: true },
+    { id: 'lc-tol-minus', label: fieldLabel(locale, 'Tolerance - (%)'), value: tolMinus, set: setTolMinus, type: 'number', numeric: true },
+    { id: 'lc-expiry', label: t('bonds.f_expiry'), value: expiryDate, set: setExpiryDate, type: 'date' },
+    { id: 'lc-latest-ship', label: t('lc.t_latest_ship'), value: latestShipDate, set: setLatestShipDate, type: 'date' },
+    { id: 'lc-presentation', label: t('lc.f_presentation'), value: presentationDays, set: setPresentationDays, type: 'number', numeric: true },
+    { id: 'lc-incoterm', label: t('lc.t_incoterm'), value: incoterm, set: setIncoterm },
+    { id: 'lc-pol', label: t('ship.f_pol'), value: pol, set: setPol },
+    { id: 'lc-pod', label: t('ship.f_pod'), value: pod, set: setPod },
   ];
 
   return (
@@ -89,24 +92,24 @@ export default function LcEditModalButton({ lc }: { lc: LcEditableFields }) {
       <DialogTrigger asChild>
         <Button>
           <Pencil className="h-4 w-4" aria-hidden="true" />
-          Edit terms
+          {t('lc.edit_terms')}
         </Button>
       </DialogTrigger>
       <DialogContent
         size="lg"
         title={
           <>
-            Edit terms of <span className="font-mono">{lc.lc_number}</span>
+            {t('lc.edit_terms_of')} <span className="font-mono">{lc.lc_number}</span>
           </>
         }
-        description="Changes are kept in the audit log as an amendment."
+        description={t('lc.edit_desc')}
         footer={
           <>
             <DialogClose asChild>
-              <Button variant="ghost">Cancel</Button>
+              <Button variant="ghost">{t('action.cancel')}</Button>
             </DialogClose>
             <Button type="submit" form="lc-edit-form" variant="primary" loading={saving}>
-              Save terms
+              {t('lc.save_terms')}
             </Button>
           </>
         }

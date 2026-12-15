@@ -6,11 +6,12 @@ import { shipmentsMessages } from '@/lib/i18n/messages/shipments';
 import { shipmentDetailMessages } from '@/lib/i18n/messages/shipment-detail';
 import { documentsMessages } from '@/lib/i18n/messages/documents';
 import { reviewMessages } from '@/lib/i18n/messages/review';
+import { bondsMessages } from '@/lib/i18n/messages/bonds';
 import { createTranslator, parseLocale, translate, translateCount, UI_STRINGS } from '@/lib/i18n/translations';
 import { docStatusLabel, docTypeLabel, DOC_TYPE_KEYS, shipmentStatusLabel } from '@/lib/i18n/labels';
 import { DOC_STATUSES, SHIPMENT_STATUSES } from '@/lib/documents/constants';
 
-const MODULES = { shell: shellMessages, common: commonMessages, dashboard: dashboardMessages, shipments: shipmentsMessages, 'shipment-detail': shipmentDetailMessages, 'documents': documentsMessages, 'review': reviewMessages };
+const MODULES = { shell: shellMessages, common: commonMessages, dashboard: dashboardMessages, shipments: shipmentsMessages, 'shipment-detail': shipmentDetailMessages, 'documents': documentsMessages, 'review': reviewMessages, 'bonds': bondsMessages };
 
 function placeholders(s: string): string[] {
   return [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();

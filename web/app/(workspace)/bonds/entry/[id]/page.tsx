@@ -10,6 +10,8 @@ import { LcBondStatusChip } from '@/components/domain/StatusChip';
 import { BondCloseButton, DeleteUtilizationButton } from '@/components/workspace/BondDetailActions';
 import { Badge, Button, Card, CardBody, CardHeader, EmptyState, PageHeader, Table, TBody, Td, Th, THead, Tr } from '@/components/ui';
 import { daysUntilDhaka, deadlineTone, formatDaysLeft, formatDhakaDate } from '@/lib/format';
+import { getTranslator } from '@/lib/i18n/server';
+import type { MessageKey } from '@/lib/i18n/translations';
 
 export default async function BondEntryDetailPage({
   params,
@@ -21,6 +23,7 @@ export default async function BondEntryDetailPage({
 
   const { id } = await params;
   const supabase = await createClient();
+  const { t, tn, locale } = await getTranslator();
   const companyId = ctx.activeCompany.id;
 
   const [{ data: entry }, { data: balance }, { data: utilizations }] = await Promise.all([
@@ -55,12 +58,12 @@ export default async function BondEntryDetailPage({
     <div className="space-y-6">
       <PageHeader
         eyebrow={
-          <nav aria-label="Breadcrumb" className="flex items-center gap-1">
+          <nav aria-label={t('ship.breadcrumb')} className="flex items-center gap-1">
             <Link href="/bonds?tab=bonds" className="hover:text-ink-1 hover:underline">
-              LCs &amp; Bonds
+              {t('bonds.title')}
             </Link>
             <ChevronRight className="h-3 w-3" aria-hidden="true" />
-            <span className="text-ink-2">{KIND_LABELS[String(entry.kind)] ?? 'Bond entry'}</span>
+            <span className="text-ink-2">{t(KIND_KEYS[String(entry.kind)] ?? 'bond.entry')}</span>
           </nav>
         }
         title={<span className="font-mono tracking-normal">{entry.reference_no}</span>}
@@ -71,7 +74,7 @@ export default async function BondEntryDetailPage({
             {entry.issuer && <Badge tone="neutral">{String(entry.issuer)}</Badge>}
             {isOpen && expiryDays !== null && (
               <Badge tone={deadlineTone(expiryDays) === 'neutral' ? 'neutral' : deadlineTone(expiryDays)} icon={CalendarClock}>
-                {expiryDays < 0 ? `Expired ${formatDaysLeft(expiryDays)}` : `Expires in ${formatDaysLeft(expiryDays)}`}
+                {expiryDays < 0 ? t('lc.expired_ago', { days: tn('time.days', -expiryDays) }) : expiryDays === 0 ? t('lc.expires_today') : t('lc.expires_in', { days: tn('time.days', expiryDays) })}
               </Badge>
             )}
           </>
@@ -80,41 +83,42 @@ export default async function BondEntryDetailPage({
       />
 
       <BalanceSummary
+        title={t('bonds.col_balance')}
         figures={[
-          { label: 'Allowed', value: qty(allowed) },
-          { label: 'Used', value: qty(used) },
-          { label: 'Remaining', value: qty(remaining), tone: remaining < 0 ? 'err' : 'ok' },
-          { label: 'Expiry', value: formatDhakaDate(entry.expiry_date), hint: isOpen && expiryDays !== null ? formatDaysLeft(expiryDays) : undefined },
+          { label: t('bonds.col_allowed'), value: qty(allowed) },
+          { label: t('bonds.col_used'), value: qty(used) },
+          { label: t('bonds.col_remaining'), value: qty(remaining), tone: remaining < 0 ? 'err' : 'ok' },
+          { label: t('bonds.col_expiry'), value: formatDhakaDate(entry.expiry_date), hint: isOpen && expiryDays !== null ? formatDaysLeft(expiryDays, locale) : undefined },
         ]}
-        bar={<BalanceBar used={used} limit={allowed} label="Used of allowed quantity" />}
+        bar={<BalanceBar used={used} limit={allowed} label={t('bond.used_of_allowed')} />}
       />
 
       <Card>
         <CardHeader
-          title={`Recorded use (${rows.length})`}
+          title={t('bond.recorded_use', { count: rows.length })}
                     action={
             isOpen ? (
               <Button size="sm" asChild>
-                <Link href={`/bonds?tab=bonds&use=${entry.id}`}>Record use</Link>
+                <Link href={`/bonds?tab=bonds&use=${entry.id}`}>{t('bonds.record_use')}</Link>
               </Button>
             ) : undefined
           }
         />
         {rows.length === 0 ? (
           <CardBody className="pt-0">
-            <EmptyState compact title="No use recorded yet" />
+            <EmptyState compact title={t('bond.no_use')} />
           </CardBody>
         ) : (
           <Table>
             <THead>
               <tr>
-                <Th>Date</Th>
-                <Th numeric>Quantity</Th>
-                <Th>Shipment</Th>
-                <Th>Note</Th>
+                <Th>{t('bonds.f_date')}</Th>
+                <Th numeric>{t('bond.col_quantity')}</Th>
+                <Th>{t('hub.col_shipment')}</Th>
+                <Th>{t('bonds.f_note')}</Th>
                 {isAdmin && (
                   <Th>
-                    <span className="sr-only">Actions</span>
+                    <span className="sr-only">{t('hub.col_actions')}</span>
                   </Th>
                 )}
               </tr>
@@ -154,8 +158,8 @@ export default async function BondEntryDetailPage({
   );
 }
 
-const KIND_LABELS: Record<string, string> = {
-  ud: 'Utilization declaration',
-  back_to_back_lc: 'Back-to-back LC',
-  bond_licence: 'Bond licence',
+const KIND_KEYS: Record<string, MessageKey> = {
+  ud: 'bond.kind_ud_long',
+  back_to_back_lc: 'kind.back_to_back_lc',
+  bond_licence: 'kind.bond_licence',
 };

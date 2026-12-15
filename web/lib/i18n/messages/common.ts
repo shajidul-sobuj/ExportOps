@@ -99,6 +99,8 @@ const en = {
   // Language
   'language.bengali_badge': 'Bengali',
   'language.bengali_hint': 'Bengali text is kept exactly as printed.',
+  'balance.used_pct': '{pct}% used',
+  'balance.unlimited': 'Unlimited',
 } as const;
 
 const bn = {
@@ -190,6 +192,8 @@ const bn = {
   'count.shipments_other': '{count}টি শিপমেন্ট',
   'language.bengali_badge': 'বাংলা',
   'language.bengali_hint': 'বাংলা লেখা ঠিক যেমন ছাপা আছে তেমনই রাখা হয়েছে।',
+  'balance.used_pct': '{pct}% ব্যবহৃত',
+  'balance.unlimited': 'সীমাহীন',
 } satisfies Record<keyof typeof en, string>;
 
 export const commonMessages = { en, bn };

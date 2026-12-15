@@ -15,13 +15,14 @@ import {
   computeLcBalance,
   daysUntilDhaka,
   deadlineTone,
-  formatDaysLeft,
   formatDhakaDate,
   formatDhakaDateTime,
   formatMoney,
 } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { ShipmentStatus } from '@/lib/documents/constants';
+import { getTranslator } from '@/lib/i18n/server';
+import type { Translator } from '@/lib/i18n/translations';
 
 export default async function LcDetailPage({
   params,
@@ -33,6 +34,7 @@ export default async function LcDetailPage({
 
   const { id } = await params;
   const supabase = await createClient();
+  const { t, tn, locale } = await getTranslator();
   const companyId = ctx.activeCompany.id;
 
   const [{ data: lc }, { data: balance }, { data: shipments }, { data: audits }] = await Promise.all([
@@ -76,18 +78,18 @@ export default async function LcDetailPage({
     <div className="space-y-6">
       <PageHeader
         eyebrow={
-          <nav aria-label="Breadcrumb" className="flex items-center gap-1">
+          <nav aria-label={t('ship.breadcrumb')} className="flex items-center gap-1">
             <Link href="/bonds" className="hover:text-ink-1 hover:underline">
-              LCs &amp; Bonds
+              {t('bonds.title')}
             </Link>
             <ChevronRight className="h-3 w-3" aria-hidden="true" />
-            <span className="text-ink-2">Letter of credit</span>
+            <span className="text-ink-2">{t('lc.breadcrumb_lc')}</span>
           </nav>
         }
         title={<span className="font-mono tracking-normal">{lc.lc_number}</span>}
         description={
           <span className={cn((hasBengali(applicant) || hasBengali(beneficiary)) && 'font-bengali leading-relaxed')}>
-            {applicant || 'Applicant not set'} <span className="text-ink-3">to</span> {beneficiary || 'beneficiary not set'}
+            {t('lc.applicant_to', { applicant: applicant || t('bonds.applicant_not_set'), beneficiary: beneficiary || t('lc.beneficiary_not_set') })}
           </span>
         }
         meta={
@@ -95,7 +97,7 @@ export default async function LcDetailPage({
             <LcBondStatusChip status={String(lc.status)} />
             {isOpen && expiryDays !== null && (
               <Badge tone={deadlineTone(expiryDays) === 'neutral' ? 'neutral' : deadlineTone(expiryDays)} icon={CalendarClock}>
-                {expiryDays < 0 ? `Expired ${formatDaysLeft(expiryDays)}` : `Expires in ${formatDaysLeft(expiryDays)}`}
+                {expiryDays < 0 ? t('lc.expired_ago', { days: tn('time.days', -expiryDays) }) : expiryDays === 0 ? t('lc.expires_today') : t('lc.expires_in', { days: tn('time.days', expiryDays) })}
               </Badge>
             )}
           </>
@@ -106,7 +108,7 @@ export default async function LcDetailPage({
               <Button asChild>
                 <Link href={`/documents/${lc.document_id}/review`}>
                   <FileText className="h-4 w-4" aria-hidden="true" />
-                  Original LC
+                  {t('lc.original')}
                 </Link>
               </Button>
             )}
@@ -133,16 +135,17 @@ export default async function LcDetailPage({
       />
 
       <BalanceSummary
+        title={t('bonds.col_balance')}
         figures={[
-          { label: 'LC amount', value: formatMoney(calc.amount, currency) },
-          { label: 'Used', value: formatMoney(calc.used, currency), hint: 'By confirmed invoices' },
+          { label: t('lc.amount'), value: formatMoney(calc.amount, currency) },
+          { label: t('bonds.col_used'), value: formatMoney(calc.used, currency), hint: t('lc.used_hint') },
           {
-            label: 'Remaining',
+            label: t('bonds.col_remaining'),
             value: formatMoney(calc.remaining, currency),
             tone: calc.remaining < 0 ? 'err' : 'neutral',
           },
           {
-            label: `With +${calc.tolPlus}% tolerance`,
+            label: t('lc.with_tolerance', { pct: calc.tolPlus }),
             value: formatMoney(calc.remainingWithTolerance, currency),
             tone: calc.remainingWithTolerance < 0 ? 'err' : 'ok',
           },
@@ -152,10 +155,10 @@ export default async function LcDetailPage({
             used={calc.used}
             limit={calc.amount}
             toleranceLimit={calc.maxWithTolerance}
-            label="Used of LC amount"
+            label={t('lc.used_of_amount')}
             detail={
               calc.tolPlus > 0
-                ? `The marker is the LC amount; the bar runs to ${formatMoney(calc.maxWithTolerance, currency)} with tolerance.`
+                ? t('lc.marker_detail', { max: formatMoney(calc.maxWithTolerance, currency) })
                 : undefined
             }
           />
@@ -165,45 +168,45 @@ export default async function LcDetailPage({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="space-y-6">
           <Card>
-            <CardHeader title="Terms" />
+            <CardHeader title={t('lc.terms')} />
             <CardBody className="pt-0">
               <dl className="divide-y divide-line">
-                <TermRow label="Issue date">{formatDhakaDate(lc.issue_date)}</TermRow>
-                <TermRow label="Expiry">
+                <TermRow label={t('lc.t_issue')}>{formatDhakaDate(lc.issue_date)}</TermRow>
+                <TermRow label={t('lc.t_expiry')}>
                   {formatDhakaDate(lc.expiry_date)}
                   {lc.expiry_place ? <span className="text-ink-3"> · {String(lc.expiry_place)}</span> : null}
                 </TermRow>
-                <TermRow label="Latest shipment">{formatDhakaDate(lc.latest_shipment_date)}</TermRow>
-                <TermRow label="Presentation period">{lc.presentation_days ? `${lc.presentation_days} days` : '—'}</TermRow>
-                <TermRow label="Tolerance">
+                <TermRow label={t('lc.t_latest_ship')}>{formatDhakaDate(lc.latest_shipment_date)}</TermRow>
+                <TermRow label={t('lc.t_presentation')}>{lc.presentation_days ? t('lc.days_count', { count: Number(lc.presentation_days) }) : '—'}</TermRow>
+                <TermRow label={t('lc.t_tolerance')}>
                   +{Number(lc.tol_plus ?? 0)}% / −{Number(lc.tol_minus ?? 0)}%
                 </TermRow>
-                <TermRow label="Partial shipments">{yesNo(lc.partial_allowed)}</TermRow>
-                <TermRow label="Transhipment">{yesNo(lc.transhipment_allowed)}</TermRow>
-                <TermRow label="Incoterm" mono>
+                <TermRow label={t('lc.t_partial')}>{yesNo(t, lc.partial_allowed)}</TermRow>
+                <TermRow label={t('lc.t_transhipment')}>{yesNo(t, lc.transhipment_allowed)}</TermRow>
+                <TermRow label={t('lc.t_incoterm')} mono>
                   {lc.incoterm || '—'}
                 </TermRow>
-                <TermRow label="Route">
+                <TermRow label={t('ship.route')}>
                   {lc.port_of_loading || '—'} → {lc.port_of_discharge || '—'}
                 </TermRow>
-                <TermRow label="Issuing bank">{lc.issuing_bank || '—'}</TermRow>
-                <TermRow label="Advising bank">{lc.advising_bank || '—'}</TermRow>
+                <TermRow label={t('lc.t_issuing_bank')}>{lc.issuing_bank || '—'}</TermRow>
+                <TermRow label={t('lc.t_advising_bank')}>{lc.advising_bank || '—'}</TermRow>
               </dl>
             </CardBody>
           </Card>
 
           <Card>
-            <CardHeader title="Required documents" description="Documents the bank expects with each presentation." />
+            <CardHeader title={t('ship.required_documents')} description={t('lc.req_docs_desc')} />
             <CardBody className="pt-0">
               {requiredDocs.length === 0 ? (
-                <p className="text-sm text-ink-3">None listed on the LC.</p>
+                <p className="text-sm text-ink-3">{t('lc.none_listed')}</p>
               ) : (
                 <ul className="divide-y divide-line">
                   {requiredDocs.map((d, i) => (
                     <li key={i} className="flex items-center justify-between gap-3 py-2.5 text-sm">
                       <span className="text-ink-1">{d.document}</span>
                       <span className="shrink-0 text-xs tabular-nums text-ink-3">
-                        {d.originals ?? 0} original{d.originals === 1 ? '' : 's'} · {d.copies ?? 0} cop{d.copies === 1 ? 'y' : 'ies'}
+                        {t('lc.originals_copies', { originals: d.originals ?? 0, copies: d.copies ?? 0 })}
                       </span>
                     </li>
                   ))}
@@ -215,10 +218,10 @@ export default async function LcDetailPage({
 
         <div className="space-y-6">
           <Card>
-            <CardHeader title={`Linked shipments (${linked.length})`} />
+            <CardHeader title={t('lc.linked_shipments', { count: linked.length })} />
             {linked.length === 0 ? (
               <CardBody className="pt-0">
-                <p className="text-sm text-ink-3">No shipments use this LC yet. Link one from the shipment page.</p>
+                <p className="text-sm text-ink-3">{t('lc.no_linked')}</p>
               </CardBody>
             ) : (
               <ul className="divide-y divide-line border-t border-line">
@@ -228,7 +231,7 @@ export default async function LcDetailPage({
                       <span className="min-w-0">
                         <span className="block font-mono text-sm font-semibold text-brand">{s.reference}</span>
                         <span className={cn('block truncate text-xs text-ink-3', hasBengali(s.buyer_name) && 'font-bengali')}>
-                          {s.buyer_name || 'Buyer not set'} · ships {formatDhakaDate(s.planned_ship_date)}
+                          {s.buyer_name || t('ship.buyer_not_set')} · {t('ships.ships_on', { date: formatDhakaDate(s.planned_ship_date) })}
                         </span>
                       </span>
                       <ShipmentStatusChip status={s.status as ShipmentStatus} />
@@ -240,15 +243,15 @@ export default async function LcDetailPage({
           </Card>
 
           <Card>
-            <CardHeader title="Activity" />
+            <CardHeader title={t('ship.tab_activity')} />
             <CardBody className="pt-0">
               {(audits ?? []).length === 0 ? (
-                <p className="text-sm text-ink-3">No changes recorded yet.</p>
+                <p className="text-sm text-ink-3">{t('lc.no_changes')}</p>
               ) : (
                 <ul className="divide-y divide-line">
                   {(audits ?? []).map((a) => (
                     <li key={a.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
-                      <span className="text-ink-1">{humanizeAction(String(a.action))}</span>
+                      <span className="text-ink-1">{humanizeAction(String(a.action), locale)}</span>
                       <time className="shrink-0 text-xs tabular-nums text-ink-3" dateTime={String(a.created_at)}>
                         {formatDhakaDateTime(a.created_at)}
                       </time>
@@ -264,8 +267,8 @@ export default async function LcDetailPage({
   );
 }
 
-function yesNo(v: unknown): string {
-  if (v === true) return 'Allowed';
-  if (v === false) return 'Not allowed';
+function yesNo(t: Translator['t'], v: unknown): string {
+  if (v === true) return t('lc.allowed');
+  if (v === false) return t('lc.not_allowed');
   return '—';
 }
