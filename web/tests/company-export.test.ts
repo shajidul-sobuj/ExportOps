@@ -147,8 +147,8 @@ describe('Company Data Export API (GET /api/company/export)', () => {
 
 describe('Bilingual UI translations (EN / বাংলা)', () => {
   it('translates English and Bengali keys accurately and preserves Unicode', () => {
-    expect(translate('en', 'nav.dashboard')).toBe('Control Tower');
-    expect(translate('bn', 'nav.dashboard')).toBe('কন্ট্রোল টাওয়ার');
+    expect(translate('en', 'nav.dashboard')).toBe('Dashboard');
+    expect(translate('bn', 'nav.dashboard')).toBe('ড্যাশবোর্ড');
     expect(translate('bn', 'nav.shipments')).toBe('শিপমেন্ট');
     expect(translate('bn', 'nav.bonds')).toBe('এলসি ও বন্ড');
   });

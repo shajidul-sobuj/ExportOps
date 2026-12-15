@@ -2,7 +2,7 @@ export type UiLocale = 'en' | 'bn';
 
 export const UI_STRINGS: Record<UiLocale, Record<string, string>> = {
   en: {
-    'nav.dashboard': 'Control Tower',
+    'nav.dashboard': 'Dashboard',
     'nav.shipments': 'Shipments',
     'nav.ports': 'World Ports',
     'nav.documents': 'Documents',
@@ -16,6 +16,12 @@ export const UI_STRINGS: Record<UiLocale, Record<string, string>> = {
     'group.operations': 'Operations',
     'group.monitoring': 'Alerts',
     'group.workspace': 'Workspace',
+    'group.tools': 'Tools',
+    'nav.help': 'Help',
+    'nav.theme_dark': 'Dark theme',
+    'nav.theme_light': 'Light theme',
+    'nav.language': 'বাংলা interface',
+    'nav.more': 'More',
     'header.new_shipment': 'New Shipment',
     'header.document_hub': 'Document Hub',
     'header.review_studio': 'Review Studio',
@@ -31,7 +37,7 @@ export const UI_STRINGS: Record<UiLocale, Record<string, string>> = {
     'switcher.add_company': 'Add factory / client',
   },
   bn: {
-    'nav.dashboard': 'কন্ট্রোল টাওয়ার',
+    'nav.dashboard': 'ড্যাশবোর্ড',
     'nav.shipments': 'শিপমেন্ট',
     'nav.ports': 'ওয়ার্ল্ড পোর্টস',
     'nav.documents': 'ডকুমেন্ট হাব',
@@ -45,6 +51,12 @@ export const UI_STRINGS: Record<UiLocale, Record<string, string>> = {
     'group.operations': 'অপারেশনস',
     'group.monitoring': 'সতর্কতা',
     'group.workspace': 'ওয়ার্কস্পেস',
+    'group.tools': 'টুলস',
+    'nav.help': 'সাহায্য',
+    'nav.theme_dark': 'ডার্ক থিম',
+    'nav.theme_light': 'লাইট থিম',
+    'nav.language': 'English interface',
+    'nav.more': 'আরও',
     'header.new_shipment': 'নতুন শিপমেন্ট',
     'header.document_hub': 'ডকুমেন্ট হাব',
     'header.review_studio': 'রিভিউ স্টুডিও',
