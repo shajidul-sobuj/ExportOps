@@ -3,12 +3,18 @@ import { createClient } from '@/lib/supabase/server';
 import { getAuthContext } from '@/lib/auth/tenancy';
 import { canDeleteData } from '@/lib/auth/roles';
 import { reapStuckDocuments } from '@/lib/alerts/reaper';
+import { parseDocStatusFilter } from '@/lib/documents/hub-filter';
 import DocumentsHubClient, {
   type DocumentHubRow,
 } from '@/components/workspace/DocumentsHubClient';
 import type { DocStatus, DocType } from '@/lib/documents/constants';
 
-export default async function DocumentsHubPage() {
+export default async function DocumentsHubPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ status?: string | string[] }>;
+}) {
+  const { status } = await searchParams;
   const ctx = await getAuthContext();
   if (!ctx) redirect('/login');
   if (!ctx.activeCompany) redirect(ctx.isPlatformAdmin ? '/admin' : '/onboarding');
@@ -61,6 +67,7 @@ export default async function DocumentsHubPage() {
         reference: String(s.reference),
       }))}
       canDelete={ctx.role ? canDeleteData(ctx.role) : false}
+      initialStatus={parseDocStatusFilter(status)}
     />
   );
 }

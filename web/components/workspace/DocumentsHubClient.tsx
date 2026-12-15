@@ -4,15 +4,12 @@ import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
-  AlertOctagon,
-  CheckCircle2,
   ClipboardList,
   Download,
-  Eye,
   FileText,
   Files,
-  Filter,
   Landmark,
+  Loader2,
   Receipt,
   ScanSearch,
   Search,
@@ -20,11 +17,14 @@ import {
   Ship,
   Trash2,
   UploadCloud,
-  X,
-  XCircle,
   type LucideIcon,
 } from 'lucide-react';
 import { DocStatusChip } from '@/components/domain/StatusChip';
+import { Banner, Button, Card, EmptyState, Field, Input, PageHeader, Select, Table, TBody, Td, Th, THead, Tr } from '@/components/ui';
+import { Dialog, DialogClose, DialogContent } from '@/components/ui/dialog';
+import { FilterChips } from '@/components/ui/filter-chips';
+import { cn } from '@/lib/utils';
+import { matchesDocStatusFilter, type StatusFilter } from '@/lib/documents/hub-filter';
 import {
   DOC_TYPES,
   DOC_TYPE_LABELS,
@@ -69,15 +69,17 @@ export default function DocumentsHubClient({
   initialDocuments,
   shipments,
   canDelete = false,
+  initialStatus = 'all',
 }: {
   initialDocuments: DocumentHubRow[];
   shipments: { id: string; reference: string }[];
   canDelete?: boolean;
+  initialStatus?: StatusFilter;
 }) {
   const router = useRouter();
   const [docs, setDocs] = useState<DocumentHubRow[]>(initialDocuments);
   const [query, setQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>(initialStatus);
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -94,18 +96,20 @@ export default function DocumentsHubClient({
     let needsReview = 0;
     let confirmed = 0;
     let failed = 0;
+    let reading = 0;
     for (const d of docs) {
       if (d.status === 'needs_review') needsReview += 1;
       else if (d.status === 'confirmed') confirmed += 1;
       else if (d.status === 'failed') failed += 1;
+      else reading += 1;
     }
-    return { total: docs.length, needsReview, confirmed, failed };
+    return { total: docs.length, needsReview, confirmed, failed, reading };
   }, [docs]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return docs.filter((d) => {
-      if (statusFilter !== 'all' && d.status !== statusFilter) return false;
+      if (!matchesDocStatusFilter(d.status, statusFilter)) return false;
       if (typeFilter !== 'all' && d.doc_type !== typeFilter) return false;
       if (!q) return true;
       return (
@@ -204,372 +208,323 @@ export default function DocumentsHubClient({
     }
   }
 
+  const confirmDoc = docs.find((d) => d.id === confirmDeleteId) ?? null;
+  const hasFilters = query.trim() !== '' || statusFilter !== 'all' || typeFilter !== 'all';
+
+  function changeStatus(next: StatusFilter) {
+    setStatusFilter(next);
+    const url = new URL(window.location.href);
+    if (next === 'all') url.searchParams.delete('status');
+    else url.searchParams.set('status', next);
+    window.history.replaceState(null, '', url.toString());
+  }
+
+  function openUpload() {
+    setUploadError(null);
+    setUploadOpen(true);
+  }
+
+  function renderActions(doc: DocumentHubRow) {
+    const needsWork = doc.status === 'needs_review' || doc.status === 'failed';
+    return (
+      <div className="flex items-center justify-end gap-1">
+        <Button size="sm" variant={needsWork ? 'primary' : 'ghost'} asChild>
+          <Link href={`/documents/${doc.id}/review`}>{needsWork ? 'Review' : 'Open'}</Link>
+        </Button>
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          aria-label={`Download ${doc.original_filename}`}
+          disabled={downloadingId === doc.id}
+          onClick={() => void handleDownload(doc.id)}
+        >
+          {downloadingId === doc.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+        </Button>
+        {canDelete && (
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            aria-label={`Delete ${doc.original_filename}`}
+            className="hover:text-err"
+            onClick={() => setConfirmDeleteId(doc.id)}
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-start gap-3.5">
-          <div className="w-11 h-11 rounded-2xl bg-emerald-500/12 border border-emerald-500/30 flex items-center justify-center text-emerald-500 shrink-0">
-            <Files className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold font-display text-ink-1">Document Hub</h1>
-            <p className="mt-0.5 text-sm text-ink-3">
-              Central repository of all commercial invoices, packing lists, and letters of credit.
-            </p>
-          </div>
-        </div>
+      <PageHeader
+        title="Documents"
+        description="Every invoice, packing list, LC and B/L your team has uploaded, with where each one is in review."
+        actions={
+          <Button variant="primary" onClick={openUpload}>
+            <UploadCloud className="h-4 w-4" aria-hidden="true" />
+            Upload document
+          </Button>
+        }
+      />
 
-        <button
-          type="button"
-          onClick={() => {
-            setUploadError(null);
-            setUploadOpen(true);
-          }}
-          className="inline-flex items-center gap-2 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0b1612] font-semibold text-sm px-4 py-2.5 transition-colors"
+      {stats.needsReview > 0 && statusFilter !== 'needs_review' && (
+        <Banner
+          tone="warn"
+          icon={ScanSearch}
+          action={
+            <Button size="sm" onClick={() => changeStatus('needs_review')}>
+              Show them
+            </Button>
+          }
         >
-          <UploadCloud className="w-4 h-4" />
-          <span>Upload document</span>
-        </button>
-      </div>
+          {stats.needsReview} document{stats.needsReview === 1 ? ' is' : 's are'} waiting for your review.
+        </Banner>
+      )}
 
-      {/* KPI strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {[
-          {
-            label: 'Total documents',
-            val: stats.total,
-            icon: Files,
-            tone: 'bg-surface-2 border-line text-ink-2',
-            filter: 'all',
-          },
-          {
-            label: 'Needs human review',
-            val: stats.needsReview,
-            icon: ScanSearch,
-            tone:
-              stats.needsReview > 0
-                ? 'bg-amber-500/15 border-amber-500/30 text-amber-400'
-                : 'bg-surface-2 border-line text-ink-3',
-            filter: 'needs_review',
-          },
-          {
-            label: 'Confirmed',
-            val: stats.confirmed,
-            icon: CheckCircle2,
-            tone: 'bg-emerald-500/12 border-emerald-500/30 text-emerald-400',
-            filter: 'confirmed',
-          },
-          {
-            label: 'Failed extraction',
-            val: stats.failed,
-            icon: XCircle,
-            tone:
-              stats.failed > 0
-                ? 'bg-rose-500/15 border-rose-500/30 text-rose-400'
-                : 'bg-surface-2 border-line text-ink-3',
-            filter: 'failed',
-          },
-        ].map((card) => {
-          const Icon = card.icon;
-          const active = statusFilter === card.filter;
-          return (
-            <button
-              key={card.label}
-              type="button"
-              onClick={() => setStatusFilter(card.filter)}
-              className={`rounded-xl bg-surface-1 border p-3.5 flex items-center gap-3 text-left transition-colors ${
-                active
-                  ? 'border-[#165144]/50 dark:border-[#41B784]/50 ring-1 ring-[#165144]/20 dark:ring-[#41B784]/30'
-                  : 'border-line hover:border-line-strong'
-              }`}
-            >
-              <span
-                className={`w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 ${card.tone}`}
-              >
-                <Icon className="w-4 h-4" />
-              </span>
-              <div className="min-w-0">
-                <div className="text-lg font-bold font-mono tabular-nums text-ink-1 leading-tight">
-                  {card.val}
-                </div>
-                <div className="text-[11px] text-ink-3 truncate">{card.label}</div>
-              </div>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Filters */}
-      <div className="flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1">
-          <Search className="w-4 h-4 text-ink-3 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search filename, shipment reference, or document type..."
-            aria-label="Search documents"
-            className="w-full rounded-xl bg-surface-1 border border-line-strong pl-10 pr-3.5 py-2.5 text-sm text-ink-1 placeholder:text-ink-3/60 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
-          />
-        </div>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="relative flex items-center">
-            <Filter className="w-3.5 h-3.5 text-ink-3 absolute left-3 pointer-events-none" />
-            <select
-              value={typeFilter}
-              onChange={(e) => setTypeFilter(e.target.value)}
-              aria-label="Filter by document type"
-              className="rounded-xl bg-surface-1 border border-line-strong pl-9 pr-3 py-2.5 text-sm text-ink-1"
-            >
-              <option value="all">All types</option>
-              {DOC_TYPES.map((t) => (
-                <option key={t} value={t}>
-                  {DOC_TYPE_LABELS[t]}
-                </option>
-              ))}
-            </select>
+      <Card className="overflow-hidden">
+        <div className="space-y-3 border-b border-line p-4">
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3" aria-hidden="true" />
+              <Input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search file name, shipment or type"
+                aria-label="Search documents"
+                className="pl-9"
+              />
+            </div>
+            <div className="sm:w-52">
+              <Select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} aria-label="Filter by document type">
+                <option value="all">All types</option>
+                {DOC_TYPES.map((t) => (
+                  <option key={t} value={t}>
+                    {DOC_TYPE_LABELS[t]}
+                  </option>
+                ))}
+              </Select>
+            </div>
           </div>
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            aria-label="Filter by document status"
-            className="rounded-xl bg-surface-1 border border-line-strong px-3 py-2.5 text-sm text-ink-1"
-          >
-            <option value="all">All statuses</option>
-            <option value="needs_review">Needs review</option>
-            <option value="confirmed">Confirmed</option>
-            <option value="processing">Processing</option>
-            <option value="queued">Queued</option>
-            <option value="failed">Failed</option>
-          </select>
+          <div className="flex items-center gap-2">
+            <FilterChips
+              label="Filter by status"
+              value={statusFilter}
+              onChange={changeStatus}
+              options={[
+                { value: 'all', label: 'All', count: stats.total },
+                { value: 'needs_review', label: 'Needs review', count: stats.needsReview },
+                { value: 'reading', label: 'Reading', count: stats.reading },
+                { value: 'confirmed', label: 'Confirmed', count: stats.confirmed },
+                { value: 'failed', label: 'Failed', count: stats.failed },
+              ]}
+            />
+            {hasFilters && (
+              <Button
+                size="sm"
+                variant="link"
+                className="shrink-0"
+                onClick={() => {
+                  setQuery('');
+                  setTypeFilter('all');
+                  changeStatus('all');
+                }}
+              >
+                Clear
+              </Button>
+            )}
+          </div>
         </div>
-      </div>
 
-      {/* Table / Empty state */}
-      {filtered.length === 0 ? (
-        <div className="rounded-2xl bg-surface-1 border border-line-strong p-12 text-center space-y-3">
-          <Files className="w-8 h-8 text-emerald-500 mx-auto" />
-          <p className="text-base font-semibold text-ink-1">No matching documents found.</p>
-          <p className="text-sm text-ink-3">
-            Upload a commercial invoice, packing list, or letter of credit to start automated extraction.
-          </p>
-        </div>
-      ) : (
-        <div className="rounded-2xl border border-line bg-surface-1 overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-surface-2/80 text-[11px] uppercase tracking-wider text-ink-3 border-b border-line">
-              <tr>
-                <th className="px-4 py-3.5 font-semibold">Document</th>
-                <th className="px-4 py-3.5 font-semibold">Type</th>
-                <th className="px-4 py-3.5 font-semibold">Shipment / Scope</th>
-                <th className="px-4 py-3.5 font-semibold">Status</th>
-                <th className="px-4 py-3.5 font-semibold">Uploaded</th>
-                <th className="px-4 py-3.5 font-semibold text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {filtered.map((doc) => {
-                const TypeIcon = docTypeIcon(doc.doc_type);
-                return (
-                  <tr key={doc.id} className="hover:bg-white/[0.025] transition-colors">
-                    <td className="px-4 py-3.5">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <span className="w-8 h-8 rounded-lg bg-surface-2 border border-line flex items-center justify-center text-emerald-500 shrink-0">
-                          <TypeIcon className="w-4 h-4" />
-                        </span>
-                        <div className="min-w-0">
-                          <div className="font-medium text-ink-1 truncate max-w-[260px]">
-                            {doc.original_filename}
-                          </div>
-                          <div className="text-[11px] text-ink-3 font-mono">
-                            {(doc.size_bytes / 1024).toFixed(0)} KB
-                            {doc.page_count ? ` · ${doc.page_count}p` : ''}
-                          </div>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3.5 text-xs text-ink-2 font-medium">
-                      {DOC_TYPE_LABELS[doc.doc_type]}
-                    </td>
-                    <td className="px-4 py-3.5 text-xs">
-                      {doc.shipment_id && doc.shipment_reference ? (
-                        <Link
-                          href={`/shipments/${doc.shipment_id}`}
-                          className="inline-flex items-center gap-1.5 font-mono text-emerald-400 hover:underline"
-                        >
-                          <Ship className="w-3.5 h-3.5" />
-                          <span>{doc.shipment_reference}</span>
-                        </Link>
-                      ) : (
-                        <span className="text-ink-3">Company LC / General</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <DocStatusChip status={doc.status} />
-                    </td>
-                    <td className="px-4 py-3.5 text-xs text-ink-3 font-mono">
-                      {formatDhakaDate(doc.created_at)}
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <div className="flex items-center justify-end gap-2">
-                        <button
-                          type="button"
-                          disabled={downloadingId === doc.id}
-                          onClick={() => void handleDownload(doc.id)}
-                          aria-label={`Download ${doc.original_filename}`}
-                          className="p-1.5 rounded-lg border border-line bg-surface-2 hover:bg-white/[0.06] text-ink-3 hover:text-ink-1"
-                        >
-                          <Download className="w-3.5 h-3.5" />
-                        </button>
-                        {canDelete &&
-                          (confirmDeleteId === doc.id ? (
-                            <button
-                              type="button"
-                              disabled={deletingId === doc.id}
-                              onClick={() => void handleDelete(doc.id)}
-                              className="rounded-lg bg-rose-600 hover:bg-rose-500 text-white px-2.5 py-1.5 text-xs font-semibold"
-                            >
-                              {deletingId === doc.id ? 'Deleting...' : 'Confirm'}
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => setConfirmDeleteId(doc.id)}
-                              aria-label={`Delete ${doc.original_filename}`}
-                              className="p-1.5 rounded-lg border border-line bg-surface-2 hover:bg-rose-500/10 text-ink-3 hover:text-rose-500"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          ))}
-                        <Link
-                          href={`/documents/${doc.id}/review`}
-                          className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-                            doc.status === 'needs_review'
-                              ? 'bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0b1612] font-semibold'
-                              : 'border border-line-strong bg-surface-2 hover:bg-surface-1 text-ink-1'
-                          }`}
-                        >
-                          {doc.status === 'confirmed' ? (
-                            <>
-                              <Eye className="w-3.5 h-3.5" />
-                              <span>View</span>
-                            </>
-                          ) : (
-                            <>
-                              <ScanSearch className="w-3.5 h-3.5" />
-                              <span>Review</span>
-                            </>
-                          )}
-                        </Link>
-                      </div>
-                    </td>
+        {docs.length === 0 ? (
+          <EmptyState
+            icon={Files}
+            title="No documents yet"
+            description="Upload an invoice, packing list or LC as a PDF or phone photo. ExportOps reads it and asks you to check the values."
+            action={
+              <Button variant="primary" onClick={openUpload}>
+                <UploadCloud className="h-4 w-4" aria-hidden="true" />
+                Upload document
+              </Button>
+            }
+          />
+        ) : filtered.length === 0 ? (
+          <EmptyState compact icon={Search} title="No documents match these filters" />
+        ) : (
+          <>
+            <div className="hidden md:block">
+              <Table>
+                <THead className="border-t-0">
+                  <tr>
+                    <Th>File</Th>
+                    <Th>Type</Th>
+                    <Th>Shipment</Th>
+                    <Th>Status</Th>
+                    <Th>Uploaded</Th>
+                    <Th>
+                      <span className="sr-only">Actions</span>
+                    </Th>
                   </tr>
+                </THead>
+                <TBody>
+                  {filtered.map((doc) => {
+                    const Icon = docTypeIcon(doc.doc_type);
+                    return (
+                      <Tr key={doc.id}>
+                        <Td className="max-w-[340px]">
+                          <div className="flex items-center gap-3">
+                            <Icon className="h-4 w-4 shrink-0 text-ink-3" aria-hidden="true" />
+                            <div className="min-w-0">
+                              <Link
+                                href={`/documents/${doc.id}/review`}
+                                className="block truncate font-medium text-ink-1 hover:text-brand hover:underline"
+                                title={doc.original_filename}
+                              >
+                                {doc.original_filename}
+                              </Link>
+                              <p className="truncate text-xs text-ink-3">
+                                {fileMeta(doc)}
+                                {doc.status === 'failed' && doc.error_message ? ` · ${doc.error_message}` : ''}
+                              </p>
+                            </div>
+                          </div>
+                        </Td>
+                        <Td className="whitespace-nowrap">{DOC_TYPE_LABELS[doc.doc_type]}</Td>
+                        <Td className="whitespace-nowrap">
+                          {doc.shipment_id && doc.shipment_reference ? (
+                            <Link href={`/shipments/${doc.shipment_id}`} className="font-mono text-brand hover:underline">
+                              {doc.shipment_reference}
+                            </Link>
+                          ) : (
+                            <span className="text-ink-3">{doc.doc_type === 'letter_of_credit' ? 'Company LC' : 'Not linked'}</span>
+                          )}
+                        </Td>
+                        <Td>
+                          <DocStatusChip status={doc.status} />
+                        </Td>
+                        <Td className="whitespace-nowrap tabular-nums">{formatDhakaDate(doc.created_at)}</Td>
+                        <Td>{renderActions(doc)}</Td>
+                      </Tr>
+                    );
+                  })}
+                </TBody>
+              </Table>
+            </div>
+
+            <ul className="divide-y divide-line md:hidden">
+              {filtered.map((doc) => {
+                const Icon = docTypeIcon(doc.doc_type);
+                return (
+                  <li key={doc.id} className="space-y-2 p-4">
+                    <div className="flex items-start gap-3">
+                      <Icon className="mt-0.5 h-4 w-4 shrink-0 text-ink-3" aria-hidden="true" />
+                      <div className="min-w-0 flex-1">
+                        <Link href={`/documents/${doc.id}/review`} className="block truncate font-medium text-ink-1">
+                          {doc.original_filename}
+                        </Link>
+                        <p className="truncate text-xs text-ink-3">
+                          {DOC_TYPE_LABELS[doc.doc_type]}
+                          {doc.shipment_reference ? ` · ${doc.shipment_reference}` : ''} · {formatDhakaDate(doc.created_at)}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 pl-7">
+                      <DocStatusChip status={doc.status} />
+                      {renderActions(doc)}
+                    </div>
+                  </li>
                 );
               })}
-            </tbody>
-          </table>
-        </div>
-      )}
+            </ul>
+          </>
+        )}
+      </Card>
 
-      {/* Quick Upload Modal */}
-      {uploadOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Upload shipping document"
-          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
-          onClick={() => setUploadOpen(false)}
-        >
-          <div
-            className="max-w-md w-full rounded-2xl bg-surface-1 border border-line-strong p-6 space-y-4 shadow-2xl animate-scale-up"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-semibold text-ink-1 flex items-center gap-2">
-                <UploadCloud className="w-4 h-4 text-emerald-500" />
-                <span>Quick Upload Document</span>
-              </h2>
-              <button
-                type="button"
-                onClick={() => setUploadOpen(false)}
-                aria-label="Close modal"
-                className="p-1 text-ink-3 hover:text-ink-1"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            {uploadError && (
-              <div
-                role="alert"
-                className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2.5 text-xs text-rose-200 flex items-center gap-2"
-              >
-                <AlertOctagon className="w-4 h-4 shrink-0 text-rose-400" />
-                <span>{uploadError}</span>
-              </div>
-            )}
-
-            <div className="space-y-3">
-              <div>
-                <label className="block text-xs font-medium text-ink-2 mb-1">Document type</label>
-                <select
-                  value={uploadType}
-                  onChange={(e) => setUploadType(e.target.value as DocType)}
-                  className="w-full rounded-xl bg-surface-2 border border-line-strong px-3 py-2.5 text-sm text-ink-1"
-                >
-                  {DOC_TYPES.map((t) => (
-                    <option key={t} value={t}>
-                      {DOC_TYPE_LABELS[t]}
+      <Dialog open={uploadOpen} onOpenChange={(open) => !uploading && setUploadOpen(open)}>
+        <DialogContent title="Upload document" description="ExportOps reads the file, then asks you to check each value before anything is final.">
+          <div className="space-y-4">
+            <Field label="Document type" htmlFor="upload-type">
+              <Select id="upload-type" value={uploadType} onChange={(e) => setUploadType(e.target.value as DocType)}>
+                {DOC_TYPES.map((t) => (
+                  <option key={t} value={t}>
+                    {DOC_TYPE_LABELS[t]}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            {uploadType === 'letter_of_credit' ? (
+              <p className="text-sm text-ink-3">LCs belong to the company. Link one to a shipment from the shipment page.</p>
+            ) : (
+              <Field label="Shipment" htmlFor="upload-shipment">
+                <Select id="upload-shipment" value={uploadShipmentId} onChange={(e) => setUploadShipmentId(e.target.value)}>
+                  <option value="">Not linked yet</option>
+                  {shipments.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.reference}
                     </option>
                   ))}
-                </select>
-              </div>
-
-              {uploadType !== 'letter_of_credit' && (
-                <div>
-                  <label className="block text-xs font-medium text-ink-2 mb-1">
-                    Attach to shipment
-                  </label>
-                  <select
-                    value={uploadShipmentId}
-                    onChange={(e) => setUploadShipmentId(e.target.value)}
-                    className="w-full rounded-xl bg-surface-2 border border-line-strong px-3 py-2.5 text-sm text-ink-1"
-                  >
-                    <option value="">Unassigned</option>
-                    {shipments.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.reference}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                </Select>
+              </Field>
+            )}
+            <label
+              className={cn(
+                'block cursor-pointer space-y-1.5 rounded-xl border-2 border-dashed border-line-strong bg-surface-2/50 p-6 text-center transition-colors hover:border-brand/50 focus-within:ring-2 focus-within:ring-focus/40',
+                uploading && 'pointer-events-none opacity-70'
               )}
-
-              <label className="block cursor-pointer rounded-xl border-2 border-dashed border-line-strong hover:border-emerald-500/50 bg-surface-2/60 p-6 text-center space-y-2 transition-colors">
-                <UploadCloud className="w-6 h-6 text-emerald-500 mx-auto" />
-                <div className="text-xs font-semibold text-ink-1">
-                  {uploading ? 'Uploading & queueing extraction...' : 'Click to choose PDF or photo'}
-                </div>
-                <div className="text-[11px] text-ink-3">
-                  PDF, JPEG, PNG, WebP · up to 10 MB · English &amp; বাংলা
-                </div>
-                <input
-                  type="file"
-                  accept="application/pdf,image/jpeg,image/png,image/webp"
-                  disabled={uploading}
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) void handleQuickUpload(f);
-                    e.currentTarget.value = '';
-                  }}
-                  className="hidden"
-                />
-              </label>
-            </div>
+            >
+              {uploading ? (
+                <Loader2 className="mx-auto h-6 w-6 animate-spin text-brand" aria-hidden="true" />
+              ) : (
+                <UploadCloud className="mx-auto h-6 w-6 text-brand" aria-hidden="true" />
+              )}
+              <span className="block text-sm font-medium text-ink-1">{uploading ? 'Uploading…' : 'Choose a PDF or photo'}</span>
+              <span className="block text-xs text-ink-3">
+                PDF, JPEG, PNG or WebP up to 10 MB · English and <span className="font-bengali">বাংলা</span>
+              </span>
+              <input
+                type="file"
+                accept="application/pdf,image/jpeg,image/png,image/webp"
+                disabled={uploading}
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) void handleQuickUpload(f);
+                  e.currentTarget.value = '';
+                }}
+                className="sr-only"
+              />
+            </label>
+            {uploadError && <Banner tone="err">{uploadError}</Banner>}
           </div>
-        </div>
-      )}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={confirmDoc !== null} onOpenChange={(open) => !open && setConfirmDeleteId(null)}>
+        <DialogContent
+          size="sm"
+          title="Delete this document?"
+          description={confirmDoc ? `${confirmDoc.original_filename} and its extracted values will be removed. This cannot be undone.` : undefined}
+          footer={
+            <>
+              <DialogClose asChild>
+                <Button variant="ghost">Cancel</Button>
+              </DialogClose>
+              <Button variant="danger" loading={deletingId !== null} onClick={() => confirmDoc && void handleDelete(confirmDoc.id)}>
+                Delete
+              </Button>
+            </>
+          }
+        />
+      </Dialog>
     </div>
   );
+}
+
+function fileMeta(doc: DocumentHubRow): string {
+  const parts: string[] = [];
+  if (doc.page_count) parts.push(`${doc.page_count} page${doc.page_count === 1 ? '' : 's'}`);
+  if (doc.size_bytes > 0) {
+    parts.push(doc.size_bytes >= 1024 * 1024 ? `${(doc.size_bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(doc.size_bytes / 1024))} KB`);
+  }
+  return parts.join(' · ') || '—';
 }

@@ -307,7 +307,7 @@ export default async function DashboardPage() {
             icon={<ScanSearch className="h-4 w-4" />}
             action={
               <Button asChild variant="ghost" size="sm">
-                <Link href="/documents">All documents</Link>
+                <Link href="/documents?status=needs_review">Open review queue</Link>
               </Button>
             }
           />
