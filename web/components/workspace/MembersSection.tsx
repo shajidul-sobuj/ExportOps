@@ -1,4 +1,5 @@
 'use client';
+import { useLanguage } from '@/components/domain/LanguageContext';
 
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -59,6 +60,7 @@ export default function MembersSection({
   currentUserId: string;
   currentRole: MemberRole;
 }) {
+  const { t } = useLanguage();
   const router = useRouter();
   const [data, setData] = useState<MembersResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -87,7 +89,7 @@ export default function MembersSection({
         setCopiedKey((prev) => (prev === key ? null : prev));
       }, 2200);
     } catch {
-      setError(`Copy failed. Share this link manually: ${fullUrl}`);
+      setError(t('team.copy_failed', { url: fullUrl }));
     }
   }
 
@@ -98,12 +100,12 @@ export default function MembersSection({
       const res = await fetch('/api/members', { cache: 'no-store' });
       const json = (await res.json()) as MembersResponse & { error?: { message?: string } };
       if (!res.ok) {
-        setError(json.error?.message ?? 'Could not load team members.');
+        setError(json.error?.message ?? t('team.load_failed'));
         return;
       }
       setData(json);
     } catch {
-      setError('Network error while loading team members.');
+      setError(t('team.load_network'));
     } finally {
       setLoading(false);
     }
@@ -135,7 +137,7 @@ export default function MembersSection({
         error?: { message?: string };
       };
       if (!res.ok) {
-        setError(json.error?.message ?? 'Unable to send invitation.');
+        setError(json.error?.message ?? t('team.invite_failed'));
         return;
       }
 
@@ -143,13 +145,13 @@ export default function MembersSection({
       setLastInviteUrl(json.invite?.invite_url ?? null);
       setFeedback(
         json.email_sent
-          ? `Invitation sent to ${json.invite?.email}.`
-          : `Invitation created for ${json.invite?.email}. Email delivery is not configured — copy the invite link below to share manually.`
+          ? t('team.invite_sent', { email: json.invite?.email ?? '' })
+          : t('team.invite_created', { email: json.invite?.email ?? '' })
       );
       await loadMembers();
       router.refresh();
     } catch {
-      setError('Network error while sending invitation.');
+      setError(t('team.invite_network'));
     } finally {
       setSubmitting(false);
     }
@@ -166,14 +168,14 @@ export default function MembersSection({
       });
       const json = (await res.json()) as { error?: { message?: string } };
       if (!res.ok) {
-        setError(json.error?.message ?? 'Unable to revoke invitation.');
+        setError(json.error?.message ?? t('team.revoke_failed'));
         return;
       }
-      setFeedback(`Invitation for ${email} revoked.`);
+      setFeedback(t('team.revoked', { email }));
       await loadMembers();
       router.refresh();
     } catch {
-      setError('Network error while revoking invitation.');
+      setError(t('team.revoke_network'));
     } finally {
       setBusyId(null);
     }
@@ -192,14 +194,14 @@ export default function MembersSection({
       });
       const json = (await res.json()) as { error?: { message?: string } };
       if (!res.ok) {
-        setError(json.error?.message ?? 'Unable to update role.');
+        setError(json.error?.message ?? t('team.role_failed'));
         return;
       }
-      setFeedback('Member role updated.');
+      setFeedback(t('team.role_updated'));
       await loadMembers();
       router.refresh();
     } catch {
-      setError('Network error while updating role.');
+      setError(t('team.role_network'));
     } finally {
       setBusyId(null);
     }
@@ -216,14 +218,14 @@ export default function MembersSection({
       });
       const json = (await res.json()) as { error?: { message?: string } };
       if (!res.ok) {
-        setError(json.error?.message ?? 'Unable to remove member.');
+        setError(json.error?.message ?? t('team.remove_failed'));
         return;
       }
-      setFeedback('Member removed from workspace.');
+      setFeedback(t('team.removed'));
       await loadMembers();
       router.refresh();
     } catch {
-      setError('Network error while removing member.');
+      setError(t('team.remove_network'));
     } finally {
       setBusyId(null);
     }
@@ -237,16 +239,16 @@ export default function MembersSection({
             <Users className="w-4 h-4" />
           </span>
           <div>
-            <h2 className="text-base font-semibold text-ink-1">Members &amp; Invitations</h2>
+            <h2 className="text-base font-semibold text-ink-1">{t('team.title')}</h2>
             <p className="mt-0.5 text-xs text-ink-3">
-              Manage who can upload documents, confirm extractions, and resolve discrepancies.
+              {t('team.desc')}
             </p>
           </div>
         </div>
 
         {data && (
           <div className="text-xs px-3 py-1.5 rounded-xl bg-surface-2 border border-line text-ink-2 font-mono tabular-nums">
-            Seats: {data.seats.used} / {data.seats.limit ?? '∞'} ({data.seats.plan})
+            {t('team.seats', { used: data.seats.used, limit: data.seats.limit ?? '∞', plan: data.seats.plan })}
           </div>
         )}
       </div>
@@ -279,12 +281,12 @@ export default function MembersSection({
               {copiedKey === 'banner' ? (
                 <>
                   <Check className="w-3.5 h-3.5" />
-                  <span>Copied link</span>
+                  <span>{t('team.copied_link')}</span>
                 </>
               ) : (
                 <>
                   <Copy className="w-3.5 h-3.5" />
-                  <span>Copy invite link</span>
+                  <span>{t('team.copy_invite_link')}</span>
                 </>
               )}
             </button>
@@ -300,7 +302,7 @@ export default function MembersSection({
           <div className="relative flex-1">
             <Mail className="w-4 h-4 text-ink-3 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <label htmlFor="inviteEmail" className="sr-only">
-              Teammate email
+              {t('team.email_label')}
             </label>
             <input
               id="inviteEmail"
@@ -314,7 +316,7 @@ export default function MembersSection({
           </div>
           <div>
             <label htmlFor="inviteRole" className="sr-only">
-              Role
+              {t('team.role')}
             </label>
             <select
               id="inviteRole"
@@ -322,8 +324,8 @@ export default function MembersSection({
               onChange={(e) => setInviteRole(e.target.value as 'member' | 'admin')}
               className="w-full sm:w-32 rounded-xl bg-surface-1 border border-line-strong px-3 py-2 text-sm text-ink-1 focus:outline-none focus:ring-2 focus:ring-focus/40"
             >
-              <option value="member">Member</option>
-              <option value="admin">Admin</option>
+              <option value="member">{t('role.member')}</option>
+              <option value="admin">{t('role.admin')}</option>
             </select>
           </div>
           <button
@@ -332,7 +334,7 @@ export default function MembersSection({
             className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand hover:bg-brand-hover disabled:opacity-50 text-brand-fg font-semibold text-sm px-4 py-2 transition-colors"
           >
             <MailPlus className="w-4 h-4" />
-            <span>{submitting ? 'Sending...' : 'Send invite'}</span>
+            <span>{submitting ? t('team.sending') : t('team.send_invite')}</span>
           </button>
         </form>
       )}
@@ -344,25 +346,25 @@ export default function MembersSection({
         </div>
       ) : !data ? (
         <div className="text-sm text-ink-3">
-          Unable to display members right now.{' '}
+          {t('team.unavailable')}{' '}
           <button
             type="button"
             onClick={() => void loadMembers()}
             className="text-brand hover:underline font-medium"
           >
-            Retry
+            {t('action.retry')}
           </button>
         </div>
       ) : (
         <div className="space-y-6">
           <div className="space-y-2">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-3 tabular-nums">
-              Active members ({data.members.length})
+              {t('team.active_members', { count: data.members.length })}
             </h3>
             <div className="divide-y divide-line rounded-xl border border-line overflow-hidden">
               {data.members.map((member) => {
                 const isSelf = member.user_id === currentUserId;
-                const displayName = member.full_name || member.email || 'Unnamed member';
+                const displayName = member.full_name || member.email || t('team.unnamed');
                 const initials = displayName
                   .split(/[\s@]+/)
                   .filter(Boolean)
@@ -381,10 +383,10 @@ export default function MembersSection({
                       </span>
                       <div className="min-w-0">
                         <div className="text-sm font-medium text-ink-1 truncate">
-                          {member.full_name || 'Unnamed member'}{' '}
+                          {member.full_name || t('team.unnamed')}{' '}
                           {isSelf && (
                             <span className="text-xs font-medium text-brand">
-                              (you)
+                              {t('team.you')}
                             </span>
                           )}
                         </div>
@@ -401,7 +403,7 @@ export default function MembersSection({
                     <div className="flex items-center gap-2">
                       {canEditRoles && !isSelf ? (
                         <select
-                          aria-label={`Role for ${member.full_name || member.email || member.user_id}`}
+                          aria-label={t('team.role_for', { name: member.full_name || member.email || member.user_id })}
                           value={member.role}
                           disabled={busyId === member.user_id}
                           onChange={(e) =>
@@ -409,14 +411,14 @@ export default function MembersSection({
                           }
                           className="rounded-lg bg-surface-1 border border-line-strong px-2.5 py-1.5 text-xs text-ink-1 capitalize"
                         >
-                          <option value="member">member</option>
-                          <option value="admin">admin</option>
-                          <option value="owner">owner</option>
+                          <option value="member">{t('role.member')}</option>
+                          <option value="admin">{t('role.admin')}</option>
+                          <option value="owner">{t('role.owner')}</option>
                         </select>
                       ) : (
                         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface-1 border border-line text-xs text-ink-2 capitalize">
                           <RoleIcon role={member.role} />
-                          <span>{member.role}</span>
+                          <span>{t(`role.${member.role}`)}</span>
                         </span>
                       )}
 
@@ -425,7 +427,7 @@ export default function MembersSection({
                           type="button"
                           disabled={busyId === member.user_id}
                           onClick={() => void handleRemove(member.user_id)}
-                          aria-label={`Remove ${member.full_name || member.email || member.user_id}`}
+                          aria-label={t('team.remove_named', { name: member.full_name || member.email || member.user_id })}
                           className="p-1.5 rounded-lg text-ink-3 hover:text-err hover:bg-err-solid/10 transition-colors"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -441,10 +443,10 @@ export default function MembersSection({
           {canInvite && (
             <div className="space-y-2">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-3 tabular-nums">
-                Pending invitations ({data.invites.length})
+                {t('team.pending_invites', { count: data.invites.length })}
               </h3>
               {data.invites.length === 0 ? (
-                <p className="text-xs text-ink-3">No pending invitations.</p>
+                <p className="text-xs text-ink-3">{t('team.no_pending')}</p>
               ) : (
                 <div className="divide-y divide-line rounded-xl border border-line overflow-hidden">
                   {data.invites.map((invite) => (
@@ -458,19 +460,21 @@ export default function MembersSection({
                           <span className="truncate">{invite.email}</span>
                         </div>
                         <div className="text-xs text-ink-3 mt-0.5 tabular-nums">
-                          Role: <span className="capitalize">{invite.role}</span> &middot; Expires{' '}
-                          {new Date(invite.expires_at).toLocaleDateString('en-GB', {
-                            day: '2-digit',
-                            month: 'short',
-                            year: 'numeric',
-                            timeZone: 'Asia/Dhaka',
+                          {t('team.role_expires', {
+                            role: t(`role.${invite.role}`),
+                            date: new Date(invite.expires_at).toLocaleDateString('en-GB', {
+                              day: '2-digit',
+                              month: 'short',
+                              year: 'numeric',
+                              timeZone: 'Asia/Dhaka',
+                            }),
                           })}
                         </div>
                       </div>
                       <div className="flex flex-wrap items-center gap-2 self-start sm:self-center">
                         <span className="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-0.5 rounded-full bg-warn-solid/15 text-warn border border-warn-solid/40">
                           <Clock className="w-3 h-3" />
-                          <span>Pending</span>
+                          <span>{t('team.pending')}</span>
                         </span>
                         {invite.invite_url && (
                           <button
@@ -481,12 +485,12 @@ export default function MembersSection({
                             {copiedKey === invite.id ? (
                               <>
                                 <Check className="w-3.5 h-3.5 text-brand" />
-                                <span>Copied</span>
+                                <span>{t('team.copied')}</span>
                               </>
                             ) : (
                               <>
                                 <Link2 className="w-3.5 h-3.5" />
-                                <span>Copy link</span>
+                                <span>{t('team.copy_link')}</span>
                               </>
                             )}
                           </button>
@@ -495,11 +499,11 @@ export default function MembersSection({
                           type="button"
                           disabled={busyId === invite.id}
                           onClick={() => void handleRevokeInvite(invite.id, invite.email)}
-                          aria-label={`Revoke invitation for ${invite.email}`}
+                          aria-label={t('team.revoke_named', { email: invite.email })}
                           className="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-lg text-ink-3 hover:text-err hover:bg-err-solid/10 disabled:opacity-50 transition-colors"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
-                          <span>Revoke</span>
+                          <span>{t('team.revoke')}</span>
                         </button>
                       </div>
                     </div>

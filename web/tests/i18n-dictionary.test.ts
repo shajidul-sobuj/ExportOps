@@ -8,11 +8,12 @@ import { documentsMessages } from '@/lib/i18n/messages/documents';
 import { reviewMessages } from '@/lib/i18n/messages/review';
 import { bondsMessages } from '@/lib/i18n/messages/bonds';
 import { notificationsMessages } from '@/lib/i18n/messages/notifications';
+import { settingsMessages } from '@/lib/i18n/messages/settings';
 import { createTranslator, parseLocale, translate, translateCount, UI_STRINGS } from '@/lib/i18n/translations';
 import { docStatusLabel, docTypeLabel, DOC_TYPE_KEYS, shipmentStatusLabel } from '@/lib/i18n/labels';
 import { DOC_STATUSES, SHIPMENT_STATUSES } from '@/lib/documents/constants';
 
-const MODULES = { shell: shellMessages, common: commonMessages, dashboard: dashboardMessages, shipments: shipmentsMessages, 'shipment-detail': shipmentDetailMessages, 'documents': documentsMessages, 'review': reviewMessages, 'bonds': bondsMessages, 'notifications': notificationsMessages };
+const MODULES = { shell: shellMessages, common: commonMessages, dashboard: dashboardMessages, shipments: shipmentsMessages, 'shipment-detail': shipmentDetailMessages, 'documents': documentsMessages, 'review': reviewMessages, 'bonds': bondsMessages, 'notifications': notificationsMessages, 'settings': settingsMessages };
 
 function placeholders(s: string): string[] {
   return [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
@@ -43,7 +44,11 @@ describe('i18n dictionaries', () => {
   it('writes Bengali strings in Bengali script', () => {
     // Strings that are product names, codes or symbols on purpose.
     const latinAllowed = new Set(Object.keys(UI_STRINGS.en).filter((k) => !BENGALI.test(UI_STRINGS.bn[k])));
-    const unexpected = [...latinAllowed].filter((k) => UI_STRINGS.bn[k] === UI_STRINGS.en[k] && /[a-z]{4,}/.test(UI_STRINGS.en[k]));
+    // Language names are shown in their own script (endonyms) in both locales.
+    const endonyms = new Set(['set.english']);
+    const unexpected = [...latinAllowed].filter(
+      (k) => !endonyms.has(k) && UI_STRINGS.bn[k] === UI_STRINGS.en[k] && /[a-z]{4,}/.test(UI_STRINGS.en[k]),
+    );
     expect(unexpected).toEqual([]);
   });
 

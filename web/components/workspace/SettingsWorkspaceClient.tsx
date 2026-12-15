@@ -88,7 +88,7 @@ export default function SettingsWorkspaceClient({
   teamSection?: React.ReactNode;
 }) {
   const router = useRouter();
-  const { locale, setLocale } = useLanguage();
+  const { t, locale, setLocale } = useLanguage();
   const [fullName, setFullName] = useState(profile.full_name);
   const [phone, setPhone] = useState(profile.phone);
   const [companyName, setCompanyName] = useState(company.name);
@@ -150,10 +150,10 @@ export default function SettingsWorkspaceClient({
       });
       if (!res.ok) {
         const json = (await res.json()) as { error?: { message?: string } };
-        setError(json.error?.message ?? 'Could not save settings.');
+        setError(json.error?.message ?? t('set.save_failed'));
         return;
       }
-      setFeedback('Settings and alert preferences updated.');
+      setFeedback(t('set.saved'));
       router.refresh();
     } finally {
       setSaving(false);
@@ -162,7 +162,7 @@ export default function SettingsWorkspaceClient({
 
   async function handleTestWhatsApp() {
     if (!whatsappPhone.trim()) {
-      setError('Enter a WhatsApp number (e.g. +88017XXXXXXXX) before testing.');
+      setError(t('set.wa_enter'));
       return;
     }
     setTestingWa(true);
@@ -176,10 +176,10 @@ export default function SettingsWorkspaceClient({
       });
       const json = (await res.json()) as { message?: string; error?: { message?: string } };
       if (!res.ok) {
-        setError(json.error?.message ?? 'WhatsApp test failed.');
+        setError(json.error?.message ?? t('set.wa_failed'));
         return;
       }
-      setFeedback(json.message ?? 'Test WhatsApp alert processed.');
+      setFeedback(json.message ?? t('set.wa_done'));
     } finally {
       setTestingWa(false);
     }
@@ -199,12 +199,12 @@ export default function SettingsWorkspaceClient({
         });
         if (!res.ok) {
           const json = (await res.json().catch(() => ({}))) as { error?: { message?: string } };
-          setError(json.error?.message ?? 'Could not send the quote request.');
+          setError(json.error?.message ?? t('set.quote_failed'));
           return;
         }
         setUpgradeOpen(false);
         setReqMsg('');
-        setFeedback('Quote request sent. We will contact you within 1 business day.');
+        setFeedback(t('set.quote_sent'));
         router.refresh();
         return;
       }
@@ -226,7 +226,7 @@ export default function SettingsWorkspaceClient({
         error?: { message?: string };
       };
       if (!res.ok) {
-        setError(json.error?.message ?? 'Could not submit upgrade request.');
+        setError(json.error?.message ?? t('set.upgrade_failed'));
         return;
       }
       if (json.invoice) {
@@ -241,7 +241,7 @@ export default function SettingsWorkspaceClient({
       }
       setFeedback(
         json.notice ??
-          `Proforma invoice ${json.invoice?.invoice_number ?? ''} created. We will confirm your upgrade within 1 business day of payment.`
+          t('set.proforma_created', { number: json.invoice?.invoice_number ?? '' })
       );
       router.refresh();
     } finally {
@@ -257,10 +257,10 @@ export default function SettingsWorkspaceClient({
       const res = await fetch('/api/sample-data', { method });
       if (!res.ok) {
         const json = (await res.json()) as { error?: { message?: string } };
-        setError(json.error?.message ?? 'Sample data action failed.');
+        setError(json.error?.message ?? t('set.sample_failed'));
         return;
       }
-      setFeedback(method === 'POST' ? 'Sample data loaded.' : 'Sample data removed.');
+      setFeedback(method === 'POST' ? t('set.sample_loaded') : t('set.sample_removed'));
       router.refresh();
     } finally {
       setSampleBusy(false);
@@ -279,7 +279,7 @@ export default function SettingsWorkspaceClient({
       });
       const json = (await res.json()) as { error?: { message?: string } };
       if (!res.ok) {
-        setError(json.error?.message ?? 'Could not delete company.');
+        setError(json.error?.message ?? t('set.delete_failed'));
         return;
       }
       router.push('/onboarding');
@@ -296,8 +296,7 @@ export default function SettingsWorkspaceClient({
           <span className="flex items-start gap-2.5">
             <AlertTriangle className="w-4 h-4 text-warn shrink-0 mt-0.5" />
             <span>
-              Your free pilot has ended. Your data is safe and you can still view and export it.
-              Request an upgrade to keep working.
+              {t('set.pilot_ended')}
             </span>
           </span>
           <button
@@ -305,7 +304,7 @@ export default function SettingsWorkspaceClient({
             onClick={() => setUpgradeOpen(true)}
             className="inline-flex items-center gap-1.5 rounded-xl bg-brand hover:bg-brand-hover text-brand-fg font-semibold text-xs px-4 py-2 transition-colors"
           >
-            <span>Request upgrade</span>
+            <span>{t('shell.request_upgrade')}</span>
             <ArrowUpRight className="w-3.5 h-3.5" />
           </button>
         </div>
@@ -340,7 +339,7 @@ export default function SettingsWorkspaceClient({
           <span className="w-8 h-8 rounded-xl bg-surface-2 flex items-center justify-center text-ink-2">
             <Building2 className="w-4 h-4" />
           </span>
-          <h2 className="text-base font-semibold text-ink-1">Profile &amp; Company</h2>
+          <h2 className="text-base font-semibold text-ink-1">{t('set.profile_company')}</h2>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -350,7 +349,7 @@ export default function SettingsWorkspaceClient({
               className="flex items-center gap-1.5 text-xs font-medium text-ink-3 mb-1.5"
             >
               <User className="w-3.5 h-3.5" />
-              <span>Full name</span>
+              <span>{t('set.full_name')}</span>
             </label>
             <input
               id="fullName"
@@ -365,7 +364,7 @@ export default function SettingsWorkspaceClient({
               className="flex items-center gap-1.5 text-xs font-medium text-ink-3 mb-1.5"
             >
               <Phone className="w-3.5 h-3.5" />
-              <span>Phone</span>
+              <span>{t('set.phone')}</span>
             </label>
             <input
               id="phone"
@@ -380,7 +379,7 @@ export default function SettingsWorkspaceClient({
               className="flex items-center gap-1.5 text-xs font-medium text-ink-3 mb-1.5"
             >
               <Building2 className="w-3.5 h-3.5" />
-              <span>Company name</span>
+              <span>{t('set.company_name')}</span>
             </label>
             <input
               id="compName"
@@ -396,7 +395,7 @@ export default function SettingsWorkspaceClient({
               className="flex items-center gap-1.5 text-xs font-medium text-ink-3 mb-1.5"
             >
               <Building2 className="w-3.5 h-3.5" />
-              <span>Legal name</span>
+              <span>{t('set.legal_name')}</span>
             </label>
             <input
               id="legalName"
@@ -412,7 +411,7 @@ export default function SettingsWorkspaceClient({
               className="flex items-center gap-1.5 text-xs font-medium text-ink-3 mb-1.5"
             >
               <Receipt className="w-3.5 h-3.5" />
-              <span>BIN / VAT Registration No. (for Tax Invoices)</span>
+              <span>{t('set.bin')}</span>
             </label>
             <input
               id="binVat"
@@ -429,7 +428,7 @@ export default function SettingsWorkspaceClient({
               className="flex items-center gap-1.5 text-xs font-medium text-ink-3 mb-1.5"
             >
               <Mail className="w-3.5 h-3.5" />
-              <span>Billing &amp; Accounts Email</span>
+              <span>{t('set.billing_email')}</span>
             </label>
             <input
               id="billingEmail"
@@ -447,12 +446,12 @@ export default function SettingsWorkspaceClient({
         <div id="alerts" className="scroll-mt-20 pt-4 border-t border-line space-y-4">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-ink-3">
             <BellRing className="w-3.5 h-3.5 text-brand" />
-            <span>Alerts · daily digest at 09:00 Dhaka time</span>
+            <span>{t('set.alerts_heading')}</span>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="rounded-xl bg-surface-2/60 border border-line p-4 space-y-3">
               <label className="flex items-center justify-between gap-3 cursor-pointer">
-                <span className="text-xs font-medium text-ink-1">Daily email digest</span>
+                <span className="text-xs font-medium text-ink-1">{t('set.email_digest')}</span>
                 <input
                   type="checkbox"
                   disabled={!canEditCompany}
@@ -462,16 +461,16 @@ export default function SettingsWorkspaceClient({
                 />
               </label>
               <div className="flex items-center justify-between gap-2 text-xs text-ink-3">
-                <span>Digest language</span>
+                <span>{t('set.digest_language')}</span>
                 <select
-                  aria-label="Digest language"
+                  aria-label={t('set.digest_language')}
                   disabled={!canEditCompany}
                   value={preferredLocale}
                   onChange={(e) => setPreferredLocale(e.target.value as 'en' | 'bn')}
                   className="rounded-lg bg-surface-1 border border-line-strong px-2.5 py-1 text-xs text-ink-1"
                 >
                   <option value="en">English</option>
-                  <option value="bn">বাংলা (Bengali)</option>
+                  <option value="bn">{t('set.bengali_option')}</option>
                 </select>
               </div>
             </div>
@@ -480,7 +479,7 @@ export default function SettingsWorkspaceClient({
               <label className="flex items-center justify-between gap-3 cursor-pointer">
                 <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-1">
                   <MessageCircle className="w-3.5 h-3.5 text-brand" />
-                  <span>WhatsApp alerts</span>
+                  <span>{t('set.whatsapp_alerts')}</span>
                 </span>
                 <input
                   type="checkbox"
@@ -507,7 +506,7 @@ export default function SettingsWorkspaceClient({
                     className="inline-flex items-center gap-1 rounded-lg border border-line-strong bg-surface-1 hover:bg-surface-2 px-2.5 py-1.5 text-xs font-medium text-brand transition-colors"
                   >
                     <Send className="w-3 h-3" />
-                    <span>{testingWa ? 'Testing...' : 'Test'}</span>
+                    <span>{testingWa ? t('set.testing') : t('set.test')}</span>
                   </button>
                 )}
               </div>
@@ -518,7 +517,7 @@ export default function SettingsWorkspaceClient({
         <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-line">
           <div className="text-xs text-ink-3 inline-flex items-center gap-2 flex-wrap">
             <Globe className="w-3.5 h-3.5 text-ink-3" />
-            <span>Interface language:</span>
+            <span>{t('set.interface_language')}</span>
             <div className="inline-flex rounded-lg border border-line bg-surface-2 p-0.5">
               <button
                 type="button"
@@ -550,7 +549,7 @@ export default function SettingsWorkspaceClient({
             className="inline-flex items-center gap-1.5 rounded-xl bg-brand hover:bg-brand-hover text-brand-fg font-semibold text-xs px-4 py-2.5 transition-colors"
           >
             <Save className="w-3.5 h-3.5" />
-            <span>{saving ? 'Saving...' : 'Save changes'}</span>
+            <span>{saving ? t('set.saving') : t('action.save_changes')}</span>
           </button>
         </div>
       </form>
@@ -564,14 +563,14 @@ export default function SettingsWorkspaceClient({
             </span>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-base font-semibold text-ink-1">Plan &amp; Usage</h2>
+                <h2 className="text-base font-semibold text-ink-1">{t('set.plan_usage')}</h2>
                 <span className="px-2 py-0.5 rounded-full bg-ok-solid/10 border border-brand/30 text-brand text-xs font-mono uppercase">
                   {company.plan}
                 </span>
               </div>
               {company.plan_expires_at && (
                 <p className="text-xs text-ink-3 mt-0.5">
-                  Current period expires {formatDhakaDate(company.plan_expires_at)}
+                  {t('set.period_expires', { date: formatDhakaDate(company.plan_expires_at) })}
                 </p>
               )}
             </div>
@@ -582,7 +581,7 @@ export default function SettingsWorkspaceClient({
             className="inline-flex items-center gap-1.5 rounded-xl bg-brand hover:bg-brand-hover text-brand-fg font-semibold text-xs px-4 py-2.5 transition-colors"
           >
             <ArrowUpRight className="w-3.5 h-3.5" />
-            <span>Request upgrade</span>
+            <span>{t('shell.request_upgrade')}</span>
           </button>
         </div>
 
@@ -592,7 +591,7 @@ export default function SettingsWorkspaceClient({
               used={usage.shipments_created}
               limit={limits.shipmentsPerMonth ?? Math.max(usage.shipments_created, 1)}
               unlimited={limits.shipmentsPerMonth === null}
-              label={`Shipments: ${usage.shipments_created} / ${limits.shipmentsPerMonth ?? '∞'}`}
+              label={t('set.usage_shipments', { used: usage.shipments_created, limit: limits.shipmentsPerMonth ?? '∞' })}
             />
           </div>
           <div className="rounded-xl bg-surface-2/60 border border-line p-4">
@@ -600,7 +599,7 @@ export default function SettingsWorkspaceClient({
               used={usage.docs_processed}
               limit={limits.docsPerMonth ?? Math.max(usage.docs_processed, 1)}
               unlimited={limits.docsPerMonth === null}
-              label={`Documents: ${usage.docs_processed} / ${limits.docsPerMonth ?? '∞'}`}
+              label={t('set.usage_documents', { used: usage.docs_processed, limit: limits.docsPerMonth ?? '∞' })}
             />
           </div>
           <div className="rounded-xl bg-surface-2/60 border border-line p-4">
@@ -608,7 +607,7 @@ export default function SettingsWorkspaceClient({
               used={seatsUsed}
               limit={limits.seats ?? Math.max(seatsUsed, 1)}
               unlimited={limits.seats === null}
-              label={`Seats: ${seatsUsed} / ${limits.seats ?? '∞'}`}
+              label={t('set.usage_seats', { used: seatsUsed, limit: limits.seats ?? '∞' })}
             />
           </div>
         </div>
@@ -618,28 +617,28 @@ export default function SettingsWorkspaceClient({
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-3 flex items-center gap-1.5">
               <FileText className="w-3.5 h-3.5 text-brand" />
-              <span>Billing &amp; Proforma Invoices ({invoices.length})</span>
+              <span>{t('set.invoices_heading', { count: invoices.length })}</span>
             </h3>
             <span className="text-[11px] text-ink-3">
-              {sslcommerzEnabled ? 'SSLCommerz Online + Bank / bKash' : 'Bank Transfer / bKash Settlement'}
+              {sslcommerzEnabled ? t('set.pay_online') : t('set.pay_offline')}
             </span>
           </div>
           {invoices.length === 0 ? (
             <p className="text-xs text-ink-3">
-              No invoices issued yet. Click &ldquo;Request upgrade&rdquo; to generate a proforma invoice or pay online.
+              {t('set.no_invoices')}
             </p>
           ) : (
             <div className="overflow-x-auto rounded-xl border border-line">
               <table className="w-full text-xs">
                 <thead className="bg-surface-2 text-ink-3 border-b border-line">
                   <tr>
-                    <th className="text-left px-3 py-2 font-medium">Invoice #</th>
-                    <th className="text-left px-3 py-2 font-medium">Plan</th>
-                    <th className="text-right px-3 py-2 font-medium">Amount</th>
-                    <th className="text-left px-3 py-2 font-medium">Method</th>
-                    <th className="text-left px-3 py-2 font-medium">Status</th>
-                    <th className="text-left px-3 py-2 font-medium">Issued</th>
-                    <th className="text-right px-3 py-2 font-medium">Receipt</th>
+                    <th className="text-left px-3 py-2 font-medium">{t('set.col_invoice')}</th>
+                    <th className="text-left px-3 py-2 font-medium">{t('set.col_plan')}</th>
+                    <th className="text-right px-3 py-2 font-medium">{t('set.col_amount')}</th>
+                    <th className="text-left px-3 py-2 font-medium">{t('set.col_method')}</th>
+                    <th className="text-left px-3 py-2 font-medium">{t('dash.col_status')}</th>
+                    <th className="text-left px-3 py-2 font-medium">{t('set.col_issued')}</th>
+                    <th className="text-right px-3 py-2 font-medium">{t('set.col_receipt')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
@@ -652,8 +651,12 @@ export default function SettingsWorkspaceClient({
                       <td className="px-3 py-2.5 text-right font-mono text-ink-1">
                         {formatMoney(Number(inv.amount), inv.currency)}
                       </td>
-                      <td className="px-3 py-2.5 text-ink-3 uppercase text-[11px]">
-                        {inv.payment_method.replace('_', ' ')}
+                      <td className="px-3 py-2.5 text-ink-3 text-[11px]">
+                        {inv.payment_method === 'bank_transfer'
+                          ? t('set.method_bank')
+                          : inv.payment_method === 'bkash'
+                            ? t('set.method_bkash')
+                            : inv.payment_method.replace('_', ' ')}
                       </td>
                       <td className="px-3 py-2.5">
                         <span
@@ -663,7 +666,11 @@ export default function SettingsWorkspaceClient({
                               : 'bg-warn-solid/15 text-warn border-warn-solid/40'
                           }`}
                         >
-                          {inv.status}
+                          {inv.status === 'paid'
+                            ? t('set.inv_paid')
+                            : inv.status === 'cancelled'
+                              ? t('set.inv_cancelled')
+                              : t('set.inv_pending')}
                         </span>
                       </td>
                       <td className="px-3 py-2.5 text-ink-3">{formatDhakaDate(inv.issued_at)}</td>
@@ -672,7 +679,7 @@ export default function SettingsWorkspaceClient({
                           href={`/settings/invoices/${inv.id}`}
                           className="inline-flex items-center gap-1 text-brand dark:text-brand hover:underline font-medium"
                         >
-                          <span>Print / PDF</span>
+                          <span>{t('set.print_pdf')}</span>
                           <ArrowUpRight className="w-3 h-3" />
                         </Link>
                       </td>
@@ -698,9 +705,9 @@ export default function SettingsWorkspaceClient({
             <Database className="w-4 h-4" />
           </span>
           <div className="space-y-1">
-            <h2 className="text-base font-semibold text-ink-1">Sample data</h2>
+            <h2 className="text-base font-semibold text-ink-1">{t('set.sample_data')}</h2>
             <p className="text-xs text-ink-3">
-              Load synthetic LC, clean &amp; discrepant shipments, and UD records (does not count toward plan limits).
+              {t('set.sample_desc')}
             </p>
           </div>
         </div>
@@ -712,7 +719,7 @@ export default function SettingsWorkspaceClient({
             className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-surface-1 hover:bg-surface-2 px-4 py-2 text-xs font-medium text-ink-1 transition-colors"
           >
             <Database className="w-3.5 h-3.5" />
-            <span>Load sample data</span>
+            <span>{t('set.load_sample')}</span>
           </button>
           {canEditCompany && (
             <button
@@ -722,7 +729,7 @@ export default function SettingsWorkspaceClient({
               className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-surface-2 hover:bg-surface-2 px-4 py-2 text-xs font-medium text-ink-2 hover:text-ink-1 transition-colors"
             >
               <Trash2 className="w-3.5 h-3.5" />
-              <span>Remove sample data</span>
+              <span>{t('set.remove_sample')}</span>
             </button>
           )}
         </div>
@@ -736,9 +743,9 @@ export default function SettingsWorkspaceClient({
               <Download className="w-4 h-4" />
             </span>
             <div className="space-y-1">
-              <h2 className="text-base font-semibold text-ink-1">Export company data</h2>
+              <h2 className="text-base font-semibold text-ink-1">{t('set.export_title')}</h2>
               <p className="text-xs text-ink-3">
-                Download a full JSON archive of your shipments, LCs, bond entries, document metadata, discrepancies, and audit trail.
+                {t('set.export_desc')}
               </p>
             </div>
           </div>
@@ -748,7 +755,7 @@ export default function SettingsWorkspaceClient({
             className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-surface-2 hover:bg-surface-2 px-4 py-2 text-xs font-medium text-ink-1 transition-colors"
           >
             <Download className="w-3.5 h-3.5 text-brand" />
-            <span>Export JSON archive</span>
+            <span>{t('set.export_json')}</span>
           </a>
         </section>
       )}
@@ -762,12 +769,10 @@ export default function SettingsWorkspaceClient({
             </span>
             <div>
               <h2 className="text-base font-semibold text-err">
-                Data &amp; Privacy — Delete all company data
+                {t('set.delete_title')}
               </h2>
               <p className="mt-1 text-xs text-ink-3 leading-relaxed">
-                Permanently deletes all uploaded files in Storage and every shipment, LC, bond, and
-                extraction record for <strong className="text-ink-1">{company.name}</strong>. This
-                cannot be undone.
+                {t('set.delete_desc', { company: company.name })}
               </p>
             </div>
           </div>
@@ -778,7 +783,7 @@ export default function SettingsWorkspaceClient({
               required
               value={confirmDeleteName}
               onChange={(e) => setConfirmDeleteName(e.target.value)}
-              placeholder={`Type "${company.name}" to confirm`}
+              placeholder={t('set.delete_confirm_ph', { company: company.name })}
               className="flex-1 rounded-xl bg-surface-2 border border-err-solid/30 px-3.5 py-2.5 text-sm text-ink-1 placeholder:text-ink-3/60 focus:outline-none focus:ring-2 focus:ring-err-solid/40"
             />
             <button
@@ -787,7 +792,7 @@ export default function SettingsWorkspaceClient({
               className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-err-solid hover:bg-err-solid/90 disabled:opacity-40 text-white font-semibold text-xs px-4 py-2.5 transition-colors"
             >
               <Trash2 className="w-3.5 h-3.5" />
-              <span>{deletingCompany ? 'Deleting...' : 'Delete all company data'}</span>
+              <span>{deletingCompany ? t('set.deleting') : t('set.delete_all')}</span>
             </button>
           </form>
         </section>
@@ -797,29 +802,29 @@ export default function SettingsWorkspaceClient({
       <Dialog open={upgradeOpen} onOpenChange={setUpgradeOpen}>
         <DialogContent
           size="md"
-          title="Request a plan upgrade"
+          title={t('set.upgrade_title')}
           description={
             reqPlan === 'enterprise'
-              ? 'Enterprise is priced per company. We will contact you with a quote.'
-              : 'Prices are per month. Your plan changes once payment is confirmed.'
+              ? t('set.upgrade_enterprise_desc')
+              : t('set.upgrade_desc')
           }
           footer={
             <>
               <Button type="button" variant="secondary" onClick={() => setUpgradeOpen(false)}>
-                Cancel
+                {t('action.cancel')}
               </Button>
               <Button type="submit" form="upgrade-form" variant="primary" loading={submittingReq}>
                 {reqPlan === 'enterprise'
-                  ? 'Request a quote'
+                  ? t('set.request_quote')
                   : reqMethod === 'sslcommerz' && sslcommerzEnabled
-                    ? 'Pay with SSLCommerz'
-                    : 'Create proforma invoice'}
+                    ? t('set.pay_sslcommerz')
+                    : t('set.create_proforma')}
               </Button>
             </>
           }
         >
           <form id="upgrade-form" onSubmit={handleUpgradeRequest} className="space-y-4">
-            <Field label="Plan" htmlFor="upgrade-plan">
+            <Field label={t('set.col_plan')} htmlFor="upgrade-plan">
               <Select id="upgrade-plan" value={reqPlan} onChange={(e) => setReqPlan(e.target.value as PaidPlan)}>
                 <option value="starter">
                   Starter — {formatPlanPrice('starter', reqCurrency, '/mo')} ({DEFAULT_PLAN_PRICES.starter.summary})
@@ -827,12 +832,12 @@ export default function SettingsWorkspaceClient({
                 <option value="growth">
                   Growth — {formatPlanPrice('growth', reqCurrency, '/mo')} ({DEFAULT_PLAN_PRICES.growth.summary})
                 </option>
-                <option value="enterprise">Enterprise / C&amp;F agents — custom quote (unlimited)</option>
+                <option value="enterprise">{t('set.enterprise_option')}</option>
               </Select>
             </Field>
             {reqPlan !== 'enterprise' && (
               <div className="grid gap-3 sm:grid-cols-2">
-                <Field label="Currency" htmlFor="upgrade-currency">
+                <Field label={t('set.currency')} htmlFor="upgrade-currency">
                   <Select
                     id="upgrade-currency"
                     value={reqCurrency}
@@ -842,31 +847,31 @@ export default function SettingsWorkspaceClient({
                     <option value="USD">USD ($)</option>
                   </Select>
                 </Field>
-                <Field label="Payment method" htmlFor="upgrade-method">
+                <Field label={t('set.payment_method')} htmlFor="upgrade-method">
                   <Select
                     id="upgrade-method"
                     value={reqMethod}
                     onChange={(e) => setReqMethod(e.target.value as PaymentMethod)}
                   >
-                    {sslcommerzEnabled && <option value="sslcommerz">SSLCommerz (card / bKash / Nagad)</option>}
-                    <option value="bkash">bKash transfer</option>
-                    <option value="bank_transfer">Bank transfer</option>
+                    {sslcommerzEnabled && <option value="sslcommerz">{t('set.method_sslcommerz')}</option>}
+                    <option value="bkash">{t('set.method_bkash')}</option>
+                    <option value="bank_transfer">{t('set.method_bank')}</option>
                   </Select>
                 </Field>
               </div>
             )}
             {reqPlan !== 'enterprise' && reqMethod !== 'sslcommerz' && (
-              <Field label="bKash TrxID or bank reference" htmlFor="upgrade-ref" hint="Optional. Add it now or after you pay.">
+              <Field label={t('set.payment_ref')} htmlFor="upgrade-ref" hint={t('set.payment_ref_hint')}>
                 <Input
                   id="upgrade-ref"
                   value={reqRef}
                   onChange={(e) => setReqRef(e.target.value)}
-                  placeholder="e.g. BKS849201 or EFT-2026-091"
+                  placeholder={t('set.payment_ref_ph')}
                   className="font-mono"
                 />
               </Field>
             )}
-            <Field label="Notes" htmlFor="upgrade-notes" hint="Optional. A billing contact or phone number helps.">
+            <Field label={t('ship.notes')} htmlFor="upgrade-notes" hint={t('set.notes_hint')}>
               <Textarea id="upgrade-notes" rows={2} value={reqMsg} onChange={(e) => setReqMsg(e.target.value)} />
             </Field>
           </form>

@@ -18,6 +18,7 @@ import { documentsMessages } from './messages/documents';
 import { reviewMessages } from './messages/review';
 import { bondsMessages } from './messages/bonds';
 import { notificationsMessages } from './messages/notifications';
+import { settingsMessages } from './messages/settings';
 
 export type UiLocale = 'en' | 'bn';
 
@@ -33,6 +34,7 @@ const en = {
   ...reviewMessages.en,
   ...bondsMessages.en,
   ...notificationsMessages.en,
+  ...settingsMessages.en,
 };
 
 const bn: Record<keyof typeof en, string> = {
@@ -45,6 +47,7 @@ const bn: Record<keyof typeof en, string> = {
   ...reviewMessages.bn,
   ...bondsMessages.bn,
   ...notificationsMessages.bn,
+  ...settingsMessages.bn,
 };
 
 export type MessageKey = keyof typeof en;

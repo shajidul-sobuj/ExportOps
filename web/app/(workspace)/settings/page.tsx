@@ -7,6 +7,7 @@ import { getPlanLimits, isPilotExpired } from '@/lib/plans';
 import { getMonthlyUsage } from '@/lib/usage';
 import { isSslCommerzConfigured } from '@/lib/billing/sslcommerz';
 import MembersSection from '@/components/workspace/MembersSection';
+import { getTranslator } from '@/lib/i18n/server';
 import SettingsWorkspaceClient, {
   type BillingInvoiceRow,
 } from '@/components/workspace/SettingsWorkspaceClient';
@@ -21,6 +22,7 @@ export default async function SettingsPage() {
   }
 
   const supabase = await createClient();
+  const { t } = await getTranslator();
   const companyId = ctx.activeCompany.id;
 
   const [
@@ -54,7 +56,7 @@ export default async function SettingsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Settings" description="Your profile, company details, alerts, plan, team and data." />
+      <PageHeader title={t('settings.title')} description={t('settings.desc')} />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[200px_minmax(0,1fr)]">
         <SettingsNav canManageData={ctx.role === 'owner' || ctx.role === 'admin'} />
         <div className="min-w-0">
