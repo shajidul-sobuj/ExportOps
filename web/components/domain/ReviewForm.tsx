@@ -1,7 +1,7 @@
 'use client';
 
 import { useLanguage } from '@/components/domain/LanguageContext';
-import { docTypeLabel } from '@/lib/i18n/labels';
+import { docTypeLabel, fieldLabel, sectionLabel } from '@/lib/i18n/labels';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -68,7 +68,7 @@ export default function ReviewForm({
   fieldBoxes,
   warnings,
 }: ReviewFormProps) {
-  const { locale } = useLanguage();
+  const { t, locale } = useLanguage();
   const router = useRouter();
   const baseData = useMemo(
     () => ({ ...emptyExtractionFor(docType), ...(initialData ?? {}) }),
@@ -191,13 +191,13 @@ export default function ReviewForm({
       });
       const json = (await res.json()) as { error?: { message?: string } };
       if (!res.ok) {
-        setError(json.error?.message ?? 'Could not save draft.');
+        setError(json.error?.message ?? t('review.save_failed'));
         return;
       }
       setDirty(false);
-      setNotice('Draft saved.');
+      setNotice(t('review.draft_saved'));
     } catch {
-      setError('Network error while saving draft.');
+      setError(t('review.save_network'));
     } finally {
       setSaving(false);
     }
@@ -209,7 +209,7 @@ export default function ReviewForm({
 
     const missing = getMissingConfirmFields(docType, formData);
     if (missing.length > 0) {
-      setError(`Please fill required fields before confirming: ${missing.join(', ')}.`);
+      setError(t('review.fill_required', { fields: missing.map((k) => fieldLabel(locale, specs.find((s) => s.key === k)?.label ?? k)).join(', ') }));
       return;
     }
 
@@ -225,19 +225,19 @@ export default function ReviewForm({
         error?: { message?: string };
       };
       if (!res.ok) {
-        setError(json.error?.message ?? 'Could not confirm document.');
+        setError(json.error?.message ?? t('review.confirm_failed'));
         return;
       }
 
       setDirty(false);
       setStatus('confirmed');
-      setNotice('Document confirmed and saved.');
+      setNotice(t('review.confirmed_saved'));
       if (json.suggested_lc) {
         setSuggestedLc(json.suggested_lc);
       }
       router.refresh();
     } catch {
-      setError('Network error while confirming document.');
+      setError(t('review.confirm_network'));
     } finally {
       setConfirming(false);
     }
@@ -270,12 +270,12 @@ export default function ReviewForm({
         const json = (await res.json()) as { error?: { message?: string } };
         setError(
           json.error?.message ??
-            "We couldn't read this document. You can retry, or enter the details manually."
+            t('upload.read_failed')
         );
         return;
       }
       setStatus('queued');
-      setNotice('Extraction re-queued. Refresh in a moment to review the new output.');
+      setNotice(t('review.requeued'));
       router.refresh();
     } finally {
       setRetrying(false);
@@ -289,7 +289,7 @@ export default function ReviewForm({
     });
     if (res.ok) {
       setStatus('needs_review');
-      setNotice('Document reopened for editing.');
+      setNotice(t('review.reopened'));
       router.refresh();
     }
   }
@@ -302,7 +302,7 @@ export default function ReviewForm({
       body: JSON.stringify({ lc_id: suggestedLc.id }),
     });
     if (res.ok) {
-      setNotice(`Shipment linked to LC ${suggestedLc.lc_number}.`);
+      setNotice(t('review.lc_linked', { lc: suggestedLc.lc_number }));
       setSuggestedLc(null);
       router.refresh();
     }
@@ -340,9 +340,9 @@ export default function ReviewForm({
             updateField(spec.key, v === '' ? null : v === 'true');
           }}
         >
-          <option value="">Not stated</option>
-          <option value="true">Allowed</option>
-          <option value="false">Prohibited</option>
+          <option value="">{t('review.not_stated')}</option>
+          <option value="true">{t('review.allowed')}</option>
+          <option value="false">{t('review.prohibited')}</option>
         </Select>
       );
     }
@@ -428,22 +428,22 @@ export default function ReviewForm({
       >
         <div className="mb-1.5 flex min-h-[20px] items-center justify-between gap-2">
           <label htmlFor={`field-${spec.key}`} className="flex items-center gap-1.5 text-sm font-medium text-ink-1">
-            {spec.label}
+            {fieldLabel(locale, spec.label)}
             {spec.requiredForConfirm && (
-              <span className="text-err" aria-label="required">
+              <span className="text-err" aria-label={t('review.required')}>
                 *
               </span>
             )}
             {hasBox && (
               <Crosshair
-                aria-label="Can be located on the page"
+                aria-label={t('review.locatable')}
                 className={cn('h-3 w-3', isActive ? 'text-warn' : 'text-ink-3')}
               />
             )}
           </label>
           <div className="flex items-center gap-1">
             {isBangla && (
-              <Tooltip content="This value contains Bengali text. Please check it against the page.">
+              <Tooltip content={t('review.bengali_tip')}>
                 <span>
                   <Badge tone="info" size="sm" icon={Languages} className="font-bengali">
                     বাংলা
@@ -453,7 +453,7 @@ export default function ReviewForm({
             )}
             {hasWarn && (
               <Badge tone="warn" size="sm" icon={AlertTriangle}>
-                Check
+                {t('review.check')}
               </Badge>
             )}
           </div>
@@ -476,25 +476,25 @@ export default function ReviewForm({
     <div className="space-y-4">
       <PageHeader
         eyebrow={
-          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1">
+          <nav aria-label={t('ship.breadcrumb')} className="flex flex-wrap items-center gap-1">
             {shipmentId ? (
               <>
                 <Link href="/shipments" className="hover:text-ink-1 hover:underline">
-                  Shipments
+                  {t('ships.title')}
                 </Link>
                 <ChevronRight className="h-3 w-3" aria-hidden="true" />
                 <Link href={`/shipments/${shipmentId}`} className="font-mono hover:text-ink-1 hover:underline">
-                  {shipmentReference || 'Shipment'}
+                  {shipmentReference || t('review.shipment')}
                 </Link>
               </>
             ) : (
               <Link href="/documents" className="hover:text-ink-1 hover:underline">
-                Documents
+                {t('hub.title')}
               </Link>
             )}
             <ChevronRight className="h-3 w-3" aria-hidden="true" />
             <span className="text-ink-2" aria-current="page">
-              Review
+              {t('review.review')}
             </span>
           </nav>
         }
@@ -503,7 +503,7 @@ export default function ReviewForm({
           <>
             <Badge tone="neutral">{docTypeLabel(locale, docType)}</Badge>
             <DocStatusChip status={status} />
-            {pageCount > 1 && <span className="text-xs tabular-nums text-ink-3">{pageCount} pages</span>}
+            {pageCount > 1 && <span className="text-xs tabular-nums text-ink-3">{t('review.pages', { count: pageCount })}</span>}
           </>
         }
       />
@@ -512,20 +512,20 @@ export default function ReviewForm({
         <Banner
           tone="info"
           icon={Loader2}
-          title="Reading this document…"
+          title={t('review.reading_title')}
           action={
             <Button size="sm" variant="ghost" onClick={() => router.refresh()}>
-              Check now
+              {t('review.check_now')}
             </Button>
           }
         >
-          This page updates by itself when extraction finishes, usually within 15 seconds.
+          {t('review.reading_body')}
         </Banner>
       )}
 
       {status === 'needs_review' && (
         <Banner tone="warn" icon={ScanSearch}>
-          Check the highlighted fields against the page, then confirm. Nothing is final until you confirm.
+          {t('review.check_banner')}
         </Banner>
       )}
 
@@ -536,15 +536,15 @@ export default function ReviewForm({
           action={
             <>
               <Button size="sm" variant="primary" onClick={() => void handleLinkSuggestedLc()}>
-                Link LC
+                {t('review.link_lc')}
               </Button>
               <Button size="sm" variant="ghost" onClick={() => setSuggestedLc(null)}>
-                Dismiss
+                {t('review.dismiss')}
               </Button>
             </>
           }
         >
-          Link this shipment to LC <span className="font-mono">{suggestedLc.lc_number}</span>?
+          {t('review.link_lc_question', { lc: suggestedLc.lc_number })}
         </Banner>
       )}
 
@@ -556,7 +556,7 @@ export default function ReviewForm({
           documentId={documentId}
           pageCount={pageCount}
           activeBox={activeBox}
-          activeFieldLabel={activeFieldSpec?.label ?? activeField ?? undefined}
+          activeFieldLabel={activeFieldSpec ? fieldLabel(locale, activeFieldSpec.label) : (activeField ?? undefined)}
           className="h-[60vh] lg:sticky lg:top-[4.5rem] lg:h-[calc(100vh-6rem)]"
         />
 
@@ -565,17 +565,17 @@ export default function ReviewForm({
             <div className="m-auto max-w-md p-8">
               <EmptyState
                 icon={AlertTriangle}
-                title="We couldn't read this document. You can retry, or enter the details manually."
+                title={t('upload.read_failed')}
                 description={errorMessage ?? undefined}
                 action={
                   <div className="flex flex-wrap justify-center gap-2">
                     <Button onClick={() => void handleRetry()} loading={retrying}>
                       {!retrying && <RefreshCw className="h-4 w-4" aria-hidden="true" />}
-                      Retry extraction
+                      {t('review.retry_extraction')}
                     </Button>
                     <Button variant="primary" onClick={() => setManualMode(true)}>
                       <PenLine className="h-4 w-4" aria-hidden="true" />
-                      Enter manually
+                      {t('docs.enter_manually')}
                     </Button>
                   </div>
                 }
@@ -586,30 +586,30 @@ export default function ReviewForm({
               <div className="sticky top-14 z-10 space-y-2.5 rounded-t-xl border-b border-line bg-surface-1/95 px-4 py-3 backdrop-blur-sm sm:px-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-sm">
-                    <span className="font-semibold text-ink-1">Fields</span>
+                    <span className="font-semibold text-ink-1">{t('review.fields')}</span>
                     <span className="tabular-nums text-ink-3">
-                      {reviewMetrics.filled} of {reviewMetrics.total} filled
+                      {t('review.filled', { filled: reviewMetrics.filled, total: reviewMetrics.total })}
                     </span>
                     {flaggedCount > 0 && (
                       <Badge tone="warn" size="sm">
-                        {flaggedCount} to check
+                        {t('review.to_check', { count: flaggedCount })}
                       </Badge>
                     )}
                   </div>
                   {flaggedCount > 0 && (
                     <div className="flex items-center gap-1">
-                      <Button size="sm" variant="ghost" onClick={() => jumpToFlagged(-1)} aria-label="Previous field to check">
+                      <Button size="sm" variant="ghost" onClick={() => jumpToFlagged(-1)} aria-label={t('review.prev_flagged')}>
                         <ChevronUp className="h-4 w-4" aria-hidden="true" />
-                        <span className="hidden sm:inline">Previous</span>
+                        <span className="hidden sm:inline">{t('review.previous')}</span>
                       </Button>
                       <Button size="sm" variant="secondary" onClick={() => jumpToFlagged(1)}>
                         <ChevronDown className="h-4 w-4" aria-hidden="true" />
-                        Next to check
+                        {t('review.next_to_check')}
                       </Button>
                     </div>
                   )}
                 </div>
-                <ProgressBar value={reviewMetrics.filled} max={Math.max(1, reviewMetrics.total)} size="sm" label="Fields filled" />
+                <ProgressBar value={reviewMetrics.filled} max={Math.max(1, reviewMetrics.total)} size="sm" label={t('review.fields_filled')} />
               </div>
 
               <fieldset
@@ -618,12 +618,12 @@ export default function ReviewForm({
               >
                 {isConfirmed && (
                   <Banner tone="ok" icon={Lock}>
-                    Confirmed. Re-open the document to change any value.
+                    {t('review.confirmed_locked')}
                   </Banner>
                 )}
 
                 {warnings.length > 0 && (
-                  <Banner tone="warn" title={`Extraction notes (${warnings.length})`}>
+                  <Banner tone="warn" title={t('review.extraction_notes', { count: warnings.length })}>
                     <ul className="list-disc space-y-0.5 pl-4">
                       {warnings.map((w, idx) => (
                         <li key={idx}>{w}</li>
@@ -635,7 +635,7 @@ export default function ReviewForm({
                 {sections.map((section) => (
                   <section key={section.title} aria-labelledby={`sec-${section.id}`}>
                     <h3 id={`sec-${section.id}`} className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-3">
-                      {section.title}
+                      {sectionLabel(locale, section.title)}
                     </h3>
                     <div className="grid grid-cols-1 gap-x-4 gap-y-1 sm:grid-cols-2">{section.specs.map(renderField)}</div>
                   </section>
@@ -643,16 +643,16 @@ export default function ReviewForm({
 
                 {docType === 'invoice' && (
                   <TableSection
-                    title="Line items"
+                    title={t('review.line_items')}
                     count={lineItems.length}
-                    addLabel="Add line"
+                    addLabel={t('review.add_line')}
                     onAdd={() =>
                       updateField('line_items', [
                         ...lineItems,
                         { description: null, style_number: null, hs_code: null, quantity: null, unit: 'PCS', unit_price: null, amount: null },
                       ])
                     }
-                    columns={['Description', 'Style', 'Quantity', 'Amount']}
+                    columns={[t('review.col_description'), t('review.col_style'), t('review.col_quantity'), t('review.col_amount')]}
                     gridClass="sm:grid-cols-[2fr_1fr_1fr_1fr_auto]"
                   >
                     {lineItems.map((row, idx) => {
@@ -675,16 +675,16 @@ export default function ReviewForm({
 
                 {docType === 'packing_list' && (
                   <TableSection
-                    title="Carton lines"
+                    title={t('review.carton_lines')}
                     count={cartonLines.length}
-                    addLabel="Add carton row"
+                    addLabel={t('review.add_carton')}
                     onAdd={() =>
                       updateField('carton_lines', [
                         ...cartonLines,
                         { carton_from: null, carton_to: null, style_number: null, color: null, quantity_pcs: null, gross_weight_kg: null, net_weight_kg: null },
                       ])
                     }
-                    columns={['Style', 'Quantity (pcs)', 'Gross kg', 'Net kg']}
+                    columns={[t('review.col_style'), t('review.col_qty_pcs'), t('review.col_gross'), t('review.col_net')]}
                     gridClass="sm:grid-cols-[1.5fr_1fr_1fr_1fr_auto]"
                   >
                     {cartonLines.map((row, idx) => {
@@ -707,11 +707,11 @@ export default function ReviewForm({
 
                 {docType === 'letter_of_credit' && (
                   <TableSection
-                    title="Required documents"
+                    title={t('review.required_docs')}
                     count={requiredDocs.length}
-                    addLabel="Add document"
+                    addLabel={t('review.add_document')}
                     onAdd={() => updateField('required_documents', [...requiredDocs, { document: '', originals: 3, copies: 3 }])}
-                    columns={['Document', 'Originals', 'Copies']}
+                    columns={[t('review.col_document'), t('review.col_originals'), t('review.col_copies')]}
                     gridClass="sm:grid-cols-[2fr_1fr_1fr_auto]"
                   >
                     {requiredDocs.map((row, idx) => {
@@ -737,11 +737,11 @@ export default function ReviewForm({
                   <>
                     <span className="inline-flex items-center gap-1.5 text-sm text-ink-2">
                       <CheckCircle2 className="h-4 w-4 text-ok" aria-hidden="true" />
-                      Confirmed
+                      {t('review.confirmed')}
                     </span>
                     <Button onClick={() => void handleReopen()}>
                       <Unlock className="h-4 w-4" aria-hidden="true" />
-                      Re-open for editing
+                      {t('review.reopen_editing')}
                     </Button>
                   </>
                 ) : (
@@ -749,7 +749,7 @@ export default function ReviewForm({
                     <div className="flex flex-wrap items-center gap-1">
                       <Button size="sm" onClick={() => void handleSaveDraft()} loading={saving}>
                         {!saving && <Save className="h-4 w-4" aria-hidden="true" />}
-                        Save draft
+                        {t('review.save_draft')}
                       </Button>
                       <Button
                         size="sm"
@@ -761,17 +761,17 @@ export default function ReviewForm({
                         }}
                       >
                         <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                        Discard changes
+                        {t('review.discard')}
                       </Button>
                       <Button size="sm" variant="ghost" onClick={() => void handleRetry()} disabled={retrying}>
                         <RefreshCw className={cn('h-4 w-4', retrying && 'animate-spin')} aria-hidden="true" />
-                        <span className="hidden sm:inline">Retry extraction</span>
-                        <span className="sm:hidden">Retry</span>
+                        <span className="hidden sm:inline">{t('review.retry_extraction')}</span>
+                        <span className="sm:hidden">{t('action.retry')}</span>
                       </Button>
                     </div>
                     <Button variant="primary" onClick={() => void handleConfirm()} loading={confirming}>
                       {!confirming && <CheckCircle2 className="h-4 w-4" aria-hidden="true" />}
-                      Confirm
+                      {t('review.confirm')}
                       <Kbd className="ml-1 hidden border-white/30 bg-white/10 text-current sm:inline-flex">Ctrl ↵</Kbd>
                     </Button>
                   </>
@@ -802,6 +802,7 @@ function TableSection({
   gridClass: string;
   children: React.ReactNode;
 }) {
+  const { t } = useLanguage();
   return (
     <section className="space-y-2 border-t border-line pt-5">
       <div className="flex items-center justify-between gap-2">
@@ -814,7 +815,7 @@ function TableSection({
         </Button>
       </div>
       {count === 0 ? (
-        <p className="rounded-lg border border-dashed border-line px-3 py-4 text-center text-sm text-ink-3">No rows yet.</p>
+        <p className="rounded-lg border border-dashed border-line px-3 py-4 text-center text-sm text-ink-3">{t('review.no_rows')}</p>
       ) : (
         <div className="space-y-2">
           <div className={cn('hidden gap-2 px-2 text-xs font-medium text-ink-3 sm:grid', gridClass)} aria-hidden="true">

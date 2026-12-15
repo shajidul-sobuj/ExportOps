@@ -1,4 +1,5 @@
 'use client';
+import { useLanguage } from '@/components/domain/LanguageContext';
 
 import React, { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, Crosshair, ExternalLink, FileImage, Maximize2, RotateCw, ZoomIn, ZoomOut } from 'lucide-react';
@@ -44,6 +45,7 @@ async function fetchSignedUrl(documentId: string, query: string): Promise<string
  * viewer embeds it (no highlights, no error, per §12.8 for pipelines without boxes).
  */
 export default function PageViewer({ documentId, pageCount, activeBox, activeFieldLabel, className }: PageViewerProps) {
+  const { t } = useLanguage();
   const totalPages = Math.max(1, pageCount);
   const [page, setPage] = useState(1);
   const [zoom, setZoom] = useState(100);
@@ -65,7 +67,7 @@ export default function PageViewer({ documentId, pageCount, activeBox, activeFie
       if (cancelled) return;
       const candidate = pageUrl ?? originalUrl;
       if (!candidate) {
-        setPreview({ kind: 'none', message: 'Preview unavailable for this page.', originalUrl: null });
+        setPreview({ kind: 'none', message: t('viewer.unavailable'), originalUrl: null });
       } else if (isPdfUrl(candidate)) {
         setPreview({ kind: 'pdf', url: candidate });
       } else {
@@ -85,7 +87,7 @@ export default function PageViewer({ documentId, pageCount, activeBox, activeFie
           ? { kind: 'pdf', url: prev.originalUrl }
           : { kind: 'image', url: prev.originalUrl, originalUrl: null };
       }
-      return { kind: 'none', message: 'This page could not be displayed.', originalUrl: prev.url };
+      return { kind: 'none', message: t('viewer.cannot_display'), originalUrl: prev.url };
     });
   }
 
@@ -96,18 +98,18 @@ export default function PageViewer({ documentId, pageCount, activeBox, activeFie
     <div className={cn('flex min-h-[420px] flex-col overflow-hidden rounded-xl border border-line bg-surface-1', className)}>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2 text-xs">
         <div className="flex items-center gap-1">
-          <Button variant="ghost" size="icon-sm" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))} aria-label="Previous page">
+          <Button variant="ghost" size="icon-sm" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))} aria-label={t('viewer.prev_page')}>
             <ChevronLeft className="h-4 w-4" />
           </Button>
           <span className="px-1 tabular-nums text-ink-2">
-            Page {page} of {totalPages}
+            {t('viewer.page_of', { page, total: totalPages })}
           </span>
           <Button
             variant="ghost"
             size="icon-sm"
             disabled={page >= totalPages}
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            aria-label="Next page"
+            aria-label={t('viewer.next_page')}
           >
             <ChevronRight className="h-4 w-4" />
           </Button>
@@ -122,11 +124,11 @@ export default function PageViewer({ documentId, pageCount, activeBox, activeFie
 
         {isImage ? (
           <div className="flex items-center gap-0.5">
-            <Button variant="ghost" size="icon-sm" onClick={() => setZoom((z) => Math.max(50, z - 25))} aria-label="Zoom out">
+            <Button variant="ghost" size="icon-sm" onClick={() => setZoom((z) => Math.max(50, z - 25))} aria-label={t('viewer.zoom_out')}>
               <ZoomOut className="h-4 w-4" />
             </Button>
             <span className="w-10 text-center tabular-nums text-ink-2">{zoom}%</span>
-            <Button variant="ghost" size="icon-sm" onClick={() => setZoom((z) => Math.min(200, z + 25))} aria-label="Zoom in">
+            <Button variant="ghost" size="icon-sm" onClick={() => setZoom((z) => Math.min(200, z + 25))} aria-label={t('viewer.zoom_in')}>
               <ZoomIn className="h-4 w-4" />
             </Button>
             <Button
@@ -136,11 +138,11 @@ export default function PageViewer({ documentId, pageCount, activeBox, activeFie
                 setZoom(100);
                 setRotation(0);
               }}
-              aria-label="Reset zoom and rotation"
+              aria-label={t('viewer.reset')}
             >
               <Maximize2 className="h-4 w-4" />
             </Button>
-            <Button variant="ghost" size="icon-sm" onClick={() => setRotation((r) => (r + 90) % 360)} aria-label="Rotate page 90 degrees">
+            <Button variant="ghost" size="icon-sm" onClick={() => setRotation((r) => (r + 90) % 360)} aria-label={t('viewer.rotate')}>
               <RotateCw className="h-4 w-4" />
             </Button>
           </div>
@@ -151,7 +153,7 @@ export default function PageViewer({ documentId, pageCount, activeBox, activeFie
             rel="noreferrer"
             className="inline-flex items-center gap-1 font-medium text-brand hover:underline"
           >
-            Open original
+            {t('viewer.open_original')}
             <ExternalLink className="h-3 w-3" aria-hidden="true" />
           </a>
         ) : null}
@@ -160,11 +162,11 @@ export default function PageViewer({ documentId, pageCount, activeBox, activeFie
       <div
         tabIndex={0}
         role="region"
-        aria-label="Page preview"
+        aria-label={t('viewer.region')}
         className="flex flex-1 items-start justify-center overflow-auto bg-surface-2 p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus/40"
       >
         {preview === null ? (
-          <div className="w-full max-w-md space-y-3" role="status" aria-busy="true" aria-label="Loading page preview">
+          <div className="w-full max-w-md space-y-3" role="status" aria-busy="true" aria-label={t('viewer.loading')}>
             <Skeleton className="h-6 w-2/3 bg-line" />
             <Skeleton className="h-[360px] w-full bg-line" />
           </div>
@@ -174,14 +176,14 @@ export default function PageViewer({ documentId, pageCount, activeBox, activeFie
             <p>{preview.message}</p>
             {preview.originalUrl && (
               <a href={preview.originalUrl} target="_blank" rel="noreferrer" className="font-medium text-brand hover:underline">
-                Open the original file
+                {t('viewer.open_original_file')}
               </a>
             )}
           </div>
         ) : preview.kind === 'pdf' ? (
           <iframe
             src={`${preview.url}#page=${page}&view=FitH`}
-            title={`Document page ${page}`}
+            title={t('viewer.page_title', { page })}
             className="h-full min-h-[600px] w-full rounded-md border border-line bg-white"
           />
         ) : (
@@ -192,13 +194,13 @@ export default function PageViewer({ documentId, pageCount, activeBox, activeFie
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={preview.url}
-              alt={`Document page ${page}`}
+              alt={t('viewer.page_title', { page })}
               onError={handleImageError}
               className="h-auto w-full select-none rounded-md border border-line bg-white shadow-sm"
             />
             {showHighlight && activeBox && (
               <div
-                aria-label={activeFieldLabel ? `Highlighted ${activeFieldLabel}` : 'Field highlight'}
+                aria-label={activeFieldLabel ? t('viewer.highlighted', { field: activeFieldLabel }) : t('viewer.highlight')}
                 className="pointer-events-none absolute rounded-sm border-2 border-warn-solid bg-warn-solid/20 transition-all"
                 style={{
                   left: `${activeBox.x * 100}%`,

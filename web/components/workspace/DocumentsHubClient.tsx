@@ -78,7 +78,7 @@ export default function DocumentsHubClient({
   canDelete?: boolean;
   initialStatus?: StatusFilter;
 }) {
-  const { locale } = useLanguage();
+  const { t, tn, locale } = useLanguage();
   const router = useRouter();
   const [docs, setDocs] = useState<DocumentHubRow[]>(initialDocuments);
   const [query, setQuery] = useState('');
@@ -158,7 +158,7 @@ export default function DocumentsHubClient({
     setUploadError(null);
     if (!isAllowedMime(file.type) || file.size <= 0 || file.size > MAX_UPLOAD_BYTES) {
       setUploadError(
-        "We couldn't upload this file. Check that it is a PDF or image under 10 MB and try again."
+        t('upload.failed')
       );
       return;
     }
@@ -182,7 +182,7 @@ export default function DocumentsHubClient({
         error?: { message?: string };
       };
       if (!initRes.ok || !initJson.document_id || !initJson.upload_url) {
-        setUploadError(initJson.error?.message ?? 'Could not initiate document upload.');
+        setUploadError(initJson.error?.message ?? t('upload.init_failed'));
         return;
       }
 
@@ -193,7 +193,7 @@ export default function DocumentsHubClient({
           body: file,
         });
         if (!putRes.ok) {
-          setUploadError('Could not upload file to private storage.');
+          setUploadError(t('upload.storage_failed'));
           return;
         }
       }
@@ -205,7 +205,7 @@ export default function DocumentsHubClient({
       router.push(`/documents/${initJson.document_id}/review`);
       router.refresh();
     } catch {
-      setUploadError('Network error during upload.');
+      setUploadError(t('upload.network_error'));
     } finally {
       setUploading(false);
     }
@@ -232,12 +232,12 @@ export default function DocumentsHubClient({
     return (
       <div className="flex items-center justify-end gap-1">
         <Button size="sm" variant={needsWork ? 'primary' : 'ghost'} asChild>
-          <Link href={`/documents/${doc.id}/review`}>{needsWork ? 'Review' : 'Open'}</Link>
+          <Link href={`/documents/${doc.id}/review`}>{needsWork ? t('action.review') : t('action.open')}</Link>
         </Button>
         <Button
           size="icon-sm"
           variant="ghost"
-          aria-label={`Download ${doc.original_filename}`}
+          aria-label={t('docs.download_named', { name: doc.original_filename })}
           disabled={downloadingId === doc.id}
           onClick={() => void handleDownload(doc.id)}
         >
@@ -247,7 +247,7 @@ export default function DocumentsHubClient({
           <Button
             size="icon-sm"
             variant="ghost"
-            aria-label={`Delete ${doc.original_filename}`}
+            aria-label={t('docs.delete_named', { name: doc.original_filename })}
             className="hover:text-err"
             onClick={() => setConfirmDeleteId(doc.id)}
           >
@@ -261,12 +261,12 @@ export default function DocumentsHubClient({
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Documents"
-        description="Every invoice, packing list, LC and B/L your team has uploaded, with where each one is in review."
+        title={t('hub.title')}
+        description={t('hub.desc')}
         actions={
           <Button variant="primary" onClick={openUpload}>
             <UploadCloud className="h-4 w-4" aria-hidden="true" />
-            Upload document
+            {t('action.upload_document')}
           </Button>
         }
       />
@@ -277,11 +277,11 @@ export default function DocumentsHubClient({
           icon={ScanSearch}
           action={
             <Button size="sm" onClick={() => changeStatus('needs_review')}>
-              Show them
+              {t('hub.show_them')}
             </Button>
           }
         >
-          {stats.needsReview} document{stats.needsReview === 1 ? ' is' : 's are'} waiting for your review.
+          {tn('hub.waiting', stats.needsReview)}
         </Banner>
       )}
 
@@ -294,14 +294,14 @@ export default function DocumentsHubClient({
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search file name, shipment or type"
-                aria-label="Search documents"
+                placeholder={t('hub.search_placeholder')}
+                aria-label={t('hub.search_label')}
                 className="pl-9"
               />
             </div>
             <div className="sm:w-52">
-              <Select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} aria-label="Filter by document type">
-                <option value="all">All types</option>
+              <Select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} aria-label={t('filter.label_type')}>
+                <option value="all">{t('filter.all_types')}</option>
                 {DOC_TYPES.map((t) => (
                   <option key={t} value={t}>
                     {docTypeLabel(locale, t)}
@@ -312,15 +312,15 @@ export default function DocumentsHubClient({
           </div>
           <div className="flex items-center gap-2">
             <FilterChips
-              label="Filter by status"
+              label={t('filter.label_status')}
               value={statusFilter}
               onChange={changeStatus}
               options={[
-                { value: 'all', label: 'All', count: stats.total },
-                { value: 'needs_review', label: 'Needs review', count: stats.needsReview },
-                { value: 'reading', label: 'Reading', count: stats.reading },
-                { value: 'confirmed', label: 'Confirmed', count: stats.confirmed },
-                { value: 'failed', label: 'Failed', count: stats.failed },
+                { value: 'all', label: t('filter.all'), count: stats.total },
+                { value: 'needs_review', label: t('status.doc.needs_review'), count: stats.needsReview },
+                { value: 'reading', label: t('hub.status_reading'), count: stats.reading },
+                { value: 'confirmed', label: t('status.doc.confirmed'), count: stats.confirmed },
+                { value: 'failed', label: t('status.doc.failed'), count: stats.failed },
               ]}
             />
             {hasFilters && (
@@ -334,7 +334,7 @@ export default function DocumentsHubClient({
                   changeStatus('all');
                 }}
               >
-                Clear
+                {t('action.clear')}
               </Button>
             )}
           </div>
@@ -343,30 +343,30 @@ export default function DocumentsHubClient({
         {docs.length === 0 ? (
           <EmptyState
             icon={Files}
-            title="No documents yet"
-            description="Upload an invoice, packing list or LC as a PDF or phone photo. ExportOps reads it and asks you to check the values."
+            title={t('hub.empty_title')}
+            description={t('hub.empty_desc')}
             action={
               <Button variant="primary" onClick={openUpload}>
                 <UploadCloud className="h-4 w-4" aria-hidden="true" />
-                Upload document
+                {t('action.upload_document')}
               </Button>
             }
           />
         ) : filtered.length === 0 ? (
-          <EmptyState compact icon={Search} title="No documents match these filters" />
+          <EmptyState compact icon={Search} title={t('hub.no_match')} />
         ) : (
           <>
             <div className="hidden md:block">
               <Table>
                 <THead className="border-t-0">
                   <tr>
-                    <Th>File</Th>
-                    <Th>Type</Th>
-                    <Th>Shipment</Th>
-                    <Th>Status</Th>
-                    <Th>Uploaded</Th>
+                    <Th>{t('hub.col_file')}</Th>
+                    <Th>{t('hub.col_type')}</Th>
+                    <Th>{t('hub.col_shipment')}</Th>
+                    <Th>{t('dash.col_status')}</Th>
+                    <Th>{t('hub.col_uploaded')}</Th>
                     <Th>
-                      <span className="sr-only">Actions</span>
+                      <span className="sr-only">{t('hub.col_actions')}</span>
                     </Th>
                   </tr>
                 </THead>
@@ -387,7 +387,7 @@ export default function DocumentsHubClient({
                                 {doc.original_filename}
                               </Link>
                               <p className="truncate text-xs text-ink-3">
-                                {fileMeta(doc)}
+                                {fileMeta(doc, tn)}
                                 {doc.status === 'failed' && doc.error_message ? ` · ${doc.error_message}` : ''}
                               </p>
                             </div>
@@ -400,7 +400,7 @@ export default function DocumentsHubClient({
                               {doc.shipment_reference}
                             </Link>
                           ) : (
-                            <span className="text-ink-3">{doc.doc_type === 'letter_of_credit' ? 'Company LC' : 'Not linked'}</span>
+                            <span className="text-ink-3">{doc.doc_type === 'letter_of_credit' ? t('hub.company_lc') : t('ships.not_linked')}</span>
                           )}
                         </Td>
                         <Td>
@@ -445,9 +445,9 @@ export default function DocumentsHubClient({
       </Card>
 
       <Dialog open={uploadOpen} onOpenChange={(open) => !uploading && setUploadOpen(open)}>
-        <DialogContent title="Upload document" description="ExportOps reads the file, then asks you to check each value before anything is final.">
+        <DialogContent title={t('action.upload_document')} description={t('hub.upload_desc')}>
           <div className="space-y-4">
-            <Field label="Document type" htmlFor="upload-type">
+            <Field label={t('hub.f_doc_type')} htmlFor="upload-type">
               <Select id="upload-type" value={uploadType} onChange={(e) => setUploadType(e.target.value as DocType)}>
                 {DOC_TYPES.map((t) => (
                   <option key={t} value={t}>
@@ -457,11 +457,11 @@ export default function DocumentsHubClient({
               </Select>
             </Field>
             {uploadType === 'letter_of_credit' ? (
-              <p className="text-sm text-ink-3">LCs belong to the company. Link one to a shipment from the shipment page.</p>
+              <p className="text-sm text-ink-3">{t('hub.lc_company_note')}</p>
             ) : (
-              <Field label="Shipment" htmlFor="upload-shipment">
+              <Field label={t('hub.col_shipment')} htmlFor="upload-shipment">
                 <Select id="upload-shipment" value={uploadShipmentId} onChange={(e) => setUploadShipmentId(e.target.value)}>
-                  <option value="">Not linked yet</option>
+                  <option value="">{t('hub.not_linked_yet')}</option>
                   {shipments.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.reference}
@@ -481,9 +481,9 @@ export default function DocumentsHubClient({
               ) : (
                 <UploadCloud className="mx-auto h-6 w-6 text-brand" aria-hidden="true" />
               )}
-              <span className="block text-sm font-medium text-ink-1">{uploading ? 'Uploading…' : 'Choose a PDF or photo'}</span>
+              <span className="block text-sm font-medium text-ink-1">{uploading ? t('upload.uploading') : t('hub.choose_pdf_photo')}</span>
               <span className="block text-xs text-ink-3">
-                PDF, JPEG, PNG or WebP up to 10 MB · English and <span className="font-bengali">বাংলা</span>
+                {t('hub.file_limits')}
               </span>
               <input
                 type="file"
@@ -505,15 +505,15 @@ export default function DocumentsHubClient({
       <Dialog open={confirmDoc !== null} onOpenChange={(open) => !open && setConfirmDeleteId(null)}>
         <DialogContent
           size="sm"
-          title="Delete this document?"
-          description={confirmDoc ? `${confirmDoc.original_filename} and its extracted values will be removed. This cannot be undone.` : undefined}
+          title={t('hub.delete_title')}
+          description={confirmDoc ? t('hub.delete_desc', { name: confirmDoc.original_filename }) : undefined}
           footer={
             <>
               <DialogClose asChild>
-                <Button variant="ghost">Cancel</Button>
+                <Button variant="ghost">{t('action.cancel')}</Button>
               </DialogClose>
               <Button variant="danger" loading={deletingId !== null} onClick={() => confirmDoc && void handleDelete(confirmDoc.id)}>
-                Delete
+                {t('action.delete')}
               </Button>
             </>
           }
@@ -523,9 +523,9 @@ export default function DocumentsHubClient({
   );
 }
 
-function fileMeta(doc: DocumentHubRow): string {
+function fileMeta(doc: DocumentHubRow, tn: (key: string, count: number) => string): string {
   const parts: string[] = [];
-  if (doc.page_count) parts.push(`${doc.page_count} page${doc.page_count === 1 ? '' : 's'}`);
+  if (doc.page_count) parts.push(tn('docs.page_count', doc.page_count));
   if (doc.size_bytes > 0) {
     parts.push(doc.size_bytes >= 1024 * 1024 ? `${(doc.size_bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(doc.size_bytes / 1024))} KB`);
   }
