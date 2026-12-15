@@ -62,7 +62,7 @@ describe('20-Doc Bake-Off Dummy Kit Integration', () => {
 
   it('POST /api/ocr returns exact Bangla/GBP fields when uploading INV-05.jpg in Demo Mode', async () => {
     const form = new FormData();
-    form.append('file', new Blob(['fake-jpg'], { type: 'image/jpeg' }), 'INV-05.jpg');
+    form.append('file', new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01])], { type: 'image/jpeg' }), 'INV-05.jpg');
     form.append('lang', 'eng+ben');
 
     const res = await postOcr(new Request('http://localhost/api/ocr', { method: 'POST', body: form }));
