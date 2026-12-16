@@ -79,6 +79,19 @@ const en = {
   'cmd.navigate': 'navigate',
   'cmd.open': 'open',
   'cmd.close_hint': 'close',
+  'keys.title': 'Keyboard shortcuts',
+  'keys.desc': 'Single-letter shortcuts work when you are not typing in a field.',
+  'keys.group_general': 'General',
+  'keys.group_go': 'Go to (press G, then the letter)',
+  'keys.group_review': 'Review Studio',
+  'keys.search': 'Search and commands',
+  'keys.sheet': 'Show this list',
+  'keys.new_shipment': 'New shipment',
+  'keys.close': 'Close a dialog or menu',
+  'keys.save_draft': 'Save draft',
+  'keys.confirm': 'Confirm document',
+  'keys.then': 'then',
+  'keys.open': 'Keyboard shortcuts',
 } as const;
 
 const bn = {
@@ -161,6 +174,19 @@ const bn = {
   'cmd.navigate': 'নেভিগেট',
   'cmd.open': 'খুলুন',
   'cmd.close_hint': 'বন্ধ',
+  'keys.title': 'কিবোর্ড শর্টকাট',
+  'keys.desc': 'কোনো ঘরে টাইপ না করার সময় এক-অক্ষরের শর্টকাট কাজ করে।',
+  'keys.group_general': 'সাধারণ',
+  'keys.group_go': 'যান (G চাপুন, তারপর অক্ষর)',
+  'keys.group_review': 'রিভিউ স্টুডিও',
+  'keys.search': 'খোঁজ ও কমান্ড',
+  'keys.sheet': 'এই তালিকা দেখান',
+  'keys.new_shipment': 'নতুন শিপমেন্ট',
+  'keys.close': 'ডায়ালগ বা মেনু বন্ধ করুন',
+  'keys.save_draft': 'খসড়া সংরক্ষণ',
+  'keys.confirm': 'ডকুমেন্ট নিশ্চিত করুন',
+  'keys.then': 'তারপর',
+  'keys.open': 'কিবোর্ড শর্টকাট',
 } satisfies Record<keyof typeof en, string>;
 
 export const shellMessages = { en, bn };

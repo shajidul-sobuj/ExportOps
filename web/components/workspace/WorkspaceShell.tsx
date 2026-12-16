@@ -14,6 +14,7 @@ import {
   FlaskConical,
   Globe2,
   HelpCircle,
+  Keyboard,
   Landmark,
   LayoutDashboard,
   Languages,
@@ -40,6 +41,8 @@ import BrandLogo from '@/components/domain/BrandLogo';
 import { LanguageProvider, useLanguage } from '@/components/domain/LanguageContext';
 import { ToastProvider } from '@/components/domain/ToastContext';
 import CommandPalette from '@/components/workspace/CommandPalette';
+import ShortcutsDialog from '@/components/workspace/ShortcutsDialog';
+import { resolveShortcut } from '@/lib/shortcuts';
 import NotificationBell from '@/components/workspace/NotificationBell';
 import { RealtimeProvider } from '@/components/workspace/RealtimeProvider';
 import { Kbd } from '@/components/ui/feedback';
@@ -207,16 +210,30 @@ function WorkspaceShellInner({
     }
   }
 
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+
   useEffect(() => {
+    let goArmedAt: number | null = null;
     function onKeyDown(e: KeyboardEvent) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setSearchOpen((prev) => !prev);
+        return;
       }
+      // Leave keys alone while a dialog (palette, sheet, modal) is open.
+      if (e.defaultPrevented || document.querySelector('[role="dialog"]')) return;
+      const action = resolveShortcut(e, goArmedAt, Date.now());
+      goArmedAt = null;
+      if (!action) return;
+      e.preventDefault();
+      if (action.type === 'arm-go') goArmedAt = Date.now();
+      else if (action.type === 'sheet') setShortcutsOpen(true);
+      else if (action.type === 'new-shipment' && !isPlatformAdminOnly) router.push('/shipments/new');
+      else if (action.type === 'go' && !isPlatformAdminOnly) router.push(action.href);
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [router, isPlatformAdminOnly]);
 
   const primary = useMemo(
     () => (isPlatformAdminOnly ? PRIMARY_NAV.filter((i) => i.href === '/notifications') : PRIMARY_NAV),
@@ -513,6 +530,11 @@ function WorkspaceShellInner({
                     <span className={bn}>{t('nav.help')}</span>
                   </Link>
                 </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setShortcutsOpen(true)}>
+                  <Keyboard />
+                  <span className={bn}>{t('keys.open')}</span>
+                  <Kbd className="ml-auto">?</Kbd>
+                </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <form action="/auth/signout" method="post">
                   <DropdownMenuItem asChild>
@@ -603,6 +625,7 @@ function WorkspaceShellInner({
       )}
 
       <CommandPalette open={searchOpen} onClose={() => setSearchOpen(false)} isPlatformAdmin={isPlatformAdmin} />
+      <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
     </div>
   );
 }
