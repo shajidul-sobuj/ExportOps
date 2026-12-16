@@ -2,9 +2,25 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { AlertTriangle, CheckCircle2, FileDown, FileText, ScanLine } from 'lucide-react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  FileDown,
+  FileText,
+  Pause,
+  Play,
+  ScanLine,
+  Ship,
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { HERO_DOCS, HERO_RULES, HERO_TIMELINE, heroFrame } from '@/lib/landing/hero-timeline';
+import {
+  HERO_DOCS,
+  HERO_PHASES,
+  HERO_RULES,
+  HERO_TIMELINE,
+  heroFrame,
+  heroPhaseIndex,
+} from '@/lib/landing/hero-timeline';
 
 const STEP_MS = 620;
 
@@ -18,6 +34,9 @@ export default function HeroCheckConsole() {
   const reduceMotion = useReducedMotion();
   const [step, setStep] = useState<number>(HERO_TIMELINE.end);
   const [visible, setVisible] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const pausedBy = useRef<'jump' | 'button' | null>(null);
+  const started = useRef(false);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -31,39 +50,67 @@ export default function HeroCheckConsole() {
   }, []);
 
   useEffect(() => {
-    if (reduceMotion) {
-      setStep(HERO_TIMELINE.end);
-      return;
+    if (reduceMotion) setStep(HERO_TIMELINE.end);
+  }, [reduceMotion]);
+
+  useEffect(() => {
+    if (reduceMotion || !visible || paused) return;
+    if (!started.current) {
+      started.current = true;
+      setStep((s) => (s >= HERO_TIMELINE.end ? 0 : s));
     }
-    if (!visible) return;
-    setStep((s) => (s >= HERO_TIMELINE.end ? 0 : s));
     const id = window.setInterval(() => {
       if (document.hidden) return;
       setStep((s) => (s >= HERO_TIMELINE.loop ? 0 : s + 1));
     }, STEP_MS);
     return () => window.clearInterval(id);
-  }, [reduceMotion, visible]);
+  }, [reduceMotion, visible, paused]);
 
   const frame = heroFrame(step);
+  const activePhase = heroPhaseIndex(step);
+
+  const jumpTo = (target: number) => {
+    setStep(target);
+    if (!paused) pausedBy.current = 'jump';
+    setPaused(true);
+  };
+  const togglePause = () => {
+    if (paused) {
+      pausedBy.current = null;
+      setPaused(false);
+    } else {
+      pausedBy.current = 'button';
+      setPaused(true);
+    }
+  };
+  const resumeAfterJump = () => {
+    if (paused && pausedBy.current === 'jump') {
+      pausedBy.current = null;
+      setPaused(false);
+    }
+  };
 
   return (
     <div
       ref={ref}
-      role="img"
-      aria-label="Animated preview: ExportOps reads five export documents, runs the rule checks, flags a quantity mismatch between invoice and packing list, and marks the Bank Pack ready once it is fixed."
+      onMouseLeave={resumeAfterJump}
       className="relative rounded-2xl border border-line-strong bg-surface-1 shadow-xl overflow-hidden text-left"
     >
-      {/* Window bar */}
+      <div
+        role="img"
+        aria-label="Animated preview: ExportOps reads five export documents, runs the rule checks, flags a quantity mismatch between invoice and packing list, and marks the Bank Pack ready once it is fixed."
+      >
+      {/* Workspace header */}
       <div aria-hidden="true" className="flex items-center justify-between gap-3 border-b border-line bg-surface-2 px-4 py-2.5">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="flex gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-line-strong" />
-            <span className="h-2.5 w-2.5 rounded-full bg-line-strong" />
-            <span className="h-2.5 w-2.5 rounded-full bg-line-strong" />
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-[#165144] text-white dark:bg-[#41B784] dark:text-[#0B1612]">
+            <Ship className="h-3 w-3" />
           </span>
-          <span className="ml-1 truncate font-mono text-[11px] text-ink-3">
-            exportops / shipments / SHIP-2026-0412
+          <span className="truncate font-mono text-[11px] font-semibold tabular-nums text-ink-1">
+            SHIP-2026-0412
           </span>
+          <span className="h-3 w-px shrink-0 bg-line-strong" />
+          <span className="truncate font-mono text-[11px] tabular-nums text-ink-3">LC-2026-0457</span>
         </div>
         <StatusChip phase={frame.phase} />
       </div>
@@ -124,6 +171,22 @@ export default function HeroCheckConsole() {
               );
             })}
           </ul>
+          <div className="flex min-h-7 flex-wrap items-center gap-x-2 gap-y-1 pt-1">
+            <span className="text-[11px] text-ink-3">Applicant</span>
+            {frame.docState[0] !== 'queued' ? (
+              <>
+                <span
+                  lang="bn"
+                  className="rounded-md border border-line bg-surface-1 px-2 py-0.5 font-bengali text-xs leading-relaxed text-ink-1"
+                >
+                  মেসার্স রহমান অ্যাপারেলস
+                </span>
+                <span className="text-[11px] text-ink-3">as printed</span>
+              </>
+            ) : (
+              <span className="h-6 w-40 rounded-md bg-line" />
+            )}
+          </div>
         </div>
 
         {/* Rule feed */}
@@ -219,6 +282,43 @@ export default function HeroCheckConsole() {
             </div>
           </div>
         </div>
+      </div>
+      </div>
+
+      {/* Phase controls */}
+      <div className="flex items-center gap-2 border-t border-line bg-surface-2 px-3 py-2">
+        <div role="group" aria-label="Jump to a step of the preview" className="flex min-w-0 flex-1 gap-1">
+          {HERO_PHASES.map((p, i) => {
+            const active = i === activePhase;
+            return (
+              <button
+                key={p.key}
+                type="button"
+                aria-pressed={active}
+                onClick={() => jumpTo(p.step)}
+                className={cn(
+                  'inline-flex h-7 min-w-0 flex-1 items-center justify-center gap-1 rounded-md px-1.5 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165144] dark:focus-visible:ring-[#41B784]',
+                  active
+                    ? 'border border-line-strong bg-surface-1 text-ink-1 shadow-sm'
+                    : 'border border-transparent text-ink-3 hover:text-ink-1',
+                )}
+              >
+                <span className="hidden tabular-nums sm:inline">{i + 1}.</span>
+                <span className="truncate">{p.label}</span>
+              </button>
+            );
+          })}
+        </div>
+        {!reduceMotion && (
+          <button
+            type="button"
+            onClick={togglePause}
+            aria-label={paused ? 'Play preview' : 'Pause preview'}
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-ink-3 transition-colors hover:text-ink-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165144] dark:focus-visible:ring-[#41B784]"
+          >
+            {paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
+          </button>
+        )}
       </div>
     </div>
   );

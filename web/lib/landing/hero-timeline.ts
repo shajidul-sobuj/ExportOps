@@ -69,3 +69,21 @@ export function heroFrame(step: number) {
 
   return { docState, docsDone, rulesShown, fixed, packReady, phase, lcUsed };
 }
+
+/** Phases the hero console lets a visitor jump to. */
+export const HERO_PHASES = [
+  { key: 'read', label: 'Read', step: 0 },
+  { key: 'check', label: 'Check', step: HERO_TIMELINE.rulesStart },
+  { key: 'flag', label: 'Flag', step: HERO_TIMELINE.fixStep - 1 },
+  { key: 'pack', label: 'Bank Pack', step: HERO_TIMELINE.end },
+] as const;
+
+/** Index of the last phase whose step is at or before the (clamped) step. */
+export function heroPhaseIndex(step: number): number {
+  const s = Math.max(0, Math.min(step, HERO_TIMELINE.loop));
+  let idx = 0;
+  HERO_PHASES.forEach((p, i) => {
+    if (p.step <= s) idx = i;
+  });
+  return idx;
+}

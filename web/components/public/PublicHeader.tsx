@@ -11,6 +11,7 @@ import {
   LogIn,
   Menu,
   MonitorPlay,
+  Workflow,
   ShieldCheck,
   X,
 } from 'lucide-react';
@@ -18,6 +19,7 @@ import BrandLogo from '@/components/domain/BrandLogo';
 import ThemeToggle from '@/components/domain/ThemeToggle';
 
 const NAV_LINKS = [
+  { href: '/#how-it-works', label: 'How it works', icon: Workflow },
   { href: '/#platform', label: 'Platform', icon: MonitorPlay },
   { href: '/#security', label: 'Security', icon: ShieldCheck },
   { href: '/pricing', label: 'Pricing', icon: CreditCard },
@@ -83,7 +85,7 @@ export default function PublicHeader({
               {isPlatformAdmin && dashboardHref !== '/admin' && (
                 <Link
                   href="/admin"
-                  className="hidden sm:inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium text-ink-2 hover:text-ink-1 hover:bg-surface-2 transition-colors"
+                  className="hidden sm:inline-flex items-center gap-1.5 h-9 rounded-lg px-3.5 text-xs font-medium text-ink-2 hover:text-ink-1 hover:bg-surface-2 transition-colors"
                 >
                   <ShieldCheck className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784]" />
                   <span>Admin</span>
@@ -92,7 +94,7 @@ export default function PublicHeader({
               <Link
                 href={dashboardHref}
                 title={userEmail ? `Signed in as ${userEmail}` : 'Return to workspace'}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0b1612] font-semibold text-xs px-3.5 py-2 transition-colors shadow-sm"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0b1612] font-semibold text-xs h-9 px-3.5 transition-colors shadow-sm"
               >
                 <PrimaryIcon className="w-3.5 h-3.5" />
                 <span>{primaryLabel}</span>
@@ -105,14 +107,14 @@ export default function PublicHeader({
             <>
               <Link
                 href="/login"
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium text-ink-2 hover:text-ink-1 hover:bg-surface-2 transition-colors"
+                className="hidden sm:inline-flex items-center gap-1.5 h-9 rounded-lg px-3.5 text-xs font-medium text-ink-2 hover:text-ink-1 hover:bg-surface-2 transition-colors"
               >
                 <LogIn className="w-3.5 h-3.5" />
                 <span>Sign in</span>
               </Link>
               <Link
                 href="/signup"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0b1612] font-semibold text-xs px-3.5 py-2 transition-colors shadow-sm"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0b1612] font-semibold text-xs h-9 px-3.5 transition-colors shadow-sm"
               >
                 <span>Start Pilot</span>
                 <span className="w-4 h-4 rounded bg-white/15 dark:bg-black/15 flex items-center justify-center">

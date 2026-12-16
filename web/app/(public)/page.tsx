@@ -213,7 +213,14 @@ export default function LandingPage() {
         </dl>
       </section>
 
-      {/* 3. How it works */}
+      {/* 3. Product film */}
+      <section aria-label="ExportOps product feature film" className="max-w-5xl mx-auto px-4 sm:px-6 py-20 sm:py-28">
+        <div className="reveal-on-scroll">
+          <IntroFilmPlayer />
+        </div>
+      </section>
+
+      {/* 4. How it works */}
       <section id="how-it-works" className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28 space-y-12">
         <div className="reveal-on-scroll max-w-2xl space-y-3">
           <p className={EYEBROW}>How it works</p>
@@ -225,7 +232,7 @@ export default function LandingPage() {
         <WorkflowSteps />
       </section>
 
-      {/* 4. The rule catalogue in motion */}
+      {/* 5. The rule catalogue in motion */}
       <section className="border-y border-line bg-surface-1 py-16 sm:py-20 space-y-10">
         <div className="reveal-on-scroll max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-2xl space-y-3">
@@ -247,24 +254,8 @@ export default function LandingPage() {
         <RuleTicker />
       </section>
 
-      {/* 5. Made for Bangladesh */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28 space-y-12">
-        <div className="reveal-on-scroll max-w-2xl space-y-3">
-          <p className={EYEBROW}>Made for Bangladesh RMG</p>
-          <h2 className={H2}>Built around how garment exports really work here.</h2>
-        </div>
-        <BangladeshBento />
-      </section>
-
-      {/* 6. Product film */}
-      <section aria-label="ExportOps product feature film" className="max-w-5xl mx-auto px-4 sm:px-6 pb-20 sm:pb-28">
-        <div className="reveal-on-scroll">
-          <IntroFilmPlayer />
-        </div>
-      </section>
-
-      {/* 7. Interactive preview */}
-      <section id="platform" className="border-y border-line bg-surface-1 py-20 sm:py-28">
+      {/* 6. Interactive preview */}
+      <section id="platform" className="py-20 sm:py-28">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
           <div className="reveal-on-scroll text-center max-w-2xl mx-auto space-y-3">
             <p className={EYEBROW}>Interactive preview</p>
@@ -272,6 +263,15 @@ export default function LandingPage() {
           </div>
           <MinimalShowcase />
         </div>
+      </section>
+
+      {/* 7. Made for Bangladesh */}
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28 space-y-12">
+        <div className="reveal-on-scroll max-w-2xl space-y-3">
+          <p className={EYEBROW}>Made for Bangladesh RMG</p>
+          <h2 className={H2}>Built around how garment exports really work here.</h2>
+        </div>
+        <BangladeshBento />
       </section>
 
       {/* 8. Security */}

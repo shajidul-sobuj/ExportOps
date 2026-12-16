@@ -2,13 +2,12 @@
 
 import React, { useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { FileCheck2, Globe2, LayoutDashboard, ShieldCheck } from 'lucide-react';
+import { FileCheck2, Globe2, LayoutDashboard } from 'lucide-react';
 import HeroSimulator from '@/components/public/HeroSimulator';
 import ProductTour from '@/components/public/ProductTour';
-import RuleCatalogueExplorer from '@/components/public/RuleCatalogueExplorer';
 import { LazyExportRouteMap as ExportRouteMap } from '@/components/workspace/LazyMaps';
 
-type TabKey = 'simulator' | 'corridor' | 'workspace' | 'rules';
+type TabKey = 'corridor' | 'simulator' | 'workspace';
 
 const TABS: {
   id: TabKey;
@@ -17,16 +16,16 @@ const TABS: {
   icon: React.ComponentType<{ className?: string }>;
 }[] = [
   {
-    id: 'simulator',
-    label: 'Live Check',
-    caption: 'Toggle Before Fix vs After Fix on a sample garment invoice against LC-2026-0457 (+5%).',
-    icon: FileCheck2,
-  },
-  {
     id: 'corridor',
     label: 'Global Corridor',
     caption: 'Track Bangladesh RMG shipments from Chattogram & Mongla to EU, UK, and US buyer ports.',
     icon: Globe2,
+  },
+  {
+    id: 'simulator',
+    label: 'Before / After',
+    caption: 'Toggle Before Fix vs After Fix on a sample garment invoice against LC-2026-0457 (+5%).',
+    icon: FileCheck2,
   },
   {
     id: 'workspace',
@@ -34,16 +33,10 @@ const TABS: {
     caption: 'Preview the Control Tower, Review Studio, 28-Rule Discrepancies, and BondIQ Ledger.',
     icon: LayoutDashboard,
   },
-  {
-    id: 'rules',
-    label: 'All 28 Rules',
-    caption: 'Deterministic cross-document checks across Invoice, Packing List, LC, B/L, and UD.',
-    icon: ShieldCheck,
-  },
 ];
 
 export default function MinimalShowcase() {
-  const [active, setActive] = useState<TabKey>('simulator');
+  const [active, setActive] = useState<TabKey>('corridor');
   const prefersReduced = useReducedMotion();
   const activeTab = TABS.find((t) => t.id === active) ?? TABS[0];
 
@@ -118,8 +111,6 @@ export default function MinimalShowcase() {
             )}
 
             {active === 'workspace' && <ProductTour />}
-
-            {active === 'rules' && <RuleCatalogueExplorer />}
           </motion.div>
         </AnimatePresence>
       </div>

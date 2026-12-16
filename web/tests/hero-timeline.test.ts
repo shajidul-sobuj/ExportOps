@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { HERO_DOCS, HERO_RULES, HERO_TIMELINE, heroFrame } from '@/lib/landing/hero-timeline';
+import {
+  HERO_DOCS,
+  HERO_PHASES,
+  HERO_RULES,
+  HERO_TIMELINE,
+  heroFrame,
+  heroPhaseIndex,
+} from '@/lib/landing/hero-timeline';
 
 describe('landing hero timeline', () => {
   it('starts with every document queued and no checks', () => {
@@ -39,5 +46,26 @@ describe('landing hero timeline', () => {
   it('clamps out-of-range steps', () => {
     expect(heroFrame(-5)).toEqual(heroFrame(0));
     expect(heroFrame(999)).toEqual(heroFrame(HERO_TIMELINE.loop));
+  });
+
+  it('maps each phase step to its own phase index', () => {
+    HERO_PHASES.forEach((p, i) => expect(heroPhaseIndex(p.step)).toBe(i));
+  });
+
+  it('shows the flagged state at the Flag step and the ready state at the Bank Pack step', () => {
+    const flag = heroFrame(HERO_PHASES[2].step);
+    expect(flag.phase).toBe('error');
+    expect(flag.rulesShown).toBe(HERO_RULES.length);
+    expect(heroFrame(HERO_PHASES[3].step).phase).toBe('ready');
+  });
+
+  it('keeps steps between boundaries in the earlier phase', () => {
+    expect(heroPhaseIndex(HERO_PHASES[1].step - 1)).toBe(0);
+    expect(heroPhaseIndex(HERO_PHASES[2].step - 1)).toBe(1);
+    expect(heroPhaseIndex(HERO_PHASES[3].step - 1)).toBe(2);
+  });
+
+  it('maps the loop tail to the last phase', () => {
+    expect(heroPhaseIndex(HERO_TIMELINE.loop)).toBe(3);
   });
 });
