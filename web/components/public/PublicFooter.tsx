@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { BookOpen, CreditCard, FileText, Mail, Map, ShieldCheck, UserMinus } from 'lucide-react';
+import { Mail } from 'lucide-react';
 import BrandLogo from '@/components/domain/BrandLogo';
 import FooterNewsletter from '@/components/public/FooterNewsletter';
 import { SITE_CONFIG, siteValue } from '@/lib/site-config';
@@ -26,13 +26,13 @@ export default function PublicFooter({
 
         {/* Center column: Content & product navigation */}
         <nav aria-label="Platform" className="md:col-span-3 space-y-3">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-ink-1">
+          <div className="text-sm font-semibold text-ink-1">
             Platform
           </div>
           <ul className="space-y-2.5">
             <li>
               <Link href="/#platform" className="hover:text-ink-1 transition-colors">
-                Interactive Tour
+                Product overview
               </Link>
             </li>
             <li>
@@ -43,9 +43,8 @@ export default function PublicFooter({
             <li>
               <Link
                 href="/pricing"
-                className="inline-flex items-center gap-1.5 hover:text-ink-1 transition-colors"
+                className="hover:text-ink-1 transition-colors"
               >
-                <CreditCard className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Pricing &amp; Plans</span>
               </Link>
             </li>
@@ -59,7 +58,7 @@ export default function PublicFooter({
                 href={isAuthenticated ? dashboardHref : '/login'}
                 className="hover:text-ink-1 transition-colors"
               >
-                {isAuthenticated ? 'Return to Dashboard' : 'Try Interactive Demo'}
+                {isAuthenticated ? 'Return to Dashboard' : 'Sign in'}
               </Link>
             </li>
           </ul>
@@ -67,52 +66,47 @@ export default function PublicFooter({
 
         {/* Right column: Company, legal, Sitemap & Unsubscribe */}
         <nav aria-label="Company and legal" className="md:col-span-3 space-y-3">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-ink-1">
-            Company &amp; Legal
+          <div className="text-sm font-semibold text-ink-1">
+            Company and legal
           </div>
           <ul className="space-y-2.5">
             <li>
               <Link
                 href="/help"
-                className="inline-flex items-center gap-1.5 hover:text-ink-1 transition-colors"
+                className="hover:text-ink-1 transition-colors"
               >
-                <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Help Center &amp; Guides</span>
               </Link>
             </li>
             <li>
               <Link
                 href="/site-map"
-                className="inline-flex items-center gap-1.5 hover:text-ink-1 transition-colors"
+                className="hover:text-ink-1 transition-colors"
               >
-                <Map className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Sitemap</span>
               </Link>
             </li>
             <li>
               <Link
                 href="/terms"
-                className="inline-flex items-center gap-1.5 hover:text-ink-1 transition-colors"
+                className="hover:text-ink-1 transition-colors"
               >
-                <FileText className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Terms of Service</span>
               </Link>
             </li>
             <li>
               <Link
                 href="/privacy"
-                className="inline-flex items-center gap-1.5 hover:text-ink-1 transition-colors"
+                className="hover:text-ink-1 transition-colors"
               >
-                <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Privacy Policy</span>
               </Link>
             </li>
             <li>
               <Link
                 href="/newsletter/unsubscribe"
-                className="inline-flex items-center gap-1.5 hover:text-ink-1 transition-colors"
+                className="hover:text-ink-1 transition-colors"
               >
-                <UserMinus className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Unsubscribe</span>
               </Link>
             </li>

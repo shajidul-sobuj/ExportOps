@@ -44,8 +44,7 @@ const SECURITY_FACTS = [
   },
 ];
 
-const EYEBROW = 'text-xs font-semibold uppercase tracking-widest text-[#165144] dark:text-[#41B784]';
-const H2 = 'text-3xl sm:text-4xl font-bold font-display tracking-tight text-ink-1';
+const H2 = 'text-3xl sm:text-4xl font-bold font-display tracking-tight text-ink-1 text-balance';
 const LEAD = 'text-sm sm:text-base text-ink-2 leading-relaxed';
 const CONTAINER = 'max-w-6xl mx-auto px-4 sm:px-6 lg:px-8';
 
@@ -63,13 +62,12 @@ export default function LandingPage() {
       >
         <div className={`${CONTAINER} space-y-10`}>
           <div className="max-w-2xl space-y-2.5">
-            <p className={EYEBROW}>See it catch an error</p>
             <h2 id="proof-heading" className={H2}>
-              Watch 28 deterministic rules check a shipment before submission.
+              See a quantity mismatch caught before it reaches the bank.
             </h2>
             <p className={LEAD}>
-              Sample shipment: five documents are read, a quantity mismatch between invoice and
-              packing list is flagged side by side, and the Bank Pack turns ready once it is fixed.
+              A sample shipment with five documents. Let the preview play, or pick a step under it
+              to see how ExportOps reads, checks, flags and clears it.
             </p>
           </div>
 
@@ -77,7 +75,7 @@ export default function LandingPage() {
 
           <ol
             aria-label="How ExportOps works"
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-6 border-t border-line pt-8"
+            className="grid grid-cols-2 lg:grid-cols-4 gap-x-5 gap-y-6 border-t border-line pt-8"
           >
             {STEPS.map((s) => (
               <li key={s.n} className="space-y-1.5">
@@ -87,6 +85,18 @@ export default function LandingPage() {
               </li>
             ))}
           </ol>
+
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-2xl border border-line bg-canvas px-5 py-4 sm:px-6">
+            <p className="text-sm sm:text-base text-ink-1">
+              Run the same checks on your own documents, free for 30 days.
+            </p>
+            <Link
+              href="/signup"
+              className="inline-flex w-full sm:w-auto shrink-0 justify-center items-center gap-2 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0B1612] font-semibold text-sm h-11 px-5 transition-colors"
+            >
+              Start free 30-day pilot
+            </Link>
+          </div>
         </div>
       </section>
 
@@ -94,7 +104,6 @@ export default function LandingPage() {
       <section id="platform" aria-labelledby="platform-heading" className="py-20 sm:py-28 scroll-mt-20">
         <div className={`${CONTAINER} space-y-12`}>
           <div className="max-w-2xl space-y-3">
-            <p className={EYEBROW}>The workspace</p>
             <h2 id="platform-heading" className={H2}>
               Everything between the LC draft and the bank counter.
             </h2>
@@ -116,7 +125,6 @@ export default function LandingPage() {
         <div className={`${CONTAINER} grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12`}>
           <div className="lg:col-span-7 space-y-8">
             <div className="max-w-xl space-y-3">
-              <p className={EYEBROW}>Security and trust</p>
               <h2 id="security-heading" className={H2}>
                 Your LCs stay yours.
               </h2>
@@ -148,11 +156,9 @@ export default function LandingPage() {
               loading="lazy"
               className="absolute inset-0 h-full w-full object-cover"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#041412] via-[#041412]/90 to-[#041412]/50" />
+            <div className="absolute inset-0 bg-[#041412]/[0.72]" />
             <div className="relative z-10 mt-auto p-6 sm:p-7 space-y-4">
-              <p className="text-xs font-semibold uppercase tracking-widest text-[#D2E3AA]">
-                Made for Bangladesh RMG
-              </p>
+              <h3 className="text-lg font-bold text-white">Made for Bangladesh RMG</h3>
               <ul className="space-y-2.5 text-sm text-white/90">
                 {[
                   <>
@@ -178,7 +184,6 @@ export default function LandingPage() {
       <section id="pricing" aria-labelledby="pricing-heading" className="py-20 sm:py-24 scroll-mt-20">
         <div className={`${CONTAINER} space-y-10`}>
           <div className="max-w-2xl space-y-2.5">
-            <p className={EYEBROW}>Pricing</p>
             <h2 id="pricing-heading" className={H2}>
               Start free for 30 days. Scale when ready.
             </h2>
@@ -218,7 +223,7 @@ export default function LandingPage() {
           loading="lazy"
           className="absolute inset-0 w-full h-full object-cover object-center opacity-50"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#041719]/[0.92] via-[#051e20]/70 to-[#041719]/85" />
+        <div className="absolute inset-0 bg-[#041719]/80" />
 
         <div className="relative z-10 max-w-2xl mx-auto px-4 sm:px-6 text-center space-y-5">
           <h2 className="text-3xl sm:text-4xl font-bold font-display tracking-tight">

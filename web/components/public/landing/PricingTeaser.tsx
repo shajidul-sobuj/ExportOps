@@ -161,8 +161,8 @@ export default function PricingTeaser({
           options={CURRENCY_OPTIONS}
         />
         <p className="text-xs text-ink-3">
-          B2B business plans · paid prices shown excl. tax · 09:00 Dhaka email digest &amp; live
-          in-app alerts (WhatsApp Cloud API ready).
+          Paid prices exclude tax. Every plan runs the same 28 rules, with a 09:00 Dhaka email
+          digest and in-app alerts (WhatsApp Cloud API ready).
         </p>
       </div>
 
@@ -184,6 +184,7 @@ export default function PricingTeaser({
                 : 'BDT 0 / month'
               : formatPlanPrice(tier.id, currency);
           const taxSuffix = tier.id === 'pilot' ? '30-day pilot' : 'excl. tax';
+          const [priceAmount, pricePeriod] = priceLabel.split(' / ');
 
           return (
             <article
@@ -197,7 +198,7 @@ export default function PricingTeaser({
             >
               {/* Overlapping top-center Recommended badge with explicit suitability reason */}
               {tier.recommended && (
-                <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 z-10 whitespace-nowrap rounded-full bg-[#165144] dark:bg-[#41B784] px-3 py-1 text-[11px] font-semibold tracking-tight text-white dark:text-[#0B1612] shadow-sm">
+                <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 z-10 whitespace-nowrap rounded-full bg-[#165144] dark:bg-[#41B784] px-3 py-1 text-[11px] font-semibold text-white dark:text-[#0B1612] shadow-sm">
                   {tier.recommended.label} · {tier.recommended.reason}
                 </div>
               )}
@@ -217,8 +218,11 @@ export default function PricingTeaser({
                 data-slot="plan-price"
                 className="pb-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5"
               >
-                <span className="text-xl lg:text-2xl font-bold font-mono tabular-nums text-ink-1 whitespace-nowrap">
-                  {priceLabel}
+                <span className="whitespace-nowrap text-ink-1">
+                  <span className="text-2xl lg:text-[1.75rem] font-bold font-display tabular-nums">
+                    {priceAmount}
+                  </span>
+                  {pricePeriod && <span className="text-sm font-medium text-ink-2"> / {pricePeriod}</span>}
                 </span>
                 <span className="text-xs font-sans font-medium text-ink-3 whitespace-nowrap">
                   {taxSuffix}

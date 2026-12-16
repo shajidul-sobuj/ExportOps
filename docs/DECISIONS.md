@@ -203,3 +203,8 @@ This pass supersedes the visual choices in the "Signature Brand System" section 
   - One primary action, "Start free 30-day pilot" → `/signup`. The quiet link "See it catch an error" → `#how-it-works`.
   - An e2e pixel test checks copy contrast against the photo (≥ 4.5:1) and must be re-run whenever the photo changes.
   - The trust panel switches to `ocean-vessel-topdown.jpg` so no photo appears twice. `hero-ambient.mp4`, `exportops-intro.mp4/.vtt`, `hero-poster.jpg` and `hero-vessel.jpg` are no longer referenced.
+- **Premium polish pass (no gradients, one motion moment).**
+  - Headings set in Plus Jakarta get `word-spacing` (h1/h2 0.06em, h3 0.1em). The font's space is only 0.14em, so with negative tracking small headings ran their words together across the whole app.
+  - Every gradient on the landing page is now a flat scrim: hero `/60`, trust panel `/[0.72]`, final CTA `/80`. The e2e pixel test still measures hero copy at ≥ 7:1.
+  - Removed the all-caps eyebrows, the scroll `reveal-on-scroll` fade-ups and the bento's looping scan. `HeroCheckConsole` is the only motion left.
+  - Proof section copy is user-centred, with a "run it on your own documents" pilot strip. Pricing amounts use the display font with a quieter "/ month". Footer links are plain and consistent.

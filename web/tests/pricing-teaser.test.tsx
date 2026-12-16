@@ -34,10 +34,12 @@ describe('PricingTeaser', () => {
 
   it.each(['BDT', 'USD'] as const)('renders %s prices, excl. tax, dashes for excluded rows, and Compare all features link', (c) => {
     const html = render(c);
-    expect(html).toContain(formatPlanPrice('starter', c));
-    expect(html).toContain(formatPlanPrice('growth', c));
+    // Visible text (tags stripped): the price is split into amount + period spans for styling.
+    const text = html.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
+    expect(text).toContain(formatPlanPrice('starter', c));
+    expect(text).toContain(formatPlanPrice('growth', c));
     const other = c === 'BDT' ? 'USD' : 'BDT';
-    expect(html).not.toContain(formatPlanPrice('starter', other));
+    expect(text).not.toContain(formatPlanPrice('starter', other));
 
     expect(html).toContain('excl. tax');
     expect(html).toContain('—');

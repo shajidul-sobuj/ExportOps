@@ -28,7 +28,7 @@ for (const theme of ["light", "dark"] as const) {
       // Section headings below the fold are fully opaque before any scrolling.
       const opacities = await page
         .locator("main h2")
-        .evaluateAll((els) => els.map((el) => Number(getComputedStyle(el.closest(".reveal-on-scroll") ?? el).opacity)));
+        .evaluateAll((els) => els.map((el) => Number(getComputedStyle(el).opacity)));
       expect(opacities.length).toBeGreaterThan(5);
       expect(opacities.every((o) => o === 1)).toBe(true);
 
@@ -164,7 +164,7 @@ test("desktop photo hero: one eager photo, h1 over a dark overlay, one primary a
   const heroBox = (await hero.boundingBox())!;
   const h1Box = (await hero.getByRole("heading", { level: 1 }).boundingBox())!;
   expect(h1Box.y).toBeGreaterThan(heroBox.y + heroBox.height * 0.3);
-  const next = page.getByRole("heading", { level: 2, name: /Watch 28 deterministic rules/ });
+  const next = page.getByRole("heading", { level: 2, name: /See a quantity mismatch caught/ });
   expect((await next.boundingBox())!.y).toBeLessThan(900);
 
   for (const [name, ratio] of await heroTextContrast(page)) {

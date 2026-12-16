@@ -4,8 +4,7 @@ import { ArrowDown, ArrowUpRight } from 'lucide-react';
 
 /**
  * Photo-led landing hero.
- * - Desktop (md+): one full-bleed photo with a dark gradient rising from the bottom; white copy sits
- *   on the dark lower part. The hero is shorter than the viewport so the next heading peeks in.
+ * - Desktop (md+): one full-bleed photo under a flat dark scrim; white copy sits in the lower part. The hero is shorter than the viewport so the next heading peeks in.
  * - Phone: photo on top (16:10, no text over it), copy and a full-width primary button below.
  * The photo is decorative (alt=""): the h1 carries the meaning. It is a sample photo, so it says so.
  * Contrast of the copy against the photo is asserted in e2e/landing.spec.ts — re-run it when the
@@ -28,16 +27,13 @@ export default function PhotoHero() {
           sizes="100vw"
           className="h-full w-full object-cover object-[60%_50%] md:object-[50%_35%]"
         />
-        {/* Desktop only: dark gradient fading upwards behind the copy. */}
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 hidden md:block bg-gradient-to-t from-[#041412] from-10% via-[#041412]/70 via-50% to-[#041412]/0"
-        />
+        {/* Desktop only: a flat dark scrim (no gradient) so white copy reads on every part of the photo. */}
+        <div aria-hidden="true" className="absolute inset-0 hidden md:block bg-[#041412]/60" />
       </div>
 
       <div className="relative w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-10 md:pt-40 md:pb-14">
         <div className="max-w-2xl space-y-4 md:space-y-5">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#D2E3AA]">
+          <p className="text-sm font-semibold text-[#D2E3AA]">
             For Bangladesh RMG export teams
           </p>
 

@@ -7,10 +7,10 @@ export default function CapabilitiesBento() {
   return (
     <div className="grid grid-cols-1 md:grid-cols-6 gap-4 sm:gap-5">
       {/* Review Studio — the wide card */}
-      <article className="reveal-on-scroll md:col-span-4 md:row-span-2 rounded-2xl border border-line bg-surface-1 p-6 sm:p-7 flex flex-col gap-6">
+      <article className="md:col-span-4 md:row-span-2 rounded-2xl border border-line bg-surface-1 p-6 sm:p-7 flex flex-col gap-6">
         <div className="space-y-2 max-w-md">
-          <Languages className="h-5 w-5 text-brand" aria-hidden="true" />
-          <h3 className="text-lg font-bold font-sans tracking-normal text-ink-1">
+          <Languages className="h-5 w-5 text-[#165144] dark:text-[#41B784]" aria-hidden="true" />
+          <h3 className="text-lg font-bold font-display text-ink-1">
             Review Studio reads <span className="font-bengali leading-relaxed">বাংলা</span> as printed
           </h3>
           <p className="text-sm text-ink-2 leading-relaxed">
@@ -27,7 +27,6 @@ export default function CapabilitiesBento() {
               <p className="font-bengali leading-relaxed text-xs text-ink-2">আশুলিয়া, সাভার, ঢাকা-১৩৪৯</p>
               <div className="h-1.5 w-3/4 rounded bg-line" />
               <div className="h-1.5 w-1/2 rounded bg-line" />
-              <span className="pointer-events-none absolute inset-x-0 top-0 h-1/4 bg-brand/10 animate-scan-sweep" />
             </div>
             <dl className="space-y-2 text-xs">
               <div className="rounded-lg border border-[#165144] dark:border-[#41B784] bg-brand-soft/30 px-3 py-2">
@@ -88,13 +87,11 @@ function Feature({
 }) {
   return (
     <article
-      className={`reveal-on-scroll rounded-2xl border border-line bg-surface-1 p-6 space-y-3 ${className}`}
+      className={`rounded-2xl border border-line bg-surface-1 p-6 space-y-3 ${className}`}
     >
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#D2E3AA]/55 text-[#165144] dark:bg-[#165144]/40 dark:text-[#D2E3AA]">
-        <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
-      </span>
+      <Icon className="h-5 w-5 text-[#165144] dark:text-[#41B784]" aria-hidden="true" />
       <div className="space-y-1.5">
-        <h3 className="text-base font-bold font-display text-ink-1">{title}</h3>
+        <h3 className="text-lg font-bold font-display text-ink-1">{title}</h3>
         <p className="text-sm text-ink-2 leading-relaxed">{body}</p>
         {href && linkLabel && (
           <Link
