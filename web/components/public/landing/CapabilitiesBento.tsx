@@ -10,13 +10,13 @@ export default function CapabilitiesBento() {
       <article className="md:col-span-4 md:row-span-2 rounded-2xl border border-line bg-surface-1 p-6 sm:p-7 flex flex-col gap-6">
         <div className="space-y-2 max-w-lg">
           <Languages className="h-5 w-5 text-[#165144] dark:text-[#41B784]" aria-hidden="true" />
-          <h3 className="text-lg font-bold font-display text-ink-1">
+          <h3 className="text-lg/[1.3] font-bold font-display tracking-[-0.015em] text-ink-1">
             Review Studio: every value beside its source
           </h3>
           <p className="text-sm text-ink-2 leading-relaxed">
             ExportOps reads the page and drafts each field. Your coordinator checks it against the
             highlighted box, corrects it if needed and confirms. Only then do the rules run.{' '}
-            <span className="font-bengali leading-relaxed">বাংলা</span> names stay exactly as printed.
+            <span lang="bn" className="font-bengali leading-relaxed">বাংলা</span> names stay exactly as printed.
           </p>
         </div>
 
@@ -32,11 +32,11 @@ export default function CapabilitiesBento() {
             {/* Source page with numbered boxes */}
             <div className="sm:col-span-2 border-b sm:border-b-0 sm:border-r border-line p-4">
               <div className="space-y-2.5 rounded-lg border border-line bg-surface-1 p-3.5">
-                <p className="relative rounded border-2 border-[#165144] dark:border-[#41B784] px-1.5 py-0.5 font-bengali leading-relaxed text-sm text-ink-1">
+                <p lang="bn" className="relative rounded border-2 border-[#165144] dark:border-[#41B784] px-1.5 py-0.5 font-bengali leading-relaxed text-sm text-ink-1">
                   মেসার্স রহমান অ্যাপারেলস লিঃ
                   <Marker n={1} />
                 </p>
-                <p className="font-bengali leading-relaxed text-xs text-ink-3">আশুলিয়া, সাভার, ঢাকা-১৩৪৯</p>
+                <p lang="bn" className="font-bengali leading-relaxed text-xs text-ink-3">আশুলিয়া, সাভার, ঢাকা-১৩৪৯</p>
                 <p className="relative rounded border border-line-strong px-1.5 py-0.5 font-mono text-xs text-ink-2">
                   Inv. RA/EXP/2026/118
                   <Marker n={2} />
@@ -120,7 +120,7 @@ function Feature({
     >
       <Icon className="h-5 w-5 text-[#165144] dark:text-[#41B784]" aria-hidden="true" />
       <div className="space-y-1.5">
-        <h3 className="text-lg font-bold font-display text-ink-1">{title}</h3>
+        <h3 className="text-lg/[1.3] font-bold font-display tracking-[-0.015em] text-ink-1">{title}</h3>
         <p className="text-sm text-ink-2 leading-relaxed">{body}</p>
         {href && linkLabel && (
           <Link
@@ -174,6 +174,7 @@ function Field({
           <span className="tabular-nums">{n}.</span> {label}
         </dt>
         <dd
+          lang={bengali ? 'bn' : undefined}
           className={`text-sm text-ink-1 ${bengali ? 'font-bengali leading-relaxed' : ''} ${mono ? 'font-mono tabular-nums' : ''}`}
         >
           {value}

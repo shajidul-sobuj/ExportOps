@@ -89,7 +89,7 @@ function FaqRow({ item, isOpen, onToggle, onReveal }: FaqRowProps) {
           >
             Q
           </span>
-          <span className="flex-1 text-sm sm:text-[15px] font-semibold leading-snug text-ink-1">
+          <span className="flex-1 font-sans text-sm sm:text-[15px]/[1.45] font-semibold tracking-normal text-ink-1">
             {item.question}
           </span>
           <span
@@ -237,15 +237,15 @@ export default function FaqAccordion({
         <div className="space-y-2">
           <h2
             id="faq-heading"
-            className="text-3xl sm:text-4xl font-bold font-display tracking-tight text-ink-1"
+            className="text-[1.875rem]/[1.18] sm:text-[2.25rem]/[1.16] font-bold font-display tracking-[-0.02em] text-ink-1"
           >
             {heading}
           </h2>
-          <p className="text-sm sm:text-base text-ink-2 leading-relaxed">
+          <p className="text-[0.9375rem]/[1.65] sm:text-base/[1.65] text-ink-2">
             {lead.includes('বাংলা') ? (
               <>
                 {lead.split('বাংলা')[0]}
-                <span className="font-bengali leading-relaxed">বাংলা</span>
+                <span lang="bn" className="font-bengali leading-relaxed">বাংলা</span>
                 {lead.split('বাংলা').slice(1).join('বাংলা')}
               </>
             ) : (

@@ -14,7 +14,7 @@ export default function PhotoHero() {
   return (
     <section
       aria-labelledby="hero-heading"
-      className="dark-stage relative isolate overflow-hidden bg-[#041412] text-white md:flex md:min-h-[max(34rem,calc(100svh_-_12rem))] md:items-end"
+      className="dark-stage relative isolate overflow-hidden bg-[#041412] text-white md:flex md:min-h-[max(34rem,calc(100svh_-_12.5rem))] md:items-end"
     >
       <div className="relative aspect-[16/10] md:absolute md:inset-0 md:aspect-auto">
         <Image
@@ -28,25 +28,25 @@ export default function PhotoHero() {
           className="h-full w-full object-cover object-[60%_50%] md:object-[50%_35%]"
         />
         {/* Desktop only: a flat dark scrim (no gradient) so white copy reads on every part of the photo. */}
-        <div aria-hidden="true" className="absolute inset-0 hidden md:block bg-[#041412]/60" />
+        <div aria-hidden="true" className="absolute inset-0 hidden md:block bg-[#041412]/65" />
       </div>
 
-      <div className="relative w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-10 md:pt-40 md:pb-14">
-        <div className="max-w-2xl space-y-4 md:space-y-5">
-          <p className="text-sm font-semibold text-[#D2E3AA]">
+      <div className="relative w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-10 md:pt-36 md:pb-14">
+        <div className="max-w-[40rem] space-y-4 md:space-y-5">
+          <p className="text-xs sm:text-[13px] font-semibold uppercase tracking-[0.12em] text-[#D2E3AA]">
             For Bangladesh RMG export teams
           </p>
 
           <h1
             id="hero-heading"
-            className="font-sans text-[2.125rem] sm:text-5xl lg:text-[3.75rem] font-semibold tracking-[-0.035em] leading-[1.04] text-white text-balance"
+            className="font-display text-[1.875rem]/[1.12] sm:text-5xl/[1.08] lg:text-[3.5rem]/[1.08] font-bold tracking-[-0.02em] text-white text-balance"
           >
             Catch LC &amp; document errors before the bank does.
           </h1>
 
-          <p className="text-[0.9375rem] sm:text-lg text-white/90 max-w-xl leading-relaxed">
+          <p className="text-base/[1.6] sm:text-[1.125rem]/[1.6] text-white/90 max-w-xl">
             Cross-check your invoice, packing list, LC, B/L and UD against 28 bank rules, in English
-            or <span className="font-bengali leading-relaxed">বাংলা</span>, before you submit.
+            or <span lang="bn" className="font-bengali leading-relaxed">বাংলা</span>, before you submit.
           </p>
 
           <div className="flex flex-col md:flex-row md:items-center gap-4 md:gap-6 pt-1">

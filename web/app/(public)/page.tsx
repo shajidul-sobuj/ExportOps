@@ -75,8 +75,8 @@ const DOC_LIFECYCLE = [
   },
 ];
 
-const H2 = 'text-3xl sm:text-4xl font-bold font-display tracking-tight text-ink-1 text-balance';
-const LEAD = 'text-sm sm:text-base text-ink-2 leading-relaxed';
+const H2 = 'text-[1.875rem]/[1.18] sm:text-[2.25rem]/[1.16] font-bold font-display tracking-[-0.02em] text-ink-1 text-balance';
+const LEAD = 'text-[0.9375rem]/[1.65] sm:text-base/[1.65] text-ink-2';
 const CONTAINER = 'max-w-6xl mx-auto px-4 sm:px-6 lg:px-8';
 
 export default function LandingPage() {
@@ -221,7 +221,7 @@ export default function LandingPage() {
           </div>
 
           <div className="dark-stage lg:col-span-5 self-start rounded-2xl border border-[#1F4F44] bg-[#0C2621] text-white p-6 sm:p-8 space-y-7">
-            <h3 className="font-sans text-2xl font-semibold tracking-[-0.02em] text-white">
+            <h3 className="font-display text-2xl/[1.22] font-bold tracking-[-0.015em] text-white">
               Made for Bangladesh RMG
             </h3>
 
@@ -323,7 +323,7 @@ export default function LandingPage() {
           <div className="max-w-2xl space-y-5">
             <h2
               id="final-cta-heading"
-              className="font-sans text-3xl sm:text-5xl font-semibold tracking-[-0.035em] leading-[1.06] text-white text-balance"
+              className="font-display text-[1.875rem]/[1.14] sm:text-[2.75rem]/[1.1] lg:text-[3rem]/[1.08] font-bold tracking-[-0.02em] text-white text-balance"
             >
               Send your next shipment to the bank with nothing to fix.
             </h2>

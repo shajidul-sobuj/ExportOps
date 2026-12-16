@@ -66,7 +66,7 @@ export default function PublicHeader({
         {/* Clean centered pill navigation (Waypoint editorial style) */}
         <nav
           aria-label="Public navigation"
-          className="hidden md:flex items-center gap-1 rounded-full bg-surface-2/80 border border-line px-1.5 py-1 text-xs"
+          className="hidden md:flex items-center gap-1 rounded-full bg-surface-2/80 border border-line px-1.5 py-1 text-[13px]"
         >
           {NAV_LINKS.map((item) => {
             const active = pathname === item.href;

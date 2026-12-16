@@ -98,24 +98,28 @@
   h1,
   .font-display {
     font-family: var(--font-display), var(--font-bengali), -apple-system, BlinkMacSystemFont, sans-serif;
-    letter-spacing: -0.025em;
-    /* Plus Jakarta's space is only 0.14em; with negative tracking words run together. */
-    word-spacing: 0.06em;
-    line-height: 1.18;
+    letter-spacing: -0.02em;
+    /* Plus Jakarta's space glyph is slightly narrow; a light boost keeps words distinct without gapping. */
+    word-spacing: 0.025em;
+    line-height: 1.12;
   }
 
   h2 {
     font-family: var(--font-display), var(--font-bengali), -apple-system, BlinkMacSystemFont, sans-serif;
-    letter-spacing: -0.018em;
-    word-spacing: 0.06em;
-    line-height: 1.24;
+    letter-spacing: -0.015em;
+    word-spacing: 0.02em;
+    line-height: 1.2;
   }
 
   h3 {
     font-family: var(--font-display), var(--font-bengali), -apple-system, BlinkMacSystemFont, sans-serif;
-    letter-spacing: -0.012em;
-    word-spacing: 0.1em;
+    letter-spacing: -0.01em;
+    word-spacing: 0.015em;
     line-height: 1.3;
+  }
+
+  .font-sans {
+    word-spacing: normal;
   }
 
   code,

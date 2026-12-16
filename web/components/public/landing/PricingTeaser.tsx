@@ -207,7 +207,7 @@ export default function PricingTeaser({
               <div className="pt-1 pb-3">
                 <h3
                   data-slot="plan-name"
-                  className="text-lg font-bold font-display tracking-tight text-ink-1"
+                  className="text-lg/[1.3] font-bold font-display tracking-[-0.015em] text-ink-1"
                 >
                   {tier.name}
                 </h3>
@@ -219,7 +219,7 @@ export default function PricingTeaser({
                 className="pb-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5"
               >
                 <span className="whitespace-nowrap text-ink-1">
-                  <span className="text-2xl lg:text-[1.75rem] font-bold font-display tabular-nums">
+                  <span className="text-2xl/[1.15] lg:text-[1.75rem]/[1.15] font-bold font-display tracking-[-0.02em] tabular-nums">
                     {priceAmount}
                   </span>
                   {pricePeriod && <span className="text-sm font-medium text-ink-2"> / {pricePeriod}</span>}
@@ -232,7 +232,7 @@ export default function PricingTeaser({
               {/* Slot 3: One-line description */}
               <p
                 data-slot="plan-description"
-                className="pb-5 text-xs sm:text-sm text-ink-2 leading-snug"
+                className="pb-5 text-sm text-ink-2 leading-relaxed"
               >
                 {tier.description}
               </p>
@@ -245,7 +245,7 @@ export default function PricingTeaser({
                 {tier.features.map((feat) => (
                   <li
                     key={feat.key}
-                    className="min-h-[44px] py-2.5 flex items-center gap-2.5 text-xs leading-snug tabular-nums"
+                    className="min-h-[44px] py-2.5 flex items-center gap-2.5 text-[13px] leading-snug tabular-nums"
                   >
                     {feat.included ? (
                       <>
@@ -257,7 +257,7 @@ export default function PricingTeaser({
                           {feat.label.includes('বাংলা') ? (
                             <>
                               {feat.label.split('বাংলা')[0]}
-                              <span className="font-bengali">বাংলা</span>
+                              <span lang="bn" className="font-bengali">বাংলা</span>
                               {feat.label.split('বাংলা').slice(1).join('বাংলা')}
                             </>
                           ) : (
