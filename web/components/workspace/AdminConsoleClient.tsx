@@ -43,6 +43,12 @@ import {
   XCircle,
 } from 'lucide-react';
 import AdminSideNav, { type AdminNavGroup } from '@/components/admin/AdminSideNav';
+import AdminOverviewDashboard, {
+  type CategoryBarItem,
+  type OverviewKpiCard,
+  type RecentOrderItem,
+  type TrendPoint,
+} from '@/components/admin/AdminOverviewDashboard';
 import { formatDhakaDate, formatMoney } from '@/lib/format';
 import { useToast } from '@/components/domain/ToastContext';
 import { useRealtime } from '@/components/workspace/RealtimeProvider';
@@ -757,9 +763,9 @@ export default function AdminConsoleClient({
 
   const SECTION_HEADINGS: Record<AdminTab, { title: string; subtitle: string }> = {
     overview: {
-      title: 'Platform Overview',
+      title: 'Dashboard',
       subtitle:
-        'Live tenant telemetry, infrastructure readiness, and extraction quality across ExportOps.',
+        'Live billing trend, tenant growth, infrastructure readiness, and extraction quality across ExportOps.',
     },
     billing: {
       title: 'Inquiries & Billing',
@@ -794,6 +800,165 @@ export default function AdminConsoleClient({
   };
 
   const activeHeading = SECTION_HEADINGS[tab];
+
+  // Live overview dashboard series derived from real invoices, users, and companies (Asia/Dhaka)
+  const overviewData = useMemo(() => {
+    const now = new Date();
+    const monthName = now.toLocaleString('en-US', { month: 'short', timeZone: 'Asia/Dhaka' });
+    const dayNum = Number(
+      now.toLocaleString('en-US', { day: 'numeric', timeZone: 'Asia/Dhaka' }),
+    );
+    const periodLabel = `${monthName} 1 to ${monthName} ${dayNum}`;
+
+    const totalSalesUsd = invoices
+      .filter((i) => i.status === 'paid')
+      .reduce((sum, i) => sum + (i.currency.toUpperCase() === 'USD' ? i.amount : i.amount / 120), 0);
+    const totalOrders = invoices.length;
+    const avgOrderUsd = totalOrders > 0 ? totalSalesUsd / totalOrders : 0;
+    const recent30dMs = Date.now() - 30 * 86_400_000;
+    const prev60dMs = Date.now() - 60 * 86_400_000;
+    const newMembers30d = users.filter((u) => Date.parse(u.created_at) >= recent30dMs).length;
+    const prevMembers30d = users.filter((u) => {
+      const ts = Date.parse(u.created_at);
+      return ts >= prev60dMs && ts < recent30dMs;
+    }).length;
+    const memberDeltaPct =
+      prevMembers30d > 0
+        ? Math.round(((newMembers30d - prevMembers30d) / prevMembers30d) * 100)
+        : newMembers30d > 0
+          ? 100
+          : 0;
+
+    // 7-day trend buckets ending today
+    const trendPoints: TrendPoint[] = Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(Date.now() - (6 - i) * 86_400_000);
+      const dayKey = d.toISOString().slice(0, 10);
+      const label = d.toLocaleString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        timeZone: 'Asia/Dhaka',
+      });
+      const dayTotal = invoices
+        .filter((inv) => inv.issued_at.slice(0, 10) === dayKey)
+        .reduce(
+          (sum, inv) =>
+            sum + (inv.currency.toUpperCase() === 'USD' ? inv.amount : inv.amount / 120),
+          0,
+        );
+      return {
+        label,
+        value: Math.round(dayTotal),
+        formattedValue: formatMoney(dayTotal, 'USD'),
+      };
+    });
+
+    const salesSpark = trendPoints.map((p) => p.value);
+    const orderSpark = Array.from({ length: 7 }, (_, i) => {
+      const dayKey = new Date(Date.now() - (6 - i) * 86_400_000).toISOString().slice(0, 10);
+      return invoices.filter((inv) => inv.issued_at.slice(0, 10) === dayKey).length;
+    });
+    const memberSpark = Array.from({ length: 7 }, (_, i) => {
+      const dayKey = new Date(Date.now() - (6 - i) * 86_400_000).toISOString().slice(0, 10);
+      return users.filter((u) => u.created_at.slice(0, 10) === dayKey).length;
+    });
+
+    const failureBad = metrics.failedDocs > 0;
+    const kpiCards: OverviewKpiCard[] = [
+      {
+        id: 'sales',
+        label: 'Sales',
+        value: formatMoney(totalSalesUsd, 'USD'),
+        direction: totalSalesUsd > 0 ? 'up' : 'flat',
+        sentiment: totalSalesUsd > 0 ? 'good' : 'neutral',
+        changeText:
+          billingSummary.paidBdt > 0
+            ? `${formatMoney(billingSummary.paidBdt, 'BDT')} settled in BDT`
+            : 'Settled paid invoices',
+        sparkline: salesSpark,
+      },
+      {
+        id: 'orders',
+        label: 'Orders',
+        value: `${totalOrders}`,
+        direction: billingSummary.pendingCount > 0 ? 'up' : 'flat',
+        sentiment: billingSummary.pendingCount > 0 ? 'good' : 'neutral',
+        changeText: `${billingSummary.pendingCount} pending settlement`,
+        sparkline: orderSpark,
+      },
+      {
+        id: 'aov',
+        label: 'Average order value',
+        value: formatMoney(avgOrderUsd, 'USD'),
+        direction: failureBad ? 'down' : 'up',
+        sentiment: failureBad ? 'bad' : 'good',
+        changeText: failureBad
+          ? `${metrics.failedDocs} failed OCR jobs need retry`
+          : `${metrics.totalDocsProcessed} docs processed cleanly`,
+        sparkline: salesSpark.map((v, idx) => (orderSpark[idx] > 0 ? Math.round(v / orderSpark[idx]) : 0)),
+      },
+      {
+        id: 'members',
+        label: 'New members',
+        value: `${newMembers30d}`,
+        direction: memberDeltaPct > 0 ? 'up' : memberDeltaPct < 0 ? 'down' : 'flat',
+        sentiment: memberDeltaPct > 0 ? 'good' : memberDeltaPct < 0 ? 'bad' : 'neutral',
+        changeText:
+          memberDeltaPct > 0
+            ? `Up ${memberDeltaPct}% from last month`
+            : memberDeltaPct < 0
+              ? `Down ${Math.abs(memberDeltaPct)}% from last month`
+              : 'Flat from last month',
+        sparkline: memberSpark,
+      },
+    ];
+
+    const planTotals = (['starter', 'growth', 'enterprise', 'pilot'] as const).map((plan) => {
+      const planCount = companies.filter((c) => c.plan === plan).length;
+      const planRevenue = invoices
+        .filter((inv) => inv.plan === plan && inv.status === 'paid')
+        .reduce(
+          (sum, inv) =>
+            sum + (inv.currency.toUpperCase() === 'USD' ? inv.amount : inv.amount / 120),
+          0,
+        );
+      return { plan, planCount, planRevenue };
+    });
+    const totalPlanRev = planTotals.reduce((s, r) => s + r.planRevenue, 0);
+    const totalPlanCompanies = Math.max(companies.length, 1);
+
+    const categories: CategoryBarItem[] = planTotals.map((row) => ({
+      id: row.plan,
+      label: `${row.plan.charAt(0).toUpperCase()}${row.plan.slice(1)} plan`,
+      value: totalPlanRev > 0 ? row.planRevenue : row.planCount,
+      formattedValue:
+        totalPlanRev > 0
+          ? formatMoney(row.planRevenue, 'USD')
+          : `${row.planCount} ${row.planCount === 1 ? 'company' : 'companies'}`,
+      sharePct:
+        totalPlanRev > 0
+          ? Math.round((row.planRevenue / totalPlanRev) * 100)
+          : Math.round((row.planCount / totalPlanCompanies) * 100),
+    }));
+
+    const recentOrders: RecentOrderItem[] = invoices.slice(0, 5).map((inv) => ({
+      id: inv.id,
+      reference: inv.invoice_number,
+      customer: inv.company_name,
+      date: formatDhakaDate(inv.issued_at),
+      amount: formatMoney(inv.amount, inv.currency),
+      status: inv.status,
+      statusTone:
+        inv.status === 'paid'
+          ? 'good'
+          : inv.status === 'pending'
+            ? 'warn'
+            : inv.status === 'cancelled'
+              ? 'bad'
+              : 'neutral',
+    }));
+
+    return { periodLabel, kpiCards, trendPoints, categories, recentOrders };
+  }, [billingSummary.paidBdt, billingSummary.pendingCount, companies, invoices, metrics.failedDocs, metrics.totalDocsProcessed, users]);
 
   const kpis = [
     {
@@ -988,7 +1153,21 @@ export default function AdminConsoleClient({
       {/* ================================================================= */}
       {tab === 'overview' && (
         <div className="space-y-6">
-          {/* KPI Strip */}
+          {/* Executive Overview Dashboard: 4 KPI sparkline cards, trend line, category bars, 5 recent orders */}
+          <AdminOverviewDashboard
+            periodLabel={overviewData.periodLabel}
+            kpis={overviewData.kpiCards}
+            trendTitle="Sales trend"
+            trendPoints={overviewData.trendPoints}
+            categoryTitle="Sales by category"
+            categories={overviewData.categories}
+            recentTitle="Recent orders"
+            recentOrders={overviewData.recentOrders}
+            viewAllLabel="View all orders"
+            onViewAll={() => setTab('billing')}
+          />
+
+          {/* Secondary Operational KPI Strip */}
           <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
             {kpis.map((k) => {
               const Icon = k.icon;
