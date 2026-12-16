@@ -95,7 +95,7 @@ export default function HeroSimulator() {
                   : 'border-line bg-surface-2/50 hover:border-line-strong'
               }`}
             >
-              <div className="flex items-center justify-between text-[10px] font-medium text-ink-3">
+              <div className="flex items-center justify-between text-[10px] font-medium text-ink-2">
                 <span>SELLER / EXPORTER</span>
                 <span className="px-1.5 py-0.5 rounded bg-info-solid/10 border border-info-solid/30 text-info font-bengali font-semibold">
                   বাংলা verified
@@ -117,7 +117,7 @@ export default function HeroSimulator() {
                     : 'border-line bg-surface-2/50 hover:border-line-strong'
                 }`}
               >
-                <div className="text-[10px] font-medium text-ink-3">TOTAL AMOUNT</div>
+                <div className="text-[10px] font-medium text-ink-2">TOTAL AMOUNT</div>
                 <div className="mt-1 text-xs font-mono font-bold text-ink-1 tabular-nums">
                   {fixed ? 'USD 40,000.00' : 'USD 52,000.00'}
                 </div>
@@ -133,9 +133,9 @@ export default function HeroSimulator() {
                     : 'border-line bg-surface-2/50 hover:border-line-strong'
                 }`}
               >
-                <div className="text-[10px] font-medium text-ink-3">TOTAL QUANTITY</div>
+                <div className="text-[10px] font-medium text-ink-2">TOTAL QUANTITY</div>
                 <div className="mt-1 text-xs font-mono font-bold text-ink-1 tabular-nums">
-                  6,000 PCS <span className="text-[10px] text-ink-3 font-bengali">(৬,০০০)</span>
+                  6,000 PCS <span className="text-[10px] text-ink-2 font-bengali">(৬,০০০)</span>
                 </div>
               </button>
             </div>
@@ -150,7 +150,7 @@ export default function HeroSimulator() {
                   : 'border-line bg-surface-2/50 hover:border-line-strong'
               }`}
             >
-              <div className="flex items-center justify-between text-[10px] font-medium text-ink-3">
+              <div className="flex items-center justify-between text-[10px] font-medium text-ink-2">
                 <span>LETTER OF CREDIT REFERENCE</span>
                 <span className="font-mono">{fixed ? 'Quoted' : 'Missing'}</span>
               </div>
