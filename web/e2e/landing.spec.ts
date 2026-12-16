@@ -361,3 +361,57 @@ test("footer email sign-up enforces blur/submit validation, un-ticked consent, S
   await expect(returnedInput).toHaveValue("commercial@dhakarmg.com");
   await expect(returnedInput).toBeFocused();
 });
+
+test("404 page returns HTTP 404, keeps site header/footer without breadcrumbs, passes Axe, and searches site", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const res = await page.goto("/missing-exportops-page-check", { waitUntil: "networkidle" });
+
+  // True HTTP 404 (no soft-404 redirect or 200)
+  expect(res?.status()).toBe(404);
+  await expect(page).toHaveTitle("Page not found | ExportOps");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/i);
+
+  // Site header and footer present, zero breadcrumbs
+  await expect(page.locator("header")).toBeVisible();
+  await expect(page.locator("footer")).toBeVisible();
+  await expect(page.locator('nav[aria-label*="breadcrumb" i]')).toHaveCount(0);
+
+  // Single h1 with calm heading and exact non-blaming explanation
+  const h1s = page.locator("h1");
+  await expect(h1s).toHaveCount(1);
+  await expect(h1s.first()).toHaveText("Page not found");
+  await expect(page.locator("main")).toContainText(
+    "The page you are looking for may have been moved or deleted. If you typed the URL, please check it for typos.",
+  );
+
+  // Search form with role="search", visible label, and >= 44px controls
+  const searchForm = page.locator('main form[role="search"]');
+  await expect(searchForm).toBeVisible();
+  const searchInput = searchForm.getByLabel("Search this site");
+  const searchButton = searchForm.getByRole("button", { name: "Search" });
+  const homeLink = page.locator("main").getByRole("link", { name: "Go to the home page" });
+  const sitemapLink = page.locator("main").getByRole("link", { name: "Sitemap" });
+
+  await expect(homeLink).toHaveAttribute("href", "/");
+  await expect(sitemapLink).toHaveAttribute("href", "/site-map");
+
+  for (const el of [searchInput, searchButton, homeLink, sitemapLink]) {
+    const box = await el.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+  }
+
+  // Zero serious/critical Axe WCAG AA issues on the 404 page
+  const axe = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  const serious = axe.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+  expect(serious).toEqual([]);
+
+  // Searching from the 404 page opens /site-map?q=R13 with real results
+  await searchInput.fill("R13");
+  await searchButton.click();
+  await expect(page).toHaveURL(/\/site-map\?q=R13/);
+  await expect(page.getByRole("heading", { level: 1, name: "Sitemap" })).toBeVisible();
+  await expect(page.locator("main")).toContainText("R13");
+});
