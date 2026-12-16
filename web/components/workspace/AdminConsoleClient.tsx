@@ -49,6 +49,10 @@ import AdminOverviewDashboard, {
   type RecentOrderItem,
   type TrendPoint,
 } from '@/components/admin/AdminOverviewDashboard';
+import AdminInquiriesTable, {
+  type InquiryRow,
+  type InquiryStatus,
+} from '@/components/admin/AdminInquiriesTable';
 import { formatDhakaDate, formatMoney } from '@/lib/format';
 import { useToast } from '@/components/domain/ToastContext';
 import { useRealtime } from '@/components/workspace/RealtimeProvider';
@@ -1836,53 +1840,36 @@ export default function AdminConsoleClient({
             </div>
           </section>
 
-          {/* Upgrade requests */}
-          <section className="rounded-2xl bg-surface-1 border border-line overflow-hidden">
-            <div className="px-5 py-4 border-b border-line bg-surface-2/40 flex items-center gap-2">
-              <ArrowUpRight className="w-4 h-4 text-brand" />
-              <h2 className="text-sm font-semibold text-ink-1">
-                Upgrade Requests ({planRequests.length})
-              </h2>
-            </div>
-            {planRequests.length === 0 ? (
-              <div className="p-6 text-xs text-ink-3">No upgrade requests yet.</div>
-            ) : (
-              <div className="divide-y divide-line">
-                {planRequests.map((r) => (
-                  <div
-                    key={r.id}
-                    className="p-4 sm:px-5 flex flex-wrap items-center justify-between gap-3 text-xs hover:bg-surface-2/40"
-                  >
-                    <div className="space-y-1">
-                      <div className="font-medium text-ink-1 flex items-center gap-1.5">
-                        <span>{r.company_name}</span>
-                        <ArrowRight className="w-3.5 h-3.5 text-ink-3" />
-                        <span className="capitalize text-brand font-semibold">
-                          {r.requested_plan}
-                        </span>
-                      </div>
-                      {r.message && <p className="text-ink-3">{r.message}</p>}
-                      <div className="text-[11px] text-ink-3 font-mono">
-                        {formatDhakaDate(r.created_at)}
-                      </div>
-                    </div>
-                    <select
-                      aria-label={`Status for ${r.company_name} request`}
-                      disabled={busyId === r.id}
-                      value={r.status}
-                      onChange={(e) => void updateRequestStatus(r.id, e.target.value)}
-                      className="rounded-lg bg-surface-2 border border-line-strong px-2.5 py-1.5 text-xs text-ink-1 capitalize"
-                    >
-                      <option value="new">New</option>
-                      <option value="contacted">Contacted</option>
-                      <option value="done">Done</option>
-                      <option value="declined">Declined</option>
-                    </select>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
+          {/* Inquiries & Upgrade Requests (grouped row actions + … menu) */}
+          <AdminInquiriesTable
+            heading="Inquiries"
+            headingLevel="h2"
+            items={planRequests.map<InquiryRow>((r) => ({
+              id: r.id,
+              receivedDate: formatDhakaDate(r.created_at),
+              name: r.company_name,
+              details: `Requested ${r.requested_plan} plan${r.message ? ` — ${r.message}` : ''}`,
+              status:
+                r.status === 'new'
+                  ? 'open'
+                  : r.status === 'contacted'
+                    ? 'replied'
+                    : r.status === 'done'
+                      ? 'closed'
+                      : 'pending',
+            }))}
+            onStatusUpdate={async (id, nextStatus: InquiryStatus) => {
+              const mapped =
+                nextStatus === 'open'
+                  ? 'new'
+                  : nextStatus === 'replied'
+                    ? 'contacted'
+                    : nextStatus === 'closed'
+                      ? 'done'
+                      : 'declined';
+              await updateRequestStatus(id, mapped);
+            }}
+          />
         </div>
       )}
 

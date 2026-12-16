@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   BarChart3,
   CalendarCheck,
@@ -17,34 +17,7 @@ import AdminOverviewDashboard, {
   type RecentOrderItem,
   type TrendPoint,
 } from '@/components/admin/AdminOverviewDashboard';
-
-const DEMO_GROUPS: readonly AdminNavGroup[] = [
-  {
-    id: 'inbox',
-    heading: 'Inbox',
-    items: [
-      { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-      { id: 'inquiries', label: 'Inquiries', icon: Inbox, openCount: 3 },
-      { id: 'bookings', label: 'Bookings', icon: CalendarCheck },
-    ],
-  },
-  {
-    id: 'customers',
-    heading: 'Customers',
-    items: [
-      { id: 'members', label: 'Members', icon: Users },
-      { id: 'products', label: 'Products', icon: Package },
-    ],
-  },
-  {
-    id: 'other',
-    heading: 'Other',
-    items: [
-      { id: 'reports', label: 'Reports', icon: BarChart3 },
-      { id: 'settings', label: 'Settings', icon: Settings },
-    ],
-  },
-];
+import AdminInquiriesTable, { type InquiryRow } from '@/components/admin/AdminInquiriesTable';
 
 const SAMPLE_KPIS: readonly OverviewKpiCard[] = [
   {
@@ -116,11 +89,50 @@ const SAMPLE_ORDERS: readonly RecentOrderItem[] = [
   { id: 'ord-5', reference: 'ORD-1044', customer: 'Maple Street Goods', date: 'Nov 11', amount: '$512.00', status: 'Paid', statusTone: 'good' },
 ];
 
-const DEMO_CONTENT: Record<string, { title: string; summary: string }> = {
-  inquiries: {
-    title: 'Inquiries',
-    summary: '3 open customer inquiries awaiting review (sample preview content).',
+const INITIAL_INQUIRIES: InquiryRow[] = [
+  {
+    id: 'inq-1',
+    receivedDate: 'Nov 13',
+    name: 'Emma Carter',
+    details: 'Question about bulk LC upload limits and Growth plan onboarding for two factories.',
+    status: 'open',
+    owner: 'Sajid Islam',
   },
+  {
+    id: 'inq-2',
+    receivedDate: 'Nov 12',
+    name: 'Tanvir Rahman',
+    details: 'Requesting A4 Proforma Invoice in BDT for Starter plan bank transfer.',
+    status: 'open',
+    owner: 'Commercial Desk',
+  },
+  {
+    id: 'inq-3',
+    receivedDate: 'Nov 12',
+    name: 'Hannah Lindqvist',
+    details: 'Checking whether Bengali buyer stamps are preserved in Review Studio exports.',
+    status: 'open',
+    owner: 'Ferdowsi Yarin',
+  },
+  {
+    id: 'inq-4',
+    receivedDate: 'Nov 10',
+    name: 'Farhana Akter',
+    details: 'Follow-up on adding a fifth commercial coordinator seat to our workspace.',
+    status: 'replied',
+    owner: 'Sajid Islam',
+  },
+  {
+    id: 'inq-5',
+    receivedDate: 'Nov 8',
+    name: 'Kenji Sato',
+    details: 'Completed Enterprise security questionnaire and RLS isolation review.',
+    status: 'closed',
+    owner: 'Commercial Desk',
+  },
+];
+
+const DEMO_CONTENT: Record<string, { title: string; summary: string }> = {
   bookings: {
     title: 'Bookings',
     summary: 'Upcoming confirmed bookings and dispatch schedule (sample preview content).',
@@ -145,12 +157,47 @@ const DEMO_CONTENT: Record<string, { title: string; summary: string }> = {
 
 export default function AdminNavDemo() {
   const [activeId, setActiveId] = useState<string>('dashboard');
+  const [inquiries, setInquiries] = useState<InquiryRow[]>(INITIAL_INQUIRIES);
+
+  const openInquiriesCount = inquiries.filter((row) => row.status === 'open').length;
+
+  const groups: readonly AdminNavGroup[] = useMemo(
+    () => [
+      {
+        id: 'inbox',
+        heading: 'Inbox',
+        items: [
+          { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+          { id: 'inquiries', label: 'Inquiries', icon: Inbox, openCount: openInquiriesCount },
+          { id: 'bookings', label: 'Bookings', icon: CalendarCheck },
+        ],
+      },
+      {
+        id: 'customers',
+        heading: 'Customers',
+        items: [
+          { id: 'members', label: 'Members', icon: Users },
+          { id: 'products', label: 'Products', icon: Package },
+        ],
+      },
+      {
+        id: 'other',
+        heading: 'Other',
+        items: [
+          { id: 'reports', label: 'Reports', icon: BarChart3 },
+          { id: 'settings', label: 'Settings', icon: Settings },
+        ],
+      },
+    ],
+    [openInquiriesCount],
+  );
+
   const current = DEMO_CONTENT[activeId];
 
   return (
     <div className="flex min-h-screen bg-app text-ink-1">
       <AdminSideNav
-        groups={DEMO_GROUPS}
+        groups={groups}
         activeId={activeId}
         onSelect={setActiveId}
         brandTitle="Admin"
@@ -172,6 +219,13 @@ export default function AdminNavDemo() {
             recentOrders={SAMPLE_ORDERS}
             viewAllLabel="View all orders"
             onViewAll={() => setActiveId('bookings')}
+          />
+        ) : activeId === 'inquiries' ? (
+          <AdminInquiriesTable
+            heading="Inquiries"
+            headingLevel="h1"
+            items={inquiries}
+            onItemsChange={setInquiries}
           />
         ) : (
           <div className="space-y-6">

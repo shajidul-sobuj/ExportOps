@@ -102,5 +102,66 @@ for (const theme of ["light", "dark"] as const) {
     await viewAllBtn.click();
     await expect(nav.getByRole("button", { name: "Bookings" })).toHaveAttribute("aria-current", "page");
     await expect(page.getByRole("heading", { level: 1, name: "Bookings" })).toBeVisible();
+
+    // 4. Inquiries list: grouped row-end actions, aria-describedby, Esc focus return, and Delete confirmation
+    await inquiriesBtn.click();
+    await expect(page.getByRole("heading", { level: 1, name: "Inquiries" })).toBeVisible();
+    await expect(page.getByTestId("inquiries-count")).toContainText("5");
+
+    const table = page.getByTestId("inquiries-table");
+    const headers = await table.locator("thead th").allTextContents();
+    expect(headers.map((h) => h.trim())).toEqual(["Received date", "Name", "Details", "Status", "Actions"]);
+
+    // Every single row has the exact same 3 buttons in the exact same order (Edit, Reply, …)
+    const rowCount = await table.locator("tbody tr").count();
+    expect(rowCount).toBe(5);
+    for (let i = 0; i < rowCount; i++) {
+      const actionButtons = table.locator("tbody tr").nth(i).locator("[data-row-actions] button");
+      await expect(actionButtons).toHaveCount(3);
+      await expect(actionButtons.nth(0)).toHaveText("Edit");
+      await expect(actionButtons.nth(1)).toHaveText("Reply");
+      await expect(actionButtons.nth(2)).toHaveAttribute("aria-label", /^Other actions for /);
+    }
+
+    // Emma Carter row: Edit & Reply linked to row name via aria-describedby, menu trigger named "Other actions for Emma Carter"
+    const emmaRow = table.locator('tbody tr[data-inquiry-row="inq-1"]');
+    await expect(emmaRow.getByRole("button", { name: "Edit" })).toHaveAttribute("aria-describedby", "inquiry-name-inq-1");
+    await expect(emmaRow.getByRole("button", { name: "Reply" })).toHaveAttribute("aria-describedby", "inquiry-name-inq-1");
+
+    const emmaMenuBtn = emmaRow.getByRole("button", { name: "Other actions for Emma Carter" });
+    await emmaMenuBtn.click();
+
+    const menu = page.getByRole("menu");
+    await expect(menu).toBeVisible();
+    const menuItems = menu.getByRole("menuitem");
+    await expect(menuItems).toHaveCount(3);
+    await expect(menuItems.nth(0)).toHaveText("Duplicate");
+    await expect(menuItems.nth(1)).toHaveText("Change owner");
+    await expect(menu.getByRole("separator")).toBeVisible();
+    await expect(menuItems.nth(2)).toHaveText("Delete…");
+
+    // Pressing Escape closes the menu and returns focus to "Other actions for Emma Carter"
+    await page.keyboard.press("Escape");
+    await expect(menu).toHaveCount(0);
+    await expect(emmaMenuBtn).toBeFocused();
+
+    // Axe WCAG AA check on the Inquiries screen
+    const inqAxe = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze();
+    expect(inqAxe.violations.filter((v) => v.impact === "serious" || v.impact === "critical")).toEqual([]);
+
+    // Delete… opens confirmation dialog "Delete the inquiry from Emma Carter?" before deleting
+    await emmaMenuBtn.click();
+    await page.getByRole("menuitem", { name: "Delete…" }).click();
+    const confirmDialog = page.getByRole("dialog");
+    await expect(confirmDialog).toBeVisible();
+    await expect(confirmDialog).toContainText("Delete the inquiry from Emma Carter?");
+
+    await confirmDialog.getByRole("button", { name: "Delete" }).click();
+    await expect(confirmDialog).toHaveCount(0);
+    await expect(table.locator('tbody tr[data-inquiry-row="inq-1"]')).toHaveCount(0);
+    await expect(page.getByTestId("inquiries-count")).toContainText("4");
+    await expect(nav.getByRole("button", { name: /Inquiries\s+2 open/ })).toBeVisible();
   });
 }
