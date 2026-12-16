@@ -89,7 +89,7 @@
     font-size: 14px;
     line-height: 1.55;
     min-height: 100vh;
-    overflow-x: hidden;
+    overflow-x: clip;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -235,52 +235,13 @@ html:not(.dark) .dark-stage .text-ink-1 {
 
 /* Landing page motion (components/public/landing). Content is always visible without the
    animation: scroll reveals are a progressive enhancement and everything stops under reduced motion. */
-@keyframes marquee {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
-}
-
 @keyframes scanSweep {
   0% { transform: translateY(-100%); }
   100% { transform: translateY(420%); }
 }
 
-@keyframes fillBar {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
-}
-
-@keyframes riseIn {
-  from { opacity: 0; transform: translateY(28px); }
-  to { opacity: 1; transform: none; }
-}
-
-.animate-marquee {
-  animation: marquee 60s linear infinite;
-}
-
-.animate-marquee-reverse {
-  animation: marquee 70s linear infinite reverse;
-}
-
-.marquee-group:hover .animate-marquee,
-.marquee-group:hover .animate-marquee-reverse,
-.marquee-group:focus-within .animate-marquee,
-.marquee-group:focus-within .animate-marquee-reverse {
-  animation-play-state: paused;
-}
-
 .animate-scan-sweep {
   animation: scanSweep 2.6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
-}
-
-.animate-fill-bar {
-  transform-origin: left center;
-  animation: fillBar var(--fill-duration, 5s) linear forwards;
-}
-
-.animate-rise-in {
-  animation: riseIn 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 /* Scroll reveal moves content into place but never fades it: it stays readable in print,
@@ -298,10 +259,6 @@ html:not(.dark) .dark-stage .text-ink-1 {
       animation-range: entry 0% entry 55%;
     }
   }
-}
-
-.hover-card-lift {
-  transition: border-color 0.18s ease, background-color 0.18s ease;
 }
 
 .bg-dot-grid {
@@ -331,11 +288,7 @@ html:not(.dark) .dark-stage .text-ink-1 {
   .animate-scale-in,
   .animate-slide-in-right,
   .animate-slide-in-left,
-  .animate-marquee,
-  .animate-marquee-reverse,
   .animate-scan-sweep,
-  .animate-fill-bar,
-  .animate-rise-in,
   .animate-pulse,
   .animate-spin {
     animation: none !important;

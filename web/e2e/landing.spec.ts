@@ -23,7 +23,7 @@ for (const theme of ["light", "dark"] as const) {
       expect(res?.status()).toBeLessThan(400);
       await expect(page.getByRole("heading", { level: 1 })).toContainText("before the bank does");
       await expect(page.getByRole("img", { name: /Animated preview/ })).toBeVisible();
-      await expect(page.getByRole("tablist", { name: "How ExportOps works" })).toBeVisible();
+      await expect(page.getByRole("list", { name: "How ExportOps works" })).toBeVisible();
 
       // Section headings below the fold are fully opaque before any scrolling.
       const opacities = await page
@@ -54,14 +54,23 @@ for (const theme of ["light", "dark"] as const) {
   }
 }
 
-test("workflow tabs respond to the keyboard", async ({ page }) => {
+test("landing tells one story in seven sections, each in order and once", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/", { waitUntil: "networkidle" });
-  const first = page.getByRole("tab", { name: /Upload/ });
-  await first.click();
-  await expect(first).toHaveAttribute("aria-selected", "true");
-  await page.keyboard.press("ArrowDown");
-  await expect(page.getByRole("tab", { name: /Review/ })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("tabpanel")).toBeVisible();
+  const ids = await page
+    .locator("main section[id]")
+    .evaluateAll((els) => els.map((el) => el.id));
+  expect(ids).toEqual(["how-it-works", "platform", "security", "pricing", "faq"]);
+  // Hero + 5 anchored sections + final CTA.
+  await expect(page.locator("main > div > section")).toHaveCount(7);
+  await expect(page.getByRole("heading", { level: 2, name: "Your LCs stay yours." })).toBeVisible();
+  await expect(page.locator("#platform").getByRole("link", { name: "Browse the rule catalogue" })).toHaveAttribute(
+    "href",
+    "/help#rules",
+  );
+  // No pinned scroll film or tall sticky stage remains.
+  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  expect(height).toBeLessThan(9000);
 });
 
 test("reduced motion hydrates cleanly and keeps the dark theme", async ({ browser }) => {
@@ -414,54 +423,4 @@ test("404 page returns HTTP 404, keeps site header/footer without breadcrumbs, p
   await expect(page).toHaveURL(/\/site-map\?q=R13/);
   await expect(page.getByRole("heading", { level: 1, name: "Sitemap" })).toBeVisible();
   await expect(page.locator("main")).toContainText("R13");
-});
-
-test("scroll film pins and plays through all four chapters on desktop", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/", { waitUntil: "networkidle" });
-  const film = page.getByTestId("journey-film");
-  await expect(film).toBeVisible();
-  await expect(page.getByTestId("journey-static")).toBeHidden();
-
-  const rail = page.getByRole("navigation", { name: "Journey chapters" });
-  const box = await film.evaluate((el) => ({
-    top: el.getBoundingClientRect().top + window.scrollY,
-    travel: (el as HTMLElement).offsetHeight - (window.innerHeight - 64),
-  }));
-  const stops: Array<[number, string]> = [
-    [0.05, "01"],
-    [0.3, "02"],
-    [0.6, "03"],
-    [0.995, "04"],
-  ];
-  for (const [frac, idx] of stops) {
-    await page.evaluate((y) => window.scrollTo(0, y), box.top - 64 + frac * box.travel);
-    await expect(rail.getByRole("button", { name: new RegExp(`Chapter ${idx}`) })).toHaveAttribute(
-      "aria-current",
-      "step",
-    );
-  }
-  await expect(page.getByRole("link", { name: "Browse the 28 rules" })).toBeVisible();
-
-  // Chapter rail jumps back to the road chapter.
-  await rail.getByRole("button", { name: /Chapter 03/ }).click();
-  await expect(rail.getByRole("button", { name: /Chapter 03/ })).toHaveAttribute("aria-current", "step");
-});
-
-test("phones get the static journey instead of the pinned film", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/", { waitUntil: "networkidle" });
-  await expect(page.getByTestId("journey-film")).toBeHidden();
-  const stat = page.getByTestId("journey-static");
-  await expect(stat).toBeVisible();
-  await expect(stat.getByRole("heading", { name: "One shipment, checked at every stop." })).toBeVisible();
-});
-
-test("reduced motion shows the static journey on desktop", async ({ browser }) => {
-  const context = await browser.newContext({ reducedMotion: "reduce", viewport: { width: 1440, height: 900 } });
-  const page = await context.newPage();
-  await page.goto("/", { waitUntil: "networkidle" });
-  await expect(page.getByTestId("journey-film")).toBeHidden();
-  await expect(page.getByTestId("journey-static")).toBeVisible();
-  await context.close();
 });

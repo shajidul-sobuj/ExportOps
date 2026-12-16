@@ -170,8 +170,8 @@ export default function VideoHero() {
           )}
 
           {/* High-contrast institutional dark overlays (WCAG 1.4.3 >= 4.5:1 even on brightest frames) */}
-          <div className="absolute inset-0 bg-[#041412]/48" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#041412]/94 via-[#051a17]/80 to-[#041412]/42" />
+          <div className="absolute inset-0 bg-[#041412]/[0.48]" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#041412]/[0.94] via-[#051a17]/80 to-[#041412]/[0.42]" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#041412]/90 via-transparent to-[#041412]/40" />
         </div>
 
@@ -219,7 +219,7 @@ export default function VideoHero() {
                 {[
                   'No card needed',
                   'Never used for AI training',
-                  'Sample footage & workflow preview',
+                  'Human-confirmed before any check',
                 ].map((item) => (
                   <li key={item} className="inline-flex items-center gap-1.5">
                     <Check className="w-3.5 h-3.5 text-[#41B784] shrink-0" aria-hidden="true" />

@@ -1,20 +1,21 @@
-import React from 'react';
-import { BellRing, FileBadge2, Languages, Wallet } from 'lucide-react';
+import type React from 'react';
+import Link from 'next/link';
+import { ArrowRight, BellRing, FileCheck2, Landmark, Languages, ListChecks } from 'lucide-react';
 
-/** "Made for Bangladesh RMG" feature grid: বাংলা OCR, UD tracking, Dhaka-time alerts, local pricing. */
-export default function BangladeshBento() {
+/** Static capabilities bento: বাংলা Review Studio, BondIQ balances, Dhaka-time alerts, rules, Bank Pack. */
+export default function CapabilitiesBento() {
   return (
     <div className="grid grid-cols-1 md:grid-cols-6 gap-4 sm:gap-5">
-      {/* বাংলা OCR — the wide card */}
+      {/* Review Studio — the wide card */}
       <article className="reveal-on-scroll md:col-span-4 md:row-span-2 rounded-2xl border border-line bg-surface-1 p-6 sm:p-7 flex flex-col gap-6">
         <div className="space-y-2 max-w-md">
-          <Languages className="h-5 w-5 text-brand" />
+          <Languages className="h-5 w-5 text-brand" aria-hidden="true" />
           <h3 className="text-lg font-bold font-sans tracking-normal text-ink-1">
-            Reads <span className="font-bengali">বাংলা</span> as printed
+            Review Studio reads <span className="font-bengali leading-relaxed">বাংলা</span> as printed
           </h3>
           <p className="text-sm text-ink-2 leading-relaxed">
-            Stamped invoices and Bangla party names keep their exact Unicode script. Each value is
-            linked to a box on the scan so your team can check it in seconds.
+            Stamped invoices and Bangla party names keep their exact Unicode script. Every value sits
+            beside a box on its source page, and nothing is checked until a person confirms it.
           </p>
         </div>
         <div aria-hidden="true" className="relative mt-auto rounded-xl border border-line bg-surface-2/60 p-4 sm:p-5 overflow-hidden">
@@ -43,21 +44,28 @@ export default function BangladeshBento() {
       </article>
 
       <Feature
-        icon={FileBadge2}
-        title="BGMEA / BKMEA UD tracking"
-        body="BondIQ follows every UD and back-to-back LC, and warns before validity or quantity runs out."
+        icon={Landmark}
+        title="BondIQ: LC and UD balances"
+        body="Every LC keeps its balance, tolerance band and expiry countdown; BGMEA / BKMEA UDs and bonded fabric use are tracked shipment by shipment."
       />
       <Feature
         icon={BellRing}
-        title="09:00 Dhaka alerts"
-        body="A 09:00 Dhaka email digest and live in-app alerts for expiring LCs, late shipment dates and open errors (WhatsApp Cloud API ready)."
+        title="09:00 Asia/Dhaka digest"
+        body="A morning email and live in-app alerts before an LC expires, a latest shipment date passes or a UD runs short."
       />
       <Feature
-        className="md:col-span-6"
-        icon={Wallet}
-        title="Priced for local exporters"
-        body="Start with a free 30-day pilot. Pay monthly in BDT or USD by bank transfer, bKash or SSLCommerz, with seats for your whole commercial team."
-        wide
+        className="md:col-span-3"
+        icon={ListChecks}
+        title="R01–R28, in plain code"
+        body="Currency, amounts, dates, parties, quantities, cartons and weights. Each finding gives the reason and the fix."
+        href="/help#rules"
+        linkLabel="Browse the rule catalogue"
+      />
+      <Feature
+        className="md:col-span-3"
+        icon={FileCheck2}
+        title="A4 Bank Pack"
+        body="A clean submission summary with LC utilisation for your bank or C&F agent, once every error is cleared."
       />
     </div>
   );
@@ -68,26 +76,35 @@ function Feature({
   title,
   body,
   className = 'md:col-span-2',
-  wide = false,
+  href,
+  linkLabel,
 }: {
   icon: React.ComponentType<{ className?: string }>;
   title: string;
   body: string;
   className?: string;
-  wide?: boolean;
+  href?: string;
+  linkLabel?: string;
 }) {
   return (
     <article
-      className={`reveal-on-scroll rounded-2xl border border-line bg-surface-1 p-6 ${
-        wide ? 'flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6' : 'space-y-2'
-      } ${className}`}
+      className={`reveal-on-scroll rounded-2xl border border-line bg-surface-1 p-6 space-y-3 ${className}`}
     >
       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#D2E3AA]/55 text-[#165144] dark:bg-[#165144]/40 dark:text-[#D2E3AA]">
-        <Icon className="h-[18px] w-[18px]" />
+        <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
       </span>
       <div className="space-y-1.5">
         <h3 className="text-base font-bold font-display text-ink-1">{title}</h3>
         <p className="text-sm text-ink-2 leading-relaxed">{body}</p>
+        {href && linkLabel && (
+          <Link
+            href={href}
+            className="inline-flex items-center gap-1.5 pt-1 text-sm font-semibold text-[#165144] dark:text-[#41B784] hover:underline"
+          >
+            <span>{linkLabel}</span>
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        )}
       </div>
     </article>
   );
