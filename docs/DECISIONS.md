@@ -217,3 +217,10 @@ This pass supersedes the visual choices in the "Signature Brand System" section 
 - **Customer invoice route:** `/settings/invoices/[id]` reads only the active company through RLS. Platform admins asking for an invoice outside their company are redirected to the admin page.
   - Both routes render the shared `BillingInvoiceView`. It stays a white "paper" document in both themes because it is printed.
 - **Admin console:** links in the Billing table, Recent orders and the Shipments table point to the admin pages. Covered by `tests/admin-detail-pages.test.ts` and `tests/admin-detail-views.test.tsx`.
+
+## Landing content pass: show the product, link every rule (2026-12-16)
+- **Hero:** Inter semibold headline and a one-line description that names the five documents. The "Sample photo" caption is removed.
+- **Proof console:** the Read phase now fills a field-extraction panel instead of going blank. Rules show as queued rows, a three-cell quantity comparison carries the R13 result, and the LC bar only animates forward.
+- **Platform and security:** the steps (Upload, Confirm, Check, Submit) are icon cards. Review Studio is a product window: the source page with numbered boxes beside the confirmed or corrected fields. Security facts and the "Made for Bangladesh RMG" panel use lucide icon tiles.
+- **FAQ rule links:** each of R01–R28 links straight to `/help#Rxx`. The help page highlights the `:target` rule and gives each rule a "#" anchor. The FAQ JSON-LD is unchanged. Covered by `tests/faq-rule-links.test.tsx`.
+- **Final CTA and footer:** the final CTA reuses the hero pattern (photo, flat scrim, white primary button). The footer has a brand column with the newsletter, then Product, Resources and Company and legal columns.

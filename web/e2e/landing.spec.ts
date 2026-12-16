@@ -154,7 +154,6 @@ test("desktop photo hero: one eager photo, h1 over a dark overlay, one primary a
   await expect(photo).not.toHaveAttribute("loading", "lazy");
   await expect(photo).toHaveAttribute("width", /\d+/);
   await expect(photo).toHaveAttribute("height", /\d+/);
-  await expect(hero).toContainText("Sample photo");
 
   await expect(hero.getByRole("heading", { level: 1 })).toHaveText("Catch LC & document errors before the bank does.");
   await expect(hero.getByRole("link", { name: "Start free 30-day pilot" })).toHaveAttribute("href", "/signup");

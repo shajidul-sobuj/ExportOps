@@ -1,5 +1,21 @@
+import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowUpRight, Check, Database, Download, KeyRound, ShieldOff } from 'lucide-react';
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Banknote,
+  ChevronRight,
+  Database,
+  Download,
+  FileCheck2,
+  KeyRound,
+  Languages,
+  ListChecks,
+  ScanSearch,
+  ShieldOff,
+  Upload,
+  UserCheck,
+} from 'lucide-react';
 import FaqAccordion from '@/components/public/FaqAccordion';
 import PhotoHero from '@/components/public/landing/PhotoHero';
 import HeroCheckConsole from '@/components/public/landing/HeroCheckConsole';
@@ -15,10 +31,17 @@ import { SITE_CONFIG } from '@/lib/site-config';
  */
 
 const STEPS = [
-  { n: '01', title: 'Upload', body: 'Invoice, packing list, LC, B/L and UD as a PDF or a phone photo.' },
-  { n: '02', title: 'Confirm', body: 'Check each extracted value beside its source. Nothing is used until you do.' },
-  { n: '03', title: 'Check', body: 'The same documents always give the same result, with the reason and the fix.' },
-  { n: '04', title: 'Submit', body: 'Clear the findings at your desk, then hand the bank a clean pack.' },
+  { n: 1, icon: Upload, title: 'Upload', body: 'Invoice, packing list, LC, B/L and UD as a PDF or a phone photo.' },
+  { n: 2, icon: UserCheck, title: 'Confirm', body: 'Check each extracted value beside its source. Nothing is used until you do.' },
+  { n: 3, icon: ListChecks, title: 'Check', body: '28 rules give the same result every time, with the reason and the fix.' },
+  { n: 4, icon: FileCheck2, title: 'Submit', body: 'Clear the findings at your desk, then hand the bank a clean A4 pack.' },
+];
+
+const RMG_FIT = [
+  { icon: Languages, title: 'বাংলা as printed', body: 'Never translated or transliterated.', bengali: true },
+  { icon: Banknote, title: 'BDT and USD', body: 'Deadlines and alerts in Asia/Dhaka time.' },
+  { icon: ScanSearch, title: 'No guessing', body: 'Unreadable fields come back blank with a warning.' },
+  { icon: UserCheck, title: 'You stay in control', body: 'ExportOps prepares; your team files with the bank.' },
 ];
 
 const SECURITY_FACTS = [
@@ -75,15 +98,41 @@ export default function LandingPage() {
 
           <ol
             aria-label="How ExportOps works"
-            className="grid grid-cols-2 lg:grid-cols-4 gap-x-5 gap-y-6 border-t border-line pt-8"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-5"
           >
-            {STEPS.map((s) => (
-              <li key={s.n} className="space-y-1.5">
-                <p className="font-mono text-xs tabular-nums text-ink-3">{s.n}</p>
-                <h3 className="text-base font-semibold text-ink-1">{s.title}</h3>
-                <p className="text-sm text-ink-2 leading-relaxed">{s.body}</p>
-              </li>
-            ))}
+            {STEPS.map((s, i) => {
+              const Icon = s.icon;
+              return (
+                <li
+                  key={s.n}
+                  className="relative rounded-2xl border border-line bg-canvas p-5 flex gap-4 sm:block sm:space-y-4"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft/50 text-[#165144] dark:bg-[#165144]/40 dark:text-[#D2E3AA]">
+                      <Icon className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <span className="hidden sm:inline text-xs font-medium tabular-nums text-ink-3">
+                      Step {s.n} of {STEPS.length}
+                    </span>
+                  </div>
+                  <div className="space-y-1.5">
+                    <h3 className="text-base font-semibold text-ink-1">
+                      <span className="sm:hidden tabular-nums text-ink-3">{s.n}. </span>
+                      {s.title}
+                    </h3>
+                    <p className="text-sm text-ink-2 leading-relaxed">{s.body}</p>
+                  </div>
+                  {i < STEPS.length - 1 && (
+                    <span
+                      aria-hidden="true"
+                      className="hidden lg:flex absolute top-1/2 -right-[14px] z-10 h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-surface-1 text-ink-3"
+                    >
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </span>
+                  )}
+                </li>
+              );
+            })}
           </ol>
 
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-2xl border border-line bg-canvas px-5 py-4 sm:px-6">
@@ -137,10 +186,14 @@ export default function LandingPage() {
               {SECURITY_FACTS.map((sec) => {
                 const Icon = sec.icon;
                 return (
-                  <li key={sec.title} className="rounded-2xl border border-line bg-canvas p-5 space-y-2">
-                    <Icon className="w-4 h-4 text-[#165144] dark:text-[#41B784]" aria-hidden="true" />
-                    <h3 className="text-sm font-semibold text-ink-1">{sec.title}</h3>
-                    <p className="text-sm text-ink-2 leading-relaxed">{sec.desc}</p>
+                  <li key={sec.title} className="rounded-2xl border border-line bg-canvas p-5 flex gap-4">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft/50 text-[#165144] dark:bg-[#165144]/40 dark:text-[#D2E3AA]">
+                      <Icon className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <div className="space-y-1">
+                      <h3 className="text-base font-semibold text-ink-1">{sec.title}</h3>
+                      <p className="text-sm text-ink-2 leading-relaxed">{sec.desc}</p>
+                    </div>
                   </li>
                 );
               })}
@@ -157,23 +210,29 @@ export default function LandingPage() {
               className="absolute inset-0 h-full w-full object-cover"
             />
             <div className="absolute inset-0 bg-[#041412]/[0.72]" />
-            <div className="relative z-10 mt-auto p-6 sm:p-7 space-y-4">
-              <h3 className="text-lg font-bold text-white">Made for Bangladesh RMG</h3>
-              <ul className="space-y-2.5 text-sm text-white/90">
-                {[
-                  <>
-                    <span className="font-bengali leading-relaxed">বাংলা</span> kept exactly as
-                    printed, never translated
-                  </>,
-                  <>Amounts in BDT and USD, deadlines in Asia/Dhaka time</>,
-                  <>Unreadable fields come back blank with a warning, never guessed</>,
-                  <>You stay in control: ExportOps prepares, your team files</>,
-                ].map((item, i) => (
-                  <li key={i} className="flex gap-2.5">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#41B784]" aria-hidden="true" />
-                    <span>{item}</span>
-                  </li>
-                ))}
+            <div className="relative z-10 mt-auto w-full p-6 sm:p-8 space-y-6">
+              <h3 className="font-sans text-2xl font-semibold tracking-[-0.02em] text-white">
+                Made for Bangladesh RMG
+              </h3>
+              <ul className="space-y-5">
+                {RMG_FIT.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <li key={item.title} className="flex gap-3.5">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/20 bg-white/10 text-[#D2E3AA]">
+                        <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+                      </span>
+                      <div>
+                        <p
+                          className={`text-[15px] font-semibold text-white ${item.bengali ? 'font-bengali leading-relaxed' : ''}`}
+                        >
+                          {item.title}
+                        </p>
+                        <p className="text-sm text-white/80 leading-relaxed">{item.body}</p>
+                      </div>
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           </div>
@@ -213,40 +272,50 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* 7. Final call to action */}
-      <section className="dark-stage relative overflow-hidden bg-[#051d20] text-white py-20 sm:py-28">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
+      {/* 7. Final call to action: photo-led like the hero, one primary action */}
+      <section
+        aria-labelledby="final-cta-heading"
+        className="dark-stage relative isolate overflow-hidden bg-[#041412] text-white"
+      >
+        <Image
           src="/images/vessel-telemetry.jpg"
           alt=""
-          aria-hidden="true"
-          loading="lazy"
-          className="absolute inset-0 w-full h-full object-cover object-center opacity-50"
+          width={1600}
+          height={900}
+          sizes="100vw"
+          quality={70}
+          className="absolute inset-0 h-full w-full object-cover object-[50%_40%]"
         />
-        <div className="absolute inset-0 bg-[#041719]/80" />
+        <div aria-hidden="true" className="absolute inset-0 bg-[#041412]/[0.72]" />
 
-        <div className="relative z-10 max-w-2xl mx-auto px-4 sm:px-6 text-center space-y-5">
-          <h2 className="text-3xl sm:text-4xl font-bold font-display tracking-tight">
-            Ready for discrepancy-free bank submissions?
-          </h2>
-          <p className="text-sm sm:text-base text-white/80">
-            Launch your private workspace in two minutes, or explore everything in the Demo
-            Workspace first.
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-            <Link
-              href="/signup"
-              className="inline-flex items-center gap-2 rounded-xl bg-[#D2E3AA] hover:bg-white text-[#165144] font-bold text-sm h-11 px-5 transition-colors"
+        <div className={`relative ${CONTAINER} py-20 sm:py-28 lg:py-32`}>
+          <div className="max-w-2xl space-y-5">
+            <h2
+              id="final-cta-heading"
+              className="font-sans text-3xl sm:text-5xl font-semibold tracking-[-0.035em] leading-[1.06] text-white text-balance"
             >
-              <span>Start free 30-day pilot</span>
-              <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
-            </Link>
-            <Link
-              href="/login"
-              className="inline-flex items-center gap-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/25 text-white font-medium text-sm h-11 px-5 transition-colors"
-            >
-              <span>Open Demo Workspace</span>
-            </Link>
+              Send your next shipment to the bank with nothing to fix.
+            </h2>
+            <p className="text-base sm:text-lg text-white/90 leading-relaxed max-w-xl">
+              Start a private workspace in two minutes and run your next LC through all 28 checks,
+              free for 30 days.
+            </p>
+            <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 pt-2">
+              <Link
+                href="/signup"
+                className="inline-flex w-full sm:w-auto justify-center items-center gap-2 rounded-xl bg-white hover:bg-[#D2E3AA] text-[#165144] font-semibold text-sm h-12 px-6 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D2E3AA] focus-visible:ring-offset-2 focus-visible:ring-offset-[#041412]"
+              >
+                <span>Start free 30-day pilot</span>
+                <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
+              </Link>
+              <Link
+                href="/login"
+                className="inline-flex items-center justify-center sm:justify-start gap-1.5 min-h-11 text-sm font-medium text-white/90 underline-offset-4 hover:underline hover:text-white"
+              >
+                <span>Open Demo Workspace</span>
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </Link>
+            </div>
           </div>
         </div>
       </section>

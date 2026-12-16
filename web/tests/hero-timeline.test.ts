@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   HERO_DOCS,
+  HERO_FIELDS,
   HERO_PHASES,
   HERO_RULES,
   HERO_TIMELINE,
@@ -67,5 +68,24 @@ describe('landing hero timeline', () => {
 
   it('maps the loop tail to the last phase', () => {
     expect(heroPhaseIndex(HERO_TIMELINE.loop)).toBe(3);
+  });
+
+  it('reveals extracted fields for the document being read, then none once reading ends', () => {
+    expect(HERO_FIELDS).toHaveLength(HERO_DOCS.length);
+    const a = heroFrame(0);
+    expect([a.activeDoc, a.fieldsShown]).toEqual([0, 2]);
+    const b = heroFrame(1);
+    expect([b.activeDoc, b.fieldsShown]).toEqual([0, 4]);
+    const c = heroFrame(5);
+    expect([c.activeDoc, c.fieldsShown]).toEqual([2, 4]);
+    expect(heroFrame(HERO_TIMELINE.rulesStart).activeDoc).toBe(-1);
+    HERO_FIELDS.forEach((f) => expect(f).toHaveLength(4));
+  });
+
+  it('tracks the quantity comparison from pending to mismatch to matched', () => {
+    expect(heroFrame(0).qty).toBe('pending');
+    expect(heroFrame(HERO_TIMELINE.rulesStart).qty).toBe('comparing');
+    expect(heroFrame(HERO_TIMELINE.errorStep).qty).toBe('mismatch');
+    expect(heroFrame(HERO_TIMELINE.end).qty).toBe('matched');
   });
 });

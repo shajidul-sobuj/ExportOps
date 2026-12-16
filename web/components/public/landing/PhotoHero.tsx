@@ -6,7 +6,7 @@ import { ArrowDown, ArrowUpRight } from 'lucide-react';
  * Photo-led landing hero.
  * - Desktop (md+): one full-bleed photo under a flat dark scrim; white copy sits in the lower part. The hero is shorter than the viewport so the next heading peeks in.
  * - Phone: photo on top (16:10, no text over it), copy and a full-width primary button below.
- * The photo is decorative (alt=""): the h1 carries the meaning. It is a sample photo, so it says so.
+ * The photo is decorative (alt=""): the h1 carries the meaning.
  * Contrast of the copy against the photo is asserted in e2e/landing.spec.ts — re-run it when the
  * photo changes.
  */
@@ -39,15 +39,14 @@ export default function PhotoHero() {
 
           <h1
             id="hero-heading"
-            className="text-[2rem] sm:text-5xl lg:text-[3.5rem] font-bold font-display tracking-[-0.03em] leading-[1.08] text-white"
+            className="font-sans text-[2.125rem] sm:text-5xl lg:text-[3.75rem] font-semibold tracking-[-0.035em] leading-[1.04] text-white text-balance"
           >
             Catch LC &amp; document errors before the bank does.
           </h1>
 
           <p className="text-[0.9375rem] sm:text-lg text-white/90 max-w-xl leading-relaxed">
-            ExportOps reads your Invoice, Packing List, LC, B/L and UD in English and{' '}
-            <span className="font-bengali leading-relaxed">বাংলা</span>, then runs 28 checks so the
-            bank finds nothing to reject.
+            Cross-check your invoice, packing list, LC, B/L and UD against 28 bank rules, in English
+            or <span className="font-bengali leading-relaxed">বাংলা</span>, before you submit.
           </p>
 
           <div className="flex flex-col md:flex-row md:items-center gap-4 md:gap-6 pt-1">
@@ -68,9 +67,6 @@ export default function PhotoHero() {
           </div>
         </div>
 
-        <p className="mt-6 text-[11px] text-white/70 md:absolute md:right-8 md:bottom-4 md:mt-0">
-          Sample photo: container terminal
-        </p>
       </div>
     </section>
   );

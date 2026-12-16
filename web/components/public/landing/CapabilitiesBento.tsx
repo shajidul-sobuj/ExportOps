@@ -6,40 +6,69 @@ import { ArrowRight, BellRing, FileCheck2, Landmark, Languages, ListChecks } fro
 export default function CapabilitiesBento() {
   return (
     <div className="grid grid-cols-1 md:grid-cols-6 gap-4 sm:gap-5">
-      {/* Review Studio — the wide card */}
+      {/* Review Studio — the wide card: a static window showing how review actually works */}
       <article className="md:col-span-4 md:row-span-2 rounded-2xl border border-line bg-surface-1 p-6 sm:p-7 flex flex-col gap-6">
-        <div className="space-y-2 max-w-md">
+        <div className="space-y-2 max-w-lg">
           <Languages className="h-5 w-5 text-[#165144] dark:text-[#41B784]" aria-hidden="true" />
           <h3 className="text-lg font-bold font-display text-ink-1">
-            Review Studio reads <span className="font-bengali leading-relaxed">বাংলা</span> as printed
+            Review Studio: every value beside its source
           </h3>
           <p className="text-sm text-ink-2 leading-relaxed">
-            Stamped invoices and Bangla party names keep their exact Unicode script. Every value sits
-            beside a box on its source page, and nothing is checked until a person confirms it.
+            ExportOps reads the page and drafts each field. Your coordinator checks it against the
+            highlighted box, corrects it if needed and confirms. Only then do the rules run.{' '}
+            <span className="font-bengali leading-relaxed">বাংলা</span> names stay exactly as printed.
           </p>
         </div>
-        <div aria-hidden="true" className="relative mt-auto rounded-xl border border-line bg-surface-2/60 p-4 sm:p-5 overflow-hidden">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="relative rounded-lg border border-line bg-surface-1 p-4 space-y-2.5 overflow-hidden">
-              <p className="-mx-1.5 rounded border-2 border-[#165144] dark:border-[#41B784] px-1.5 py-0.5 font-bengali leading-relaxed text-sm text-ink-1">
-                মেসার্স রহমান অ্যাপারেলস লিঃ
-              </p>
-              <p className="font-bengali leading-relaxed text-xs text-ink-2">আশুলিয়া, সাভার, ঢাকা-১৩৪৯</p>
-              <div className="h-1.5 w-3/4 rounded bg-line" />
-              <div className="h-1.5 w-1/2 rounded bg-line" />
+
+        <figure
+          aria-label="Example: a commercial invoice in Review Studio with four extracted fields, three confirmed and one corrected, and rule R07 passing."
+          className="mt-auto overflow-hidden rounded-xl border border-line bg-canvas"
+        >
+          <div aria-hidden="true" className="flex items-center justify-between gap-3 border-b border-line bg-surface-2 px-4 py-2.5 text-xs">
+            <span className="font-medium text-ink-1">Commercial Invoice · RA/EXP/2026/118</span>
+            <span className="tabular-nums text-ink-3">Page 1 of 2</span>
+          </div>
+          <div aria-hidden="true" className="grid grid-cols-1 sm:grid-cols-5">
+            {/* Source page with numbered boxes */}
+            <div className="sm:col-span-2 border-b sm:border-b-0 sm:border-r border-line p-4">
+              <div className="space-y-2.5 rounded-lg border border-line bg-surface-1 p-3.5">
+                <p className="relative rounded border-2 border-[#165144] dark:border-[#41B784] px-1.5 py-0.5 font-bengali leading-relaxed text-sm text-ink-1">
+                  মেসার্স রহমান অ্যাপারেলস লিঃ
+                  <Marker n={1} />
+                </p>
+                <p className="font-bengali leading-relaxed text-xs text-ink-3">আশুলিয়া, সাভার, ঢাকা-১৩৪৯</p>
+                <p className="relative rounded border border-line-strong px-1.5 py-0.5 font-mono text-xs text-ink-2">
+                  Inv. RA/EXP/2026/118
+                  <Marker n={2} />
+                </p>
+                <div className="h-1.5 w-3/4 rounded bg-line" />
+                <p className="relative rounded border-2 border-[#8a5c00] dark:border-[#EFC352] px-1.5 py-0.5 font-mono text-xs tabular-nums text-ink-1">
+                  Qty 12,040 pcs
+                  <Marker n={3} tone="warn" />
+                </p>
+                <div className="h-1.5 w-1/2 rounded bg-line" />
+                <p className="relative rounded border border-line-strong px-1.5 py-0.5 font-mono text-xs tabular-nums text-ink-2">
+                  USD 117,992.00
+                  <Marker n={4} />
+                </p>
+              </div>
             </div>
-            <dl className="space-y-2 text-xs">
-              <div className="rounded-lg border border-[#165144] dark:border-[#41B784] bg-brand-soft/30 px-3 py-2">
-                <dt className="text-[11px] text-ink-3">Seller</dt>
-                <dd className="font-bengali leading-relaxed text-ink-1">মেসার্স রহমান অ্যাপারেলস লিঃ</dd>
-              </div>
-              <div className="rounded-lg border border-line bg-surface-1 px-3 py-2">
-                <dt className="text-[11px] text-ink-3">Matched to LC beneficiary</dt>
-                <dd className="text-ink-1">Rahman Apparels Ltd. · R07 pass</dd>
-              </div>
+
+            {/* Extracted fields with review state */}
+            <dl className="sm:col-span-3 divide-y divide-line text-xs">
+              <Field n={1} label="Seller" value="মেসার্স রহমান অ্যাপারেলস লিঃ" bengali state="Confirmed" />
+              <Field n={2} label="Invoice no." value="RA/EXP/2026/118" mono state="Confirmed" />
+              <Field n={3} label="Quantity" value="12,040 pcs" mono state="Corrected" note="AI read 12,400 · fixed by reviewer" />
+              <Field n={4} label="Amount" value="USD 117,992.00" mono state="Confirmed" />
             </dl>
           </div>
-        </div>
+          <div aria-hidden="true" className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-surface-2 px-4 py-2.5 text-xs">
+            <span className="tabular-nums text-ink-2">4 of 4 fields confirmed</span>
+            <span className="inline-flex items-center gap-1.5 font-medium text-ok">
+              <span className="font-mono">R07</span> Seller matches LC beneficiary · Pass
+            </span>
+          </div>
+        </figure>
       </article>
 
       <Feature
@@ -104,5 +133,62 @@ function Feature({
         )}
       </div>
     </article>
+  );
+}
+
+function Marker({ n, tone = 'brand' }: { n: number; tone?: 'brand' | 'warn' }) {
+  return (
+    <span
+      className={`absolute -right-2 -top-2 flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-semibold tabular-nums ${
+        tone === 'warn'
+          ? 'bg-[#8a5c00] text-white dark:bg-[#EFC352] dark:text-[#0B1612]'
+          : 'bg-[#165144] text-white dark:bg-[#41B784] dark:text-[#0B1612]'
+      }`}
+    >
+      {n}
+    </span>
+  );
+}
+
+function Field({
+  n,
+  label,
+  value,
+  state,
+  note,
+  bengali = false,
+  mono = false,
+}: {
+  n: number;
+  label: string;
+  value: string;
+  state: 'Confirmed' | 'Corrected';
+  note?: string;
+  bengali?: boolean;
+  mono?: boolean;
+}) {
+  return (
+    <div className="flex items-start justify-between gap-3 px-4 py-3">
+      <div className="min-w-0 space-y-0.5">
+        <dt className="text-[11px] text-ink-3">
+          <span className="tabular-nums">{n}.</span> {label}
+        </dt>
+        <dd
+          className={`text-sm text-ink-1 ${bengali ? 'font-bengali leading-relaxed' : ''} ${mono ? 'font-mono tabular-nums' : ''}`}
+        >
+          {value}
+        </dd>
+        {note && <p className="text-[11px] text-ink-3">{note}</p>}
+      </div>
+      <span
+        className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-medium ${
+          state === 'Corrected'
+            ? 'border-warn/30 bg-warn/10 text-warn'
+            : 'border-ok/30 bg-ok/10 text-ok'
+        }`}
+      >
+        {state}
+      </span>
+    </div>
   );
 }

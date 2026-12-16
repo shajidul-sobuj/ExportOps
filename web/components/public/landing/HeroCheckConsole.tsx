@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { useHydratedReducedMotion } from '@/lib/hooks/use-hydrated-reduced-motion';
 import {
   AlertTriangle,
@@ -16,6 +16,7 @@ import {
 import { cn } from '@/lib/utils';
 import {
   HERO_DOCS,
+  HERO_FIELDS,
   HERO_PHASES,
   HERO_RULES,
   HERO_TIMELINE,
@@ -91,6 +92,11 @@ export default function HeroCheckConsole() {
     }
   };
 
+  // Bars and chips only tween while the story moves forward; the loop restart snaps back.
+  const animated = frame.phase !== 'reading';
+  const readingDoc = frame.activeDoc >= 0 ? HERO_DOCS[frame.activeDoc] : null;
+  const invoiceQty = frame.fixed ? '12,040' : '12,400';
+
   return (
     <div
       ref={ref}
@@ -101,189 +107,219 @@ export default function HeroCheckConsole() {
         role="img"
         aria-label="Animated preview: ExportOps reads five export documents, runs the rule checks, flags a quantity mismatch between invoice and packing list, and marks the Bank Pack ready once it is fixed."
       >
-      {/* Workspace header */}
-      <div aria-hidden="true" className="flex items-center justify-between gap-3 border-b border-line bg-surface-2 px-4 py-2.5">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-[#165144] text-white dark:bg-[#41B784] dark:text-[#0B1612]">
-            <Ship className="h-3 w-3" />
-          </span>
-          <span className="truncate font-mono text-[11px] font-semibold tabular-nums text-ink-1">
-            SHIP-2026-0412
-          </span>
-          <span className="h-3 w-px shrink-0 bg-line-strong" />
-          <span className="truncate font-mono text-[11px] tabular-nums text-ink-3">LC-2026-0457</span>
-        </div>
-        <StatusChip phase={frame.phase} />
-      </div>
-
-      <div aria-hidden="true" className="grid grid-cols-1 sm:grid-cols-12">
-        {/* Documents */}
-        <div className="sm:col-span-5 border-b sm:border-b-0 sm:border-r border-line p-4 space-y-2">
-          <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-3">
-            <span>Documents</span>
-            <span className="font-mono tabular-nums normal-case tracking-normal">
-              {frame.docsDone}/{HERO_DOCS.length}
+        {/* Window header */}
+        <div aria-hidden="true" className="flex items-center justify-between gap-3 border-b border-line bg-surface-2 px-4 py-2.5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-[#165144] text-white dark:bg-[#41B784] dark:text-[#0B1612]">
+              <Ship className="h-3 w-3" />
             </span>
+            <span className="truncate font-mono text-[11px] font-semibold tabular-nums text-ink-1">SHIP-2026-0412</span>
+            <span className="h-3 w-px shrink-0 bg-line-strong" />
+            <span className="truncate font-mono text-[11px] tabular-nums text-ink-3">LC-2026-0457</span>
           </div>
-          <ul className="space-y-1.5">
-            {HERO_DOCS.map((doc, i) => {
-              const state = frame.docState[i];
-              return (
-                <li
-                  key={doc.code}
-                  className={cn(
-                    'relative overflow-hidden flex items-center gap-2.5 rounded-lg border px-2.5 py-2 transition-colors duration-300',
-                    state === 'reading'
-                      ? 'border-brand/50 bg-brand-soft/30'
-                      : 'border-line bg-surface-2/60',
-                  )}
-                >
-                  <span
-                    className={cn(
-                      'flex h-7 w-7 shrink-0 items-center justify-center rounded-md font-mono text-[10px] font-bold',
-                      state === 'queued'
-                        ? 'bg-surface-1 text-ink-3 border border-line'
-                        : 'bg-[#165144] text-white dark:bg-[#41B784] dark:text-[#0B1612]',
-                    )}
-                  >
-                    {doc.code}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-xs font-medium text-ink-1">{doc.name}</span>
-                    <span className="block text-[11px] text-ink-3 tabular-nums">
-                      {state === 'done'
-                        ? `${doc.fields} fields`
-                        : state === 'reading'
-                          ? 'Reading…'
-                          : 'Queued'}
-                    </span>
-                  </span>
-                  {state === 'done' ? (
-                    <CheckCircle2 className="h-4 w-4 shrink-0 text-ok" />
-                  ) : state === 'reading' ? (
-                    <ScanLine className="h-4 w-4 shrink-0 text-brand" />
-                  ) : (
-                    <FileText className="h-4 w-4 shrink-0 text-ink-3" />
-                  )}
-                  {state === 'reading' && (
-                    <span className="pointer-events-none absolute inset-x-0 top-0 h-1/4 bg-brand/10 animate-scan-sweep" />
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-          <div className="flex min-h-7 flex-wrap items-center gap-x-2 gap-y-1 pt-1">
-            <span className="text-[11px] text-ink-3">Applicant</span>
-            {frame.docState[0] !== 'queued' ? (
-              <>
-                <span
-                  lang="bn"
-                  className="rounded-md border border-line bg-surface-1 px-2 py-0.5 font-bengali text-xs leading-relaxed text-ink-1"
-                >
-                  মেসার্স রহমান অ্যাপারেলস
-                </span>
-                <span className="text-[11px] text-ink-3">as printed</span>
-              </>
-            ) : (
-              <span className="h-6 w-40 rounded-md bg-line" />
-            )}
-          </div>
+          <StatusChip phase={frame.phase} />
         </div>
 
-        {/* Rule feed */}
-        <div className="sm:col-span-7 p-4 flex flex-col gap-3">
-          <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-3">
-            <span>Rule checks</span>
-            <span className="font-mono tabular-nums normal-case tracking-normal">
-              {frame.rulesShown} of 28 shown
-            </span>
-          </div>
-          <ul className="min-h-[244px] space-y-1.5">
-            <AnimatePresence initial={false}>
-              {HERO_RULES.slice(0, frame.rulesShown).map((rule) => {
-                const failing = rule.fails && !frame.fixed;
-                const resolved = rule.fails && frame.fixed;
+        <div aria-hidden="true" className="grid grid-cols-1 sm:grid-cols-12">
+          {/* Documents */}
+          <div className="flex flex-col gap-2 border-b border-line p-4 sm:col-span-5 sm:border-b-0 sm:border-r">
+            <PanelHeader title="Documents" meta={`${frame.docsDone}/${HERO_DOCS.length} read`} />
+            <ul className="space-y-1.5">
+              {HERO_DOCS.map((doc, i) => {
+                const state = frame.docState[i];
                 return (
-                  <motion.li
-                    key={rule.id}
-                    layout={!reduceMotion}
-                    initial={reduceMotion ? false : { opacity: 0, x: 12 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+                  <li
+                    key={doc.code}
                     className={cn(
-                      'rounded-lg border px-2.5 py-1.5 transition-colors duration-300',
-                      failing ? 'border-err-solid/40 bg-err-solid/10' : 'border-line bg-surface-2/60',
+                      'relative flex items-center gap-2.5 overflow-hidden rounded-lg border px-2.5 py-2',
+                      animated && 'transition-colors duration-300',
+                      state === 'reading' ? 'border-brand/50 bg-brand-soft/30' : 'border-line bg-surface-2/60',
                     )}
                   >
-                    <div className="flex items-center gap-2.5">
-                      <span className="w-8 shrink-0 font-mono text-[11px] font-semibold text-brand">
-                        {rule.id}
-                      </span>
-                      <span className="min-w-0 flex-1 truncate text-xs text-ink-1">{rule.title}</span>
-                      {failing ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-err-solid/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-err">
-                          <AlertTriangle className="h-3 w-3" /> Error
-                        </span>
-                      ) : resolved ? (
-                        <span className="rounded-full bg-ok-solid/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-ok">
-                          Fixed
-                        </span>
-                      ) : (
-                        <span className="rounded-full bg-surface-1 border border-line px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-ink-2">
-                          Pass
-                        </span>
+                    <span
+                      className={cn(
+                        'flex h-7 w-7 shrink-0 items-center justify-center rounded-md font-mono text-[10px] font-bold',
+                        state === 'queued'
+                          ? 'border border-line bg-surface-1 text-ink-3'
+                          : 'bg-[#165144] text-white dark:bg-[#41B784] dark:text-[#0B1612]',
                       )}
-                    </div>
-                    {rule.fails && (
-                      <div className="mt-1 pl-[42px] text-[11px] text-ink-2 tabular-nums">
-                        {frame.fixed ? (
-                          <span>Invoice corrected to 12,040 pcs · matches packing list</span>
-                        ) : (
-                          <span>
-                            Invoice <span className="font-mono font-semibold text-err">12,400</span> pcs ·
-                            packing list <span className="font-mono font-semibold">12,040</span> pcs
-                          </span>
-                        )}
-                      </div>
+                    >
+                      {doc.code}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-xs font-medium text-ink-1">{doc.name}</span>
+                      <span className="block text-[11px] tabular-nums text-ink-3">
+                        {state === 'done' ? `${doc.fields} fields` : state === 'reading' ? 'Reading…' : 'Queued'}
+                      </span>
+                    </span>
+                    {state === 'done' ? (
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-ok" />
+                    ) : state === 'reading' ? (
+                      <ScanLine className="h-4 w-4 shrink-0 text-brand" />
+                    ) : (
+                      <FileText className="h-4 w-4 shrink-0 text-ink-3" />
                     )}
-                  </motion.li>
+                    {state === 'reading' && (
+                      <span className="pointer-events-none absolute inset-x-0 top-0 h-1/4 bg-brand/10 animate-scan-sweep" />
+                    )}
+                  </li>
                 );
               })}
-            </AnimatePresence>
-          </ul>
-
-          {/* LC headroom and Bank Pack */}
-          <div className="mt-auto rounded-xl border border-line bg-surface-2/60 p-3 space-y-2">
-            <div className="flex items-center justify-between text-[11px] text-ink-2">
-              <span>LC utilisation</span>
-              <span className="font-mono tabular-nums text-ink-1">
-                {frame.lcUsed.toLocaleString('en-US')} / 126,000 USD
+            </ul>
+            <div className="mt-auto flex min-h-7 flex-wrap items-center gap-x-2 gap-y-1 pt-1">
+              <span className="text-[11px] text-ink-3">Applicant</span>
+              <span
+                lang="bn"
+                className={cn(
+                  'rounded-md border border-line bg-surface-1 px-2 py-0.5 font-bengali text-xs leading-relaxed text-ink-1',
+                  frame.docState[2] === 'queued' && 'text-ink-3',
+                )}
+              >
+                {frame.docState[2] === 'queued' ? '—' : 'মেসার্স রহমান অ্যাপারেলস'}
               </span>
+              {frame.docState[2] !== 'queued' && <span className="text-[11px] text-ink-3">as printed</span>}
             </div>
-            <div className="h-1.5 rounded-full bg-line overflow-hidden">
-              <div
-                className="h-full rounded-full bg-[#165144] dark:bg-[#41B784] transition-[width] duration-700 ease-out"
-                style={{ width: `${(frame.lcUsed / 126000) * 100}%` }}
-              />
-            </div>
+          </div>
+
+          {/* Extraction / rule feed */}
+          <div className="flex flex-col gap-3 p-4 sm:col-span-7">
+            {readingDoc ? (
+              <>
+                <PanelHeader title={`Reading · ${readingDoc.name}`} meta={`${frame.fieldsShown}/4 fields`} />
+                <ul className="flex min-h-[290px] flex-col divide-y divide-line rounded-lg border border-line bg-surface-2/60">
+                  {HERO_FIELDS[frame.activeDoc].map((f, i) => (
+                    <li key={`${readingDoc.code}-${f.label}`} className="flex flex-1 items-center justify-between gap-3 px-3 py-2">
+                      <span className="text-xs text-ink-3">{f.label}</span>
+                      {i < frame.fieldsShown ? (
+                        <motion.span
+                          initial={reduceMotion ? false : { opacity: 0, y: 3 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                          className={cn(
+                            'truncate text-right text-xs font-medium text-ink-1 tabular-nums',
+                            f.mono && 'font-mono',
+                          )}
+                        >
+                          {f.value}
+                        </motion.span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-[11px] text-ink-3">
+                          <ScanLine className="h-3 w-3" /> Reading
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : (
+              <>
+                <PanelHeader title="Rule checks" meta={`${frame.rulesShown} of ${HERO_RULES.length} run`} />
+                <ul className="space-y-1.5 sm:min-h-[290px]">
+                  {HERO_RULES.map((rule, ri) => {
+                    if (ri >= frame.rulesShown) {
+                      return (
+                        <li
+                          key={rule.id}
+                          className="flex items-center gap-2.5 rounded-lg border border-dashed border-line px-2.5 py-2"
+                        >
+                          <span className="w-8 shrink-0 font-mono text-[11px] font-semibold text-ink-3">{rule.id}</span>
+                          <span className="min-w-0 flex-1 truncate text-xs text-ink-3">{rule.title}</span>
+                          <span className="text-[10px] font-semibold uppercase tracking-wider text-ink-3">Queued</span>
+                        </li>
+                      );
+                    }
+                    const failing = rule.fails && !frame.fixed;
+                    const resolved = rule.fails && frame.fixed;
+                    return (
+                      <motion.li
+                        key={`${rule.id}-run`}
+                        initial={reduceMotion ? false : { opacity: 0.4 }}
+                        animate={{ opacity: 1 }}
+                        transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+                        className={cn(
+                          'flex items-center gap-2.5 rounded-lg border px-2.5 py-2 transition-colors duration-300',
+                          failing ? 'border-err-solid/40 bg-err-solid/10' : 'border-line bg-surface-2/60',
+                        )}
+                      >
+                        <span className="w-8 shrink-0 font-mono text-[11px] font-semibold text-brand">{rule.id}</span>
+                        <span className="min-w-0 flex-1 truncate text-xs text-ink-1">{rule.title}</span>
+                        {failing ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-err-solid/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-err">
+                            <AlertTriangle className="h-3 w-3" /> Error
+                          </span>
+                        ) : resolved ? (
+                          <span className="rounded-full bg-ok-solid/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-ok">
+                            Fixed
+                          </span>
+                        ) : (
+                          <span className="rounded-full border border-line bg-surface-1 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-ink-2">
+                            Pass
+                          </span>
+                        )}
+                      </motion.li>
+                    );
+                  })}
+                </ul>
+              </>
+            )}
+
+            {/* Quantity comparison: invoice vs packing list */}
             <div
               className={cn(
-                'flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors duration-500',
-                frame.packReady
-                  ? 'bg-[#165144] text-white dark:bg-[#41B784] dark:text-[#0B1612]'
-                  : 'bg-surface-1 border border-line text-ink-3',
+                'grid grid-cols-3 gap-px overflow-hidden rounded-xl border bg-line text-xs',
+                frame.qty === 'mismatch' ? 'border-err-solid/50' : 'border-line',
               )}
             >
-              <span className="inline-flex items-center gap-1.5">
-                <FileDown className="h-3.5 w-3.5" />
-                Bank Pack · A4 PDF
-              </span>
-              <span className="font-mono text-[11px]">{frame.packReady ? 'Ready' : 'Waiting'}</span>
+              <QtyCell label="Invoice qty" value={frame.docState[0] === 'done' ? invoiceQty : '—'} tone={frame.qty === 'mismatch' ? 'err' : 'ink'} />
+              <QtyCell label="Packing list qty" value={frame.docState[1] === 'done' ? '12,040' : '—'} tone="ink" />
+              <QtyCell
+                label="R13"
+                value={
+                  frame.qty === 'mismatch'
+                    ? '360 pcs off'
+                    : frame.qty === 'matched'
+                      ? 'Match'
+                      : frame.qty === 'comparing'
+                        ? 'Comparing'
+                        : 'Waiting'
+                }
+                tone={frame.qty === 'mismatch' ? 'err' : frame.qty === 'matched' ? 'ok' : 'mute'}
+              />
+            </div>
+
+            {/* LC headroom and Bank Pack */}
+            <div className="space-y-2 rounded-xl border border-line bg-surface-2/60 p-3">
+              <div className="flex items-center justify-between text-[11px] text-ink-2">
+                <span>LC utilisation</span>
+                <span className="font-mono tabular-nums text-ink-1">{frame.lcUsed.toLocaleString('en-US')} / 126,000 USD</span>
+              </div>
+              <div className="h-1.5 overflow-hidden rounded-full bg-line">
+                <div
+                  className={cn(
+                    'h-full w-full origin-left rounded-full bg-[#165144] dark:bg-[#41B784]',
+                    animated && 'transition-transform duration-700 ease-out',
+                  )}
+                  style={{ transform: `scaleX(${frame.lcUsed / 126000})` }}
+                />
+              </div>
+              <div
+                className={cn(
+                  'flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-xs font-semibold',
+                  animated && 'transition-colors duration-500',
+                  frame.packReady
+                    ? 'bg-[#165144] text-white dark:bg-[#41B784] dark:text-[#0B1612]'
+                    : 'border border-line bg-surface-1 text-ink-3',
+                )}
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <FileDown className="h-3.5 w-3.5" />
+                  Bank Pack · A4 PDF
+                </span>
+                <span className="font-mono text-[11px]">{frame.packReady ? 'Ready' : 'Waiting'}</span>
+              </div>
             </div>
           </div>
         </div>
-      </div>
       </div>
 
       {/* Phase controls */}
@@ -320,6 +356,31 @@ export default function HeroCheckConsole() {
             {paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
           </button>
         )}
+      </div>
+    </div>
+  );
+}
+
+function PanelHeader({ title, meta }: { title: string; meta: string }) {
+  return (
+    <div className="flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-3">
+      <span className="truncate">{title}</span>
+      <span className="shrink-0 font-mono normal-case tracking-normal tabular-nums">{meta}</span>
+    </div>
+  );
+}
+
+function QtyCell({ label, value, tone }: { label: string; value: string; tone: 'ink' | 'err' | 'ok' | 'mute' }) {
+  return (
+    <div className="min-w-0 bg-surface-2 px-2.5 py-2">
+      <div className="truncate text-[10px] uppercase tracking-wider text-ink-3">{label}</div>
+      <div
+        className={cn(
+          'mt-0.5 truncate font-mono text-xs font-semibold tabular-nums',
+          tone === 'err' ? 'text-err' : tone === 'ok' ? 'text-ok' : tone === 'mute' ? 'text-ink-3' : 'text-ink-1',
+        )}
+      >
+        {value}
       </div>
     </div>
   );

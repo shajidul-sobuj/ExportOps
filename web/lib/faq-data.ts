@@ -1,3 +1,5 @@
+import { RULE_IDS } from '@/lib/discrepancies/rule-catalogue';
+
 export interface FaqRelatedLink {
   href: string;
   label: string;
@@ -12,6 +14,11 @@ export interface FaqItem {
   question: string;
   answer: string;
   relatedLink?: FaqRelatedLink;
+  /**
+   * Rule IDs (R01–R28) rendered as direct `/help#Rxx` links inside the answer.
+   * UI-only: never included in the FAQPage JSON-LD.
+   */
+  relatedRules?: readonly string[];
 }
 
 export const LANDING_FAQS: readonly FaqItem[] = [
@@ -24,6 +31,7 @@ export const LANDING_FAQS: readonly FaqItem[] = [
       href: '/help#rules',
       label: 'Browse all 28 compliance rules (R01–R28)',
     },
+    relatedRules: RULE_IDS,
   },
   {
     id: 'ocr-bengali',
@@ -88,6 +96,11 @@ export interface FaqJsonLd {
       text: string;
     };
   }[];
+}
+
+/** Help Center deep link for one compliance rule (each rule is `<li id="R13">` on /help). */
+export function ruleHelpHref(ruleId: string): string {
+  return `/help#${ruleId}`;
 }
 
 /**

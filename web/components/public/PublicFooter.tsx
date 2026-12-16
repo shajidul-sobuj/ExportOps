@@ -15,124 +15,91 @@ export default function PublicFooter({
 }: PublicFooterProps) {
   const senderInfo = `${SITE_CONFIG.legalName ?? 'ExportOps'}, ${SITE_CONFIG.registeredAddress ?? 'Dhaka, Bangladesh'}`;
 
+  const columns: Array<{ label: string; links: Array<{ href: string; label: string }> }> = [
+    {
+      label: 'Product',
+      links: [
+        { href: '/#how-it-works', label: 'How it works' },
+        { href: '/#platform', label: 'Workspace' },
+        { href: '/#security', label: 'Security' },
+        { href: '/pricing', label: 'Pricing & Plans' },
+        { href: '/#faq', label: 'FAQ' },
+      ],
+    },
+    {
+      label: 'Resources',
+      links: [
+        { href: '/help', label: 'Help Center & Guides' },
+        { href: '/help#rules', label: 'Rule catalogue R01–R28' },
+        { href: '/site-map', label: 'Sitemap' },
+        isAuthenticated
+          ? { href: dashboardHref, label: 'Return to Dashboard' }
+          : { href: '/login', label: 'Sign in' },
+      ],
+    },
+    {
+      label: 'Company and legal',
+      links: [
+        { href: '/terms', label: 'Terms of Service' },
+        { href: '/privacy', label: 'Privacy Policy' },
+        { href: '/newsletter/unsubscribe', label: 'Unsubscribe' },
+      ],
+    },
+  ];
+
   return (
-    <footer className="border-t border-line bg-surface-1 overflow-hidden">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-10 grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-10 text-xs text-ink-3">
-        {/* Left column (wider): Brand + Email Sign-Up */}
-        <div className="md:col-span-6 space-y-5">
-          <BrandLogo size="sm" />
+    <footer className="border-t border-line bg-surface-1">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-12 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10">
+        {/* Brand, one-line purpose and the double opt-in sign-up */}
+        <div className="lg:col-span-5 space-y-6 text-xs text-ink-3">
+          <div className="space-y-3">
+            <BrandLogo size="sm" />
+            <p className="max-w-sm text-sm text-ink-2 leading-relaxed">
+              Pre-shipment document checks for Bangladesh RMG exporters, from LC draft to bank
+              counter.
+            </p>
+          </div>
           <FooterNewsletter senderInfo={senderInfo} />
         </div>
 
-        {/* Center column: Content & product navigation */}
-        <nav aria-label="Platform" className="md:col-span-3 space-y-3">
-          <div className="text-sm font-semibold text-ink-1">
-            Platform
-          </div>
-          <ul className="space-y-2.5">
-            <li>
-              <Link href="/#platform" className="hover:text-ink-1 transition-colors">
-                Product overview
-              </Link>
-            </li>
-            <li>
-              <Link href="/help#rules" className="hover:text-ink-1 transition-colors">
-                28 Compliance Rules (R01–R28)
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/pricing"
-                className="hover:text-ink-1 transition-colors"
-              >
-                <span>Pricing &amp; Plans</span>
-              </Link>
-            </li>
-            <li>
-              <Link href="/#faq" className="hover:text-ink-1 transition-colors">
-                FAQ
-              </Link>
-            </li>
-            <li>
-              <Link
-                href={isAuthenticated ? dashboardHref : '/login'}
-                className="hover:text-ink-1 transition-colors"
-              >
-                {isAuthenticated ? 'Return to Dashboard' : 'Sign in'}
-              </Link>
-            </li>
-          </ul>
-        </nav>
-
-        {/* Right column: Company, legal, Sitemap & Unsubscribe */}
-        <nav aria-label="Company and legal" className="md:col-span-3 space-y-3">
-          <div className="text-sm font-semibold text-ink-1">
-            Company and legal
-          </div>
-          <ul className="space-y-2.5">
-            <li>
-              <Link
-                href="/help"
-                className="hover:text-ink-1 transition-colors"
-              >
-                <span>Help Center &amp; Guides</span>
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/site-map"
-                className="hover:text-ink-1 transition-colors"
-              >
-                <span>Sitemap</span>
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/terms"
-                className="hover:text-ink-1 transition-colors"
-              >
-                <span>Terms of Service</span>
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/privacy"
-                className="hover:text-ink-1 transition-colors"
-              >
-                <span>Privacy Policy</span>
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/newsletter/unsubscribe"
-                className="hover:text-ink-1 transition-colors"
-              >
-                <span>Unsubscribe</span>
-              </Link>
-            </li>
-            <li className="pt-1">
-              <a
-                href={`mailto:${siteValue('supportEmail')}`}
-                className="inline-flex items-center gap-1.5 text-ink-2 hover:text-ink-1 transition-colors break-all"
-              >
-                <Mail
-                  className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784] shrink-0"
-                  aria-hidden="true"
-                />
-                <span>{siteValue('supportEmail')}</span>
-              </a>
-            </li>
-          </ul>
-        </nav>
+        <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-8 lg:pl-8">
+          {columns.map((col) => (
+            <nav key={col.label} aria-label={col.label} className="space-y-4">
+              <h2 className="text-sm font-semibold text-ink-1">{col.label}</h2>
+              <ul className="space-y-3 text-sm text-ink-2">
+                {col.links.map((l) => (
+                  <li key={l.href + l.label}>
+                    <Link href={l.href} className="hover:text-ink-1 transition-colors">
+                      {l.label}
+                    </Link>
+                  </li>
+                ))}
+                {col.label === 'Company and legal' && (
+                  <li className="pt-1">
+                    <a
+                      href={`mailto:${siteValue('supportEmail')}`}
+                      title={siteValue('supportEmail')}
+                      className="inline-flex items-center gap-1.5 hover:text-ink-1 transition-colors"
+                    >
+                      <Mail className="w-4 h-4 text-brand shrink-0" aria-hidden="true" />
+                      <span>Email support</span>
+                    </a>
+                  </li>
+                )}
+              </ul>
+            </nav>
+          ))}
+        </div>
       </div>
 
-      {/* Bottom row: Copyright notice */}
-      <div className="border-t border-line py-4 px-4 sm:px-6 lg:px-8 text-[11px] text-ink-3 max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
-        <span>© 2026 {SITE_CONFIG.legalName ?? 'ExportOps'}. All rights reserved.</span>
-        <span>
-          {SITE_CONFIG.registeredAddress ?? 'Dhaka, Bangladesh'} · Asia/Dhaka (BST) · English &amp;{' '}
-          <span className="font-bengali">বাংলা</span>
-        </span>
+      <div className="border-t border-line">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-ink-3">
+          <span>© 2026 {SITE_CONFIG.legalName ?? 'ExportOps'}. All rights reserved.</span>
+          <span>
+            {SITE_CONFIG.registeredAddress ?? 'Dhaka, Bangladesh'} · Asia/Dhaka time · English and{' '}
+            <span className="font-bengali leading-relaxed">বাংলা</span>
+          </span>
+        </div>
       </div>
     </footer>
   );

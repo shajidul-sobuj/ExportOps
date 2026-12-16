@@ -3,7 +3,8 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Mail, Minus, Plus } from 'lucide-react';
-import { LANDING_FAQS, resolveFaqIdFromHash, type FaqItem } from '@/lib/faq-data';
+import { LANDING_FAQS, resolveFaqIdFromHash, ruleHelpHref, type FaqItem } from '@/lib/faq-data';
+import { RULE_TITLES } from '@/lib/discrepancies/rule-help';
 
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
@@ -102,6 +103,28 @@ function FaqRow({ item, isOpen, onToggle, onReveal }: FaqRowProps) {
           </span>
           <div className="flex-1 min-w-0 space-y-2.5">
             <p className="text-sm text-ink-2 leading-relaxed">{item.answer}</p>
+            {item.relatedRules && item.relatedRules.length > 0 && (
+              <nav aria-label={`Jump to a rule (${item.relatedRules.length} rules)`}>
+                <ul className="m-0 p-0 list-none grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                  {item.relatedRules.map((ruleId) => {
+                    const title = RULE_TITLES[ruleId];
+                    const name = title ? `${ruleId}: ${title}` : ruleId;
+                    return (
+                      <li key={ruleId}>
+                        <Link
+                          href={ruleHelpHref(ruleId)}
+                          className="flex min-h-11 sm:min-h-9 items-center gap-2.5 rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-ink-2 hover:text-ink-1 hover:border-line-strong transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165144]/40 dark:focus-visible:ring-[#41B784]/45"
+                        >
+                          <span className="font-mono font-semibold tabular-nums text-[#165144] dark:text-[#41B784]">{ruleId}</span>
+                          {title && <span className="sr-only">: </span>}
+                          <span className="min-w-0 truncate" title={name}>{title ?? ruleId}</span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </nav>
+            )}
             {item.relatedLink && (
               <Link
                 href={item.relatedLink.href}

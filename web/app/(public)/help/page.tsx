@@ -97,9 +97,23 @@ export default function HelpPage() {
           {RULE_IDS.map((id) => {
             const help = ruleHelpKeys(id);
             return (
-              <li key={id} id={id} className="scroll-mt-24 p-4 sm:p-5 target:bg-brand-soft/30">
-                <h3 className="font-sans text-sm font-semibold tracking-normal text-ink-1">
-                  <span className="font-mono text-brand">{id}</span> · {RULE_TITLES[id]}
+              <li
+                key={id}
+                id={id}
+                className="group scroll-mt-24 border-l-4 border-l-transparent p-4 sm:p-5 first:rounded-t-2xl last:rounded-b-2xl target:border-l-brand target:bg-brand-soft/30"
+              >
+                <h3 className="flex items-baseline gap-2 font-sans text-sm font-semibold tracking-normal text-ink-1">
+                  <span>
+                    <span className="font-mono tabular-nums text-brand">{id}</span> · {RULE_TITLES[id]}
+                  </span>
+                  <a
+                    href={`#${id}`}
+                    aria-label={`Link to ${id}`}
+                    title={`Link to ${id}`}
+                    className="inline-flex h-6 min-w-6 items-center justify-center rounded-md px-1 font-mono text-xs text-ink-3 opacity-60 transition-opacity hover:text-ink-1 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 group-hover:opacity-100 group-target:opacity-100"
+                  >
+                    #
+                  </a>
                 </h3>
                 {help && (
                   <dl className="mt-1.5 grid gap-1.5 text-sm sm:grid-cols-2 sm:gap-4">

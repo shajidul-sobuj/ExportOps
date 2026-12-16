@@ -22,6 +22,42 @@ export const HERO_RULES = [
   { id: 'R28', title: 'UD validity and LC match', fails: false },
 ] as const;
 
+/** What is read from each document (same order as HERO_DOCS); revealed two at a time while reading. */
+export const HERO_FIELDS: ReadonlyArray<ReadonlyArray<{ label: string; value: string; mono?: boolean }>> = [
+  [
+    { label: 'Invoice No.', value: 'INV-2026-0412', mono: true },
+    { label: 'Amount', value: '121,520.00 USD', mono: true },
+    { label: 'Quantity', value: '12,400 pcs', mono: true },
+    { label: 'Buyer', value: 'Nordwind Retail GmbH' },
+  ],
+  [
+    { label: 'Packing list No.', value: 'PL-2026-0412', mono: true },
+    { label: 'Cartons', value: '620 ctn', mono: true },
+    { label: 'Quantity', value: '12,040 pcs', mono: true },
+    { label: 'Gross weight', value: '7,820 kg', mono: true },
+  ],
+  [
+    { label: 'LC No.', value: 'LC-2026-0457', mono: true },
+    { label: 'Amount', value: '126,000.00 USD', mono: true },
+    { label: 'Beneficiary', value: 'Rahman Apparels Ltd' },
+    { label: 'Expiry', value: '2026-09-30', mono: true },
+  ],
+  [
+    { label: 'B/L No.', value: 'CTG-HAM-70418', mono: true },
+    { label: 'Port of loading', value: 'Chattogram' },
+    { label: 'Port of discharge', value: 'Hamburg' },
+    { label: 'On board', value: '2026-08-14', mono: true },
+  ],
+  [
+    { label: 'UD No.', value: 'UD-2026-1183', mono: true },
+    { label: 'LC No.', value: 'LC-2026-0457', mono: true },
+    { label: 'Valid until', value: '2026-10-15', mono: true },
+    { label: 'Exporter', value: 'Rahman Apparels Ltd' },
+  ],
+];
+
+export type QtyStatus = 'pending' | 'comparing' | 'mismatch' | 'matched';
+
 export type DocState = 'queued' | 'reading' | 'done';
 export type HeroPhase = 'reading' | 'checking' | 'error' | 'ready';
 
@@ -67,7 +103,17 @@ export function heroFrame(step: number) {
   const lcUsed =
     s < RULES_START ? 0 : Math.round((fixed ? QTY_RIGHT : QTY_WRONG) * UNIT_PRICE);
 
-  return { docState, docsDone, rulesShown, fixed, packReady, phase, lcUsed };
+  const activeDoc = docState.indexOf('reading');
+  const fieldsShown = activeDoc < 0 ? 0 : ((s - activeDoc * STEPS_PER_DOC) + 1) * 2;
+  const qty: QtyStatus = fixed
+    ? 'matched'
+    : rulesShown > FAIL_INDEX
+      ? 'mismatch'
+      : s >= RULES_START
+        ? 'comparing'
+        : 'pending';
+
+  return { docState, docsDone, rulesShown, fixed, packReady, phase, lcUsed, activeDoc, fieldsShown, qty };
 }
 
 /** Phases the hero console lets a visitor jump to. */
