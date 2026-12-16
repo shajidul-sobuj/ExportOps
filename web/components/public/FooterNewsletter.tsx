@@ -258,9 +258,9 @@ export default function FooterNewsletter({
     .join(' ');
 
   return (
-    <div className={wide ? 'grid gap-5 lg:grid-cols-2 lg:gap-12 lg:items-start' : 'space-y-3'}>
-      <div className="space-y-1">
-        <h2 className={`font-bold font-display text-ink-1 ${wide ? 'text-base' : 'text-sm'}`}>
+    <div className={wide ? 'grid gap-5 lg:grid-cols-2 lg:gap-12 lg:items-start' : 'space-y-3.5'}>
+      <div className="space-y-1.5">
+        <h2 className={`font-bold font-display text-ink-1 ${wide ? 'text-base' : 'text-[15px]/[1.35]'}`}>
           Get RMG compliance guides and product updates by email
         </h2>
         <p className="text-xs text-ink-2 leading-relaxed">
@@ -269,7 +269,7 @@ export default function FooterNewsletter({
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} noValidate className="space-y-2.5">
+      <form onSubmit={handleSubmit} noValidate className="space-y-3">
         <div className="space-y-1.5">
           <label htmlFor="footer-newsletter-email" className="block text-xs font-semibold text-ink-1">
             Email
@@ -288,7 +288,7 @@ export default function FooterNewsletter({
               onBlur={handleEmailBlur}
               aria-invalid={Boolean(emailError)}
               aria-describedby={emailDescribedBy}
-              className={`w-full sm:flex-1 min-w-0 h-10 px-3 rounded-xl bg-canvas border text-sm text-ink-1 placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-[#165144]/30 dark:focus:ring-[#41B784]/35 ${
+              className={`w-full sm:flex-1 min-w-0 h-10 px-3.5 rounded-xl bg-canvas border text-sm text-ink-1 placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-[#165144]/30 dark:focus:ring-[#41B784]/35 ${
                 emailError
                   ? 'border-[#B83232] dark:border-[#DD5555]'
                   : 'border-line-strong focus:border-[#165144] dark:focus:border-[#41B784]'
@@ -298,7 +298,7 @@ export default function FooterNewsletter({
               type="submit"
               disabled={status === 'sending'}
               aria-busy={status === 'sending'}
-              className="inline-flex items-center justify-center shrink-0 h-10 px-4 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0B1612] text-xs sm:text-sm font-semibold transition-colors disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165144]/40 dark:focus-visible:ring-[#41B784]/45"
+              className="inline-flex items-center justify-center shrink-0 h-10 px-5 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0B1612] text-xs sm:text-sm font-semibold transition-colors disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165144]/40 dark:focus-visible:ring-[#41B784]/45"
             >
               {status === 'sending' ? 'Sending…' : 'Subscribe'}
             </button>
