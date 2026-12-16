@@ -1,10 +1,9 @@
 /**
- * Pure scroll-progress math and content definitions for ExportOps's 3-act
- * freight-to-vessel landing scrollytelling experience (`ScrollFreightJourney`).
+ * Pure timeline math and content for the landing page's pinned scroll film
+ * (`ScrollFreightJourney`): factory dock → export desk → Dhaka–Chattogram road → port → sea.
  *
- * Every function is pure and deterministic so animations stay smooth at 60fps,
- * degrade cleanly to resting states under `prefers-reduced-motion: reduce`,
- * and can be unit-tested without a browser.
+ * One scroll progress value `p` in [0..1] drives every scene. Everything here is pure and
+ * deterministic so it can be unit-tested and so reduced-motion / static renders never depend on it.
  */
 
 export function clamp01(value: number): number {
@@ -16,176 +15,362 @@ export function lerp(start: number, end: number, t: number): number {
   return start + (end - start) * clamp01(t);
 }
 
-/** Smooth cubic ease-out for gentle deceleration without sudden jumps. */
 export function easeOutCubic(t: number): number {
   const c = clamp01(t);
   return 1 - Math.pow(1 - c, 3);
 }
 
-/**
- * Computes Act 1 (horizontal freight drive) transform values from normalized progress [0..1].
- */
-export function computeFreightDriveState(progress: number, reducedMotion: boolean) {
-  const p = reducedMotion ? 0.55 : clamp01(progress);
-  const eased = easeOutCubic(p);
+export function easeInOutCubic(t: number): number {
+  const c = clamp01(t);
+  return c < 0.5 ? 4 * c * c * c : 1 - Math.pow(-2 * c + 2, 3) / 2;
+}
 
-  // Truck glides horizontally from left (-8%) to center-right (+46%) across the tarmac horizon
-  const truckOffsetPct = Number(lerp(-6, 44, eased).toFixed(2));
-  // Subtle opposite parallax on the giant background ghost typography
-  const watermarkShiftPct = Number(lerp(4, -14, p).toFixed(2));
-  // Wheel rotation in degrees proportional to distance traveled
-  const wheelDeg = Math.round(eased * 540);
-  // Telemetry speed ramps up smoothly along the corridor (00 -> 36 KM/H)
-  const speedKmh = reducedMotion ? 28 : Math.round(lerp(0, 36, Math.sin(p * Math.PI * 0.85)));
-  // Highlighted workflow pillar index (0..3)
-  const activePillarIndex = Math.min(3, Math.floor(p * 4));
+/** Local progress of `p` inside the window [start, end], clamped to [0..1]. */
+export function segment(p: number, start: number, end: number): number {
+  if (end <= start) return p >= end ? 1 : 0;
+  return clamp01((p - start) / (end - start));
+}
+
+/** Fades in over [inStart, inEnd] and, when given, out over [outStart, outEnd]. */
+export function fadeWindow(
+  p: number,
+  inStart: number,
+  inEnd: number,
+  outStart = Number.POSITIVE_INFINITY,
+  outEnd = Number.POSITIVE_INFINITY,
+): number {
+  return Math.min(segment(p, inStart, inEnd), 1 - segment(p, outStart, outEnd));
+}
+
+export type FilmChapterId = 'dock' | 'desk' | 'road' | 'port';
+
+export interface FilmChapter {
+  id: FilmChapterId;
+  index: string;
+  label: string;
+  start: number;
+  end: number;
+}
+
+/** Chapter windows on the film timeline; they tile [0..1] without gaps. */
+export const FILM_CHAPTERS: readonly FilmChapter[] = [
+  { id: 'dock', index: '01', label: 'Factory dock', start: 0, end: 0.13 },
+  { id: 'desk', index: '02', label: 'Export desk', start: 0.13, end: 0.42 },
+  { id: 'road', index: '03', label: 'To Chattogram', start: 0.42, end: 0.76 },
+  { id: 'port', index: '04', label: 'Vessel cut-off', start: 0.76, end: 1 },
+] as const;
+
+export function activeChapterIndex(p: number): number {
+  const c = clamp01(p);
+  const i = FILM_CHAPTERS.findIndex((ch) => c < ch.end);
+  return i === -1 ? FILM_CHAPTERS.length - 1 : i;
+}
+
+/* ------------------------------------------------------------------ */
+/* Road: straight run in from the left, quarter turn, long run south. */
+/* ------------------------------------------------------------------ */
+
+export interface RoadGeometry {
+  startX: number;
+  y0: number;
+  turnRadius: number;
+  centerX: number;
+  straightLen: number;
+  arcLen: number;
+  southLen: number;
+  total: number;
+}
+
+export function roadGeometry(width: number, height: number): RoadGeometry {
+  const w = Math.max(320, width);
+  const h = Math.max(320, height);
+  const turnRadius = Math.round(Math.min(200, w * 0.14));
+  const centerX = Math.round(w / 2);
+  const startX = -160;
+  const y0 = Math.round(h * 0.3);
+  const straightLen = centerX - turnRadius - startX;
+  const arcLen = (Math.PI * turnRadius) / 2;
+  const southLen = Math.round(h * 2.4);
+  return {
+    startX,
+    y0,
+    turnRadius,
+    centerX,
+    straightLen,
+    arcLen,
+    southLen,
+    total: straightLen + arcLen + southLen,
+  };
+}
+
+/** SVG path for the road centre line, in stage pixels (world space, before camera). */
+export function roadPathD(g: RoadGeometry): string {
+  const ax = g.centerX - g.turnRadius;
+  return [
+    `M ${g.startX} ${g.y0}`,
+    `L ${ax} ${g.y0}`,
+    `A ${g.turnRadius} ${g.turnRadius} 0 0 1 ${g.centerX} ${g.y0 + g.turnRadius}`,
+    // Drawn past the end of travel so the road never visibly stops on screen.
+    `L ${g.centerX} ${g.y0 + g.turnRadius + g.southLen * 1.6}`,
+  ].join(' ');
+}
+
+/** Point and heading (degrees, 0 = east, 90 = south) at fraction `s` along the road. */
+export function roadPointAt(s: number, g: RoadGeometry): { x: number; y: number; angle: number } {
+  const d = clamp01(s) * g.total;
+  if (d <= g.straightLen) {
+    return { x: g.startX + d, y: g.y0, angle: 0 };
+  }
+  if (d <= g.straightLen + g.arcLen) {
+    const theta = (d - g.straightLen) / g.turnRadius; // 0..π/2
+    const cx = g.centerX - g.turnRadius;
+    const cy = g.y0 + g.turnRadius;
+    return {
+      x: cx + g.turnRadius * Math.sin(theta),
+      y: cy - g.turnRadius * Math.cos(theta),
+      angle: (theta * 180) / Math.PI,
+    };
+  }
+  const south = d - g.straightLen - g.arcLen;
+  return { x: g.centerX, y: g.y0 + g.turnRadius + south, angle: 90 };
+}
+
+/** Fraction of the road at which the southbound straight begins. */
+export function southStartFraction(g: RoadGeometry): number {
+  return (g.straightLen + g.arcLen) / g.total;
+}
+
+/* ------------------------------------------------------------------ */
+/* Frame                                                               */
+/* ------------------------------------------------------------------ */
+
+export const DESK_TRACK_ITEMS = 6;
+
+export interface FilmFrame {
+  chapter: number;
+  /** Dock: container height above the trailer and spreader height above the container (0..1). */
+  containerLift: number;
+  spreaderLift: number;
+  containerLanded: boolean;
+  docsChecked: number;
+  dockCopy: number;
+  /** Desk: dark ground height as a fraction of the stage, truck & typography motion. */
+  groundFrac: number;
+  truckX: number;
+  wheelDeg: number;
+  marqueeX: number;
+  deskCopy: number;
+  trackProgress: number;
+  activeService: number;
+  /** Road scene. */
+  roadOpacity: number;
+  sideTruckOpacity: number;
+  truck: { x: number; y: number; angle: number };
+  cameraY: number;
+  roadCopy: number;
+  milestonesShown: number;
+  kmToPort: number;
+  /** Port / sea. */
+  seaReveal: number;
+  shipScale: number;
+  seaHeadline: number;
+  seaHeadlineLift: number;
+  calloutsShown: number;
+  outro: number;
+}
+
+export const ROUTE_KM = 248;
+
+export function computeFilmFrame(p: number, width: number, height: number): FilmFrame {
+  const c = clamp01(p);
+  const g = roadGeometry(width, height);
+
+  // Chapter 01 · dock
+  const lower = easeInOutCubic(segment(c, 0.0, 0.085));
+  const retract = easeInOutCubic(segment(c, 0.095, 0.13));
+  const containerLift = 1 - lower;
+  const containerLanded = c >= 0.085;
+  const docsChecked = Math.min(5, Math.floor(segment(c, 0.005, 0.09) * 5.999));
+  const dockCopy = 1 - segment(c, 0.12, 0.15);
+
+  // Chapter 02 · desk
+  const groundFrac = lerp(0.24, 0.56, easeInOutCubic(segment(c, 0.13, 0.19)));
+  const drive = segment(c, 0.13, 0.42);
+  const truckX = lerp(0, 0.36, easeInOutCubic(drive));
+  const wheelDeg = Math.round(drive * 1440);
+  const marqueeX = lerp(8, -62, drive);
+  const deskCopy = fadeWindow(c, 0.16, 0.2, 0.4, 0.43);
+  const trackProgress = easeInOutCubic(segment(c, 0.22, 0.39));
+  const activeService = Math.min(
+    DESK_TRACK_ITEMS - 1,
+    Math.floor(segment(c, 0.2, 0.4) * DESK_TRACK_ITEMS),
+  );
+
+  // Chapter 03 · road (dark ground floods the stage, then the camera turns top-down)
+  const flood = easeInOutCubic(segment(c, 0.4, 0.45));
+  const groundWithFlood = lerp(groundFrac, 1, flood);
+  const sideTruckOpacity = 1 - segment(c, 0.42, 0.45);
+  const roadOpacity = fadeWindow(c, 0.44, 0.48);
+  const roadS = easeInOutCubic(segment(c, 0.45, 0.76));
+  const truck = roadPointAt(roadS, g);
+  const anchorY = height * 0.46;
+  const cameraY = Math.max(0, truck.y - anchorY);
+  const roadCopy = fadeWindow(c, 0.52, 0.56, 0.77, 0.8);
+  const southFrac = southStartFraction(g);
+  const southProgress = roadS <= southFrac ? 0 : (roadS - southFrac) / (1 - southFrac);
+  const milestonesShown = roadS <= southFrac ? 0 : Math.min(4, 1 + Math.floor(southProgress * 4));
+  const kmToPort = Math.round(ROUTE_KM * (1 - segment(c, 0.13, 0.78)));
+
+  // Chapter 04 · port & sea
+  const seaReveal = easeInOutCubic(segment(c, 0.76, 0.82));
+  const shipScale = Number(lerp(2.6, 1, easeOutCubic(segment(c, 0.8, 0.92))).toFixed(3));
+  const seaHeadline = segment(c, 0.83, 0.87);
+  const seaHeadlineLift = easeInOutCubic(segment(c, 0.9, 0.93));
+  const calloutsShown = Math.min(4, Math.floor(segment(c, 0.915, 0.985) * 4.999));
+  const outro = segment(c, 0.97, 1);
 
   return {
-    truckOffsetPct,
-    watermarkShiftPct,
+    chapter: activeChapterIndex(c),
+    containerLift,
+    spreaderLift: containerLift + retract,
+    containerLanded,
+    docsChecked,
+    dockCopy,
+    groundFrac: groundWithFlood,
+    truckX,
     wheelDeg,
-    speedKmh,
-    activePillarIndex,
+    marqueeX,
+    deskCopy,
+    trackProgress,
+    activeService,
+    roadOpacity,
+    sideTruckOpacity,
+    truck,
+    cameraY,
+    roadCopy,
+    milestonesShown,
+    kmToPort,
+    seaReveal,
+    shipScale,
+    seaHeadline,
+    seaHeadlineLift,
+    calloutsShown,
+    outro,
   };
 }
 
-/**
- * Computes Act 2 (vertical center highway corridor) transform values from normalized progress [0..1].
- */
-export function computeHighwayCorridorState(progress: number, reducedMotion: boolean) {
-  const p = reducedMotion ? 0.5 : clamp01(progress);
-  // Subtle vertical road-dash motion as the pinned truck travels downward
-  const laneDashOffsetPx = reducedMotion ? 0 : Math.round(p * 320);
-  const activeMilestoneIndex = Math.min(3, Math.floor(p * 4));
-  const speedKmh = reducedMotion ? 24 : Math.round(lerp(18, 34, p));
+/* ------------------------------------------------------------------ */
+/* Content (copy reflects shipped features only)                       */
+/* ------------------------------------------------------------------ */
 
-  return {
-    laneDashOffsetPx,
-    activeMilestoneIndex,
-    speedKmh,
-  };
+export interface DockDocument {
+  code: string;
+  name: string;
 }
 
-/**
- * Computes Act 3 (dock handover -> top-down ocean vessel zoom-out) from normalized progress [0..1].
- */
-export function computeVesselStageState(progress: number, reducedMotion: boolean) {
-  const p = reducedMotion ? 1 : clamp01(progress);
-  const eased = easeOutCubic(p);
-  // Smooth cinematic zoom-out from close-up on deck containers (1.38x) to full ocean view (1.0x)
-  const vesselScale = Number(lerp(1.38, 1.0, eased).toFixed(3));
-  // Subtle downward sail shift while zooming out
-  const vesselTranslateYPx = Number(lerp(-24, 0, eased).toFixed(1));
+export const DOCK_DOCUMENTS: readonly DockDocument[] = [
+  { code: 'INV', name: 'Commercial invoice' },
+  { code: 'P/L', name: 'Packing list' },
+  { code: 'LC', name: 'Letter of credit' },
+  { code: 'B/L', name: 'Bill of lading' },
+  { code: 'UD', name: 'Utilization declaration' },
+] as const;
 
-  return {
-    vesselScale,
-    vesselTranslateYPx,
-  };
-}
+export type DeskServiceIcon = 'scan' | 'review' | 'rules' | 'ledger' | 'alerts' | 'pack';
 
-export interface FreightPillar {
-  step: string;
+export interface DeskService {
+  icon: DeskServiceIcon;
   title: string;
-  summary: string;
+  body: string;
 }
 
-export const FREIGHT_PILLARS: readonly FreightPillar[] = [
+export const DESK_SERVICES: readonly DeskService[] = [
   {
-    step: '01',
+    icon: 'scan',
     title: 'Upload & OCR',
-    summary:
-      'Drop Commercial Invoice, Packing List, LC, B/L & UD scans in English and বাংলা — PDF or phone photo.',
+    body: 'Invoice, packing list, LC, B/L and UD in English and বাংলা — PDF or a phone photo.',
   },
   {
-    step: '02',
+    icon: 'review',
     title: 'Review Studio',
-    summary:
-      'Verify every extracted value beside the original page with live bounding-box highlights before saving.',
+    body: 'Every extracted value beside its source page. Nothing is checked until a person confirms it.',
   },
   {
-    step: '03',
-    title: '28 Rule Checks',
-    summary:
-      'Deterministic checks R01–R28 catch LC overdraws, weight errors, expired dates, and carton mismatches.',
+    icon: 'rules',
+    title: '28 rule checks',
+    body: 'R01–R28 cross-check currency, amounts, dates, parties, quantities, cartons and weights.',
   },
   {
-    step: '04',
+    icon: 'ledger',
+    title: 'LC & UD balances',
+    body: 'Remaining LC value, tolerance band and bonded fabric use, updated with every shipment.',
+  },
+  {
+    icon: 'alerts',
+    title: 'Deadline alerts',
+    body: 'A 09:00 Asia/Dhaka digest before LC expiry, latest shipment date or UD deadlines.',
+  },
+  {
+    icon: 'pack',
     title: 'A4 Bank Pack',
-    summary:
-      'Clear discrepancies early and export a clean bank submission summary for your bank or C&F agent.',
+    body: 'A clean submission summary for your bank or C&F agent once discrepancies are cleared.',
   },
 ] as const;
 
-export interface HighwayMilestone {
-  id: string;
+export interface RoadMilestone {
   tag: string;
   title: string;
   body: string;
+  rules: string;
 }
 
-export const HIGHWAY_MILESTONES: readonly HighwayMilestone[] = [
+export const ROAD_MILESTONES: readonly RoadMilestone[] = [
   {
-    id: 'ocr-bengali',
-    tag: 'CHECKPOINT 01',
-    title: 'English & বাংলা OCR built for RMG scans',
-    body: 'Tesseract (eng+ben) and Gemini preserve Bengali party names verbatim in Unicode while normalizing Bengali numerals for arithmetic checks.',
+    tag: 'LC opened',
+    title: 'Terms read once, tracked daily',
+    body: 'Amount, currency, tolerance, latest shipment date and expiry come straight from the LC.',
+    rules: 'R01–R06',
   },
   {
-    id: 'rules-engine',
-    tag: 'CHECKPOINT 02',
-    title: '28 deterministic rules, zero guesswork',
-    body: 'The same confirmed documents always produce the same pass or fail result — with exact UCP/LC citations and step-by-step fix guidance.',
+    tag: 'Ex-factory',
+    title: 'Invoice meets packing list',
+    body: 'Quantities, PO numbers, consignee, carton totals and weights agree before the truck leaves.',
+    rules: 'R12–R20',
   },
   {
-    id: 'bondiq-ledger',
-    tag: 'CHECKPOINT 03',
-    title: 'Live BondIQ LC & UD balance tracking',
-    body: 'Track remaining LC balance, tolerance ceilings, and bonded fabric utilization automatically before factory cut-off.',
+    tag: 'Parties & terms',
+    title: 'Names match the LC',
+    body: 'Beneficiary, applicant, LC number, Incoterm and partial-shipment terms checked word for word.',
+    rules: 'R07–R11 · R23',
   },
   {
-    id: 'dhaka-alerts',
-    tag: 'CHECKPOINT 04',
-    title: '09:00 Asia/Dhaka deadline digests',
-    body: 'Daily email digests and real-time in-app alerts warn your commercial desk before LC expiry, latest ship date, or UD deadlines.',
+    tag: 'B/L & UD',
+    title: 'Shipping papers close the loop',
+    body: 'Bill of lading and UD reconciled with the LC and invoice before presentation.',
+    rules: 'R24–R28',
   },
 ] as const;
 
-export interface VesselCallout {
-  id: string;
-  position: 'top-left' | 'top-right' | 'mid-left' | 'mid-right' | 'bottom-center';
+export interface SeaCallout {
   title: string;
   body: string;
 }
 
-export const VESSEL_CALLOUTS: readonly VesselCallout[] = [
+export const SEA_CALLOUTS: readonly SeaCallout[] = [
   {
-    id: 'human-confirmed',
-    position: 'top-left',
-    title: 'Human-Confirmed Only',
-    body: 'AI extracts structured drafts; nothing enters compliance checks until your coordinator confirms.',
+    title: 'Human-confirmed only',
+    body: 'AI drafts the fields; your coordinator confirms before any rule runs.',
   },
   {
-    id: 'audit-ready',
-    position: 'top-right',
-    title: '28 Auditable Rules',
-    body: 'Every invoice, packing list, LC, B/L & UD cross-checked before the bank counter.',
+    title: 'Same input, same result',
+    body: 'Deterministic rules with the reason and the fix for every finding.',
   },
   {
-    id: 'bondiq-control',
-    position: 'mid-left',
-    title: 'BondIQ LC & UD Control',
-    body: 'Live remaining LC balances, tolerance checks, and bonded ledger balances in one tower.',
+    title: 'Your LCs stay yours',
+    body: 'Row-level isolation per company and five-minute signed document links.',
   },
   {
-    id: 'rls-isolation',
-    position: 'mid-right',
-    title: 'Row-Level Isolation',
-    body: 'Per-company PostgreSQL RLS, 5-minute signed URLs, and zero AI training on your files.',
-  },
-  {
-    id: 'bank-submission',
-    position: 'bottom-center',
-    title: 'Ready Before Vessel Cut-Off',
-    body: 'Resolve every discrepancy in minutes and export your clean A4 Bank Submission Pack PDF.',
+    title: 'Ready before cut-off',
+    body: 'Clear discrepancies at your desk, not at the bank counter.',
   },
 ] as const;

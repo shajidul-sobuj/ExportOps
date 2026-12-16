@@ -416,37 +416,52 @@ test("404 page returns HTTP 404, keeps site header/footer without breadcrumbs, p
   await expect(page.locator("main")).toContainText("R13");
 });
 
-test("3-act freight-to-vessel scroll journey responds to scroll and respects prefers-reduced-motion", async ({ page, browser }) => {
+test("scroll film pins and plays through all four chapters on desktop", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/", { waitUntil: "networkidle" });
+  const film = page.getByTestId("journey-film");
+  await expect(film).toBeVisible();
+  await expect(page.getByTestId("journey-static")).toBeHidden();
 
-  const journey = page.getByTestId("scroll-freight-journey");
-  await expect(journey).toBeVisible();
+  const rail = page.getByRole("navigation", { name: "Journey chapters" });
+  const box = await film.evaluate((el) => ({
+    top: el.getBoundingClientRect().top + window.scrollY,
+    travel: (el as HTMLElement).offsetHeight - (window.innerHeight - 64),
+  }));
+  const stops: Array<[number, string]> = [
+    [0.05, "01"],
+    [0.3, "02"],
+    [0.6, "03"],
+    [0.995, "04"],
+  ];
+  for (const [frac, idx] of stops) {
+    await page.evaluate((y) => window.scrollTo(0, y), box.top - 64 + frac * box.travel);
+    await expect(rail.getByRole("button", { name: new RegExp(`Chapter ${idx}`) })).toHaveAttribute(
+      "aria-current",
+      "step",
+    );
+  }
+  await expect(page.getByRole("link", { name: "Browse the 28 rules" })).toBeVisible();
 
-  // Act 1 truck transform updates as user scrolls through the horizontal drive section
-  const truck = page.getByTestId("freight-truck-side");
-  const initialTransform = await truck.evaluate((el) => getComputedStyle(el).transform);
-  const journeyTop = await journey.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
-  await page.evaluate((y) => window.scrollTo(0, y + 600), journeyTop);
-  await page.waitForTimeout(150);
-  const scrolledTransform = await truck.evaluate((el) => getComputedStyle(el).transform);
-  expect(scrolledTransform).not.toBe(initialTransform);
+  // Chapter rail jumps back to the road chapter.
+  await rail.getByRole("button", { name: /Chapter 03/ }).click();
+  await expect(rail.getByRole("button", { name: /Chapter 03/ })).toHaveAttribute("aria-current", "step");
+});
 
-  // Act 2 milestone corridor & Act 3 ocean vessel + 5 callouts are visible
-  await expect(journey.getByRole("heading", { level: 2, name: /Reliability at every milestone/i })).toBeVisible();
-  const vesselImg = page.getByTestId("ocean-vessel-image");
-  await expect(vesselImg).toHaveAttribute("src", "/images/ocean-vessel-topdown.jpg");
-  await expect(journey).toContainText("Human-Confirmed Only");
-  await expect(journey).toContainText("Ready Before Vessel Cut-Off");
+test("phones get the static journey instead of the pinned film", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/", { waitUntil: "networkidle" });
+  await expect(page.getByTestId("journey-film")).toBeHidden();
+  const stat = page.getByTestId("journey-static");
+  await expect(stat).toBeVisible();
+  await expect(stat.getByRole("heading", { name: "One shipment, checked at every stop." })).toBeVisible();
+});
 
-  // Reduced motion locks Act 3 vessel directly to resting scale(1)
-  const rmContext = await browser.newContext({ reducedMotion: "reduce" });
-  const rmPage = await rmContext.newPage();
-  await rmPage.setViewportSize({ width: 1440, height: 900 });
-  await rmPage.goto("/", { waitUntil: "networkidle" });
-  const rmVesselTransform = await rmPage
-    .getByTestId("ocean-vessel-image")
-    .evaluate((el) => (el as HTMLElement).style.transform);
-  expect(rmVesselTransform).toContain("scale(1)");
-  await rmContext.close();
+test("reduced motion shows the static journey on desktop", async ({ browser }) => {
+  const context = await browser.newContext({ reducedMotion: "reduce", viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  await page.goto("/", { waitUntil: "networkidle" });
+  await expect(page.getByTestId("journey-film")).toBeHidden();
+  await expect(page.getByTestId("journey-static")).toBeVisible();
+  await context.close();
 });
