@@ -33,6 +33,7 @@ import {
   Tr,
 } from '@/components/ui';
 import SetupChecklist from '@/components/workspace/SetupChecklist';
+import { buildSetupSteps } from '@/lib/onboarding/setup-steps';
 import {
   daysUntilDhaka,
   deadlineTone,
@@ -235,11 +236,16 @@ export default async function DashboardPage() {
     .sort((a, b) => a.remaining - b.remaining)
     .slice(0, 5);
 
-  const steps = [
-    { label: t('setup.step_lc'), href: '/bonds', done: lcRows.length > 0 },
-    { label: t('setup.step_shipment'), href: '/shipments/new', done: shipmentRows.length > 0 },
-    { label: t('setup.step_invite'), href: '/settings#members', done: (memberCount ?? 1) > 1 },
-  ];
+  const steps = buildSetupSteps({
+    lcCount: lcRows.length,
+    shipments: shipmentRows.map((s) => ({
+      id: String(s.id),
+      status: String(s.status),
+      documents: Array.isArray(s.documents) ? (s.documents as { doc_type?: string; status?: string }[]) : [],
+    })),
+    openErrorsByShipment: errCount,
+    memberCount: memberCount ?? 1,
+  }).map((step) => ({ label: t(step.key), href: step.href, done: step.done }));
   const isBrandNew = shipmentRows.length === 0 && lcRows.length === 0 && bondRows.length === 0;
 
   return (

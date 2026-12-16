@@ -66,6 +66,11 @@ const en = {
   'setup.step_lc': 'Upload your first LC',
   'setup.step_shipment': 'Create your first shipment',
   'setup.step_invite': 'Invite a teammate',
+  'setup.step_upload': 'Upload an invoice and packing list',
+  'setup.step_review': 'Check and confirm both documents',
+  'setup.step_resolve': 'Resolve the errors ExportOps finds',
+  'setup.step_bank_pack': 'Print your first Bank Pack',
+  'setup.next': 'Next step',
 } as const;
 
 const bn = {
@@ -135,6 +140,11 @@ const bn = {
   'setup.step_lc': 'প্রথম এলসি আপলোড করুন',
   'setup.step_shipment': 'প্রথম শিপমেন্ট তৈরি করুন',
   'setup.step_invite': 'একজন সহকর্মীকে আমন্ত্রণ জানান',
+  'setup.step_upload': 'একটি ইনভয়েস ও প্যাকিং লিস্ট আপলোড করুন',
+  'setup.step_review': 'দুটি ডকুমেন্ট যাচাই করে নিশ্চিত করুন',
+  'setup.step_resolve': 'ExportOps-এর পাওয়া ত্রুটি সমাধান করুন',
+  'setup.step_bank_pack': 'প্রথম ব্যাংক প্যাক প্রিন্ট করুন',
+  'setup.next': 'পরের ধাপ',
 } satisfies Record<keyof typeof en, string>;
 
 export const dashboardMessages = { en, bn };

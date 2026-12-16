@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { CheckCircle2, Circle, X } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Circle, X } from 'lucide-react';
 import { Card, CardHeader, ProgressBar } from '@/components/ui';
 import { useLanguage } from '@/components/domain/LanguageContext';
 
@@ -29,6 +29,7 @@ export default function SetupChecklist({ steps, companyId }: { steps: SetupStep[
   }, [storageKey]);
 
   const doneCount = steps.filter((s) => s.done).length;
+  const nextIndex = steps.findIndex((s) => !s.done);
   if (dismissed || doneCount === steps.length) return null;
 
   return (
@@ -58,15 +59,25 @@ export default function SetupChecklist({ steps, companyId }: { steps: SetupStep[
         <ProgressBar value={doneCount} max={steps.length} label={t('setup.progress_label')} size="sm" />
       </div>
       <ul className="mt-3 divide-y divide-line border-t border-line">
-        {steps.map((s) => (
+        {steps.map((s, i) => (
           <li key={s.label}>
-            <Link href={s.href} className="flex items-center gap-3 px-5 py-3 text-sm transition-colors hover:bg-surface-2/50">
+            <Link
+              href={s.href}
+              aria-current={i === nextIndex ? 'step' : undefined}
+              className={`flex items-center gap-3 px-5 py-3 text-sm transition-colors hover:bg-surface-2/50 ${i === nextIndex ? 'bg-brand-soft/20' : ''}`}
+            >
               {s.done ? (
                 <CheckCircle2 className="h-4 w-4 shrink-0 text-ok" aria-label={t('setup.done')} />
               ) : (
                 <Circle className="h-4 w-4 shrink-0 text-ink-3" aria-label={t('setup.not_done')} />
               )}
               <span className={s.done ? 'text-ink-3 line-through' : 'font-medium text-ink-1'}>{s.label}</span>
+              {i === nextIndex && (
+                <span className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-brand">
+                  {t('setup.next')}
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </span>
+              )}
             </Link>
           </li>
         ))}
