@@ -224,3 +224,9 @@ This pass supersedes the visual choices in the "Signature Brand System" section 
 - **Platform and security:** the steps (Upload, Confirm, Check, Submit) are icon cards. Review Studio is a product window: the source page with numbered boxes beside the confirmed or corrected fields. Security facts and the "Made for Bangladesh RMG" panel use lucide icon tiles.
 - **FAQ rule links:** each of R01–R28 links straight to `/help#Rxx`. The help page highlights the `:target` rule and gives each rule a "#" anchor. The FAQ JSON-LD is unchanged. Covered by `tests/faq-rule-links.test.tsx`.
 - **Final CTA and footer:** the final CTA reuses the hero pattern (photo, flat scrim, white primary button). The footer has a brand column with the newsletter, then Product, Resources and Company and legal columns.
+
+## Landing redesign: product-first hero, principle acts, rule index (2026-12-16)
+- **Hero shows the product, not a photo.** `ProductHero` (theme-aware canvas) carries the h1, pilot + demo CTAs, a fact strip (5 documents · R01–R28 · English + বাংলা · 09:00 Asia/Dhaka) and the live `HeroCheckConsole`, whose top sits inside the first 1440×900 viewport. `PhotoHero` is removed; the photo remains only on the final CTA. The hero pixel-contrast test went with it.
+- **`#how-it-works` → `PrincipleActs`:** "AI reads. Rules judge. A person confirms." as three static act cards with product vignettes (বাংলা kept as printed, unreadable field left blank, R13 result, logged confirmation), then the Upload → Confirm → Check → Submit timeline.
+- **New `#rules` → `RuleIndex`:** all 28 rules, each linked to `/help#Rxx`, grouped as the worker modules are (LC terms, Invoice ↔ packing list, Arithmetic & totals, B/L & UD, Completeness & dates), in three columns of similar height.
+- The page now has 8 sections; `e2e/landing.spec.ts` asserts the order, the hero geometry at 1440 and 375 px, and the 28 rule links.

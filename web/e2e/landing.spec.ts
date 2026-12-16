@@ -16,6 +16,8 @@ for (const theme of ["light", "dark"] as const) {
     test(`landing renders cleanly · ${theme} · ${vp.name}`, async ({ page }, testInfo) => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await page.addInitScript((t) => localStorage.setItem("exportops-theme", t), theme);
+      // The hero console plays in the first viewport; axe must measure its settled frame, not a mid-fade one.
+      await page.emulateMedia({ reducedMotion: "reduce" });
       const errors: string[] = [];
       page.on("pageerror", (e) => errors.push(e.message));
 
@@ -54,15 +56,15 @@ for (const theme of ["light", "dark"] as const) {
   }
 }
 
-test("landing tells one story in seven sections, each in order and once", async ({ page }) => {
+test("landing tells one story in eight sections, each in order and once", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/", { waitUntil: "networkidle" });
   const ids = await page
     .locator("main section[id]")
     .evaluateAll((els) => els.map((el) => el.id));
-  expect(ids).toEqual(["how-it-works", "platform", "security", "pricing", "faq"]);
-  // Hero + 5 anchored sections + final CTA.
-  await expect(page.locator("main > div > section")).toHaveCount(7);
+  expect(ids).toEqual(["how-it-works", "rules", "platform", "security", "pricing", "faq"]);
+  // Hero + 6 anchored sections + final CTA.
+  await expect(page.locator("main > div > section")).toHaveCount(8);
   await expect(page.getByRole("heading", { level: 2, name: "Your LCs stay yours." })).toBeVisible();
   await expect(page.locator("#platform").getByRole("link", { name: "Browse the rule catalogue" })).toHaveAttribute(
     "href",
@@ -70,7 +72,7 @@ test("landing tells one story in seven sections, each in order and once", async 
   );
   // No pinned scroll film or tall sticky stage remains.
   const height = await page.evaluate(() => document.documentElement.scrollHeight);
-  expect(height).toBeLessThan(9000);
+  expect(height).toBeLessThan(11000);
 });
 
 test("reduced motion hydrates cleanly and keeps the dark theme", async ({ browser }) => {
@@ -100,97 +102,38 @@ test("mobile menu exposes its state and closes on Escape", async ({ page }) => {
   await expect(page.locator("#public-mobile-menu")).toHaveCount(0);
 });
 
-/**
- * Worst-case contrast of white hero copy against the photo + overlay actually behind it: hide the
- * text, screenshot, and take the brightest pixel under each text box. Re-run when the photo changes.
- */
-async function heroTextContrast(page: import("@playwright/test").Page): Promise<Array<[string, number]>> {
-  const hero = page.locator("section[aria-labelledby='hero-heading']");
-  const targets = hero.locator("p, h1, a[href='#how-it-works']");
-  const boxes = await targets.evaluateAll((els) =>
-    els.map((el) => {
-      const r = el.getBoundingClientRect();
-      return { name: (el.textContent ?? "").trim().slice(0, 24), x: r.x, y: r.y, w: r.width, h: r.height };
-    }),
-  );
-  await page.addStyleTag({ content: "section[aria-labelledby='hero-heading'] * { color: transparent !important; }" });
-  const png = (await page.screenshot()).toString("base64");
-  return page.evaluate(
-    async ({ png, boxes }) => {
-      const img = new Image();
-      img.src = `data:image/png;base64,${png}`;
-      await img.decode();
-      const c = document.createElement("canvas");
-      c.width = img.width;
-      c.height = img.height;
-      const ctx = c.getContext("2d")!;
-      ctx.drawImage(img, 0, 0);
-      const lin = (v: number) => {
-        const s = v / 255;
-        return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-      };
-      return boxes.map((b) => {
-        const d = ctx.getImageData(Math.round(b.x), Math.round(b.y), Math.max(1, Math.round(b.w)), Math.max(1, Math.round(b.h))).data;
-        let maxL = 0;
-        for (let i = 0; i < d.length; i += 4) {
-          maxL = Math.max(maxL, 0.2126 * lin(d[i]) + 0.7152 * lin(d[i + 1]) + 0.0722 * lin(d[i + 2]));
-        }
-        return [b.name, 1.05 / (maxL + 0.05)] as [string, number];
-      });
-    },
-    { png, boxes },
-  );
-}
-
-test("desktop photo hero: one eager photo, h1 over a dark overlay, one primary action, next heading peeks", async ({ page }) => {
+test("desktop product hero: h1, two CTAs, preview starts inside the first viewport", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/", { waitUntil: "networkidle" });
   const hero = page.locator("section[aria-labelledby='hero-heading']");
-
-  await expect(hero.locator("video")).toHaveCount(0);
-  const photo = hero.locator("img");
-  await expect(photo).toHaveCount(1);
-  await expect(photo).toHaveAttribute("alt", "");
-  await expect(photo).not.toHaveAttribute("loading", "lazy");
-  await expect(photo).toHaveAttribute("width", /\d+/);
-  await expect(photo).toHaveAttribute("height", /\d+/);
-
   await expect(hero.getByRole("heading", { level: 1 })).toHaveText("Catch LC & document errors before the bank does.");
   await expect(hero.getByRole("link", { name: "Start free 30-day pilot" })).toHaveAttribute("href", "/signup");
-  await expect(hero.getByRole("link", { name: "See it catch an error" })).toHaveAttribute("href", "#how-it-works");
-
-  // The copy sits in the lower part of the photo, and the next section's heading peeks in.
-  const heroBox = (await hero.boundingBox())!;
-  const h1Box = (await hero.getByRole("heading", { level: 1 }).boundingBox())!;
-  expect(h1Box.y).toBeGreaterThan(heroBox.y + heroBox.height * 0.3);
-  const next = page.getByRole("heading", { level: 2, name: /See a quantity mismatch caught/ });
-  expect((await next.boundingBox())!.y).toBeLessThan(900);
-
-  for (const [name, ratio] of await heroTextContrast(page)) {
-    expect(ratio, `contrast of "${name}"`).toBeGreaterThanOrEqual(4.5);
-  }
+  await expect(hero.getByRole("link", { name: "Open demo workspace" })).toHaveAttribute("href", "/login");
+  await expect(page.locator('img[src*="cargo-terminal"]')).toHaveCount(0);
+  const consoleBox = (await hero.getByRole("img", { name: /Animated preview/ }).boundingBox())!;
+  expect(consoleBox.y).toBeLessThan(900);
 });
 
-test("phone photo hero: photo on top, copy below, full-width button reached early", async ({ page }) => {
+test("phone product hero: h1 within three lines, full-width primary button reached early", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   await page.goto("/", { waitUntil: "networkidle" });
   const hero = page.locator("section[aria-labelledby='hero-heading']");
-  const photoBox = (await hero.locator("img").boundingBox())!;
   const h1 = hero.getByRole("heading", { level: 1 });
   const h1Box = (await h1.boundingBox())!;
-  expect(h1Box.y).toBeGreaterThanOrEqual(photoBox.y + photoBox.height);
-
   const lineHeight = await h1.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
   expect(Math.round(h1Box.height / lineHeight)).toBeLessThanOrEqual(3);
-
-  const cta = hero.getByRole("link", { name: "Start free 30-day pilot" });
-  const ctaBox = (await cta.boundingBox())!;
+  const ctaBox = (await hero.getByRole("link", { name: "Start free 30-day pilot" }).boundingBox())!;
   expect(ctaBox.width).toBeGreaterThanOrEqual(375 - 2 * 16 - 1);
   expect(ctaBox.y + ctaBox.height).toBeLessThanOrEqual(667);
+});
 
-  for (const [name, ratio] of await heroTextContrast(page)) {
-    expect(ratio, `contrast of "${name}"`).toBeGreaterThanOrEqual(4.5);
-  }
+test("rule index links all 28 rules to the help catalogue", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/", { waitUntil: "networkidle" });
+  const links = page.locator("#rules a[href^='/help#R']");
+  await expect(links).toHaveCount(28);
+  const hrefs = await links.evaluateAll((els) => els.map((el) => el.getAttribute("href")));
+  expect(hrefs.every((h) => /^\/help#R\d\d$/.test(h ?? ""))).toBe(true);
 });
 
 test("FAQ accordion supports multi-open, Open/Close all, hidden=until-found, beforematch, URL hash, and FAQPage JSON-LD", async ({ page }) => {

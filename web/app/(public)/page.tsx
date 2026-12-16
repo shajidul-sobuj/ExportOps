@@ -4,21 +4,18 @@ import {
   ArrowRight,
   ArrowUpRight,
   Banknote,
-  ChevronRight,
   Database,
   Download,
-  FileCheck2,
   KeyRound,
   Languages,
-  ListChecks,
   ScanSearch,
   ShieldOff,
-  Upload,
   UserCheck,
 } from 'lucide-react';
 import FaqAccordion from '@/components/public/FaqAccordion';
-import PhotoHero from '@/components/public/landing/PhotoHero';
-import HeroCheckConsole from '@/components/public/landing/HeroCheckConsole';
+import ProductHero from '@/components/public/landing/ProductHero';
+import PrincipleActs from '@/components/public/landing/PrincipleActs';
+import RuleIndex from '@/components/public/landing/RuleIndex';
 import CapabilitiesBento from '@/components/public/landing/CapabilitiesBento';
 import PricingTeaser from '@/components/public/landing/PricingTeaser';
 import { LANDING_FAQS, buildFaqJsonLd } from '@/lib/faq-data';
@@ -26,16 +23,9 @@ import { SITE_CONFIG } from '@/lib/site-config';
 
 /**
  * Landing narrative, one job per section (see docs/DECISIONS.md):
- * 1 Hero (value + CTAs) · 2 Proof (an error caught) · 3 Capabilities · 4 Trust ·
- * 5 Pricing · 6 FAQ · 7 Final CTA. Each product fact is told once.
+ * 1 Hero (value + live preview) · 2 Principle + steps · 3 Rule index · 4 Capabilities · 5 Trust ·
+ * 6 Pricing · 7 FAQ · 8 Final CTA. Each product fact is told once.
  */
-
-const STEPS = [
-  { n: 1, icon: Upload, title: 'Upload', body: 'Invoice, packing list, LC, B/L and UD as a PDF or a phone photo.' },
-  { n: 2, icon: UserCheck, title: 'Confirm', body: 'Check each extracted value beside its source. Nothing is used until you do.' },
-  { n: 3, icon: ListChecks, title: 'Check', body: '28 rules give the same result every time, with the reason and the fix.' },
-  { n: 4, icon: FileCheck2, title: 'Submit', body: 'Clear the findings at your desk, then hand the bank a clean A4 pack.' },
-];
 
 const RMG_FIT = [
   { icon: Banknote, title: 'BDT and USD', body: 'Deadlines and alerts in Asia/Dhaka time.' },
@@ -82,83 +72,33 @@ const CONTAINER = 'max-w-6xl mx-auto px-4 sm:px-6 lg:px-8';
 export default function LandingPage() {
   return (
     <div className="bg-canvas text-ink-1">
-      {/* 1. Hero: one photo, value, primary CTA */}
-      <PhotoHero />
+      {/* 1. Hero: value, CTAs, real facts, live preview */}
+      <ProductHero />
 
-      {/* 2. Proof: ExportOps catching an invoice / packing-list mismatch */}
+      {/* 2. Principle: AI reads, rules judge, a person confirms, then the four steps */}
       <section
         id="how-it-works"
-        aria-labelledby="proof-heading"
-        className="border-b border-line bg-surface-1 pt-10 sm:pt-14 pb-16 sm:pb-24 scroll-mt-20"
+        aria-labelledby="how-heading"
+        className="border-b border-line bg-surface-1 py-16 sm:py-24 scroll-mt-20"
       >
-        <div className={`${CONTAINER} space-y-10`}>
-          <div className="max-w-2xl space-y-3">
-            <h2 id="proof-heading" className={H2}>
-              See a quantity mismatch caught before it reaches the bank.
-            </h2>
-            <p className={LEAD}>
-              A sample shipment with five documents. Let the preview play, or pick a step under it
-              to see how ExportOps reads, checks, flags and clears it.
-            </p>
-          </div>
+        <div className={CONTAINER}>
+          <PrincipleActs h2={H2} lead={LEAD} />
+        </div>
+      </section>
 
-          <HeroCheckConsole />
-
-          <ol
-            aria-label="How ExportOps works"
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-5"
-          >
-            {STEPS.map((s, i) => {
-              const Icon = s.icon;
-              return (
-                <li
-                  key={s.n}
-                  className="relative rounded-2xl border border-line bg-canvas p-5 flex gap-4 sm:block sm:space-y-4"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft/50 text-[#165144] dark:bg-[#165144]/40 dark:text-[#D2E3AA]">
-                      <Icon className="h-5 w-5" aria-hidden="true" />
-                    </span>
-                    <span className="hidden sm:inline text-xs font-medium tabular-nums text-ink-3">
-                      Step {s.n} of {STEPS.length}
-                    </span>
-                  </div>
-                  <div className="space-y-1.5">
-                    <h3 className="text-base/[1.35] font-bold font-display tracking-[-0.01em] text-ink-1">
-                      <span className="sm:hidden tabular-nums text-ink-3">{s.n}. </span>
-                      {s.title}
-                    </h3>
-                    <p className="text-sm text-ink-2 leading-relaxed">{s.body}</p>
-                  </div>
-                  {i < STEPS.length - 1 && (
-                    <span
-                      aria-hidden="true"
-                      className="hidden lg:flex absolute top-1/2 -right-[22px] z-10 h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-surface-1 text-ink-3"
-                    >
-                      <ChevronRight className="h-3.5 w-3.5" />
-                    </span>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
-
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-2xl border border-line bg-canvas px-5 py-4 sm:px-6">
-            <p className="text-sm sm:text-base text-ink-1">
-              Run the same checks on your own documents, free for 30 days.
-            </p>
-            <Link
-              href="/signup"
-              className="inline-flex w-full sm:w-auto shrink-0 justify-center items-center gap-2 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0B1612] font-semibold text-sm h-11 px-5 transition-colors"
-            >
-              Start free 30-day pilot
-            </Link>
-          </div>
+      {/* 3. The 28 rules, grouped like the rule engine */}
+      <section
+        id="rules"
+        aria-labelledby="rules-heading"
+        className="border-b border-line bg-canvas py-16 sm:py-24 scroll-mt-20"
+      >
+        <div className={CONTAINER}>
+          <RuleIndex h2={H2} lead={LEAD} />
         </div>
       </section>
 
       {/* 3. Capabilities: what the workspace gives you after the proof */}
-      <section id="platform" aria-labelledby="platform-heading" className="py-16 sm:py-24 scroll-mt-20">
+      <section id="platform" aria-labelledby="platform-heading" className="bg-surface-1 py-16 sm:py-24 scroll-mt-20">
         <div className={`${CONTAINER} space-y-10 sm:space-y-12`}>
           <div className="max-w-2xl space-y-3">
             <h2 id="platform-heading" className={H2}>
@@ -177,7 +117,7 @@ export default function LandingPage() {
       <section
         id="security"
         aria-labelledby="security-heading"
-        className="border-y border-line bg-surface-1 py-16 sm:py-24 scroll-mt-20"
+        className="border-y border-line bg-canvas py-16 sm:py-24 scroll-mt-20"
       >
         <div className={`${CONTAINER} space-y-10 sm:space-y-12`}>
           <div className="max-w-2xl space-y-3">
@@ -292,7 +232,7 @@ export default function LandingPage() {
       </section>
 
       {/* 5. Pricing */}
-      <section id="pricing" aria-labelledby="pricing-heading" className="py-16 sm:py-24 scroll-mt-20">
+      <section id="pricing" aria-labelledby="pricing-heading" className="bg-surface-1 py-16 sm:py-24 scroll-mt-20">
         <div className={`${CONTAINER} space-y-10 sm:space-y-12`}>
           <div className="max-w-2xl space-y-3">
             <h2 id="pricing-heading" className={H2}>
@@ -311,7 +251,7 @@ export default function LandingPage() {
       <section
         id="faq"
         aria-labelledby="faq-heading"
-        className="border-t border-line bg-surface-1 py-16 sm:py-24 scroll-mt-20"
+        className="border-t border-line bg-canvas py-16 sm:py-24 scroll-mt-20"
       >
         <script
           type="application/ld+json"
