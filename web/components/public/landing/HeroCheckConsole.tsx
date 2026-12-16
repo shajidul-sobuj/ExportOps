@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useHydratedReducedMotion } from '@/lib/hooks/use-hydrated-reduced-motion';
 import {
   AlertTriangle,
@@ -92,10 +92,13 @@ export default function HeroCheckConsole() {
     }
   };
 
-  // Bars and chips only tween while the story moves forward; the loop restart snaps back.
-  const animated = frame.phase !== 'reading';
   const readingDoc = frame.activeDoc >= 0 ? HERO_DOCS[frame.activeDoc] : null;
   const invoiceQty = frame.fixed ? '12,040' : '12,400';
+
+  // Progress fraction (0..1) within the active phase for the subtle bottom progress rail.
+  const phaseStart = HERO_PHASES[activePhase].step;
+  const phaseEnd = activePhase < HERO_PHASES.length - 1 ? HERO_PHASES[activePhase + 1].step : HERO_TIMELINE.loop + 1;
+  const phaseProgress = Math.min(1, Math.max(0.12, (step - phaseStart + 1) / Math.max(1, phaseEnd - phaseStart)));
 
   return (
     <div
@@ -131,8 +134,7 @@ export default function HeroCheckConsole() {
                   <li
                     key={doc.code}
                     className={cn(
-                      'relative flex items-center gap-2.5 overflow-hidden rounded-lg border px-2.5 py-2',
-                      animated && 'transition-colors duration-300',
+                      'relative flex items-center gap-2.5 overflow-hidden rounded-lg border px-2.5 py-2 transition-colors duration-300',
                       state === 'reading' ? 'border-brand/50 bg-brand-soft/30' : 'border-line bg-surface-2/60',
                     )}
                   >
@@ -160,7 +162,7 @@ export default function HeroCheckConsole() {
                       <FileText className="h-4 w-4 shrink-0 text-ink-3" />
                     )}
                     {state === 'reading' && (
-                      <span className="pointer-events-none absolute inset-x-0 top-0 h-1/4 bg-brand/10 animate-scan-sweep" />
+                      <span className="pointer-events-none absolute inset-x-0 top-0 h-1/3 bg-[#165144]/15 dark:bg-[#41B784]/15 animate-scan-sweep" />
                     )}
                   </li>
                 );
@@ -181,87 +183,103 @@ export default function HeroCheckConsole() {
             </div>
           </div>
 
-          {/* Extraction / rule feed */}
+          {/* Extraction / rule feed — fixed 288px list height so phases never jump vertically */}
           <div className="flex flex-col gap-3 p-4 sm:col-span-7">
-            {readingDoc ? (
-              <>
-                <PanelHeader title={`Reading · ${readingDoc.name}`} meta={`${frame.fieldsShown}/4 fields`} />
-                <ul className="flex min-h-[290px] flex-col divide-y divide-line rounded-lg border border-line bg-surface-2/60">
-                  {HERO_FIELDS[frame.activeDoc].map((f, i) => (
-                    <li key={`${readingDoc.code}-${f.label}`} className="flex flex-1 items-center justify-between gap-3 px-3 py-2">
-                      <span className="text-xs text-ink-3">{f.label}</span>
-                      {i < frame.fieldsShown ? (
-                        <motion.span
-                          initial={reduceMotion ? false : { opacity: 0, y: 3 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+            <AnimatePresence mode="wait" initial={false}>
+              {readingDoc ? (
+                <motion.div
+                  key={`reading-${readingDoc.code}`}
+                  initial={reduceMotion ? false : { opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={reduceMotion ? undefined : { opacity: 0, y: -4 }}
+                  transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                  className="flex flex-col gap-3"
+                >
+                  <PanelHeader title={`Reading · ${readingDoc.name}`} meta={`${frame.fieldsShown}/4 fields`} />
+                  <ul className="flex h-[288px] flex-col divide-y divide-line rounded-lg border border-line bg-surface-2/60">
+                    {HERO_FIELDS[frame.activeDoc].map((f, i) => (
+                      <li key={`${readingDoc.code}-${f.label}`} className="flex flex-1 items-center justify-between gap-3 px-3 py-2">
+                        <span className="text-xs text-ink-3">{f.label}</span>
+                        {i < frame.fieldsShown ? (
+                          <motion.span
+                            initial={reduceMotion ? false : { opacity: 0, y: 3 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                            className={cn(
+                              'truncate text-right text-xs font-medium text-ink-1 tabular-nums',
+                              f.mono && 'font-mono',
+                            )}
+                          >
+                            {f.value}
+                          </motion.span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-[11px] text-ink-3">
+                            <ScanLine className="h-3 w-3" /> Reading
+                          </span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </motion.div>
+              ) : (
+                <motion.div
+                  key="rule-checks"
+                  initial={reduceMotion ? false : { opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={reduceMotion ? undefined : { opacity: 0, y: -4 }}
+                  transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                  className="flex flex-col gap-3"
+                >
+                  <PanelHeader title="Rule checks" meta={`${frame.rulesShown} of ${HERO_RULES.length} run`} />
+                  <ul className="h-[288px] space-y-1.5">
+                    {HERO_RULES.map((rule, ri) => {
+                      if (ri >= frame.rulesShown) {
+                        return (
+                          <li
+                            key={rule.id}
+                            className="flex h-9 items-center gap-2.5 rounded-lg border border-dashed border-line px-2.5"
+                          >
+                            <span className="w-8 shrink-0 font-mono text-[11px] font-semibold text-ink-3">{rule.id}</span>
+                            <span className="min-w-0 flex-1 truncate text-xs text-ink-3">{rule.title}</span>
+                            <span className="text-[10px] font-semibold uppercase tracking-wider text-ink-3">Queued</span>
+                          </li>
+                        );
+                      }
+                      const failing = rule.fails && !frame.fixed;
+                      const resolved = rule.fails && frame.fixed;
+                      return (
+                        <motion.li
+                          key={`${rule.id}-run`}
+                          initial={reduceMotion ? false : { opacity: 0.35 }}
+                          animate={{ opacity: 1 }}
+                          transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
                           className={cn(
-                            'truncate text-right text-xs font-medium text-ink-1 tabular-nums',
-                            f.mono && 'font-mono',
+                            'flex h-9 items-center gap-2.5 rounded-lg border px-2.5 transition-colors duration-300',
+                            failing ? 'border-err-solid/50 bg-err-solid/10' : 'border-line bg-surface-2/60',
                           )}
                         >
-                          {f.value}
-                        </motion.span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 text-[11px] text-ink-3">
-                          <ScanLine className="h-3 w-3" /> Reading
-                        </span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </>
-            ) : (
-              <>
-                <PanelHeader title="Rule checks" meta={`${frame.rulesShown} of ${HERO_RULES.length} run`} />
-                <ul className="space-y-1.5 sm:min-h-[290px]">
-                  {HERO_RULES.map((rule, ri) => {
-                    if (ri >= frame.rulesShown) {
-                      return (
-                        <li
-                          key={rule.id}
-                          className="flex items-center gap-2.5 rounded-lg border border-dashed border-line px-2.5 py-2"
-                        >
-                          <span className="w-8 shrink-0 font-mono text-[11px] font-semibold text-ink-3">{rule.id}</span>
-                          <span className="min-w-0 flex-1 truncate text-xs text-ink-3">{rule.title}</span>
-                          <span className="text-[10px] font-semibold uppercase tracking-wider text-ink-3">Queued</span>
-                        </li>
+                          <span className="w-8 shrink-0 font-mono text-[11px] font-semibold text-brand">{rule.id}</span>
+                          <span className="min-w-0 flex-1 truncate text-xs text-ink-1">{rule.title}</span>
+                          {failing ? (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-err-solid/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-err">
+                              <AlertTriangle className="h-3 w-3" /> Error
+                            </span>
+                          ) : resolved ? (
+                            <span className="rounded-full bg-ok-solid/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-ok">
+                              Fixed
+                            </span>
+                          ) : (
+                            <span className="rounded-full border border-line bg-surface-1 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-ink-2">
+                              Pass
+                            </span>
+                          )}
+                        </motion.li>
                       );
-                    }
-                    const failing = rule.fails && !frame.fixed;
-                    const resolved = rule.fails && frame.fixed;
-                    return (
-                      <motion.li
-                        key={`${rule.id}-run`}
-                        initial={reduceMotion ? false : { opacity: 0.4 }}
-                        animate={{ opacity: 1 }}
-                        transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-                        className={cn(
-                          'flex items-center gap-2.5 rounded-lg border px-2.5 py-2 transition-colors duration-300',
-                          failing ? 'border-err-solid/40 bg-err-solid/10' : 'border-line bg-surface-2/60',
-                        )}
-                      >
-                        <span className="w-8 shrink-0 font-mono text-[11px] font-semibold text-brand">{rule.id}</span>
-                        <span className="min-w-0 flex-1 truncate text-xs text-ink-1">{rule.title}</span>
-                        {failing ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-err-solid/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-err">
-                            <AlertTriangle className="h-3 w-3" /> Error
-                          </span>
-                        ) : resolved ? (
-                          <span className="rounded-full bg-ok-solid/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-ok">
-                            Fixed
-                          </span>
-                        ) : (
-                          <span className="rounded-full border border-line bg-surface-1 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-ink-2">
-                            Pass
-                          </span>
-                        )}
-                      </motion.li>
-                    );
-                  })}
-                </ul>
-              </>
-            )}
+                    })}
+                  </ul>
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             {/* Quantity comparison: invoice vs packing list */}
             <div
@@ -295,20 +313,16 @@ export default function HeroCheckConsole() {
               </div>
               <div className="h-1.5 overflow-hidden rounded-full bg-line">
                 <div
-                  className={cn(
-                    'h-full w-full origin-left rounded-full bg-[#165144] dark:bg-[#41B784]',
-                    animated && 'transition-transform duration-700 ease-out',
-                  )}
+                  className="h-full w-full origin-left rounded-full bg-[#165144] dark:bg-[#41B784] transition-transform duration-500 ease-out"
                   style={{ transform: `scaleX(${frame.lcUsed / 126000})` }}
                 />
               </div>
               <div
                 className={cn(
-                  'flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-xs font-semibold',
-                  animated && 'transition-colors duration-500',
+                  'flex items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-xs font-semibold transition-colors duration-300',
                   frame.packReady
-                    ? 'bg-[#165144] text-white dark:bg-[#41B784] dark:text-[#0B1612]'
-                    : 'border border-line bg-surface-1 text-ink-3',
+                    ? 'border-transparent bg-[#165144] text-white dark:bg-[#41B784] dark:text-[#0B1612]'
+                    : 'border-line bg-surface-1 text-ink-3',
                 )}
               >
                 <span className="inline-flex items-center gap-1.5">
@@ -334,7 +348,7 @@ export default function HeroCheckConsole() {
                 aria-pressed={active}
                 onClick={() => jumpTo(p.step)}
                 className={cn(
-                  'inline-flex h-7 min-w-0 flex-1 items-center justify-center gap-1 rounded-md px-1.5 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165144] dark:focus-visible:ring-[#41B784]',
+                  'relative inline-flex h-8 min-w-0 flex-1 items-center justify-center gap-1 overflow-hidden rounded-md px-1.5 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165144] dark:focus-visible:ring-[#41B784]',
                   active
                     ? 'border border-line-strong bg-surface-1 text-ink-1 shadow-sm'
                     : 'border border-transparent text-ink-3 hover:text-ink-1',
@@ -342,6 +356,13 @@ export default function HeroCheckConsole() {
               >
                 <span className="hidden tabular-nums sm:inline">{i + 1}.</span>
                 <span className="truncate">{p.label}</span>
+                {active && (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] origin-left bg-[#165144] dark:bg-[#41B784] transition-transform duration-500 ease-out"
+                    style={{ transform: `scaleX(${paused || reduceMotion ? 1 : phaseProgress})` }}
+                  />
+                )}
               </button>
             );
           })}

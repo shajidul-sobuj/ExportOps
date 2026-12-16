@@ -64,16 +64,18 @@ export type HeroPhase = 'reading' | 'checking' | 'error' | 'ready';
 const STEPS_PER_DOC = 2;
 const RULES_START = HERO_DOCS.length * STEPS_PER_DOC; // 10
 const FAIL_INDEX = HERO_RULES.findIndex((r) => r.fails);
-const FIX_STEP = RULES_START + HERO_RULES.length + 2; // 19
+const FLAG_STEP = RULES_START + HERO_RULES.length - 1; // 16: all 7 rules done, R13 flagged
+const FIX_STEP = FLAG_STEP + 4; // 20: R13 fixed and Bank Pack ready on the exact same beat
 
 export const HERO_TIMELINE = {
   rulesStart: RULES_START,
   errorStep: RULES_START + FAIL_INDEX,
+  flagStep: FLAG_STEP,
   fixStep: FIX_STEP,
   /** First step of the finished state; also what the server and reduced motion render. */
-  end: FIX_STEP + 1,
+  end: FIX_STEP,
   /** Last step before the loop restarts (the finished state is held for a few beats). */
-  loop: FIX_STEP + 7,
+  loop: FIX_STEP + 6,
 } as const;
 
 /** Unit price used for the LC utilisation figure (USD per piece). */
@@ -120,7 +122,7 @@ export function heroFrame(step: number) {
 export const HERO_PHASES = [
   { key: 'read', label: 'Read', step: 0 },
   { key: 'check', label: 'Check', step: HERO_TIMELINE.rulesStart },
-  { key: 'flag', label: 'Flag', step: HERO_TIMELINE.fixStep - 1 },
+  { key: 'flag', label: 'Flag', step: HERO_TIMELINE.flagStep },
   { key: 'pack', label: 'Bank Pack', step: HERO_TIMELINE.end },
 ] as const;
 

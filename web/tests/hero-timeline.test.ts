@@ -82,6 +82,23 @@ describe('landing hero timeline', () => {
     HERO_FIELDS.forEach((f) => expect(f).toHaveLength(4));
   });
 
+  it('keeps every Flag-phase step in error state and every Bank-Pack step in ready state', () => {
+    for (let s = HERO_PHASES[2].step; s < HERO_PHASES[3].step; s++) {
+      const f = heroFrame(s);
+      expect(heroPhaseIndex(s)).toBe(2);
+      expect(f.phase).toBe('error');
+      expect(f.fixed).toBe(false);
+      expect(f.packReady).toBe(false);
+    }
+    for (let s = HERO_PHASES[3].step; s <= HERO_TIMELINE.loop; s++) {
+      const f = heroFrame(s);
+      expect(heroPhaseIndex(s)).toBe(3);
+      expect(f.phase).toBe('ready');
+      expect(f.fixed).toBe(true);
+      expect(f.packReady).toBe(true);
+    }
+  });
+
   it('tracks the quantity comparison from pending to mismatch to matched', () => {
     expect(heroFrame(0).qty).toBe('pending');
     expect(heroFrame(HERO_TIMELINE.rulesStart).qty).toBe('comparing');
