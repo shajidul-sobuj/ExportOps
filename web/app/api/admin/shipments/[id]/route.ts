@@ -5,6 +5,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { SHIPMENT_STATUSES } from '@/lib/documents/constants';
 import { apiError } from '@/lib/api/response';
 import { emitWorkspaceNotification } from '@/lib/alerts/emit';
+import { readJsonBody } from '@/lib/api/read-json';
 
 const UuidSchema = z.string().uuid();
 
@@ -34,7 +35,7 @@ export async function PATCH(
 
   let body: unknown;
   try {
-    body = await request.json();
+    body = await readJsonBody(request);
   } catch {
     return apiError(400, 'invalid_json', 'Invalid JSON body.');
   }

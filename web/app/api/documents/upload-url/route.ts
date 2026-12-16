@@ -15,6 +15,7 @@ import {
 import { apiError } from '@/lib/api/response';
 import { exportDemoOverlay } from '@/lib/auth/demo-client';
 import { attachDemoOverlayCookie } from '@/lib/auth/demo-state';
+import { readJsonBody } from '@/lib/api/read-json';
 
 const UploadUrlSchema = z.object({
   shipment_id: z.string().uuid().nullable().optional(),
@@ -54,7 +55,7 @@ export async function POST(request: NextRequest) {
 
   let body: unknown;
   try {
-    body = await request.json();
+    body = await readJsonBody(request);
   } catch {
     return apiError(400, 'invalid_json', 'Request body must be valid JSON.');
   }

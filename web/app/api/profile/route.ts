@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { canManageMembers } from '@/lib/auth/roles';
 import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
 import { apiError } from '@/lib/api/response';
+import { readJsonBody } from '@/lib/api/read-json';
 
 const ProfilePatchSchema = z.object({
   full_name: z.string().trim().max(120).optional(),
@@ -24,7 +25,7 @@ export async function PATCH(request: NextRequest) {
 
   let body: unknown;
   try {
-    body = await request.json();
+    body = await readJsonBody(request);
   } catch {
     return apiError(400, 'invalid_json', 'Request body must be valid JSON.');
   }

@@ -4,6 +4,7 @@ import { createClient, isSupabaseServerConfigured } from '@/lib/supabase/server'
 import { ACTIVE_COMPANY_COOKIE } from '@/lib/auth/roles';
 import { activeCompanyCookieOptions } from '@/lib/auth/tenancy';
 import { apiError } from '@/lib/api/response';
+import { readJsonBody } from '@/lib/api/read-json';
 
 const CreateCompanySchema = z.object({
   name: z.string().trim().min(2, 'Company name must be at least 2 characters.').max(120),
@@ -27,7 +28,7 @@ export async function POST(request: NextRequest) {
 
   let body: unknown;
   try {
-    body = await request.json();
+    body = await readJsonBody(request);
   } catch {
     return apiError(400, 'invalid_json', 'Request body must be valid JSON.');
   }

@@ -6,6 +6,7 @@ import { canAddSeat, isPilotExpired } from '@/lib/plans';
 import { sendInviteEmail } from '@/lib/email/resend';
 import { apiError } from '@/lib/api/response';
 import { emitWorkspaceNotification } from '@/lib/alerts/emit';
+import { readJsonBody } from '@/lib/api/read-json';
 
 const InviteSchema = z.object({
   email: z.string().trim().email('Enter a valid email address.').transform((s) => s.toLowerCase()),
@@ -28,7 +29,7 @@ export async function POST(request: NextRequest) {
 
   let body: unknown;
   try {
-    body = await request.json();
+    body = await readJsonBody(request);
   } catch {
     return apiError(400, 'invalid_json', 'Request body must be valid JSON.');
   }

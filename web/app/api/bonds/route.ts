@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
 import { isPilotExpired } from '@/lib/plans';
 import { apiError } from '@/lib/api/response';
+import { readJsonBody } from '@/lib/api/read-json';
 
 const CreateBondSchema = z.object({
   kind: z.enum(['ud', 'back_to_back_lc', 'bond_licence']),
@@ -53,7 +54,7 @@ export async function POST(request: NextRequest) {
 
   let body: unknown;
   try {
-    body = await request.json();
+    body = await readJsonBody(request);
   } catch {
     return apiError(400, 'invalid_json', 'Request body must be valid JSON.');
   }

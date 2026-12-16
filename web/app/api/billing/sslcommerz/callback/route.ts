@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { validateSslCommerzTransaction } from '@/lib/billing/sslcommerz';
 import { apiError } from '@/lib/api/response';
+import { readJsonBody } from '@/lib/api/read-json';
 
 /**
  * SSLCommerz IPN / Success callback handler.
@@ -15,7 +16,7 @@ export async function POST(request: NextRequest) {
   const contentType = request.headers.get('content-type') ?? '';
   try {
     if (contentType.includes('application/json')) {
-      const json = (await request.json()) as { val_id?: string; tran_id?: string };
+      const json = await readJsonBody<{ val_id?: string; tran_id?: string }>(request);
       valId = String(json.val_id ?? '').trim();
       tranId = String(json.tran_id ?? '').trim();
     } else {

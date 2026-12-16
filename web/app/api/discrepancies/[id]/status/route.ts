@@ -5,6 +5,7 @@ import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
 import { apiError } from '@/lib/api/response';
 import { exportDemoOverlay } from '@/lib/auth/demo-client';
 import { attachDemoOverlayCookie } from '@/lib/auth/demo-state';
+import { readJsonBody } from '@/lib/api/read-json';
 
 const UuidSchema = z.string().uuid();
 
@@ -27,7 +28,7 @@ export async function POST(
 
   let body: unknown;
   try {
-    body = await request.json();
+    body = await readJsonBody(request);
   } catch {
     return apiError(400, 'invalid_json', 'Request body must be valid JSON.');
   }

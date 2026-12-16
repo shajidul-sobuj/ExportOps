@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
 import { getExtractionSchema } from '@/lib/schemas/extraction';
 import { apiError } from '@/lib/api/response';
+import { readJsonBody } from '@/lib/api/read-json';
 
 const UuidSchema = z.string().uuid();
 
@@ -21,7 +22,7 @@ export async function POST(
 
   let body: { reviewed_json?: unknown };
   try {
-    body = (await request.json()) as { reviewed_json?: unknown };
+    body = await readJsonBody<{ reviewed_json?: unknown }>(request, 4 * 1024 * 1024);
   } catch {
     return apiError(400, 'invalid_json', 'Request body must be valid JSON.');
   }

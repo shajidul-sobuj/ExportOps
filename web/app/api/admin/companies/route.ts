@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { getAuthContext } from '@/lib/auth/tenancy';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { apiError } from '@/lib/api/response';
+import { readJsonBody } from '@/lib/api/read-json';
 
 const CreateAdminCompanySchema = z.object({
   name: z.string().trim().min(2, 'Company name must be at least 2 characters.').max(140),
@@ -21,7 +22,7 @@ export async function POST(request: NextRequest) {
 
   let body: unknown;
   try {
-    body = await request.json();
+    body = await readJsonBody(request);
   } catch {
     return apiError(400, 'invalid_json', 'Invalid JSON body.');
   }

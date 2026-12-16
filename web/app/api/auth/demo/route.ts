@@ -13,6 +13,7 @@ import { ACTIVE_COMPANY_COOKIE } from '@/lib/auth/roles';
 import { activeCompanyCookieOptions } from '@/lib/auth/tenancy';
 import { apiError } from '@/lib/api/response';
 import { DEMO_STATE_COOKIE } from '@/lib/auth/demo-state';
+import { readJsonBody } from '@/lib/api/read-json';
 
 const demoLoginSchema = z.object({
   email: z.string().email(),
@@ -36,7 +37,7 @@ export async function POST(request: NextRequest) {
 
   let body: unknown;
   try {
-    body = await request.json();
+    body = await readJsonBody(request);
   } catch {
     return apiError(400, 'invalid_json', 'Invalid JSON body.');
   }

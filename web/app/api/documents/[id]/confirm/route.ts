@@ -15,6 +15,7 @@ import {
 import { triggerWorkerValidateShipment } from '@/lib/worker/client';
 import { apiError } from '@/lib/api/response';
 import { emitWorkspaceNotification } from '@/lib/alerts/emit';
+import { readJsonBody } from '@/lib/api/read-json';
 
 const UuidSchema = z.string().uuid();
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -48,7 +49,7 @@ export async function POST(
 
   let body: { reviewed_json?: unknown };
   try {
-    body = (await request.json()) as { reviewed_json?: unknown };
+    body = await readJsonBody<{ reviewed_json?: unknown }>(request, 4 * 1024 * 1024);
   } catch {
     return apiError(400, 'invalid_json', 'Request body must be valid JSON.');
   }

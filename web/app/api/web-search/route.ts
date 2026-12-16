@@ -8,6 +8,7 @@ import {
   executeGoogleTradeSearch,
   type SearchCategory,
 } from '@/lib/search/google';
+import { readJsonBody } from '@/lib/api/read-json';
 
 const SearchSchema = z.object({
   query: z.string().trim().min(2, 'Enter at least 2 characters to search.').max(240),
@@ -66,7 +67,7 @@ export async function POST(request: Request) {
 
   let body: unknown;
   try {
-    body = await request.json();
+    body = await readJsonBody(request);
   } catch {
     return NextResponse.json(
       { error: { code: 'invalid_json', message: 'Invalid JSON request body.' } },

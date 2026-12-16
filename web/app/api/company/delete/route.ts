@@ -5,6 +5,7 @@ import { requireCompanyAuth } from '@/lib/auth/tenancy';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { enforceRateLimit, RATE_LIMIT_MUTATION } from '@/lib/security/rate-limit';
 import { apiError } from '@/lib/api/response';
+import { readJsonBody } from '@/lib/api/read-json';
 
 const DeleteCompanySchema = z.object({
   confirm_name: z.string().trim().min(1, 'Type your company name to confirm deletion.'),
@@ -47,7 +48,7 @@ export async function POST(request: NextRequest) {
 
   let body: unknown;
   try {
-    body = await request.json();
+    body = await readJsonBody(request);
   } catch {
     return apiError(400, 'invalid_json', 'Request body must be valid JSON.');
   }
