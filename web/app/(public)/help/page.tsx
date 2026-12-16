@@ -98,7 +98,7 @@ export default function HelpPage() {
             const help = ruleHelpKeys(id);
             return (
               <li key={id} id={id} className="scroll-mt-24 p-4 sm:p-5 target:bg-brand-soft/30">
-                <h3 className="text-sm font-semibold text-ink-1">
+                <h3 className="font-sans text-sm font-semibold tracking-normal text-ink-1">
                   <span className="font-mono text-brand">{id}</span> · {RULE_TITLES[id]}
                 </h3>
                 {help && (
