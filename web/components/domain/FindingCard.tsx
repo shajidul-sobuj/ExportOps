@@ -3,11 +3,12 @@ import { useLanguage } from '@/components/domain/LanguageContext';
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { CheckCircle2, ExternalLink, MessageSquare, RotateCcw } from 'lucide-react';
+import { CheckCircle2, ChevronDown, ExternalLink, HelpCircle, MessageSquare, RotateCcw } from 'lucide-react';
 import { SeverityChip } from '@/components/domain/StatusChip';
 import { Badge, Banner, Button, Input } from '@/components/ui';
 import { cn } from '@/lib/utils';
 import { hasBengali, humanizeFindingField } from '@/lib/discrepancies/labels';
+import { ruleHelpKeys } from '@/lib/discrepancies/rule-help';
 
 export interface DiscrepancyItem {
   id: string;
@@ -73,6 +74,7 @@ export default function FindingCard({
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const resolved = finding.status === 'resolved';
+  const help = ruleHelpKeys(finding.rule_id);
 
   async function changeStatus(nextStatus: 'open' | 'acknowledged' | 'resolved') {
     setErr(null);
@@ -125,6 +127,29 @@ export default function FindingCard({
       </div>
       <h3 className={cn('mt-2 font-sans text-[15px] font-semibold tracking-normal', resolved ? 'text-ink-2' : 'text-ink-1')}>{finding.title}</h3>
       {finding.detail && <p className="mt-1 text-sm leading-relaxed text-ink-2">{finding.detail}</p>}
+
+      {help && (
+        <details className="group mt-3 rounded-lg border border-line bg-surface-2/50 text-sm">
+          <summary className="flex cursor-pointer list-none items-center gap-1.5 px-3 py-2 font-medium text-brand marker:hidden [&::-webkit-details-marker]:hidden">
+            <HelpCircle className="h-4 w-4" aria-hidden="true" />
+            {t('rulehelp.toggle')}
+            <ChevronDown className="ml-auto h-4 w-4 text-ink-3 transition-transform group-open:rotate-180" aria-hidden="true" />
+          </summary>
+          <dl className="space-y-2 border-t border-line px-3 py-2.5">
+            <div>
+              <dt className="text-xs font-semibold text-ink-3">{t('rulehelp.why')}</dt>
+              <dd className="mt-0.5 leading-relaxed text-ink-2">{t(help.why)}</dd>
+            </div>
+            <div>
+              <dt className="text-xs font-semibold text-ink-3">{t('rulehelp.fix')}</dt>
+              <dd className="mt-0.5 leading-relaxed text-ink-1">{t(help.fix)}</dd>
+            </div>
+            <Link href={`/help#${finding.rule_id}`} className="inline-block text-xs font-medium text-brand hover:underline">
+              {t('rulehelp.more')}
+            </Link>
+          </dl>
+        </details>
+      )}
 
       {(finding.value_a !== null || finding.value_b !== null) && (
         <div className="mt-4 grid gap-3 sm:grid-cols-2">

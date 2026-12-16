@@ -8,6 +8,9 @@ import {
   ScanSearch,
   ShieldAlert,
 } from 'lucide-react';
+import { RULE_IDS, RULE_RANGE } from '@/lib/discrepancies/rule-catalogue';
+import { RULE_TITLES, ruleHelpKeys } from '@/lib/discrepancies/rule-help';
+import { translate } from '@/lib/i18n/translations';
 
 const ARTICLES = [
   {
@@ -80,6 +83,41 @@ export default function HelpPage() {
           );
         })}
       </div>
+
+      <section id="rules" aria-labelledby="rules-heading" className="space-y-4 scroll-mt-24">
+        <div className="space-y-1">
+          <h2 id="rules-heading" className="text-xl font-bold font-display text-ink-1">
+            The {RULE_IDS.length} checks ({RULE_RANGE})
+          </h2>
+          <p className="text-sm text-ink-3">
+            Every finding names one of these rules. Each entry says why banks care and what to do about it.
+          </p>
+        </div>
+        <ol className="divide-y divide-line rounded-2xl border border-line bg-surface-1">
+          {RULE_IDS.map((id) => {
+            const help = ruleHelpKeys(id);
+            return (
+              <li key={id} id={id} className="scroll-mt-24 p-4 sm:p-5 target:bg-brand-soft/30">
+                <h3 className="text-sm font-semibold text-ink-1">
+                  <span className="font-mono text-brand">{id}</span> · {RULE_TITLES[id]}
+                </h3>
+                {help && (
+                  <dl className="mt-1.5 grid gap-1.5 text-sm sm:grid-cols-2 sm:gap-4">
+                    <div>
+                      <dt className="sr-only">Why banks care</dt>
+                      <dd className="text-ink-2 leading-relaxed">{translate('en', help.why)}</dd>
+                    </div>
+                    <div>
+                      <dt className="sr-only">What to do</dt>
+                      <dd className="text-ink-1 leading-relaxed">{translate('en', help.fix)}</dd>
+                    </div>
+                  </dl>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      </section>
     </div>
   );
 }
