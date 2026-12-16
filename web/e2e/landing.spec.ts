@@ -276,3 +276,88 @@ test("three-plan comparison pricing table aligns all slots vertically, shows exc
   await expect(compareLink).toBeVisible();
   await expect(compareLink).toHaveAttribute("href", "/pricing#compare");
 });
+
+test("footer email sign-up enforces blur/submit validation, un-ticked consent, Sending state, failure retry, and double opt-in focus management", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/", { waitUntil: "networkidle" });
+
+  const footer = page.locator("footer");
+  await expect(footer).toBeVisible();
+
+  // Footer nav contains Unsubscribe and Privacy Policy, and bottom row has copyright
+  await expect(footer.getByRole("link", { name: "Unsubscribe" })).toHaveAttribute("href", "/newsletter/unsubscribe");
+  await expect(footer.getByRole("link", { name: "Privacy Policy" }).first()).toHaveAttribute("href", "/privacy");
+  await expect(footer).toContainText("© 2026");
+
+  // External label associated with email input (type=email, autocomplete=email, example placeholder)
+  const emailInput = footer.getByLabel("Email", { exact: true });
+  await expect(emailInput).toHaveAttribute("type", "email");
+  await expect(emailInput).toHaveAttribute("autocomplete", "email");
+  await expect(emailInput).toHaveAttribute("placeholder", "name@example.com");
+
+  // Consent checkbox is NOT pre-ticked
+  const consentBox = footer.getByRole("checkbox");
+  await expect(consentBox).not.toBeChecked();
+
+  // Typing invalid text does NOT show an error immediately while typing
+  await emailInput.fill("invalid");
+  await expect(footer.locator("#footer-newsletter-email-error")).toHaveCount(0);
+
+  // Error appears on blur, keeps input value, and is associated via aria-describedby + aria-invalid
+  await emailInput.blur();
+  const errorEl = footer.locator("#footer-newsletter-email-error");
+  await expect(errorEl).toBeVisible();
+  await expect(errorEl).toContainText("Enter an email address (e.g. name@example.com)");
+  await expect(emailInput).toHaveValue("invalid");
+  await expect(emailInput).toHaveAttribute("aria-invalid", "true");
+
+  // Typing a valid email clears the error immediately
+  await emailInput.fill("commercial@dhakarmg.com");
+  await expect(errorEl).toHaveCount(0);
+  await expect(emailInput).toHaveAttribute("aria-invalid", "false");
+
+  // Tick consent
+  await consentBox.check();
+  await expect(consentBox).toBeChecked();
+
+  // Simulate failure: input is kept and user is told they can send again
+  await page.route("**/api/newsletter/subscribe", async (route) => {
+    await route.fulfill({
+      status: 502,
+      contentType: "application/json",
+      body: JSON.stringify({ error: "send_failed", message: "We could not send the confirmation email right now. Please try sending again." }),
+    });
+  });
+
+  const submitBtn = footer.getByRole("button", { name: "Subscribe" });
+  await submitBtn.click();
+  await expect(footer.locator("#footer-newsletter-submit-error")).toBeVisible();
+  await expect(emailInput).toHaveValue("commercial@dhakarmg.com");
+
+  // Simulate delayed success: shows "Sending…" disabled, then switches to pending state and moves focus to heading
+  await page.unroute("**/api/newsletter/subscribe");
+  await page.route("**/api/newsletter/subscribe", async (route) => {
+    await new Promise((r) => setTimeout(r, 200));
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ ok: true, status: "pending_confirmation", email: "commercial@dhakarmg.com" }),
+    });
+  });
+
+  const clickPromise = submitBtn.click();
+  await expect(footer.getByRole("button", { name: "Sending…" })).toBeDisabled();
+  await clickPromise;
+
+  const pendingHeading = footer.getByRole("heading", { level: 2, name: "We have sent a confirmation email" });
+  await expect(pendingHeading).toBeVisible();
+  await expect(pendingHeading).toBeFocused();
+  await expect(footer.getByTestId("footer-newsletter-pending")).toContainText("Your sign-up is not complete yet");
+  await expect(footer.getByTestId("footer-newsletter-pending")).toContainText("spam or junk folder");
+
+  // "Correct email address" returns to form with value preserved and focus moved back to input
+  await footer.getByRole("button", { name: "Correct email address" }).click();
+  const returnedInput = footer.getByLabel("Email", { exact: true });
+  await expect(returnedInput).toHaveValue("commercial@dhakarmg.com");
+  await expect(returnedInput).toBeFocused();
+});
