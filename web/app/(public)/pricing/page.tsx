@@ -35,15 +35,15 @@ const TIERS = [
   {
     name: 'Starter',
     icon: Briefcase,
-    badge: 'Most popular',
-    price: formatPlanPrice('starter', 'USD'),
-    priceAlt: `or BDT ${n(DEFAULT_PLAN_PRICES.starter.monthlyBdt ?? 0)} / month`,
+    badge: 'Recommended · Active LC teams',
+    price: `${formatPlanPrice('starter', 'USD')} excl. tax`,
+    priceAlt: `or BDT ${n(DEFAULT_PLAN_PRICES.starter.monthlyBdt ?? 0)} / month excl. tax`,
     description: 'For small garment exporters shipping regularly against LCs.',
     features: [
       `${PLANS.starter.shipmentsPerMonth} shipments / month`,
       `${PLANS.starter.docsPerMonth} documents / month`,
       `${PLANS.starter.seats} team seats`,
-      'Daily EN / বাংলা email & WhatsApp alerts',
+      '09:00 Dhaka email digest & live alerts (WhatsApp Cloud API ready)',
       'Printable A4 Bank Submission Pack (PDF)',
     ],
     cta: 'Request Starter plan',
@@ -53,8 +53,8 @@ const TIERS = [
   {
     name: 'Growth',
     icon: Factory,
-    price: formatPlanPrice('growth', 'USD'),
-    priceAlt: `or BDT ${n(DEFAULT_PLAN_PRICES.growth.monthlyBdt ?? 0)} / month`,
+    price: `${formatPlanPrice('growth', 'USD')} excl. tax`,
+    priceAlt: `or BDT ${n(DEFAULT_PLAN_PRICES.growth.monthlyBdt ?? 0)} / month excl. tax`,
     description: 'For growing factories and multi-line export documentation teams.',
     features: [
       `${PLANS.growth.shipmentsPerMonth} shipments / month`,
@@ -168,6 +168,103 @@ export default function PricingPage() {
           );
         })}
       </div>
+
+      <section id="compare" aria-labelledby="compare-heading" className="scroll-mt-24 space-y-4">
+        <div className="space-y-1">
+          <h2 id="compare-heading" className="text-xl font-bold font-display text-ink-1">
+            Compare all features
+          </h2>
+          <p className="text-sm text-ink-3">
+            Side-by-side plan limits and commercial capabilities. Paid B2B prices are shown excl. tax.
+          </p>
+        </div>
+
+        <div className="overflow-x-auto rounded-2xl border border-line bg-surface-1">
+          <table className="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr className="bg-surface-2/70 border-b border-line text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-3">
+                <th className="py-3.5 px-4">Feature</th>
+                <th className="py-3.5 px-4 text-right">Pilot</th>
+                <th className="py-3.5 px-4 text-right text-[#165144] dark:text-[#41B784]">Starter</th>
+                <th className="py-3.5 px-4 text-right">Growth</th>
+                <th className="py-3.5 px-4 text-right">Enterprise</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {[
+                {
+                  feature: 'Shipments / month',
+                  pilot: `${PLANS.pilot.shipmentsPerMonth}`,
+                  starter: `${PLANS.starter.shipmentsPerMonth}`,
+                  growth: `${PLANS.growth.shipmentsPerMonth}`,
+                  enterprise: 'Unlimited',
+                },
+                {
+                  feature: 'Documents / month',
+                  pilot: `${PLANS.pilot.docsPerMonth}`,
+                  starter: `${PLANS.starter.docsPerMonth}`,
+                  growth: n(PLANS.growth.docsPerMonth),
+                  enterprise: 'Unlimited',
+                },
+                {
+                  feature: 'Team seats',
+                  pilot: `${PLANS.pilot.seats}`,
+                  starter: `${PLANS.starter.seats}`,
+                  growth: `${PLANS.growth.seats}`,
+                  enterprise: 'Unlimited',
+                },
+                {
+                  feature: 'EN & বাংলা OCR + 28 rules (R01–R28) + BondIQ',
+                  pilot: 'Included',
+                  starter: 'Included',
+                  growth: 'Included',
+                  enterprise: 'Included',
+                },
+                {
+                  feature: 'Ongoing access (no 30-day read-only cap)',
+                  pilot: '—',
+                  starter: 'Included',
+                  growth: 'Included',
+                  enterprise: 'Included',
+                },
+                {
+                  feature: 'A4 Proforma / Tax Invoice (BDT or USD)',
+                  pilot: '—',
+                  starter: 'Included',
+                  growth: 'Included',
+                  enterprise: 'Included',
+                },
+                {
+                  feature: '09:00 Dhaka email digest & live alerts',
+                  pilot: 'Included',
+                  starter: 'Included',
+                  growth: 'Included',
+                  enterprise: 'Included',
+                },
+                {
+                  feature: 'Multi-company switcher & priority onboarding',
+                  pilot: '—',
+                  starter: '—',
+                  growth: 'Included',
+                  enterprise: 'Included',
+                },
+              ].map((row) => (
+                <tr key={row.feature} className="hover:bg-surface-2/40 transition-colors">
+                  <td className="py-3 px-4 font-medium text-ink-1">{row.feature}</td>
+                  <td className="py-3 px-4 text-right font-mono tabular-nums text-ink-2">{row.pilot}</td>
+                  <td className="py-3 px-4 text-right font-mono tabular-nums font-semibold text-ink-1">
+                    {row.starter}
+                  </td>
+                  <td className="py-3 px-4 text-right font-mono tabular-nums text-ink-2">{row.growth}</td>
+                  <td className="py-3 px-4 text-right font-mono tabular-nums text-ink-2">
+                    {row.enterprise}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
 
       <section className="rounded-xl bg-surface-1 border border-line p-5 sm:p-6 space-y-2.5 text-sm text-ink-3">
         <h2 className="text-base font-semibold text-ink-1 flex items-center gap-2">

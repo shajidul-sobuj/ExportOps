@@ -219,3 +219,60 @@ test("FAQ accordion supports multi-open, Open/Close all, hidden=until-found, bef
   await expect(page.locator("#faq-trigger-pilot-billing")).toHaveAttribute("aria-expanded", "true");
   await expect(page.locator("#faq-panel-pilot-billing")).not.toHaveAttribute("hidden", /.*/);
 });
+
+test("three-plan comparison pricing table aligns all slots vertically, shows excl. tax, and links to Compare all features", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/", { waitUntil: "networkidle" });
+
+  const section = page.locator("section#pricing");
+  await expect(section.getByRole("heading", { level: 2, name: /Start free for 30 days/ })).toBeVisible();
+
+  const cards = section.locator("[data-plan-card]");
+  await expect(cards).toHaveCount(3);
+
+  // Equal widths across all three cards on desktop
+  const cardBoxes = await Promise.all([0, 1, 2].map((i) => cards.nth(i).boundingBox()));
+  for (const box of cardBoxes) expect(box).not.toBeNull();
+  expect(Math.abs(cardBoxes[0]!.width - cardBoxes[1]!.width)).toBeLessThanOrEqual(1.5);
+  expect(Math.abs(cardBoxes[1]!.width - cardBoxes[2]!.width)).toBeLessThanOrEqual(1.5);
+
+  // Exact vertical alignment of plan name, price, description, feature list, and CTA across all 3 cards
+  for (const slot of ["plan-name", "plan-price", "plan-description", "plan-features", "plan-cta"]) {
+    const boxes = await Promise.all(
+      [0, 1, 2].map((i) => cards.nth(i).locator(`[data-slot="${slot}"]`).boundingBox()),
+    );
+    for (const b of boxes) expect(b).not.toBeNull();
+    expect(Math.abs(boxes[0]!.y - boxes[1]!.y)).toBeLessThanOrEqual(1.5);
+    expect(Math.abs(boxes[1]!.y - boxes[2]!.y)).toBeLessThanOrEqual(1.5);
+  }
+
+  // Every card has 5 feature rows and identical font sizes
+  for (let i = 0; i < 3; i++) {
+    await expect(cards.nth(i).locator('[data-slot="plan-features"] li')).toHaveCount(5);
+  }
+  const pilotFontSize = await cards.nth(0).locator('[data-slot="plan-name"]').evaluate((el) => getComputedStyle(el).fontSize);
+  const starterFontSize = await cards.nth(1).locator('[data-slot="plan-name"]').evaluate((el) => getComputedStyle(el).fontSize);
+  expect(starterFontSize).toBe(pilotFontSize);
+
+  // Middle card has thicker border (2px vs 1px) and Recommended label with suitability reason
+  const pilotBorder = await cards.nth(0).evaluate((el) => getComputedStyle(el).borderTopWidth);
+  const starterBorder = await cards.nth(1).evaluate((el) => getComputedStyle(el).borderTopWidth);
+  expect(pilotBorder).toBe("1px");
+  expect(starterBorder).toBe("2px");
+  await expect(cards.nth(1)).toContainText("Recommended · For active LC teams");
+
+  // Excluded rows show em-dash ("—") and paid cards show "excl. tax"
+  await expect(cards.nth(0)).toContainText("—");
+  await expect(cards.nth(1)).toContainText("excl. tax");
+  await expect(cards.nth(2)).toContainText("excl. tax");
+
+  // Currency switch works cleanly
+  await section.getByRole("radio", { name: "USD" }).click();
+  await expect(cards.nth(1)).toContainText("USD 49 / month");
+  await expect(cards.nth(2)).toContainText("USD 129 / month");
+
+  // Below the three cards, "Compare all features" links to /pricing#compare
+  const compareLink = section.getByRole("link", { name: "Compare all features" });
+  await expect(compareLink).toBeVisible();
+  await expect(compareLink).toHaveAttribute("href", "/pricing#compare");
+});

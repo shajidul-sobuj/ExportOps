@@ -193,21 +193,22 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* 9. Pricing teaser */}
-      <section className="border-t border-line bg-surface-1 py-20 sm:py-24">
+      {/* 9. Three-plan comparison pricing section */}
+      <section
+        id="pricing"
+        aria-labelledby="pricing-heading"
+        className="border-t border-line bg-surface-1 py-20 sm:py-24 scroll-mt-20"
+      >
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-          <div className="reveal-on-scroll flex flex-wrap items-end justify-between gap-4">
-            <div className="space-y-3 max-w-xl">
-              <p className={EYEBROW}>Pricing</p>
-              <h2 className={H2}>Start free for 30 days. Scale when ready.</h2>
-            </div>
-            <Link
-              href="/pricing"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#165144] dark:text-[#41B784] hover:underline"
-            >
-              <span>Compare full plans</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
+          <div className="max-w-2xl space-y-2.5">
+            <p className={EYEBROW}>Pricing</p>
+            <h2 id="pricing-heading" className={H2}>
+              Start free for 30 days. Scale when ready.
+            </h2>
+            <p className="text-sm sm:text-base text-ink-2 leading-relaxed">
+              Three transparent B2B plans for Bangladesh RMG export teams, with identical compliance
+              rules and clear monthly limits.
+            </p>
           </div>
 
           <PricingTeaser />
