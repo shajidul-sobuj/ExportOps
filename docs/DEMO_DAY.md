@@ -16,7 +16,7 @@ The 2-minute live demo from `HACKATHON_PROJECT_BRIEF.md` §3, how to check it be
 
 ## 2. Two ways to run it
 
-- **Live data (preferred).** Use a prepared company on `exportops-blue.vercel.app` with the sample LC, invoice and packing list already uploaded and confirmed. This exercises the real OCR worker and rule engine.
+- **Live data (preferred).** Use a prepared company on `exportops-extokened.vercel.app` with the sample LC, invoice and packing list already uploaded and confirmed. This exercises the real OCR worker and rule engine.
 - **Demo sandbox (fallback, no worker or database needed).** Sign in with the demo account. Each sign-in gets a private, clean sandbox, and signing out discards it.
   - Needs `ENABLE_DEMO_LOGIN=true` on the deployment that serves the demo. Use a separate preview deployment rather than production, so production keeps demo login off.
 
@@ -28,7 +28,7 @@ cd web
 # Against the deployment you will present from (demo sandbox):
 PLAYWRIGHT_BASE_URL=https://<demo-deployment> npx playwright test e2e/pitch.spec.ts --trace off
 # Health of the live stack:
-curl -s https://exportops-blue.vercel.app/api/health
+curl -s https://exportops-extokened.vercel.app/api/health
 ```
 - Run `cd web && npx tsx ../scripts/preflight.ts`. Every line should read OK.
 - The Azure worker must stay in `koreacentral`, because Gemini blocks Hong Kong (`eastasia`).

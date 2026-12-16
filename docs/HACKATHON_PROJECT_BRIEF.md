@@ -15,7 +15,7 @@
 | **Target Ship Date** | 13 December 2026 (Production-live & deployed) |
 | **Team Name** | **Team Extokened** |
 | **Product Name** | **ExportOps** *(unifies ExportDesk AI + BondIQ)* |
-| **Live Web App** | `https://exportops-blue.vercel.app` (Next.js 15 on Vercel) |
+| **Live Web App** | `https://exportops-extokened.vercel.app` (Next.js 15 on Vercel) |
 | **Live OCR & AI Worker** | Azure Container Apps (`koreacentral` / Seoul — Gemini-supported region, ~30ms from Supabase Tokyo) |
 | **Live Database & Auth** | Supabase Postgres 15 + RLS + Private Storage + Realtime (`ap-northeast-1` Tokyo) |
 | **Repository** | `github.com/shajidul-sobuj/ExportOps` (monorepo: `web/`, `worker/`, `supabase/`, `docs/`) |
@@ -78,7 +78,7 @@ Small and mid-size exporters still coordinate these using Excel sheets, WhatsApp
 ## 4. Production Architecture & Tech Stack
 
 ```text
-Browser (Next.js 15 App Router on Vercel — exportops-blue.vercel.app)
+Browser (Next.js 15 App Router on Vercel — exportops-extokened.vercel.app)
    ├── Supabase Auth (JWT) + Multi-Tenant Company Switcher
    ├── Supabase Realtime (WebSocket live sync across 13 tables)
    ├── Next.js API Routes (Zod validation, rate limits, magic-byte check, maxDuration=60s)

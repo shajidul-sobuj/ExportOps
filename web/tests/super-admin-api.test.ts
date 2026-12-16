@@ -443,7 +443,7 @@ describe('Super Admin Control Portal APIs', () => {
     // Valid target user: role upsert + recovery link + email verify
     const updateUserById = vi.fn().mockResolvedValue({ error: null });
     const generateLink = vi.fn().mockResolvedValue({
-      data: { properties: { action_link: 'https://exportops-blue.vercel.app/reset?token=abc' } },
+      data: { properties: { action_link: 'https://exportops-extokened.vercel.app/reset?token=abc' } },
       error: null,
     });
     const membershipUpsert = vi.fn().mockResolvedValue({ error: null });
@@ -495,7 +495,7 @@ describe('Super Admin Control Portal APIs', () => {
     const patchJson = await patchRes.json();
 
     expect(patchRes.status).toBe(200);
-    expect(patchJson.recovery_link).toBe('https://exportops-blue.vercel.app/reset?token=abc');
+    expect(patchJson.recovery_link).toBe('https://exportops-extokened.vercel.app/reset?token=abc');
     expect(updateUserById).toHaveBeenCalledTimes(1);
     expect(membershipUpsert).toHaveBeenCalledTimes(1);
     expect(auditInsert).toHaveBeenCalledTimes(1);
