@@ -22,12 +22,12 @@ describe('FAQ per-rule deep links', () => {
   it('renders 28 rule chips linking to /help#R01../help#R28 with accessible names', () => {
     const html = renderToStaticMarkup(<FaqAccordion items={[bankFiling]} />);
     const hrefs = [...html.matchAll(/href="\/help#(R\d{2})"/g)].map((m) => m[1]);
-    expect(hrefs).toEqual(RULE_IDS);
+    expect([...hrefs].sort()).toEqual(RULE_IDS);
     // Each link's visible text is its accessible name: "R13: <title>".
     const names = [...html.matchAll(/<a [^>]*href="\/help#R\d{2}"[^>]*>(.*?)<\/a>/g)].map((m) =>
       m[1].replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&#x27;/g, "'").replace(/&quot;/g, '"'),
     );
-    expect(names).toEqual(RULE_IDS.map((id) => `${id}: ${RULE_TITLES[id]}`));
+    expect([...names].sort()).toEqual(RULE_IDS.map((id) => `${id}: ${RULE_TITLES[id]}`));
     // The "Browse all" link stays.
     expect(html).toContain('href="/help#rules"');
     expect(html).toContain('Browse all 28 compliance rules');

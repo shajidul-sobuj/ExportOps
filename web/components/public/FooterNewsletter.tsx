@@ -14,8 +14,11 @@ type FormStatus = 'idle' | 'sending' | 'pending_confirmation';
 
 export default function FooterNewsletter({
   senderInfo = 'ExportOps (by Team Extokened), Dhaka, Bangladesh',
+  wide = false,
 }: {
   senderInfo?: string;
+  /** Lays the heading and the form side by side from lg up. */
+  wide?: boolean;
 }) {
   const pathname = usePathname();
   const [email, setEmail] = useState('');
@@ -255,9 +258,9 @@ export default function FooterNewsletter({
     .join(' ');
 
   return (
-    <div className="space-y-3">
+    <div className={wide ? 'grid gap-5 lg:grid-cols-2 lg:gap-12 lg:items-start' : 'space-y-3'}>
       <div className="space-y-1">
-        <h2 className="text-sm font-bold font-display text-ink-1">
+        <h2 className={`font-bold font-display text-ink-1 ${wide ? 'text-base' : 'text-sm'}`}>
           Get RMG compliance guides and product updates by email
         </h2>
         <p className="text-xs text-ink-2 leading-relaxed">
@@ -285,7 +288,7 @@ export default function FooterNewsletter({
               onBlur={handleEmailBlur}
               aria-invalid={Boolean(emailError)}
               aria-describedby={emailDescribedBy}
-              className={`flex-1 min-w-0 h-10 px-3 rounded-xl bg-canvas border text-sm text-ink-1 placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-[#165144]/30 dark:focus:ring-[#41B784]/35 ${
+              className={`w-full sm:flex-1 min-w-0 h-10 px-3 rounded-xl bg-canvas border text-sm text-ink-1 placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-[#165144]/30 dark:focus:ring-[#41B784]/35 ${
                 emailError
                   ? 'border-[#B83232] dark:border-[#DD5555]'
                   : 'border-line-strong focus:border-[#165144] dark:focus:border-[#41B784]'

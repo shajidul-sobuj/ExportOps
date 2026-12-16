@@ -6,6 +6,26 @@ import { ArrowRight, Mail, Minus, Plus } from 'lucide-react';
 import { LANDING_FAQS, resolveFaqIdFromHash, ruleHelpHref, type FaqItem } from '@/lib/faq-data';
 import { RULE_TITLES } from '@/lib/discrepancies/rule-help';
 
+/** Topic groups for the rule links; any rule not listed falls into "Other". */
+const RULE_GROUPS: ReadonlyArray<{ label: string; ids: readonly string[] }> = [
+  { label: 'Amounts and currency', ids: ['R01', 'R02', 'R03', 'R16', 'R17'] },
+  { label: 'Dates', ids: ['R04', 'R05', 'R06', 'R22', 'R24'] },
+  { label: 'Parties', ids: ['R07', 'R08', 'R15'] },
+  { label: 'References', ids: ['R09', 'R12', 'R14'] },
+  { label: 'Terms and ports', ids: ['R10', 'R11', 'R25'] },
+  { label: 'Quantities and weights', ids: ['R13', 'R18', 'R19', 'R20', 'R26'] },
+  { label: 'Documents', ids: ['R21', 'R23', 'R27', 'R28'] },
+];
+
+function groupRules(ids: readonly string[]) {
+  const wanted = new Set(ids);
+  const groups = RULE_GROUPS.map((g) => ({ label: g.label, ids: g.ids.filter((id) => wanted.has(id)) }));
+  const grouped = new Set(RULE_GROUPS.flatMap((g) => g.ids));
+  const other = ids.filter((id) => !grouped.has(id));
+  if (other.length) groups.push({ label: 'Other', ids: other });
+  return groups.filter((g) => g.ids.length > 0);
+}
+
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 interface FaqRowProps {
@@ -104,25 +124,34 @@ function FaqRow({ item, isOpen, onToggle, onReveal }: FaqRowProps) {
           <div className="flex-1 min-w-0 space-y-2.5">
             <p className="text-sm text-ink-2 leading-relaxed">{item.answer}</p>
             {item.relatedRules && item.relatedRules.length > 0 && (
-              <nav aria-label={`Jump to a rule (${item.relatedRules.length} rules)`}>
-                <ul className="m-0 p-0 list-none grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                  {item.relatedRules.map((ruleId) => {
-                    const title = RULE_TITLES[ruleId];
-                    const name = title ? `${ruleId}: ${title}` : ruleId;
-                    return (
-                      <li key={ruleId}>
-                        <Link
-                          href={ruleHelpHref(ruleId)}
-                          className="flex min-h-11 sm:min-h-9 items-center gap-2.5 rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-ink-2 hover:text-ink-1 hover:border-line-strong transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165144]/40 dark:focus-visible:ring-[#41B784]/45"
-                        >
-                          <span className="font-mono font-semibold tabular-nums text-[#165144] dark:text-[#41B784]">{ruleId}</span>
-                          {title && <span className="sr-only">: </span>}
-                          <span className="min-w-0 truncate" title={name}>{title ?? ruleId}</span>
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
+              <nav
+                aria-label={`Jump to a rule (${item.relatedRules.length} rules)`}
+                className="rounded-xl border border-line bg-canvas divide-y divide-line"
+              >
+                {groupRules(item.relatedRules).map((group) => (
+                  <div key={group.label} className="grid gap-1.5 px-4 py-3 sm:grid-cols-[8.5rem_1fr] sm:gap-4">
+                    <p className="text-xs font-medium text-ink-3 sm:pt-1">{group.label}</p>
+                    <ul className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0">
+                      {group.ids.map((ruleId) => {
+                        const title = RULE_TITLES[ruleId];
+                        return (
+                          <li key={ruleId}>
+                            <Link
+                              href={ruleHelpHref(ruleId)}
+                              className="group inline-flex items-baseline gap-1.5 rounded py-1 text-[13px] text-ink-2 hover:text-ink-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165144]/40 dark:focus-visible:ring-[#41B784]/45"
+                            >
+                              <span className="font-mono text-xs font-semibold tabular-nums text-[#165144] dark:text-[#41B784]">
+                                {ruleId}
+                              </span>
+                              {title && <span className="sr-only">: </span>}
+                              <span className="underline-offset-4 group-hover:underline">{title ?? ruleId}</span>
+                            </Link>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                ))}
               </nav>
             )}
             {item.relatedLink && (
@@ -201,9 +230,10 @@ export default function FaqAccordion({
   };
 
   return (
-    <div className="max-w-[800px] mx-auto">
+    <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:grid-rows-[auto_1fr] lg:gap-x-12 lg:gap-y-8">
+      <div className="lg:col-span-4 lg:col-start-1 lg:row-start-1">
       {/* Section heading + one-line lead + "Open all" / "Close all" at bottom right */}
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-6">
+      <div className="space-y-5">
         <div className="space-y-2">
           <h2
             id="faq-heading"
@@ -227,7 +257,7 @@ export default function FaqAccordion({
         <button
           type="button"
           onClick={handleToggleAll}
-          className="inline-flex items-center justify-center gap-1.5 self-start sm:self-end shrink-0 h-9 px-3.5 rounded-xl border border-line-strong bg-surface-1 hover:bg-surface-2 text-xs font-semibold text-ink-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165144]/40 dark:focus-visible:ring-[#41B784]/45"
+          className="inline-flex items-center justify-center gap-1.5 self-start shrink-0 h-9 px-3.5 rounded-xl border border-line-strong bg-surface-1 hover:bg-surface-2 text-xs font-semibold text-ink-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165144]/40 dark:focus-visible:ring-[#41B784]/45"
         >
           {allOpen ? (
             <>
@@ -243,7 +273,10 @@ export default function FaqAccordion({
         </button>
       </div>
 
-      {/* Accordion question list (~800px wide, centered) */}
+      </div>
+
+      <div className="lg:col-span-8 lg:col-start-5 lg:row-start-1 lg:row-span-2">
+      {/* Accordion question list */}
       <div className="space-y-3">
         {items.map((item) => (
           <FaqRow
@@ -256,8 +289,9 @@ export default function FaqAccordion({
         ))}
       </div>
 
+      </div>
       {/* "Still need help?" note with contact CTA and expected response time */}
-      <div className="mt-6 rounded-2xl border border-line bg-surface-1 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="rounded-2xl border border-line bg-canvas p-5 space-y-4 lg:col-span-4 lg:col-start-1 lg:row-start-2 lg:self-start">
         <div className="space-y-1">
           <h3 className="text-base font-semibold font-display text-ink-1">Still need help?</h3>
           <p className="text-sm text-ink-2 leading-relaxed">
@@ -265,7 +299,7 @@ export default function FaqAccordion({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-1">
           {supportEmail ? (
             <a
               href={`mailto:${supportEmail}?subject=${encodeURIComponent('ExportOps question')}`}

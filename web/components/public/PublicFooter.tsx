@@ -49,46 +49,45 @@ export default function PublicFooter({
 
   return (
     <footer className="border-t border-line bg-surface-1">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-12 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10">
-        {/* Brand, one-line purpose and the double opt-in sign-up */}
-        <div className="lg:col-span-5 space-y-6 text-xs text-ink-3">
-          <div className="space-y-3">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-12 space-y-12">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-10">
+          <div className="space-y-4 lg:col-span-4">
             <BrandLogo size="sm" />
-            <p className="max-w-sm text-sm text-ink-2 leading-relaxed">
+            <p className="max-w-xs text-sm text-ink-2 leading-relaxed">
               Pre-shipment document checks for Bangladesh RMG exporters, from LC draft to bank
               counter.
             </p>
+            <a
+              href={`mailto:${siteValue('supportEmail')}`}
+              title={siteValue('supportEmail')}
+              className="inline-flex items-center gap-2 text-sm font-medium text-[#165144] dark:text-[#41B784] hover:underline underline-offset-4"
+            >
+              <Mail className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>Email support</span>
+            </a>
           </div>
-          <FooterNewsletter senderInfo={senderInfo} />
+
+          <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:col-span-8">
+            {columns.map((col) => (
+              <nav key={col.label} aria-label={col.label} className="space-y-4">
+                <h2 className="text-sm font-semibold text-ink-1">{col.label}</h2>
+                <ul className="space-y-3 text-sm text-ink-2">
+                  {col.links.map((l) => (
+                    <li key={l.href + l.label}>
+                      <Link href={l.href} className="hover:text-ink-1 transition-colors">
+                        {l.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            ))}
+          </div>
         </div>
 
-        <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-8 lg:pl-8">
-          {columns.map((col) => (
-            <nav key={col.label} aria-label={col.label} className="space-y-4">
-              <h2 className="text-sm font-semibold text-ink-1">{col.label}</h2>
-              <ul className="space-y-3 text-sm text-ink-2">
-                {col.links.map((l) => (
-                  <li key={l.href + l.label}>
-                    <Link href={l.href} className="hover:text-ink-1 transition-colors">
-                      {l.label}
-                    </Link>
-                  </li>
-                ))}
-                {col.label === 'Company and legal' && (
-                  <li className="pt-1">
-                    <a
-                      href={`mailto:${siteValue('supportEmail')}`}
-                      title={siteValue('supportEmail')}
-                      className="inline-flex items-center gap-1.5 hover:text-ink-1 transition-colors"
-                    >
-                      <Mail className="w-4 h-4 text-brand shrink-0" aria-hidden="true" />
-                      <span>Email support</span>
-                    </a>
-                  </li>
-                )}
-              </ul>
-            </nav>
-          ))}
+        {/* Double opt-in sign-up */}
+        <div className="rounded-2xl border border-line bg-canvas p-6 sm:p-8 text-xs text-ink-3">
+          <FooterNewsletter senderInfo={senderInfo} wide />
         </div>
       </div>
 
@@ -97,7 +96,7 @@ export default function PublicFooter({
           <span>© 2026 {SITE_CONFIG.legalName ?? 'ExportOps'}. All rights reserved.</span>
           <span>
             {SITE_CONFIG.registeredAddress ?? 'Dhaka, Bangladesh'} · Asia/Dhaka time · English and{' '}
-            <span className="font-bengali leading-relaxed">বাংলা</span>
+            <span lang="bn" className="font-bengali leading-relaxed">বাংলা</span>
           </span>
         </div>
       </div>
