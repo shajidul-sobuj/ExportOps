@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -41,6 +41,15 @@ export default function PublicHeader({
 }: PublicHeaderProps) {
   const pathname = usePathname() ?? '/';
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [mobileOpen]);
 
   const primaryLabel =
     dashboardHref === '/admin' ? 'Admin Portal' : 'Dashboard';
@@ -128,7 +137,9 @@ export default function PublicHeader({
             type="button"
             onClick={() => setMobileOpen((o) => !o)}
             aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
-            className="md:hidden p-2 rounded-lg text-ink-2 hover:text-ink-1 hover:bg-surface-2"
+            aria-expanded={mobileOpen}
+            aria-controls="public-mobile-menu"
+            className="md:hidden p-2 rounded-lg text-ink-2 hover:text-ink-1 hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165144] dark:focus-visible:ring-[#41B784]"
           >
             {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -136,7 +147,7 @@ export default function PublicHeader({
       </div>
 
       {mobileOpen && (
-        <div className="md:hidden border-t border-line bg-surface-1 px-4 py-4 space-y-1.5 shadow-lg">
+        <div id="public-mobile-menu" className="md:hidden border-t border-line bg-surface-1 px-4 py-4 space-y-1.5 shadow-lg">
           {NAV_LINKS.map((item) => {
             const Icon = item.icon;
             return (

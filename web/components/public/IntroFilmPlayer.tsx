@@ -90,7 +90,7 @@ export default function IntroFilmPlayer() {
         onClick={toggleSound}
         aria-pressed={!muted}
         aria-label={muted ? 'Turn sound on' : 'Mute sound'}
-        className="absolute bottom-4 right-4 z-20 inline-flex items-center gap-2 rounded-full bg-black/70 hover:bg-black/85 backdrop-blur-md border border-white/20 text-white text-xs font-semibold px-3.5 py-2 transition-all shadow-lg"
+        className="absolute bottom-4 right-4 z-20 inline-flex items-center gap-2 rounded-full bg-black/70 hover:bg-black/85 backdrop-blur-md border border-white/20 text-white text-xs font-semibold px-3.5 py-2 transition-colors shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#41B784] focus-visible:ring-offset-2 focus-visible:ring-offset-black"
       >
         {muted ? (
           <>

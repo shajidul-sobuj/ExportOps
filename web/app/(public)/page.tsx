@@ -113,17 +113,17 @@ export default function LandingPage() {
             </p>
 
             <div {...rise(240)}>
-              <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center sm:justify-center lg:justify-start gap-3">
                 <Link
                   href="/signup"
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0b1612] font-semibold text-sm h-11 px-5 transition-colors shadow-md"
+                  className="inline-flex w-full sm:w-auto justify-center items-center gap-2 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0b1612] font-semibold text-sm h-11 px-5 transition-colors shadow-md"
                 >
                   <span>Start free 30-day pilot</span>
                   <ArrowUpRight className="w-4 h-4" />
                 </Link>
                 <Link
                   href="/login"
-                  className="inline-flex items-center gap-2 rounded-xl bg-surface-1 hover:bg-surface-2 border border-line-strong text-ink-1 font-medium text-sm h-11 px-5 transition-colors"
+                  className="inline-flex w-full sm:w-auto justify-center items-center gap-2 rounded-xl bg-surface-1 hover:bg-surface-2 border border-line-strong text-ink-1 font-medium text-sm h-11 px-5 transition-colors"
                 >
                   <PlayCircle className="w-4 h-4 text-[#165144] dark:text-[#41B784]" />
                   <span>Open Demo Workspace</span>

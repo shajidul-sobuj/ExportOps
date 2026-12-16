@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
+import { useHydratedReducedMotion } from '@/lib/hooks/use-hydrated-reduced-motion';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -31,7 +32,7 @@ const STEP_MS = 620;
  * without JavaScript. The loop pauses while the console is off-screen or the tab is hidden.
  */
 export default function HeroCheckConsole() {
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useHydratedReducedMotion();
   const [step, setStep] = useState<number>(HERO_TIMELINE.end);
   const [visible, setVisible] = useState(false);
   const [paused, setPaused] = useState(false);

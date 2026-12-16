@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
+import { useHydratedReducedMotion } from '@/lib/hooks/use-hydrated-reduced-motion';
 import { FileCheck2, Globe2, LayoutDashboard } from 'lucide-react';
 import HeroSimulator from '@/components/public/HeroSimulator';
 import ProductTour from '@/components/public/ProductTour';
@@ -37,7 +38,7 @@ const TABS: {
 
 export default function MinimalShowcase() {
   const [active, setActive] = useState<TabKey>('corridor');
-  const prefersReduced = useReducedMotion();
+  const prefersReduced = useHydratedReducedMotion();
   const activeTab = TABS.find((t) => t.id === active) ?? TABS[0];
 
   return (

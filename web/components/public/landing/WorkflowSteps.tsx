@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
+import { useHydratedReducedMotion } from '@/lib/hooks/use-hydrated-reduced-motion';
 import {
   CheckCircle2,
   FileDown,
@@ -55,7 +56,7 @@ const CYCLE_MS = 5200;
  * with the arrow keys.
  */
 export default function WorkflowSteps() {
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useHydratedReducedMotion();
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
   const autoplay = !reduceMotion && !paused;
@@ -188,7 +189,7 @@ function stagger(i: number, reduce: boolean | null) {
 }
 
 function StepVisual({ id }: { id: string }) {
-  const reduce = useReducedMotion();
+  const reduce = useHydratedReducedMotion();
 
   if (id === 'upload') {
     const files = [

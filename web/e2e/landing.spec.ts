@@ -63,3 +63,30 @@ test("workflow tabs respond to the keyboard", async ({ page }) => {
   await expect(page.getByRole("tab", { name: /Review/ })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("tabpanel")).toBeVisible();
 });
+
+test("reduced motion hydrates cleanly and keeps the dark theme", async ({ browser }) => {
+  const context = await browser.newContext({ reducedMotion: "reduce" });
+  const page = await context.newPage();
+  await page.addInitScript(() => localStorage.setItem("exportops-theme", "dark"));
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => {
+    if (m.type() === "error" && /hydrat|#418|#423/i.test(m.text())) errors.push(m.text());
+  });
+  await page.goto("/", { waitUntil: "networkidle" });
+  await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+  expect(errors).toEqual([]);
+  await context.close();
+});
+
+test("mobile menu exposes its state and closes on Escape", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const toggle = page.getByRole("button", { name: "Open menu" });
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await toggle.click();
+  await expect(page.getByRole("button", { name: "Close menu" })).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator("#public-mobile-menu")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#public-mobile-menu")).toHaveCount(0);
+});
