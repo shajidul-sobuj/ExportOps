@@ -38,32 +38,40 @@ const STEPS = [
 ];
 
 const RMG_FIT = [
-  { icon: Languages, title: 'বাংলা as printed', body: 'Never translated or transliterated.', bengali: true },
   { icon: Banknote, title: 'BDT and USD', body: 'Deadlines and alerts in Asia/Dhaka time.' },
   { icon: ScanSearch, title: 'No guessing', body: 'Unreadable fields come back blank with a warning.' },
   { icon: UserCheck, title: 'You stay in control', body: 'ExportOps prepares; your team files with the bank.' },
 ];
 
-const SECURITY_FACTS = [
+/** A document's path through ExportOps, from upload to deletion. */
+const DOC_LIFECYCLE = [
   {
     icon: Database,
-    title: 'Row-level isolation',
-    desc: 'PostgreSQL RLS separates every company table and storage prefix.',
+    stage: 'Upload',
+    title: 'Stored under your company only',
+    desc: 'PostgreSQL row-level security separates every company table and storage prefix.',
+    spec: 'RLS by company',
   },
   {
     icon: KeyRound,
-    title: '5-minute signed links',
-    desc: 'Short-lived document URLs, checked against your active session.',
+    stage: 'Open',
+    title: 'Links that expire',
+    desc: 'Document URLs are signed for 5 minutes and checked against your active session.',
+    spec: 'Expires in 5 min',
   },
   {
     icon: ShieldOff,
+    stage: 'Read',
     title: 'Never used for AI training',
-    desc: 'Your invoices and LCs are processed for your workspace only.',
+    desc: 'Invoices and LCs are processed for your workspace and nothing else.',
+    spec: 'No model training',
   },
   {
     icon: Download,
-    title: 'Full export and wipe',
+    stage: 'Leave',
+    title: 'Export or wipe at any time',
     desc: 'Owners can download a JSON archive or permanently delete company data.',
+    spec: 'JSON archive',
   },
 ];
 
@@ -171,70 +179,93 @@ export default function LandingPage() {
         aria-labelledby="security-heading"
         className="border-y border-line bg-surface-1 py-20 sm:py-24 scroll-mt-20"
       >
-        <div className={`${CONTAINER} grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12`}>
-          <div className="lg:col-span-7 space-y-8">
+        <div className={`${CONTAINER} grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16`}>
+          <div className="lg:col-span-7 space-y-10">
             <div className="max-w-xl space-y-3">
               <h2 id="security-heading" className={H2}>
                 Your LCs stay yours.
               </h2>
               <p className={LEAD}>
-                AI reads, rules judge, and a person confirms. Your documents are isolated per
-                company from upload to deletion.
+                AI reads, rules judge, and a person confirms. Here is what happens to a document
+                from the moment you upload it to the day you delete it.
               </p>
             </div>
-            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {SECURITY_FACTS.map((sec) => {
-                const Icon = sec.icon;
+            <ol aria-label="A document's path through ExportOps" className="relative">
+              {DOC_LIFECYCLE.map((item, i) => {
+                const Icon = item.icon;
+                const last = i === DOC_LIFECYCLE.length - 1;
                 return (
-                  <li key={sec.title} className="rounded-2xl border border-line bg-canvas p-5 flex gap-4">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft/50 text-[#165144] dark:bg-[#165144]/40 dark:text-[#D2E3AA]">
-                      <Icon className="h-5 w-5" aria-hidden="true" />
+                  <li key={item.stage} className="relative flex gap-5 pb-8 last:pb-0">
+                    {!last && (
+                      <span aria-hidden="true" className="absolute left-5 top-11 bottom-1 w-px bg-line-strong" />
+                    )}
+                    <span className="relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line-strong bg-canvas text-[#165144] dark:text-[#41B784]">
+                      <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
                     </span>
-                    <div className="space-y-1">
-                      <h3 className="text-base font-semibold text-ink-1">{sec.title}</h3>
-                      <p className="text-sm text-ink-2 leading-relaxed">{sec.desc}</p>
+                    <div className={`min-w-0 flex-1 sm:flex sm:items-start sm:justify-between sm:gap-6 ${last ? '' : 'border-b border-line pb-8'}`}>
+                      <div className="space-y-1">
+                        <p className="text-xs font-medium text-ink-3 tabular-nums">
+                          {i + 1}. {item.stage}
+                        </p>
+                        <h3 className="text-base font-semibold text-ink-1">{item.title}</h3>
+                        <p className="max-w-md text-sm text-ink-2 leading-relaxed">{item.desc}</p>
+                      </div>
+                      <span className="mt-3 inline-flex shrink-0 items-center rounded-md border border-line bg-canvas px-2 py-1 font-mono text-[11px] text-ink-2 sm:mt-6">
+                        {item.spec}
+                      </span>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+
+          <div className="dark-stage lg:col-span-5 self-start rounded-2xl border border-[#1F4F44] bg-[#0C2621] text-white p-6 sm:p-8 space-y-7">
+            <h3 className="font-sans text-2xl font-semibold tracking-[-0.02em] text-white">
+              Made for Bangladesh RMG
+            </h3>
+
+            <figure className="rounded-xl border border-white/15 bg-[#081C18] overflow-hidden">
+              <div className="grid grid-cols-1 divide-y divide-white/10">
+                <div className="px-4 py-3.5 space-y-1">
+                  <p className="text-xs text-white/60">On the invoice</p>
+                  <p lang="bn" className="font-bengali leading-relaxed text-xl text-white">
+                    মেসার্স রহমান অ্যাপারেলস লিঃ
+                  </p>
+                </div>
+                <div className="px-4 py-3.5 space-y-1">
+                  <p className="flex items-center justify-between text-xs text-white/60">
+                    <span>In ExportOps</span>
+                    <span className="inline-flex items-center gap-1 text-[#D2E3AA]">
+                      <Languages className="h-3.5 w-3.5" aria-hidden="true" />
+                      Identical
+                    </span>
+                  </p>
+                  <p lang="bn" className="font-bengali leading-relaxed text-xl text-white">
+                    মেসার্স রহমান অ্যাপারেলস লিঃ
+                  </p>
+                </div>
+              </div>
+              <figcaption className="border-t border-white/10 px-4 py-2.5 text-sm text-white/80">
+                <span lang="bn" className="font-bengali">বাংলা</span> is kept exactly as printed,
+                never translated or transliterated.
+              </figcaption>
+            </figure>
+
+            <ul className="divide-y divide-white/10">
+              {RMG_FIT.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <li key={item.title} className="flex gap-3.5 py-4 first:pt-0 last:pb-0">
+                    <Icon className="mt-0.5 h-5 w-5 shrink-0 text-[#D2E3AA]" aria-hidden="true" />
+                    <div>
+                      <p className="text-[15px] font-semibold text-white">{item.title}</p>
+                      <p className="text-sm text-white/80 leading-relaxed">{item.body}</p>
                     </div>
                   </li>
                 );
               })}
             </ul>
-          </div>
-
-          <div className="dark-stage lg:col-span-5 relative overflow-hidden rounded-2xl border border-line bg-[#051d20] text-white min-h-[22rem] flex">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/images/ocean-vessel-topdown.jpg"
-              alt=""
-              aria-hidden="true"
-              loading="lazy"
-              className="absolute inset-0 h-full w-full object-cover"
-            />
-            <div className="absolute inset-0 bg-[#041412]/[0.72]" />
-            <div className="relative z-10 mt-auto w-full p-6 sm:p-8 space-y-6">
-              <h3 className="font-sans text-2xl font-semibold tracking-[-0.02em] text-white">
-                Made for Bangladesh RMG
-              </h3>
-              <ul className="space-y-5">
-                {RMG_FIT.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <li key={item.title} className="flex gap-3.5">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/20 bg-white/10 text-[#D2E3AA]">
-                        <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
-                      </span>
-                      <div>
-                        <p
-                          className={`text-[15px] font-semibold text-white ${item.bengali ? 'font-bengali leading-relaxed' : ''}`}
-                        >
-                          {item.title}
-                        </p>
-                        <p className="text-sm text-white/80 leading-relaxed">{item.body}</p>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
           </div>
         </div>
       </section>
