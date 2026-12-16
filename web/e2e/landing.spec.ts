@@ -90,3 +90,56 @@ test("mobile menu exposes its state and closes on Escape", async ({ page }) => {
   await page.keyboard.press("Escape");
   await expect(page.locator("#public-mobile-menu")).toHaveCount(0);
 });
+
+test("video hero supports pause/play toggle, intro dialog with captions & focus return, and next-section peek", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/", { waitUntil: "networkidle" });
+
+  // Background video is decorative, silent, looping, poster-backed, and has no native controls
+  const bgVideo = page.locator("section[aria-label='ExportOps introduction'] video");
+  await expect(bgVideo).toHaveAttribute("aria-hidden", "true");
+  await expect(bgVideo).toHaveAttribute("poster", "/images/hero-poster.jpg");
+  await expect(bgVideo).not.toHaveAttribute("controls", /.*/);
+
+  // Next section heading peeks into the initial 1440x900 desktop viewport
+  const nextHeading = page.getByRole("heading", { level: 2, name: /Watch 28 deterministic rules/ });
+  const box = await nextHeading.boundingBox();
+  expect(box).not.toBeNull();
+  expect(box!.y).toBeLessThan(900);
+
+  // Lower-left pause/play control switches accessible name (WCAG 2.2.2 + 2.5.3)
+  const toggleBtn = page.getByRole("button", { name: /(Pause|Play) the background video/i });
+  await expect(toggleBtn).toBeVisible();
+  const initialLabel = await toggleBtn.getAttribute("aria-label");
+  await toggleBtn.click();
+  const nextLabel = await toggleBtn.getAttribute("aria-label");
+  expect(nextLabel).not.toBe(initialLabel);
+
+  // Separate intro video dialog opens with controls + captions, pauses bg video, and restores focus on Escape
+  const introBtn = page.getByRole("button", { name: /Watch the intro video \(with sound/ });
+  await introBtn.click();
+
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  const dialogVideo = dialog.locator("video");
+  await expect(dialogVideo).toHaveAttribute("controls", "");
+  await expect(dialog.locator("track[kind='captions']")).toHaveAttribute("src", "/videos/exportops-intro.vtt");
+
+  const bgPausedWhileOpen = await bgVideo.evaluate((el) => (el as HTMLVideoElement).paused);
+  expect(bgPausedWhileOpen).toBe(true);
+
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(introBtn).toBeFocused();
+});
+
+test("video hero shows static still image under prefers-reduced-motion", async ({ browser }) => {
+  const context = await browser.newContext({ reducedMotion: "reduce" });
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/", { waitUntil: "networkidle" });
+
+  await expect(page.locator("section[aria-label='ExportOps introduction'] video")).toHaveCount(0);
+  await expect(page.locator("section[aria-label='ExportOps introduction'] img[src='/images/hero-poster.jpg']")).toBeVisible();
+  await context.close();
+});

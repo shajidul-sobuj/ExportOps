@@ -2,16 +2,14 @@ import Link from 'next/link';
 import {
   ArrowRight,
   ArrowUpRight,
-  Check,
   Database,
   KeyRound,
   Lock,
-  PlayCircle,
   Trash2,
 } from 'lucide-react';
-import IntroFilmPlayer from '@/components/public/IntroFilmPlayer';
 import MinimalShowcase from '@/components/public/MinimalShowcase';
 import FaqAccordion from '@/components/public/FaqAccordion';
+import VideoHero from '@/components/public/landing/VideoHero';
 import HeroCheckConsole from '@/components/public/landing/HeroCheckConsole';
 import WorkflowSteps from '@/components/public/landing/WorkflowSteps';
 import RuleTicker from '@/components/public/landing/RuleTicker';
@@ -72,118 +70,61 @@ const FAQS = [
 const EYEBROW = 'text-xs font-semibold uppercase tracking-widest text-[#165144] dark:text-[#41B784]';
 const H2 = 'text-3xl sm:text-4xl font-bold font-display tracking-tight text-ink-1';
 
-/** Staggered entrance for hero lines (CSS only, so it runs without JavaScript). */
-function rise(delayMs: number) {
-  return { className: 'animate-rise-in', style: { animationDelay: `${delayMs}ms` } };
-}
-
 export default function LandingPage() {
   return (
     <div className="bg-app text-ink-1">
-      {/* 1. Hero: promise on the left, the product doing its job on the right */}
-      <section className="relative overflow-hidden border-b border-line bg-canvas">
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-dot-grid [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_75%)]"
-        />
-        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 sm:pt-20 pb-16 sm:pb-24 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-center">
-          <div className="lg:col-span-6 space-y-6 text-center lg:text-left">
-            <div {...rise(0)}>
-              <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-surface-1 border border-line text-xs font-medium text-ink-2 shadow-sm">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#41B784]" />
-                <span>Pre-shipment compliance for Bangladesh RMG</span>
-              </span>
-            </div>
+      {/* 1. Full-width silent looping background video hero + separate intro-video dialog */}
+      <VideoHero />
 
-            <h1
-              {...rise(80)}
-              className="animate-rise-in text-4xl sm:text-5xl lg:text-[3.5rem] font-bold font-display tracking-[-0.03em] leading-[1.08] text-ink-1"
-            >
-              Catch LC &amp; document errors{' '}
-              <span className="text-[#165144] dark:text-[#41B784]">before the bank does.</span>
-            </h1>
-
-            <p
-              {...rise(160)}
-              className="animate-rise-in text-base sm:text-lg text-ink-2 max-w-xl mx-auto lg:mx-0 leading-relaxed"
-            >
-              ExportOps reads your Commercial Invoice, Packing List, LC, Bill of Lading and UD in
-              English and <span className="font-bengali">বাংলা</span>, then runs 28 deterministic
-              checks so the bank finds nothing to reject.
+      {/* 2. Next-section heading peeks into the bottom of the first desktop screen */}
+      <section
+        aria-label="Live compliance preview"
+        className="border-b border-line bg-surface-1 pt-10 sm:pt-14 pb-16 sm:pb-24"
+      >
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+          <div className="max-w-2xl space-y-2.5">
+            <p className={EYEBROW}>Live compliance preview</p>
+            <h2 className={H2}>Watch 28 deterministic rules check a shipment before submission.</h2>
+            <p className="text-sm sm:text-base text-ink-2 leading-relaxed">
+              Sample shipment preview: five documents are read, a quantity mismatch is flagged side
+              by side, and the A4 Bank Pack turns ready once fixed.
             </p>
+          </div>
 
-            <div {...rise(240)}>
-              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center sm:justify-center lg:justify-start gap-3">
-                <Link
-                  href="/signup"
-                  className="inline-flex w-full sm:w-auto justify-center items-center gap-2 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0b1612] font-semibold text-sm h-11 px-5 transition-colors shadow-md"
-                >
-                  <span>Start free 30-day pilot</span>
-                  <ArrowUpRight className="w-4 h-4" />
-                </Link>
-                <Link
-                  href="/login"
-                  className="inline-flex w-full sm:w-auto justify-center items-center gap-2 rounded-xl bg-surface-1 hover:bg-surface-2 border border-line-strong text-ink-1 font-medium text-sm h-11 px-5 transition-colors"
-                >
-                  <PlayCircle className="w-4 h-4 text-[#165144] dark:text-[#41B784]" />
-                  <span>Open Demo Workspace</span>
-                </Link>
+          <HeroCheckConsole />
+
+          <dl
+            aria-label="ExportOps in numbers"
+            className="pt-6 border-t border-line grid grid-cols-2 lg:grid-cols-4 gap-y-8 gap-x-6"
+          >
+            {STATS.map((s) => (
+              <div
+                key={s.label}
+                className="text-center lg:text-left lg:border-l lg:border-line lg:pl-6 first:lg:border-l-0 first:lg:pl-0"
+              >
+                <dt className="sr-only">{s.label}</dt>
+                <dd className="space-y-1">
+                  <span className="block text-3xl sm:text-4xl font-bold font-display tabular-nums text-ink-1">
+                    <CountUp value={s.value} />
+                    {s.suffix}
+                  </span>
+                  <span aria-hidden="true" className="block text-xs sm:text-sm text-ink-3">
+                    {s.label.includes('বাংলা') ? (
+                      <>
+                        scripts read: English and <span className="font-bengali">বাংলা</span>
+                      </>
+                    ) : (
+                      s.label
+                    )}
+                  </span>
+                </dd>
               </div>
-            </div>
-
-            <ul
-              {...rise(320)}
-              className="animate-rise-in flex flex-wrap items-center justify-center lg:justify-start gap-x-5 gap-y-2 text-xs text-ink-3"
-            >
-              {['No card needed', 'Your data is never used for training', 'Set up in two minutes'].map((t) => (
-                <li key={t} className="inline-flex items-center gap-1.5">
-                  <Check className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784]" />
-                  {t}
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div {...rise(200)} className="animate-rise-in lg:col-span-6">
-            <HeroCheckConsole />
-          </div>
+            ))}
+          </dl>
         </div>
       </section>
 
-      {/* 2. Proof in numbers */}
-      <section aria-label="ExportOps in numbers" className="border-b border-line bg-surface-1">
-        <dl className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 grid grid-cols-2 lg:grid-cols-4 gap-y-8 gap-x-6">
-          {STATS.map((s) => (
-            <div key={s.label} className="text-center lg:text-left lg:border-l lg:border-line lg:pl-6 first:lg:border-l-0 first:lg:pl-0">
-              <dt className="sr-only">{s.label}</dt>
-              <dd className="space-y-1">
-                <span className="block text-3xl sm:text-4xl font-bold font-display tabular-nums text-ink-1">
-                  <CountUp value={s.value} />
-                  {s.suffix}
-                </span>
-                <span aria-hidden="true" className="block text-xs sm:text-sm text-ink-3">
-                  {s.label.includes('বাংলা') ? (
-                    <>
-                      scripts read: English and <span className="font-bengali">বাংলা</span>
-                    </>
-                  ) : (
-                    s.label
-                  )}
-                </span>
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-
-      {/* 3. Product film */}
-      <section aria-label="ExportOps product feature film" className="max-w-5xl mx-auto px-4 sm:px-6 py-20 sm:py-28">
-        <div className="reveal-on-scroll">
-          <IntroFilmPlayer />
-        </div>
-      </section>
-
-      {/* 4. How it works */}
+      {/* 3. How it works */}
       <section id="how-it-works" className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28 space-y-12">
         <div className="reveal-on-scroll max-w-2xl space-y-3">
           <p className={EYEBROW}>How it works</p>

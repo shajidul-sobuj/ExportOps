@@ -44,6 +44,7 @@ yarn-error.log*
 public/video-assets/
 *.mp4
 !web/public/videos/exportops-intro.mp4
+!web/public/videos/hero-ambient.mp4
 *.mov
 *.avi
 *.mkv
