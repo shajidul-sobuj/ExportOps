@@ -1,315 +1,419 @@
-import Image from 'next/image';
 import Link from 'next/link';
 import {
   ArrowRight,
   ArrowUpRight,
-  Banknote,
+  Check,
   Database,
-  Download,
+  FileCheck2,
   KeyRound,
-  Languages,
-  ScanSearch,
-  ShieldOff,
-  UserCheck,
+  Landmark,
+  Lock,
+  PlayCircle,
+  ShieldCheck,
+  Trash2,
 } from 'lucide-react';
-import FaqAccordion from '@/components/public/FaqAccordion';
-import ProductHero from '@/components/public/landing/ProductHero';
-import PrincipleActs from '@/components/public/landing/PrincipleActs';
-import RuleIndex from '@/components/public/landing/RuleIndex';
-import CapabilitiesBento from '@/components/public/landing/CapabilitiesBento';
-import PricingTeaser from '@/components/public/landing/PricingTeaser';
-import { LANDING_FAQS, buildFaqJsonLd } from '@/lib/faq-data';
-import { SITE_CONFIG } from '@/lib/site-config';
+import Reveal from '@/components/public/Reveal';
+import IntroFilmPlayer from '@/components/public/IntroFilmPlayer';
+import MinimalShowcase from '@/components/public/MinimalShowcase';
+import MinimalFaq from '@/components/public/MinimalFaq';
+import { PLANS } from '@/lib/plans';
+import { formatPlanPrice } from '@/lib/billing/plan-prices';
 
-/**
- * Landing narrative, one job per section (see docs/DECISIONS.md):
- * 1 Hero (value + live preview) · 2 Principle + steps · 3 Rule index · 4 Capabilities · 5 Trust ·
- * 6 Pricing · 7 FAQ · 8 Final CTA. Each product fact is told once.
- */
-
-const RMG_FIT = [
-  { icon: Banknote, title: 'BDT and USD', body: 'Deadlines and alerts in Asia/Dhaka time.' },
-  { icon: ScanSearch, title: 'No guessing', body: 'Unreadable fields come back blank with a warning.' },
-  { icon: UserCheck, title: 'You stay in control', body: 'ExportOps prepares; your team files with the bank.' },
+const PILLARS = [
+  {
+    step: '01',
+    icon: FileCheck2,
+    title: 'Extract & Verify in Review Studio',
+    detail:
+      'Upload PDFs or phone photos of Commercial Invoices, Packing Lists, LCs, B/Ls, and UDs in English or বাংলা. Verify every field side-by-side against highlighted scan boxes before confirming.',
+  },
+  {
+    step: '02',
+    icon: ShieldCheck,
+    title: '28 Deterministic Checks (R01–R28)',
+    detail:
+      'Auditable pure code compares quantities, cartons, weights, LC ± tolerance headroom, B/L on-board dates, port alignment, and UD validity before documents reach the bank counter.',
+  },
+  {
+    step: '03',
+    icon: Landmark,
+    title: 'BondIQ Ledger, Bank Pack & Digests',
+    detail:
+      'Track cumulative LC utilization and BGMEA/BKMEA UDs automatically, export an A4 Bank Submission Pack PDF, and receive 09:00 Asia/Dhaka Email & WhatsApp deadline alerts.',
+  },
 ];
 
-/** A document's path through ExportOps, from upload to deletion. */
-const DOC_LIFECYCLE = [
+const SECURITY_FACTS = [
   {
     icon: Database,
-    stage: 'Upload',
-    title: 'Stored under your company only',
-    desc: 'PostgreSQL row-level security separates every company table and storage prefix.',
-    spec: 'RLS by company',
+    title: 'Row-Level Isolation',
+    desc: 'PostgreSQL RLS isolates every company table and storage prefix.',
   },
   {
     icon: KeyRound,
-    stage: 'Open',
-    title: 'Links that expire',
-    desc: 'Document URLs are signed for 5 minutes and checked against your active session.',
-    spec: 'Expires in 5 min',
+    title: '5-Min Signed URLs',
+    desc: 'Short-lived document links verified against your active session.',
   },
   {
-    icon: ShieldOff,
-    stage: 'Read',
-    title: 'Never used for AI training',
-    desc: 'Invoices and LCs are processed for your workspace and nothing else.',
-    spec: 'No model training',
+    icon: Lock,
+    title: 'Human-Confirmed Only',
+    desc: 'AI extracts drafts; nothing enters compliance checks without human confirmation.',
   },
   {
-    icon: Download,
-    stage: 'Leave',
-    title: 'Export or wipe at any time',
-    desc: 'Owners can download a JSON archive or permanently delete company data.',
-    spec: 'JSON archive',
+    icon: Trash2,
+    title: 'Full Export & Wipe',
+    desc: 'Workspace owners export full JSON archives or permanently delete company data.',
   },
 ];
 
-const H2 = 'text-[1.875rem]/[1.18] sm:text-[2.25rem]/[1.16] font-bold font-display tracking-[-0.02em] text-ink-1 text-balance';
-const LEAD = 'text-[0.9375rem]/[1.65] sm:text-base/[1.65] text-ink-2';
-const CONTAINER = 'max-w-6xl mx-auto px-4 sm:px-6 lg:px-8';
+const PRICING_TEASER = [
+  {
+    name: 'Pilot',
+    price: 'Free · 30 days',
+    subtitle: 'Evaluate with your real shipments',
+    limits: [
+      `${PLANS.pilot.shipmentsPerMonth} shipments · ${PLANS.pilot.docsPerMonth} docs / month`,
+      `${PLANS.pilot.seats} teammates`,
+      'All 28 rules & Bank Pack PDF',
+    ],
+    highlight: false,
+  },
+  {
+    name: 'Starter',
+    price: formatPlanPrice('starter', 'BDT'),
+    subtitle: 'For single-factory RMG export teams',
+    limits: [
+      `${PLANS.starter.shipmentsPerMonth} shipments · ${PLANS.starter.docsPerMonth} docs / month`,
+      `${PLANS.starter.seats} teammates`,
+      'Email (EN/বাংলা) + in-app alerts & A4 Invoice',
+    ],
+    highlight: true,
+  },
+  {
+    name: 'Growth',
+    price: formatPlanPrice('growth', 'BDT'),
+    subtitle: 'For garment groups & C&F operations',
+    limits: [
+      `${PLANS.growth.shipmentsPerMonth} shipments · ${PLANS.growth.docsPerMonth.toLocaleString('en-US')} docs / month`,
+      `${PLANS.growth.seats} teammates`,
+      'Multi-company switcher & priority onboarding',
+    ],
+    highlight: false,
+  },
+];
+
+const FAQS = [
+  {
+    q: 'Does ExportOps file directly with Customs or our bank?',
+    a: 'No. ExportOps is a pre-submission compliance control tower. Your commercial team reviews extracted fields, clears discrepancies, and exports the A4 Bank Submission Pack PDF for your bank or C&F agent.',
+  },
+  {
+    q: 'How accurate is extraction on stamped scans and Bengali script?',
+    a: 'Every PDF or phone photo runs through our Gemini vision + OCR field-box pipeline and opens in Review Studio with highlighted bounding boxes. Bengali Unicode script is preserved as printed, and nothing is saved until a human confirms.',
+  },
+  {
+    q: 'Are our commercial invoices and LCs used to train AI models?',
+    a: 'No. Production deployments run on the paid Gemini API tier with strict per-company PostgreSQL RLS and 5-minute signed URLs. Owners can export or permanently delete all company data anytime.',
+  },
+  {
+    q: 'Can we test ExportOps before setting up our company?',
+    a: 'Yes. Open the interactive Demo Workspace on the login page to inspect sample shipments, the Review Studio, all 28 rules, and BondIQ immediately.',
+  },
+];
 
 export default function LandingPage() {
   return (
-    <div className="bg-canvas text-ink-1">
-      {/* 1. Hero: value, CTAs, real facts, live preview */}
-      <ProductHero />
+    <div className="bg-app text-ink-1">
+      {/* 1. Minimal Editorial Maritime Hero */}
+      <section className="relative overflow-hidden bg-white dark:bg-[#121417] pt-16 sm:pt-24">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center space-y-6 relative z-10">
+          <Reveal y={10}>
+            <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 dark:bg-white/[0.06] border border-line text-xs font-medium text-ink-2 shadow-sm">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#41B784]" />
+              <span>Pre-shipment compliance for Bangladesh RMG</span>
+            </span>
+          </Reveal>
 
-      {/* 2. Principle: AI reads, rules judge, a person confirms, then the four steps */}
-      <section
-        id="how-it-works"
-        aria-labelledby="how-heading"
-        className="border-b border-line bg-surface-1 py-16 sm:py-24 scroll-mt-20"
-      >
-        <div className={CONTAINER}>
-          <PrincipleActs h2={H2} lead={LEAD} />
-        </div>
-      </section>
+          <Reveal delayMs={60} y={14}>
+            <h1 className="text-4xl/[1.08] sm:text-5xl/[1.06] lg:text-[62px]/[1.06] font-bold font-display tracking-tight text-ink-1">
+              Catch LC &amp; document errors{' '}
+              <span className="text-[#165144] dark:text-[#41B784]">before the bank does.</span>
+            </h1>
+          </Reveal>
 
-      {/* 3. The 28 rules, grouped like the rule engine */}
-      <section
-        id="rules"
-        aria-labelledby="rules-heading"
-        className="border-b border-line bg-canvas py-16 sm:py-24 scroll-mt-20"
-      >
-        <div className={CONTAINER}>
-          <RuleIndex h2={H2} lead={LEAD} />
-        </div>
-      </section>
-
-      {/* 3. Capabilities: what the workspace gives you after the proof */}
-      <section id="platform" aria-labelledby="platform-heading" className="bg-surface-1 py-16 sm:py-24 scroll-mt-20">
-        <div className={`${CONTAINER} space-y-10 sm:space-y-12`}>
-          <div className="max-w-2xl space-y-3">
-            <h2 id="platform-heading" className={H2}>
-              Everything between the LC draft and the bank counter.
-            </h2>
-            <p className={LEAD}>
-              One place for your commercial team to read documents, track balances and deadlines,
-              and prepare a submission the bank has nothing to reject in.
+          <Reveal delayMs={120} y={12}>
+            <p className="text-base sm:text-lg text-ink-2 max-w-2xl mx-auto leading-relaxed">
+              Verify Commercial Invoices, Packing Lists, LCs, Bills of Lading, and UDs in English
+              and <span lang="bn" className="font-bengali">বাংলা</span> — backed by 28 deterministic rules.
             </p>
-          </div>
-          <CapabilitiesBento />
-        </div>
-      </section>
+          </Reveal>
 
-      {/* 4. Trust: security and Bangladesh RMG fit */}
-      <section
-        id="security"
-        aria-labelledby="security-heading"
-        className="border-y border-line bg-canvas py-16 sm:py-24 scroll-mt-20"
-      >
-        <div className={`${CONTAINER} space-y-10 sm:space-y-12`}>
-          <div className="max-w-2xl space-y-3">
-            <h2 id="security-heading" className={H2}>
-              Your LCs stay yours.
-            </h2>
-            <p className={LEAD}>
-              AI reads, rules judge, and a person confirms. Here is what happens to a document from
-              the moment you upload it to the day you delete it.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-stretch">
-            <div className="lg:col-span-7 flex flex-col overflow-hidden rounded-2xl border border-line bg-canvas">
-              <div className="flex items-center justify-between gap-3 border-b border-line bg-surface-2/70 px-5 sm:px-6 py-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-3">
-                <span>Document lifecycle · Upload to deletion</span>
-                <span className="font-mono normal-case tracking-normal tabular-nums text-ink-2">
-                  4 controls
-                </span>
-              </div>
-
-              <ol
-                aria-label="A document's path through ExportOps"
-                className="flex flex-1 flex-col divide-y divide-line"
-              >
-                {DOC_LIFECYCLE.map((item, i) => {
-                  const Icon = item.icon;
-                  return (
-                    <li
-                      key={item.stage}
-                      className="flex flex-1 items-start gap-4 px-5 sm:px-6 py-5"
-                    >
-                      <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft/50 text-[#165144] dark:bg-[#165144]/40 dark:text-[#D2E3AA]">
-                        <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
-                      </span>
-                      <div className="min-w-0 flex-1 space-y-1.5">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.06em] tabular-nums text-ink-3">
-                            0{i + 1} · {item.stage}
-                          </span>
-                          <span className="inline-flex shrink-0 items-center rounded-md border border-line bg-surface-1 px-2.5 py-0.5 font-mono text-[11px] font-medium text-ink-2">
-                            {item.spec}
-                          </span>
-                        </div>
-                        <h3 className="text-base/[1.35] font-bold font-display tracking-[-0.01em] text-ink-1">
-                          {item.title}
-                        </h3>
-                        <p className="text-sm text-ink-2 leading-relaxed">{item.desc}</p>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ol>
-            </div>
-
-            <div className="dark-stage lg:col-span-5 flex flex-col justify-between gap-6 rounded-2xl border border-[#1F4F44] bg-[#0C2621] text-white p-6 sm:p-7">
-              <div className="space-y-1.5">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#D2E3AA]">
-                  Built for Dhaka &amp; Chattogram desks
-                </p>
-                <h3 className="font-display text-2xl/[1.2] font-bold tracking-[-0.015em] text-white">
-                  Made for Bangladesh RMG
-                </h3>
-              </div>
-
-              <figure className="rounded-xl border border-white/15 bg-[#081C18] overflow-hidden">
-                <div className="grid grid-cols-1 divide-y divide-white/10">
-                  <div className="px-4 py-3.5 space-y-1">
-                    <p className="text-xs text-white/75">On the invoice</p>
-                    <p lang="bn" className="font-bengali leading-relaxed text-xl text-white">
-                      মেসার্স রহমান অ্যাপারেলস লিঃ
-                    </p>
-                  </div>
-                  <div className="px-4 py-3.5 space-y-1">
-                    <p className="flex items-center justify-between text-xs text-white/75">
-                      <span>In ExportOps</span>
-                      <span className="inline-flex items-center gap-1 font-medium text-[#D2E3AA]">
-                        <Languages className="h-3.5 w-3.5" aria-hidden="true" />
-                        Identical
-                      </span>
-                    </p>
-                    <p lang="bn" className="font-bengali leading-relaxed text-xl text-white">
-                      মেসার্স রহমান অ্যাপারেলস লিঃ
-                    </p>
-                  </div>
-                </div>
-                <figcaption className="border-t border-white/10 bg-[#0C2621]/60 px-4 py-2.5 text-[13px] text-white/85 leading-relaxed">
-                  <span lang="bn" className="font-bengali">বাংলা</span> is kept exactly as printed,
-                  never translated or transliterated.
-                </figcaption>
-              </figure>
-
-              <ul className="divide-y divide-white/10">
-                {RMG_FIT.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <li key={item.title} className="flex items-start gap-3.5 py-3.5 first:pt-0 last:pb-0">
-                      <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/10 text-[#D2E3AA]">
-                        <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
-                      </span>
-                      <div className="space-y-0.5">
-                        <p className="text-sm font-semibold text-white">{item.title}</p>
-                        <p className="text-[13px] text-white/80 leading-relaxed">{item.body}</p>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 5. Pricing */}
-      <section id="pricing" aria-labelledby="pricing-heading" className="bg-surface-1 py-16 sm:py-24 scroll-mt-20">
-        <div className={`${CONTAINER} space-y-10 sm:space-y-12`}>
-          <div className="max-w-2xl space-y-3">
-            <h2 id="pricing-heading" className={H2}>
-              Start free for 30 days. Scale when ready.
-            </h2>
-            <p className={LEAD}>
-              Three transparent plans for Bangladesh RMG export teams, with identical compliance
-              rules and clear monthly limits.
-            </p>
-          </div>
-          <PricingTeaser />
-        </div>
-      </section>
-
-      {/* 6. FAQ */}
-      <section
-        id="faq"
-        aria-labelledby="faq-heading"
-        className="border-t border-line bg-canvas py-16 sm:py-24 scroll-mt-20"
-      >
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify(buildFaqJsonLd(LANDING_FAQS)).replace(/</g, '\\u003c'),
-          }}
-        />
-        <div className={CONTAINER}>
-          <FaqAccordion items={LANDING_FAQS} supportEmail={SITE_CONFIG.supportEmail ?? undefined} />
-        </div>
-      </section>
-
-      {/* 7. Final call to action: photo-led like the hero, one primary action */}
-      <section
-        aria-labelledby="final-cta-heading"
-        className="dark-stage relative isolate overflow-hidden bg-[#041412] text-white"
-      >
-        <Image
-          src="/images/vessel-telemetry.jpg"
-          alt=""
-          width={1600}
-          height={900}
-          sizes="100vw"
-          quality={70}
-          className="absolute inset-0 h-full w-full object-cover object-[50%_40%]"
-        />
-        <div aria-hidden="true" className="absolute inset-0 bg-[#041412]/[0.72]" />
-
-        <div className={`relative ${CONTAINER} py-16 sm:py-28 lg:py-32`}>
-          <div className="max-w-2xl space-y-5">
-            <h2
-              id="final-cta-heading"
-              className="font-display text-[1.875rem]/[1.14] sm:text-[2.75rem]/[1.1] lg:text-[3rem]/[1.08] font-bold tracking-[-0.02em] text-white text-balance"
-            >
-              Send your next shipment to the bank with nothing to fix.
-            </h2>
-            <p className="text-base sm:text-lg text-white/90 leading-relaxed max-w-xl">
-              Start a private workspace in two minutes and run your next LC through all 28 checks,
-              free for 30 days.
-            </p>
-            <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 pt-2">
+          <Reveal delayMs={180} y={10}>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
               <Link
                 href="/signup"
-                className="inline-flex w-full sm:w-auto justify-center items-center gap-2 rounded-xl bg-white hover:bg-[#D2E3AA] text-[#165144] font-semibold text-sm h-12 px-6 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D2E3AA] focus-visible:ring-offset-2 focus-visible:ring-offset-[#041412]"
+                className="inline-flex items-center gap-2 rounded-full bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0b1612] font-semibold text-sm px-6 py-3 transition-colors shadow-md"
               >
                 <span>Start free 30-day pilot</span>
-                <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
+                <ArrowUpRight className="w-4 h-4" />
               </Link>
               <Link
                 href="/login"
-                className="inline-flex items-center justify-center sm:justify-start gap-1.5 min-h-11 text-sm font-medium text-white/90 underline-offset-4 hover:underline hover:text-white"
+                className="inline-flex items-center gap-2 rounded-full bg-white/90 hover:bg-white dark:bg-white/[0.06] dark:hover:bg-white/[0.1] border border-line-strong text-ink-1 font-medium text-sm px-6 py-3 transition-colors"
               >
+                <PlayCircle className="w-4 h-4 text-[#165144] dark:text-[#41B784]" />
                 <span>Open Demo Workspace</span>
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </Link>
             </div>
+          </Reveal>
+        </div>
+
+        {/* Serene Ocean Horizon Visual */}
+        <Reveal delayMs={220} y={18} className="relative mt-12 sm:mt-14 max-w-6xl mx-auto px-4 sm:px-6">
+          <div className="relative rounded-t-3xl overflow-hidden border border-b-0 border-line shadow-2xl h-[300px] sm:h-[400px] lg:h-[440px]">
+            {/* Light mode: luminous white-to-ocean Waypoint horizon */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/hero-vessel.jpg"
+              alt="Container vessel sailing across open ocean carrying export garment shipments"
+              className="w-full h-full object-cover object-center dark:hidden"
+            />
+            {/* Dark mode: seamless deep-teal maritime vessel */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/vessel-telemetry.jpg"
+              alt="Container vessel sailing across deep ocean waters carrying export garment shipments"
+              className="hidden dark:block w-full h-full object-cover object-center"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-white/55 dark:from-[#0d1919]/75 to-transparent"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#08171a]/85 via-[#08171a]/35 to-transparent"
+            />
+
+            {/* Minimal Understated Bottom Bar */}
+            <div className="absolute inset-x-0 bottom-0 px-5 py-4 flex flex-wrap items-center justify-center sm:justify-between gap-3 text-xs text-white/90">
+              <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1.5 font-medium">
+                <span>5 Export Document Types</span>
+                <span className="text-white/35">·</span>
+                <span>28 Rules (R01–R28)</span>
+                <span className="text-white/35">·</span>
+                <span lang="bn" className="font-bengali">English + বাংলা OCR</span>
+              </div>
+              <span className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.12] backdrop-blur-md border border-white/15 font-mono text-[11px] text-[#D2E3AA]">
+                Chattogram · Mongla · Global
+              </span>
+            </div>
+          </div>
+        </Reveal>
+      </section>
+
+      {/* 1.5. Beat-Synced Product Intro Film (Muted Autoplay Loop + Sound Toggle Only) */}
+      <section aria-label="ExportOps product feature film" className="max-w-5xl mx-auto px-4 sm:px-6 pt-16 sm:pt-24">
+        <Reveal>
+          <IntroFilmPlayer />
+        </Reveal>
+      </section>
+
+      {/* 2. Three Minimal Workflow Pillars */}
+      <section id="how-it-works" className="max-w-6xl mx-auto px-4 sm:px-6 py-20 sm:py-28 space-y-14 scroll-mt-20">
+        <Reveal className="max-w-2xl space-y-3">
+          <p className="text-xs font-semibold uppercase tracking-widest text-[#165144] dark:text-[#41B784]">
+            How it works
+          </p>
+          <h2 className="text-3xl sm:text-4xl font-bold font-display tracking-tight text-ink-1">
+            One calm workflow from LC draft to bank presentation.
+          </h2>
+        </Reveal>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {PILLARS.map((p, idx) => {
+            const Icon = p.icon;
+            return (
+              <Reveal key={p.step} delayMs={idx * 70}>
+                <div className="h-full rounded-2xl bg-surface-1 border border-line p-6 sm:p-7 flex flex-col justify-between gap-6 hover:border-line-strong transition-colors">
+                  <div className="flex items-center justify-between">
+                    <span className="w-10 h-10 rounded-xl bg-[#D2E3AA]/55 dark:bg-[#165144]/40 text-[#165144] dark:text-[#D2E3AA] flex items-center justify-center">
+                      <Icon className="w-5 h-5" />
+                    </span>
+                    <span className="font-mono text-xs text-ink-3">{p.step}</span>
+                  </div>
+                  <div className="space-y-2">
+                    <h3 className="text-base font-bold font-display text-ink-1">{p.title}</h3>
+                    <p className="text-sm text-ink-2 leading-relaxed">{p.detail}</p>
+                  </div>
+                </div>
+              </Reveal>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 3. Single Unified Interactive Product Preview (Zero Clutter) */}
+      <section id="platform" className="border-y border-line bg-surface-1 py-20 sm:py-28 scroll-mt-20">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-10">
+          <Reveal className="text-center max-w-2xl mx-auto space-y-3">
+            <p className="text-xs font-semibold uppercase tracking-widest text-[#165144] dark:text-[#41B784]">
+              Interactive Preview
+            </p>
+            <h2 className="text-3xl sm:text-4xl font-bold font-display tracking-tight text-ink-1">
+              Explore the platform without the noise.
+            </h2>
+          </Reveal>
+
+          <Reveal delayMs={80}>
+            <MinimalShowcase />
+          </Reveal>
+        </div>
+      </section>
+
+      {/* 4. Minimal Architecture & Security Strip */}
+      <section id="security" className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20 scroll-mt-20">
+        <Reveal>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 border-b border-line pb-16">
+            {SECURITY_FACTS.map((sec) => {
+              const Icon = sec.icon;
+              return (
+                <div key={sec.title} className="space-y-2.5">
+                  <Icon className="w-4 h-4 text-[#165144] dark:text-[#41B784]" />
+                  <h3 className="text-sm font-semibold text-ink-1">{sec.title}</h3>
+                  <p className="text-xs text-ink-3 leading-relaxed">{sec.desc}</p>
+                </div>
+              );
+            })}
+          </div>
+        </Reveal>
+
+        {/* 5. Restrained Pricing Teaser */}
+        <div id="pricing" className="pt-16 space-y-10 scroll-mt-20">
+          <Reveal className="flex flex-wrap items-end justify-between gap-4">
+            <div className="space-y-2 max-w-xl">
+              <p className="text-xs font-semibold uppercase tracking-widest text-[#165144] dark:text-[#41B784]">
+                Pricing
+              </p>
+              <h2 className="text-2xl sm:text-3xl font-bold font-display tracking-tight text-ink-1">
+                Start free for 30 days. Scale when ready.
+              </h2>
+            </div>
+            <Link
+              href="/pricing"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#165144] dark:text-[#41B784] hover:underline"
+            >
+              <span>Compare full plans</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </Reveal>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {PRICING_TEASER.map((tier, idx) => (
+              <Reveal key={tier.name} delayMs={idx * 60}>
+                <div
+                  className={`h-full rounded-2xl border p-6 flex flex-col justify-between gap-6 ${
+                    tier.highlight
+                      ? 'border-[#165144] dark:border-[#41B784] bg-surface-1 shadow-sm'
+                      : 'border-line bg-surface-1'
+                  }`}
+                >
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <span className="text-base font-bold text-ink-1">{tier.name}</span>
+                      {tier.highlight && (
+                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-[#D2E3AA]/70 dark:bg-[#41B784]/15 text-[#165144] dark:text-[#41B784]">
+                          Popular
+                        </span>
+                      )}
+                    </div>
+                    <div>
+                      <div className="text-xl font-bold font-mono text-ink-1">{tier.price}</div>
+                      <div className="text-xs text-ink-3 mt-1">{tier.subtitle}</div>
+                    </div>
+                    <ul className="space-y-2 text-xs text-ink-2 pt-2">
+                      {tier.limits.map((lim) => (
+                        <li key={lim} className="flex items-center gap-2">
+                          <Check className="w-3.5 h-3.5 text-[#41B784] shrink-0" />
+                          <span>{lim}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <Link
+                    href={tier.name === 'Pilot' ? '/signup' : '/pricing'}
+                    className={`inline-flex items-center justify-center gap-1.5 rounded-xl text-xs font-semibold px-4 py-2.5 transition-colors ${
+                      tier.highlight
+                        ? 'bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0b1612]'
+                        : 'border border-line-strong bg-surface-2 hover:bg-surface-1 text-ink-1'
+                    }`}
+                  >
+                    <span>{tier.name === 'Pilot' ? 'Start free pilot' : 'View details'}</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
+              </Reveal>
+            ))}
           </div>
         </div>
+      </section>
+
+      {/* 6. Minimal Split FAQ */}
+      <section id="faq" className="border-t border-line bg-surface-1 py-20 sm:py-24 scroll-mt-20">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+          <Reveal className="lg:col-span-4 space-y-3">
+            <p className="text-xs font-semibold uppercase tracking-widest text-[#165144] dark:text-[#41B784]">
+              FAQ
+            </p>
+            <h2 className="text-2xl sm:text-3xl font-bold font-display tracking-tight text-ink-1">
+              Clear answers before you start.
+            </h2>
+            <p className="text-sm text-ink-3 leading-relaxed">
+              Honest details on OCR accuracy, data isolation, and daily RMG export workflows.
+            </p>
+          </Reveal>
+
+          <Reveal delayMs={60} className="lg:col-span-8">
+            <MinimalFaq items={FAQS} />
+          </Reveal>
+        </div>
+      </section>
+
+      {/* 7. Serene Deep-Teal Ocean Final CTA */}
+      <section className="dark-stage relative overflow-hidden bg-[#051d20] text-white py-20 sm:py-24">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/images/vessel-telemetry.jpg"
+          alt=""
+          aria-hidden="true"
+          className="absolute inset-0 w-full h-full object-cover object-center opacity-50"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#041719]/[0.92] via-[#051e20]/70 to-[#041719]/85" />
+
+        <Reveal className="relative z-10 max-w-2xl mx-auto px-4 sm:px-6 text-center space-y-5">
+          <h2 className="text-3xl sm:text-4xl font-bold font-display tracking-tight">
+            Ready for discrepancy-free bank submissions?
+          </h2>
+          <p className="text-sm sm:text-base text-white/80">
+            Launch your private workspace in two minutes or test everything live in the Demo
+            Workspace.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <Link
+              href="/signup"
+              className="inline-flex items-center gap-2 rounded-full bg-[#D2E3AA] hover:bg-white text-[#165144] font-bold text-sm px-6 py-3 transition-colors shadow-lg"
+            >
+              <span>Start free 30-day pilot</span>
+              <ArrowUpRight className="w-4 h-4" />
+            </Link>
+            <Link
+              href="/login"
+              className="inline-flex items-center gap-2 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/25 text-white font-medium text-sm px-6 py-3 transition-colors"
+            >
+              <span>Open Demo Workspace</span>
+            </Link>
+          </div>
+        </Reveal>
       </section>
     </div>
   );

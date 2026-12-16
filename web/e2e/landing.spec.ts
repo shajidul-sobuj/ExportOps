@@ -24,15 +24,7 @@ for (const theme of ["light", "dark"] as const) {
       const res = await page.goto("/", { waitUntil: "networkidle" });
       expect(res?.status()).toBeLessThan(400);
       await expect(page.getByRole("heading", { level: 1 })).toContainText("before the bank does");
-      await expect(page.getByRole("img", { name: /Animated preview/ })).toBeVisible();
-      await expect(page.getByRole("list", { name: "How ExportOps works" })).toBeVisible();
-
-      // Section headings below the fold are fully opaque before any scrolling.
-      const opacities = await page
-        .locator("main h2")
-        .evaluateAll((els) => els.map((el) => Number(getComputedStyle(el).opacity)));
-      expect(opacities.length).toBeGreaterThan(5);
-      expect(opacities.every((o) => o === 1)).toBe(true);
+      await expect(page.getByRole("tablist", { name: "ExportOps interactive product preview" })).toBeVisible();
 
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(overflow).toBeLessThanOrEqual(1);
@@ -56,23 +48,28 @@ for (const theme of ["light", "dark"] as const) {
   }
 }
 
-test("landing tells one story in eight sections, each in order and once", async ({ page }) => {
+test("restored maritime landing renders hero, intro film, interactive showcase tabs, and FAQ", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/", { waitUntil: "networkidle" });
-  const ids = await page
-    .locator("main section[id]")
-    .evaluateAll((els) => els.map((el) => el.id));
-  expect(ids).toEqual(["how-it-works", "rules", "platform", "security", "pricing", "faq"]);
-  // Hero + 6 anchored sections + final CTA.
-  await expect(page.locator("main > div > section")).toHaveCount(8);
-  await expect(page.getByRole("heading", { level: 2, name: "Your LCs stay yours." })).toBeVisible();
-  await expect(page.locator("#platform").getByRole("link", { name: "Browse the rule catalogue" })).toHaveAttribute(
-    "href",
-    "/help#rules",
-  );
-  // No pinned scroll film or tall sticky stage remains.
-  const height = await page.evaluate(() => document.documentElement.scrollHeight);
-  expect(height).toBeLessThan(11000);
+
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("before the bank does");
+  await expect(page.locator('video[src="/videos/exportops-intro.mp4"]')).toHaveCount(1);
+
+  // Interactive MinimalShowcase tabs switch cleanly
+  const tablist = page.getByRole("tablist", { name: "ExportOps interactive product preview" });
+  await expect(tablist.getByRole("tab", { name: "Live Check" })).toHaveAttribute("aria-selected", "true");
+  await tablist.getByRole("tab", { name: "Global Corridor" }).click();
+  await expect(tablist.getByRole("tab", { name: "Global Corridor" })).toHaveAttribute("aria-selected", "true");
+  await tablist.getByRole("tab", { name: "Workspace Tour" }).click();
+  await expect(tablist.getByRole("tab", { name: "Workspace Tour" })).toHaveAttribute("aria-selected", "true");
+  await tablist.getByRole("tab", { name: "All 28 Rules" }).click();
+  await expect(tablist.getByRole("tab", { name: "All 28 Rules" })).toHaveAttribute("aria-selected", "true");
+
+  // Key anchored sections remain reachable from header/footer links
+  for (const id of ["how-it-works", "platform", "security", "pricing", "faq"]) {
+    await expect(page.locator(`#${id}`)).toHaveCount(1);
+  }
 });
 
 test("reduced motion hydrates cleanly and keeps the dark theme", async ({ browser }) => {
@@ -100,173 +97,6 @@ test("mobile menu exposes its state and closes on Escape", async ({ page }) => {
   await expect(page.locator("#public-mobile-menu")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.locator("#public-mobile-menu")).toHaveCount(0);
-});
-
-test("desktop product hero: h1, two CTAs, preview starts inside the first viewport", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/", { waitUntil: "networkidle" });
-  const hero = page.locator("section[aria-labelledby='hero-heading']");
-  await expect(hero.getByRole("heading", { level: 1 })).toHaveText("Catch LC & document errors before the bank does.");
-  await expect(hero.getByRole("link", { name: "Start free 30-day pilot" })).toHaveAttribute("href", "/signup");
-  await expect(hero.getByRole("link", { name: "Open demo workspace" })).toHaveAttribute("href", "/login");
-  await expect(page.locator('img[src*="cargo-terminal"]')).toHaveCount(0);
-  const consoleBox = (await hero.getByRole("img", { name: /Animated preview/ }).boundingBox())!;
-  expect(consoleBox.y).toBeLessThan(900);
-});
-
-test("phone product hero: h1 within three lines, full-width primary button reached early", async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 667 });
-  await page.goto("/", { waitUntil: "networkidle" });
-  const hero = page.locator("section[aria-labelledby='hero-heading']");
-  const h1 = hero.getByRole("heading", { level: 1 });
-  const h1Box = (await h1.boundingBox())!;
-  const lineHeight = await h1.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
-  expect(Math.round(h1Box.height / lineHeight)).toBeLessThanOrEqual(3);
-  const ctaBox = (await hero.getByRole("link", { name: "Start free 30-day pilot" }).boundingBox())!;
-  expect(ctaBox.width).toBeGreaterThanOrEqual(375 - 2 * 16 - 1);
-  expect(ctaBox.y + ctaBox.height).toBeLessThanOrEqual(667);
-});
-
-test("rule index links all 28 rules to the help catalogue", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/", { waitUntil: "networkidle" });
-  const links = page.locator("#rules a[href^='/help#R']");
-  await expect(links).toHaveCount(28);
-  const hrefs = await links.evaluateAll((els) => els.map((el) => el.getAttribute("href")));
-  expect(hrefs.every((h) => /^\/help#R\d\d$/.test(h ?? ""))).toBe(true);
-});
-
-test("FAQ accordion supports multi-open, Open/Close all, hidden=until-found, beforematch, URL hash, and FAQPage JSON-LD", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/", { waitUntil: "networkidle" });
-
-  const faqSection = page.locator("section#faq");
-  await expect(faqSection.getByRole("heading", { level: 2, name: "FAQ" })).toBeVisible();
-
-  // Every question button is inside an h3 and at least 44px tall
-  const triggers = faqSection.locator("h3 > button[aria-controls]");
-  const count = await triggers.count();
-  expect(count).toBeGreaterThanOrEqual(6);
-  for (let i = 0; i < count; i++) {
-    const box = await triggers.nth(i).boundingBox();
-    expect(box).not.toBeNull();
-    expect(box!.height).toBeGreaterThanOrEqual(44);
-  }
-
-  // First item starts open, second starts closed with hidden="until-found" and block display (not display:none)
-  const firstTrigger = page.locator("#faq-trigger-bank-filing");
-  const secondTrigger = page.locator("#faq-trigger-ocr-bengali");
-  const secondPanel = page.locator("#faq-panel-ocr-bengali");
-
-  await expect(firstTrigger).toHaveAttribute("aria-expanded", "true");
-  await expect(secondTrigger).toHaveAttribute("aria-expanded", "false");
-  await expect(secondPanel).toHaveAttribute("hidden", "until-found");
-
-  const closedDisplay = await secondPanel.evaluate((el) => getComputedStyle(el).display);
-  expect(closedDisplay).toBe("block");
-
-  // Multi-open: opening second does NOT close first
-  await secondTrigger.click();
-  await expect(firstTrigger).toHaveAttribute("aria-expanded", "true");
-  await expect(secondTrigger).toHaveAttribute("aria-expanded", "true");
-  await expect(secondPanel).not.toHaveAttribute("hidden", /.*/);
-
-  // beforematch on a closed panel opens it and syncs aria-expanded
-  const privacyTrigger = page.locator("#faq-trigger-data-privacy");
-  const privacyPanel = page.locator("#faq-panel-data-privacy");
-  await expect(privacyTrigger).toHaveAttribute("aria-expanded", "false");
-  await privacyPanel.evaluate((el) => {
-    el.removeAttribute("hidden");
-    el.dispatchEvent(new Event("beforematch", { bubbles: true }));
-  });
-  await expect(privacyTrigger).toHaveAttribute("aria-expanded", "true");
-
-  // Open all switches to Close all once everything is open, and Close all closes every item
-  const toggleAllBtn = faqSection.getByRole("button", { name: /^(Open|Close) all$/ });
-  await expect(toggleAllBtn).toHaveText("Open all");
-  await toggleAllBtn.click();
-  await expect(toggleAllBtn).toHaveText("Close all");
-  for (let i = 0; i < count; i++) {
-    await expect(triggers.nth(i)).toHaveAttribute("aria-expanded", "true");
-  }
-  await toggleAllBtn.click();
-  await expect(toggleAllBtn).toHaveText("Open all");
-  for (let i = 0; i < count; i++) {
-    await expect(triggers.nth(i)).toHaveAttribute("aria-expanded", "false");
-  }
-
-  // Still need help footer note + contact CTA
-  await expect(faqSection.getByRole("heading", { level: 3, name: "Still need help?" })).toBeVisible();
-  await expect(faqSection.getByRole("link", { name: "Contact support" })).toBeVisible();
-
-  // FAQPage JSON-LD matches rendered questions
-  const jsonLdRaw = await faqSection.locator('script[type="application/ld+json"]').textContent();
-  expect(jsonLdRaw).toBeTruthy();
-  const jsonLd = JSON.parse(jsonLdRaw!);
-  expect(jsonLd["@type"]).toBe("FAQPage");
-  expect(jsonLd.mainEntity.length).toBe(count);
-
-  // URL fragment opens the targeted question on load
-  await page.goto("/#pilot-billing", { waitUntil: "networkidle" });
-  await expect(page.locator("#faq-trigger-pilot-billing")).toHaveAttribute("aria-expanded", "true");
-  await expect(page.locator("#faq-panel-pilot-billing")).not.toHaveAttribute("hidden", /.*/);
-});
-
-test("three-plan comparison pricing table aligns all slots vertically, shows excl. tax, and links to Compare all features", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/", { waitUntil: "networkidle" });
-
-  const section = page.locator("section#pricing");
-  await expect(section.getByRole("heading", { level: 2, name: /Start free for 30 days/ })).toBeVisible();
-
-  const cards = section.locator("[data-plan-card]");
-  await expect(cards).toHaveCount(3);
-
-  // Equal widths across all three cards on desktop
-  const cardBoxes = await Promise.all([0, 1, 2].map((i) => cards.nth(i).boundingBox()));
-  for (const box of cardBoxes) expect(box).not.toBeNull();
-  expect(Math.abs(cardBoxes[0]!.width - cardBoxes[1]!.width)).toBeLessThanOrEqual(1.5);
-  expect(Math.abs(cardBoxes[1]!.width - cardBoxes[2]!.width)).toBeLessThanOrEqual(1.5);
-
-  // Exact vertical alignment of plan name, price, description, feature list, and CTA across all 3 cards
-  for (const slot of ["plan-name", "plan-price", "plan-description", "plan-features", "plan-cta"]) {
-    const boxes = await Promise.all(
-      [0, 1, 2].map((i) => cards.nth(i).locator(`[data-slot="${slot}"]`).boundingBox()),
-    );
-    for (const b of boxes) expect(b).not.toBeNull();
-    expect(Math.abs(boxes[0]!.y - boxes[1]!.y)).toBeLessThanOrEqual(1.5);
-    expect(Math.abs(boxes[1]!.y - boxes[2]!.y)).toBeLessThanOrEqual(1.5);
-  }
-
-  // Every card has 5 feature rows and identical font sizes
-  for (let i = 0; i < 3; i++) {
-    await expect(cards.nth(i).locator('[data-slot="plan-features"] li')).toHaveCount(5);
-  }
-  const pilotFontSize = await cards.nth(0).locator('[data-slot="plan-name"]').evaluate((el) => getComputedStyle(el).fontSize);
-  const starterFontSize = await cards.nth(1).locator('[data-slot="plan-name"]').evaluate((el) => getComputedStyle(el).fontSize);
-  expect(starterFontSize).toBe(pilotFontSize);
-
-  // Middle card has thicker border (2px vs 1px) and Recommended label with suitability reason
-  const pilotBorder = await cards.nth(0).evaluate((el) => getComputedStyle(el).borderTopWidth);
-  const starterBorder = await cards.nth(1).evaluate((el) => getComputedStyle(el).borderTopWidth);
-  expect(pilotBorder).toBe("1px");
-  expect(starterBorder).toBe("2px");
-  await expect(cards.nth(1)).toContainText("Recommended · For active LC teams");
-
-  // Excluded rows show em-dash ("—") and paid cards show "excl. tax"
-  await expect(cards.nth(0)).toContainText("—");
-  await expect(cards.nth(1)).toContainText("excl. tax");
-  await expect(cards.nth(2)).toContainText("excl. tax");
-
-  // Currency switch works cleanly
-  await section.getByRole("radio", { name: "USD" }).click();
-  await expect(cards.nth(1)).toContainText("USD 49 / month");
-  await expect(cards.nth(2)).toContainText("USD 129 / month");
-
-  // Below the three cards, "Compare all features" links to /pricing#compare
-  const compareLink = section.getByRole("link", { name: "Compare all features" });
-  await expect(compareLink).toBeVisible();
-  await expect(compareLink).toHaveAttribute("href", "/pricing#compare");
 });
 
 test("footer email sign-up enforces blur/submit validation, un-ticked consent, Sending state, failure retry, and double opt-in focus management", async ({ page }) => {
