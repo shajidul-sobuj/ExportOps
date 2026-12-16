@@ -1,9 +1,14 @@
+import { escapeHtml, renderEmailLayout, type EmailLocale } from '@/lib/email/layout';
+import { translate } from '@/lib/i18n/translations';
+
 export interface InviteEmailParams {
   to: string;
   inviterName: string;
   companyName: string;
   role: string;
   token: string;
+  /** Inviter's interface language. */
+  locale?: EmailLocale;
 }
 
 export interface EmailSendResult {
@@ -12,42 +17,37 @@ export interface EmailSendResult {
   error?: string;
 }
 
-function escapeHtml(text: string): string {
-  return text
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
-}
-
 export function buildInviteEmail(params: InviteEmailParams, appUrl: string) {
   const baseUrl = appUrl.replace(/\/+$/, '');
   const acceptUrl = `${baseUrl}/invite/${encodeURIComponent(params.token)}`;
-  const subject = `${params.inviterName} invited you to ${params.companyName} on ExportOps`;
+  const locale: EmailLocale = params.locale ?? 'en';
+  const bn = locale === 'bn';
+  const roleKey = ['owner', 'admin', 'member'].includes(params.role) ? `role.${params.role}` : null;
+  const role = roleKey ? translate(locale, roleKey) : params.role;
 
-  const text = [
-    `${params.inviterName} invited you to join ${params.companyName} on ExportOps as a ${params.role}.`,
-    '',
-    `Accept your invitation: ${acceptUrl}`,
-    '',
-    'This invitation expires in 7 days.',
-    'If you did not expect this invitation, you can safely ignore this email.',
-  ].join('\n');
+  const subject = bn
+    ? `${params.inviterName} আপনাকে ExportOps-এ ${params.companyName}-এ আমন্ত্রণ জানিয়েছেন`
+    : `${params.inviterName} invited you to ${params.companyName} on ExportOps`;
+  const intro = bn
+    ? `${params.inviterName} আপনাকে ExportOps-এ ${params.companyName}-এ ${role} হিসেবে যোগ দিতে আমন্ত্রণ জানিয়েছেন।`
+    : `${params.inviterName} invited you to join ${params.companyName} on ExportOps as ${role}.`;
+  const what = bn
+    ? 'ExportOps ব্যাংকে জমার আগে ইনভয়েস, প্যাকিং লিস্ট ও এলসির গরমিল ধরে।'
+    : 'ExportOps checks invoices, packing lists and LCs for discrepancies before the bank does.';
+  const expiry = bn
+    ? 'এই আমন্ত্রণ 7 দিনে শেষ হবে। আপনি এটি আশা না করলে ইমেইলটি উপেক্ষা করুন।'
+    : 'This invitation expires in 7 days. If you did not expect it, you can ignore this email.';
+  const cta = bn ? 'আমন্ত্রণ গ্রহণ করুন' : 'Accept invitation';
 
-  const html = `
-    <div style="font-family: Inter, system-ui, -apple-system, sans-serif; max-width: 560px; margin: 0 auto; color: #0f172a; line-height: 1.6;">
-      <h2 style="margin-bottom: 12px;">You&apos;re invited to ${escapeHtml(params.companyName)}</h2>
-      <p>${escapeHtml(params.inviterName)} invited you to join <strong>${escapeHtml(params.companyName)}</strong> on ExportOps as a <strong>${escapeHtml(params.role)}</strong>.</p>
-      <p style="margin: 24px 0;">
-        <a href="${escapeHtml(acceptUrl)}" style="display: inline-block; background: #10b981; color: #ffffff; padding: 12px 20px; border-radius: 8px; text-decoration: none; font-weight: 600;">
-          Accept invitation
-        </a>
-      </p>
-      <p style="font-size: 13px; color: #475569;">Or copy this link into your browser:<br />${escapeHtml(acceptUrl)}</p>
-      <p style="font-size: 13px; color: #64748b;">This invitation expires in 7 days.</p>
-    </div>
-  `.trim();
+  const text = [intro, '', what, '', `${cta}: ${acceptUrl}`, '', expiry].join('\n');
+  const html = renderEmailLayout({
+    locale,
+    preheader: intro,
+    heading: bn ? `${params.companyName}-এ আপনার আমন্ত্রণ` : `You're invited to ${params.companyName}`,
+    bodyHtml: `<p style="margin:0 0 12px;">${escapeHtml(intro)}</p><p style="margin:0;color:#5b6b64;">${escapeHtml(what)}</p>`,
+    cta: { label: cta, url: acceptUrl },
+    footer: expiry,
+  });
 
   return { subject, text, html, acceptUrl };
 }
@@ -165,29 +165,29 @@ export function buildDigestEmail(params: {
   const renderGroupHtml = (title: string, color: string, items: DigestAlertItem[]) =>
     items.length === 0
       ? ''
-      : `<h3 style="color:${color};margin:18px 0 8px;">${title} (${items.length})</h3><ul style="padding-left:18px;">${items
+      : `<p style="margin:18px 0 6px;font-weight:700;color:${color};">${escapeHtml(title)} (${items.length})</p>
+         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e4ebe1;border-radius:10px;">${items
           .map(
-            (a) =>
-              `<li style="margin-bottom:8px;">${escapeHtml(a.message)} <span style="color:#64748b;">(Due: ${escapeHtml(
-                formatDate(a.due_date)
-              )})</span> — <a href="${escapeHtml(linkFor(a))}">${openLabel}</a></li>`
+            (a, idx) =>
+              `<tr><td style="padding:10px 12px;${idx ? 'border-top:1px solid #e4ebe1;' : ''}font-size:14px;">${escapeHtml(a.message)}
+                <div style="font-size:12px;color:#5b6b64;">${isBn ? 'নির্ধারিত' : 'Due'}: ${escapeHtml(formatDate(a.due_date))}</div></td>
+               <td style="padding:10px 12px;${idx ? 'border-top:1px solid #e4ebe1;' : ''}text-align:right;white-space:nowrap;">
+                <a href="${escapeHtml(linkFor(a))}" style="color:#165144;font-weight:600;font-size:13px;">${openLabel} &rarr;</a></td></tr>`
           )
-          .join('')}</ul>`;
+          .join('')}</table>`;
 
-  const html = `
-    <div style="font-family:Inter,'Noto Sans Bengali',system-ui,-apple-system,sans-serif;max-width:600px;margin:0 auto;color:#0f172a;line-height:1.6;">
-      <h2>${isBn ? 'ExportOps দৈনিক কন্ট্রোল টাওয়ার' : 'ExportOps Daily Control Tower'} — ${escapeHtml(params.companyName)}</h2>
-      <p>${isBn ? `আজ ${count}টি আইটেমে মনোযোগ প্রয়োজন।` : `${count} item(s) need attention today.`}</p>
-      ${renderGroupHtml(isBn ? 'জরুরি ত্রুটি' : 'Errors', '#dc2626', errors)}
-      ${renderGroupHtml(isBn ? 'সতর্কতা' : 'Warnings', '#d97706', warnings)}
-      <hr style="border:none;border-top:1px solid #e2e8f0;margin:24px 0;" />
-      <p style="font-size:12px;color:#64748b;">
-        ${escapeHtml(params.companyName)} &middot;
-        <a href="${escapeHtml(baseUrl)}/settings">${isBn ? 'সেটিংসে সতর্কতা পরিচালনা করুন' : 'Manage alerts in Settings'}</a> &middot;
-        ${escapeHtml(support)}
-      </p>
-    </div>
-  `.trim();
+  const html = renderEmailLayout({
+    locale: isBn ? 'bn' : 'en',
+    preheader: isBn ? `আজ ${count}টি আইটেমে মনোযোগ প্রয়োজন।` : `${count} item(s) need attention today.`,
+    heading: isBn ? `দৈনিক সারাংশ — ${params.companyName}` : `Daily summary — ${params.companyName}`,
+    bodyHtml: `<p style="margin:0;">${isBn ? `আজ ${count}টি আইটেমে মনোযোগ প্রয়োজন।` : `${count} item(s) need attention today.`}</p>
+      ${renderGroupHtml(isBn ? 'জরুরি ত্রুটি' : 'Errors', '#b42318', errors)}
+      ${renderGroupHtml(isBn ? 'সতর্কতা' : 'Warnings', '#9a6700', warnings)}`,
+    cta: { label: isBn ? 'ড্যাশবোর্ড খুলুন' : 'Open dashboard', url: `${baseUrl}/dashboard` },
+    footer: isBn
+      ? `${params.companyName} · সেটিংস থেকে সতর্কতা বদলান: ${baseUrl}/settings · সাপোর্ট: ${support}`
+      : `${params.companyName} · Change alerts in Settings: ${baseUrl}/settings · Support: ${support}`,
+  });
 
   return { subject, text: textLines.join('\n'), html };
 }
@@ -249,6 +249,7 @@ export async function sendUpgradeRequestEmails(params: {
   requesterEmail: string;
   requestedPlan: string;
   message?: string | null;
+  locale?: EmailLocale;
 }): Promise<void> {
   const appUrl = (process.env.NEXT_PUBLIC_APP_URL?.trim() || 'http://localhost:3000').replace(/\/+$/, '');
   const opsEmail = process.env.OPS_EMAIL?.trim();
@@ -262,10 +263,30 @@ export async function sendUpgradeRequestEmails(params: {
     });
   }
 
-  await sendRawEmail({
-    to: [params.requesterEmail],
-    subject: `ExportOps: we received your ${params.requestedPlan} upgrade request`,
-    text: 'We received your request and will contact you within 1 business day.',
-    html: '<p>We received your request and will contact you within 1 business day.</p>',
+  await sendRawEmail({ to: [params.requesterEmail], ...buildUpgradeReceivedEmail({ ...params, appUrl }) });
+}
+
+export function buildUpgradeReceivedEmail(params: {
+  companyName: string;
+  requestedPlan: string;
+  appUrl: string;
+  locale?: EmailLocale;
+}) {
+  const locale: EmailLocale = params.locale ?? 'en';
+  const bn = locale === 'bn';
+  const plan = params.requestedPlan.charAt(0).toUpperCase() + params.requestedPlan.slice(1);
+  const subject = bn ? `ExportOps: আপনার ${plan} আপগ্রেড অনুরোধ পেয়েছি` : `ExportOps: we received your ${plan} upgrade request`;
+  const body = bn
+    ? `${params.companyName}-এর জন্য ${plan} প্ল্যানের অনুরোধ পেয়েছি। আমরা 1 কর্মদিবসের মধ্যে যোগাযোগ করব। এর মধ্যে আপনার ওয়ার্কস্পেস আগের মতোই চলবে।`
+    : `We received the ${plan} plan request for ${params.companyName}. We will contact you within 1 business day. Your workspace keeps working as before in the meantime.`;
+  const settingsUrl = `${params.appUrl.replace(/\/+$/, '')}/settings`;
+  const html = renderEmailLayout({
+    locale,
+    preheader: body,
+    heading: bn ? 'আপগ্রেড অনুরোধ পেয়েছি' : 'Upgrade request received',
+    bodyHtml: `<p style="margin:0;">${escapeHtml(body)}</p>`,
+    cta: { label: bn ? 'প্ল্যান ও বিলিং দেখুন' : 'View plan & billing', url: settingsUrl },
+    footer: bn ? 'আপনি ExportOps-এ প্ল্যান অনুরোধ করেছেন বলে এই ইমেইল পেয়েছেন।' : 'You received this email because you requested a plan change in ExportOps.',
   });
+  return { subject, text: `${body}\n\n${settingsUrl}`, html };
 }

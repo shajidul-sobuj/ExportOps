@@ -18,6 +18,14 @@ How to deploy, monitor and recover the production stack. Security and privacy in
    - Pending as of 2026-12-15: **`0010_rate_limits.sql`** (shared rate limiter). Until it is applied, the app logs one warning and falls back to the per-instance limiter.
 4. After deploying: `cd web && npx tsx ../scripts/preflight.ts` (with production env vars loaded) and open `/api/health`.
 
+### Auth email templates (once per Supabase project)
+Supabase sends password reset, sign-up confirmation and magic-link emails itself. Paste the branded EN + বাংলা templates from `supabase/templates/` into Supabase Dashboard → Authentication → Email Templates:
+- `recovery.html`: Reset Password. Subject: "Reset your ExportOps password · পাসওয়ার্ড রিসেট"
+- `confirmation.html`: Confirm signup. Subject: "Confirm your ExportOps email · ইমেইল নিশ্চিত করুন"
+- `magic_link.html`: Magic Link. Subject: "Your ExportOps sign-in link · সাইন-ইন লিংক"
+
+They are generated from `web/lib/email/auth-templates.ts`. After editing that file, run `UPDATE_AUTH_TEMPLATES=1 npx vitest run tests/email-templates.test.ts` in `web/`, then paste the files again.
+
 ## 3. Monitoring (set up once)
 
 - **Errors:** set `NEXT_PUBLIC_SENTRY_DSN` (web, Vercel) and `SENTRY_DSN` (worker).

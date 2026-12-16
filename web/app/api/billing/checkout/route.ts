@@ -14,6 +14,7 @@ import { sendUpgradeRequestEmails } from '@/lib/email/resend';
 import { apiError } from '@/lib/api/response';
 import { emitWorkspaceNotification } from '@/lib/alerts/emit';
 import { readJsonBody } from '@/lib/api/read-json';
+import { getLocale } from '@/lib/i18n/server';
 
 const CheckoutSchema = z.object({
   plan: z.enum(['starter', 'growth', 'enterprise']),
@@ -113,6 +114,7 @@ export async function POST(request: NextRequest) {
       requesterEmail: user.email,
       requestedPlan: plan,
       message: `Proforma Invoice ${invoiceNumber} (${currency} ${amount}, ${payment_method})`,
+      locale: await getLocale(),
     });
   }
 

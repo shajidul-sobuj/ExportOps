@@ -7,6 +7,7 @@ import { sendInviteEmail } from '@/lib/email/resend';
 import { apiError } from '@/lib/api/response';
 import { emitWorkspaceNotification } from '@/lib/alerts/emit';
 import { readJsonBody } from '@/lib/api/read-json';
+import { getLocale } from '@/lib/i18n/server';
 
 const InviteSchema = z.object({
   email: z.string().trim().email('Enter a valid email address.').transform((s) => s.toLowerCase()),
@@ -94,6 +95,7 @@ export async function POST(request: NextRequest) {
     companyName: activeCompany.name,
     role: invite.role as string,
     token: invite.token as string,
+    locale: await getLocale(),
   });
 
   await writeAuditLog({

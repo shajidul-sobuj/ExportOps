@@ -58,15 +58,15 @@ Deadline that shapes the order: **showcase at DIU Ashulia, 25–26 Dec 2026 (10 
 ### Phase C — Premium polish (days 4–8)
 - **Full বাংলা interface** for workspace screens. **Done (2026-12-15):** every workspace screen, tool page and map overlay; see DECISIONS.md, "Phase C: বাংলা interface", for what stays English. Native-speaker review still needed.
 - **First-run experience:**
-  - A guided checklist on the dashboard (upload LC → create shipment → upload invoice/packing list → resolve findings → Bank Pack), with progress saved per company.
+  - A guided checklist on the dashboard (upload LC → create shipment → upload invoice/packing list → resolve findings → Bank Pack), with progress saved per company. **Done (2026-12-16).**
   - Better empty states with a "use sample documents" shortcut.
-- **Processing feedback:** clear per-document stages (Uploaded → Reading → Needs review → Confirmed) with time estimates, plus retry guidance on failure.
-- **Emails:** consistent branded templates (invite, digest, plan request, password reset) in EN and বাংলা.
+- **Processing feedback:** clear per-document stages (Uploaded → Reading → Needs review → Confirmed) with time estimates, plus retry guidance on failure. **Done (2026-12-16).**
+- **Emails:** consistent branded templates (invite, digest, plan request, password reset) in EN and বাংলা. **Done (2026-12-16);** Supabase templates must be pasted in the dashboard (RUNBOOK §2).
 - **Performance:**
   - Lazy-load the maps (`d3-geo`, `world-atlas`) and the intro film. **Done (2026-12-16):** landing first-load JS 273 → 173 kB, `/shipments` 234 → 164 kB.
   - Landing Lighthouse ≥ 90; route JS budget checked in CI.
 - **SEO and sharing:** metadata, Open Graph image, `sitemap.xml`, `robots.txt`. **Done (2026-12-15).**
-- **Help:** a keyboard-shortcut sheet and inline "why this rule" explanations on each finding, linked to `/help`.
+- **Help:** a keyboard-shortcut sheet and inline "why this rule" explanations on each finding, linked to `/help`. **Done (2026-12-16).**
 
 ### Phase D — After the showcase (roadmap, not built now)
 - Live SSLCommerz payments end to end, invoices with VAT, dunning.

@@ -6,6 +6,7 @@ import { sendUpgradeRequestEmails } from '@/lib/email/resend';
 import { apiError } from '@/lib/api/response';
 import { emitWorkspaceNotification } from '@/lib/alerts/emit';
 import { readJsonBody } from '@/lib/api/read-json';
+import { getLocale } from '@/lib/i18n/server';
 
 const PlanRequestSchema = z.object({
   requested_plan: z.enum(['starter', 'growth', 'enterprise']),
@@ -52,6 +53,7 @@ export async function POST(request: NextRequest) {
       requesterEmail: user.email,
       requestedPlan: parsed.data.requested_plan,
       message: parsed.data.message,
+      locale: await getLocale(),
     });
   }
 
