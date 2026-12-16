@@ -179,7 +179,7 @@ export default function PricingPage() {
           pay via SSLCommerz or generate an instant A4 Proforma / Tax Invoice (with your BIN/VAT
           number) for bank transfer or bKash settlement.
         </p>
-        <p className="text-xs text-warn font-mono">
+        <p>
           {siteValue('paymentInstructions')}
         </p>
       </section>

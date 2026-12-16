@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PLAN_PRICES, formatPlanPrice, getPlanAmount } from '@/lib/billing/plan-prices';
 import { getPlanAmount as checkoutAmount } from '@/lib/billing/sslcommerz';
-import { missingSiteConfig, siteValue } from '@/lib/site-config';
+import { missingSiteConfig, siteValue, SITE_CONFIG } from '@/lib/site-config';
 
 describe('plan prices (single source)', () => {
   it('advertised prices equal what checkout charges', () => {
@@ -26,9 +26,16 @@ describe('plan prices (single source)', () => {
 });
 
 describe('site config', () => {
-  it('renders a visible [FILL] marker for missing business details', () => {
-    for (const key of missingSiteConfig()) {
-      expect(siteValue(key)).toMatch(/^\[FILL: .+\]$/);
-    }
+  it('has every business detail filled in for launch', () => {
+    expect(missingSiteConfig()).toEqual([]);
+    expect(siteValue('legalName')).toBe('ExportOps (by Team Extokened)');
+    expect(siteValue('registeredAddress')).toBe('Dhaka, Bangladesh');
+    expect(siteValue('supportEmail')).toMatch(/^[^@\s]+@[^@\s]+\.[a-z]+$/);
+  });
+
+  it('names the live hosting regions on the privacy page', () => {
+    expect(SITE_CONFIG.hosting.database).toContain('ap-northeast-1');
+    expect(SITE_CONFIG.hosting.worker).toContain('Korea Central');
+    expect(SITE_CONFIG.hosting.web).toContain('Vercel');
   });
 });

@@ -4,11 +4,14 @@
  * docs/DECISIONS.md) and is reported by `scripts/preflight.ts`.
  */
 export const SITE_CONFIG = {
-  legalName: null as string | null,
-  registeredAddress: null as string | null,
-  supportEmail: null as string | null,
+  legalName: 'ExportOps (by Team Extokened)' as string | null,
+  registeredAddress: 'Dhaka, Bangladesh' as string | null,
+  supportEmail: 'sajidislam1405@gmail.com' as string | null,
   /** Bank account / bKash merchant details shown under "Billing & payment instructions". */
-  paymentInstructions: null as string | null,
+  paymentInstructions:
+    'For bank transfer or bKash, email your invoice number to sajidislam1405@gmail.com and we reply with the account details. Your plan switches on once payment is confirmed.' as
+      | string
+      | null,
   /** Facts about where data is processed (used by the privacy page). */
   hosting: {
     web: 'Vercel (web application and scheduled alert triggers)',

@@ -17,9 +17,7 @@ export default function PrivacyPage() {
         </span>
         <div className="space-y-2">
           <h1 className="text-3xl font-bold font-display text-ink-1">Privacy Policy</h1>
-          <p className="text-xs text-warn font-mono">
-            [FILL: Legal / trading name, registered address, support email, and confirmation of Google paid-tier no-training terms before launch]
-          </p>
+          <p className="text-xs text-ink-3">Last updated 16 December 2026</p>
         </div>
       </div>
 
