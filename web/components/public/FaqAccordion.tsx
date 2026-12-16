@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Mail, Minus, Plus } from 'lucide-react';
+import { ArrowRight, ChevronDown, Mail, Minus, Plus } from 'lucide-react';
 import { LANDING_FAQS, resolveFaqIdFromHash, ruleHelpHref, type FaqItem } from '@/lib/faq-data';
 import { RULE_TITLES } from '@/lib/discrepancies/rule-help';
 
@@ -121,38 +121,56 @@ function FaqRow({ item, isOpen, onToggle, onReveal }: FaqRowProps) {
           >
             A
           </span>
-          <div className="flex-1 min-w-0 space-y-2.5">
+          <div className="flex-1 min-w-0 space-y-3">
             <p className="text-sm text-ink-2 leading-relaxed">{item.answer}</p>
             {item.relatedRules && item.relatedRules.length > 0 && (
-              <nav
-                aria-label={`Jump to a rule (${item.relatedRules.length} rules)`}
-                className="rounded-xl border border-line bg-canvas divide-y divide-line"
-              >
-                {groupRules(item.relatedRules).map((group) => (
-                  <div key={group.label} className="grid gap-1.5 px-4 py-3 sm:grid-cols-[8.5rem_1fr] sm:gap-4">
-                    <p className="text-xs font-medium text-ink-3 sm:pt-1">{group.label}</p>
-                    <ul className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0">
-                      {group.ids.map((ruleId) => {
-                        const title = RULE_TITLES[ruleId];
-                        return (
-                          <li key={ruleId}>
-                            <Link
-                              href={ruleHelpHref(ruleId)}
-                              className="group inline-flex items-baseline gap-1.5 rounded py-1 text-[13px] text-ink-2 hover:text-ink-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165144]/40 dark:focus-visible:ring-[#41B784]/45"
-                            >
-                              <span className="font-mono text-xs font-semibold tabular-nums text-[#165144] dark:text-[#41B784]">
-                                {ruleId}
-                              </span>
-                              {title && <span className="sr-only">: </span>}
-                              <span className="underline-offset-4 group-hover:underline">{title ?? ruleId}</span>
-                            </Link>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </div>
-                ))}
-              </nav>
+              <details className="group/rules rounded-xl border border-line bg-canvas overflow-hidden">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 text-xs font-semibold text-ink-1 hover:bg-surface-2/60 transition-colors [&::-webkit-details-marker]:hidden">
+                  <span className="inline-flex items-center gap-2">
+                    <span className="font-mono text-[11px] font-semibold text-[#165144] dark:text-[#41B784]">
+                      R01–R28
+                    </span>
+                    <span>Jump to any of the {item.relatedRules.length} compliance rules</span>
+                  </span>
+                  <ChevronDown
+                    className="h-4 w-4 shrink-0 text-ink-3 transition-transform duration-200 group-open/rules:rotate-180"
+                    aria-hidden="true"
+                  />
+                </summary>
+                <nav
+                  aria-label={`Jump to a rule (${item.relatedRules.length} rules)`}
+                  className="border-t border-line divide-y divide-line"
+                >
+                  {groupRules(item.relatedRules).map((group) => (
+                    <div key={group.label} className="grid gap-2 px-4 py-3 sm:grid-cols-[9.5rem_1fr] sm:gap-4">
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-3 sm:pt-1">
+                        {group.label}
+                      </p>
+                      <ul className="m-0 grid list-none grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 p-0">
+                        {group.ids.map((ruleId) => {
+                          const title = RULE_TITLES[ruleId];
+                          return (
+                            <li key={ruleId} className="min-w-0">
+                              <Link
+                                href={ruleHelpHref(ruleId)}
+                                className="group inline-flex max-w-full items-baseline gap-1.5 rounded py-0.5 text-[13px] text-ink-2 hover:text-ink-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165144]/40 dark:focus-visible:ring-[#41B784]/45"
+                              >
+                                <span className="shrink-0 font-mono text-xs font-semibold tabular-nums text-[#165144] dark:text-[#41B784]">
+                                  {ruleId}
+                                </span>
+                                {title && <span className="sr-only">: </span>}
+                                <span className="truncate underline-offset-4 group-hover:underline" title={title}>
+                                  {title ?? ruleId}
+                                </span>
+                              </Link>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  ))}
+                </nav>
+              </details>
             )}
             {item.relatedLink && (
               <Link
@@ -230,11 +248,10 @@ export default function FaqAccordion({
   };
 
   return (
-    <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:grid-rows-[auto_1fr] lg:gap-x-12 lg:gap-y-8">
-      <div className="lg:col-span-4 lg:col-start-1 lg:row-start-1">
+    <div className="max-w-[840px] mx-auto space-y-6">
       {/* Section heading + one-line lead + "Open all" / "Close all" at bottom right */}
-      <div className="space-y-5">
-        <div className="space-y-2">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+        <div className="space-y-2 max-w-xl">
           <h2
             id="faq-heading"
             className="text-[1.875rem]/[1.18] sm:text-[2.25rem]/[1.16] font-bold font-display tracking-[-0.02em] text-ink-1"
@@ -257,7 +274,7 @@ export default function FaqAccordion({
         <button
           type="button"
           onClick={handleToggleAll}
-          className="inline-flex items-center justify-center gap-1.5 self-start shrink-0 h-9 px-3.5 rounded-xl border border-line-strong bg-surface-1 hover:bg-surface-2 text-xs font-semibold text-ink-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165144]/40 dark:focus-visible:ring-[#41B784]/45"
+          className="inline-flex items-center justify-center gap-1.5 self-start sm:self-end shrink-0 h-9 px-3.5 rounded-xl border border-line-strong bg-canvas hover:bg-surface-2 text-xs font-semibold text-ink-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165144]/40 dark:focus-visible:ring-[#41B784]/45"
         >
           {allOpen ? (
             <>
@@ -273,10 +290,7 @@ export default function FaqAccordion({
         </button>
       </div>
 
-      </div>
-
-      <div className="lg:col-span-8 lg:col-start-5 lg:row-start-1 lg:row-span-2">
-      {/* Accordion question list */}
+      {/* Accordion question list (~840px wide, centered) */}
       <div className="space-y-3">
         {items.map((item) => (
           <FaqRow
@@ -289,21 +303,20 @@ export default function FaqAccordion({
         ))}
       </div>
 
-      </div>
-      {/* "Still need help?" note with contact CTA and expected response time */}
-      <div className="rounded-2xl border border-line bg-canvas p-5 space-y-4 lg:col-span-4 lg:col-start-1 lg:row-start-2 lg:self-start">
+      {/* "Still need help?" footer bar with contact CTA and expected response time */}
+      <div className="rounded-2xl border border-line bg-canvas p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="space-y-1">
-          <h3 className="text-base font-semibold font-display text-ink-1">Still need help?</h3>
+          <h3 className="text-base font-bold font-display text-ink-1">Still need help?</h3>
           <p className="text-sm text-ink-2 leading-relaxed">
             Questions about an LC format, Bengali scan quality, or team onboarding? {responseTime}
           </p>
         </div>
 
-        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-1">
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           {supportEmail ? (
             <a
               href={`mailto:${supportEmail}?subject=${encodeURIComponent('ExportOps question')}`}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0B1612] font-semibold text-sm h-11 px-4 transition-colors"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0B1612] font-semibold text-sm h-11 px-5 transition-colors"
             >
               <Mail className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>Contact support</span>
@@ -311,7 +324,7 @@ export default function FaqAccordion({
           ) : (
             <Link
               href="/help"
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0B1612] font-semibold text-sm h-11 px-4 transition-colors"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0B1612] font-semibold text-sm h-11 px-5 transition-colors"
             >
               <Mail className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>Contact support</span>
@@ -319,7 +332,7 @@ export default function FaqAccordion({
           )}
           <Link
             href="/help"
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-line-strong bg-surface-2 hover:bg-surface-1 text-ink-1 font-medium text-sm h-11 px-4 transition-colors"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-line-strong bg-surface-1 hover:bg-surface-2 text-ink-1 font-medium text-sm h-11 px-4 transition-colors"
           >
             <span>Help Center</span>
           </Link>
