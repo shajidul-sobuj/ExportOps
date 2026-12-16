@@ -100,57 +100,98 @@ test("mobile menu exposes its state and closes on Escape", async ({ page }) => {
   await expect(page.locator("#public-mobile-menu")).toHaveCount(0);
 });
 
-test("video hero supports pause/play toggle, intro dialog with captions & focus return, and next-section peek", async ({ page }) => {
+/**
+ * Worst-case contrast of white hero copy against the photo + overlay actually behind it: hide the
+ * text, screenshot, and take the brightest pixel under each text box. Re-run when the photo changes.
+ */
+async function heroTextContrast(page: import("@playwright/test").Page): Promise<Array<[string, number]>> {
+  const hero = page.locator("section[aria-labelledby='hero-heading']");
+  const targets = hero.locator("p, h1, a[href='#how-it-works']");
+  const boxes = await targets.evaluateAll((els) =>
+    els.map((el) => {
+      const r = el.getBoundingClientRect();
+      return { name: (el.textContent ?? "").trim().slice(0, 24), x: r.x, y: r.y, w: r.width, h: r.height };
+    }),
+  );
+  await page.addStyleTag({ content: "section[aria-labelledby='hero-heading'] * { color: transparent !important; }" });
+  const png = (await page.screenshot()).toString("base64");
+  return page.evaluate(
+    async ({ png, boxes }) => {
+      const img = new Image();
+      img.src = `data:image/png;base64,${png}`;
+      await img.decode();
+      const c = document.createElement("canvas");
+      c.width = img.width;
+      c.height = img.height;
+      const ctx = c.getContext("2d")!;
+      ctx.drawImage(img, 0, 0);
+      const lin = (v: number) => {
+        const s = v / 255;
+        return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+      };
+      return boxes.map((b) => {
+        const d = ctx.getImageData(Math.round(b.x), Math.round(b.y), Math.max(1, Math.round(b.w)), Math.max(1, Math.round(b.h))).data;
+        let maxL = 0;
+        for (let i = 0; i < d.length; i += 4) {
+          maxL = Math.max(maxL, 0.2126 * lin(d[i]) + 0.7152 * lin(d[i + 1]) + 0.0722 * lin(d[i + 2]));
+        }
+        return [b.name, 1.05 / (maxL + 0.05)] as [string, number];
+      });
+    },
+    { png, boxes },
+  );
+}
+
+test("desktop photo hero: one eager photo, h1 over a dark overlay, one primary action, next heading peeks", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/", { waitUntil: "networkidle" });
+  const hero = page.locator("section[aria-labelledby='hero-heading']");
 
-  // Background video is decorative, silent, looping, poster-backed, and has no native controls
-  const bgVideo = page.locator("section[aria-label='ExportOps introduction'] video");
-  await expect(bgVideo).toHaveAttribute("aria-hidden", "true");
-  await expect(bgVideo).toHaveAttribute("poster", "/images/hero-poster.jpg");
-  await expect(bgVideo).not.toHaveAttribute("controls", /.*/);
+  await expect(hero.locator("video")).toHaveCount(0);
+  const photo = hero.locator("img");
+  await expect(photo).toHaveCount(1);
+  await expect(photo).toHaveAttribute("alt", "");
+  await expect(photo).not.toHaveAttribute("loading", "lazy");
+  await expect(photo).toHaveAttribute("width", /\d+/);
+  await expect(photo).toHaveAttribute("height", /\d+/);
+  await expect(hero).toContainText("Sample photo");
 
-  // Next section heading peeks into the initial 1440x900 desktop viewport
-  const nextHeading = page.getByRole("heading", { level: 2, name: /Watch 28 deterministic rules/ });
-  const box = await nextHeading.boundingBox();
-  expect(box).not.toBeNull();
-  expect(box!.y).toBeLessThan(900);
+  await expect(hero.getByRole("heading", { level: 1 })).toHaveText("Catch LC & document errors before the bank does.");
+  await expect(hero.getByRole("link", { name: "Start free 30-day pilot" })).toHaveAttribute("href", "/signup");
+  await expect(hero.getByRole("link", { name: "See it catch an error" })).toHaveAttribute("href", "#how-it-works");
 
-  // Lower-left pause/play control switches accessible name (WCAG 2.2.2 + 2.5.3)
-  const toggleBtn = page.getByRole("button", { name: /(Pause|Play) the background video/i });
-  await expect(toggleBtn).toBeVisible();
-  const initialLabel = await toggleBtn.getAttribute("aria-label");
-  await toggleBtn.click();
-  const nextLabel = await toggleBtn.getAttribute("aria-label");
-  expect(nextLabel).not.toBe(initialLabel);
+  // The copy sits in the lower part of the photo, and the next section's heading peeks in.
+  const heroBox = (await hero.boundingBox())!;
+  const h1Box = (await hero.getByRole("heading", { level: 1 }).boundingBox())!;
+  expect(h1Box.y).toBeGreaterThan(heroBox.y + heroBox.height * 0.3);
+  const next = page.getByRole("heading", { level: 2, name: /Watch 28 deterministic rules/ });
+  expect((await next.boundingBox())!.y).toBeLessThan(900);
 
-  // Separate intro video dialog opens with controls + captions, pauses bg video, and restores focus on Escape
-  const introBtn = page.getByRole("button", { name: /Watch the intro video \(with sound/ });
-  await introBtn.click();
-
-  const dialog = page.getByRole("dialog");
-  await expect(dialog).toBeVisible();
-  const dialogVideo = dialog.locator("video");
-  await expect(dialogVideo).toHaveAttribute("controls", "");
-  await expect(dialog.locator("track[kind='captions']")).toHaveAttribute("src", "/videos/exportops-intro.vtt");
-
-  const bgPausedWhileOpen = await bgVideo.evaluate((el) => (el as HTMLVideoElement).paused);
-  expect(bgPausedWhileOpen).toBe(true);
-
-  await page.keyboard.press("Escape");
-  await expect(dialog).toHaveCount(0);
-  await expect(introBtn).toBeFocused();
+  for (const [name, ratio] of await heroTextContrast(page)) {
+    expect(ratio, `contrast of "${name}"`).toBeGreaterThanOrEqual(4.5);
+  }
 });
 
-test("video hero shows static still image under prefers-reduced-motion", async ({ browser }) => {
-  const context = await browser.newContext({ reducedMotion: "reduce" });
-  const page = await context.newPage();
-  await page.setViewportSize({ width: 1440, height: 900 });
+test("phone photo hero: photo on top, copy below, full-width button reached early", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
   await page.goto("/", { waitUntil: "networkidle" });
+  const hero = page.locator("section[aria-labelledby='hero-heading']");
+  const photoBox = (await hero.locator("img").boundingBox())!;
+  const h1 = hero.getByRole("heading", { level: 1 });
+  const h1Box = (await h1.boundingBox())!;
+  expect(h1Box.y).toBeGreaterThanOrEqual(photoBox.y + photoBox.height);
 
-  await expect(page.locator("section[aria-label='ExportOps introduction'] video")).toHaveCount(0);
-  await expect(page.locator("section[aria-label='ExportOps introduction'] img[src='/images/hero-poster.jpg']")).toBeVisible();
-  await context.close();
+  const lineHeight = await h1.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
+  expect(Math.round(h1Box.height / lineHeight)).toBeLessThanOrEqual(3);
+
+  const cta = hero.getByRole("link", { name: "Start free 30-day pilot" });
+  const ctaBox = (await cta.boundingBox())!;
+  expect(ctaBox.width).toBeGreaterThanOrEqual(375 - 2 * 16 - 1);
+  expect(ctaBox.y + ctaBox.height).toBeLessThanOrEqual(667);
+
+  for (const [name, ratio] of await heroTextContrast(page)) {
+    expect(ratio, `contrast of "${name}"`).toBeGreaterThanOrEqual(4.5);
+  }
 });
 
 test("FAQ accordion supports multi-open, Open/Close all, hidden=until-found, beforematch, URL hash, and FAQPage JSON-LD", async ({ page }) => {

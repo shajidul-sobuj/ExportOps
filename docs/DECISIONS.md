@@ -197,3 +197,9 @@ This pass supersedes the visual choices in the "Signature Brand System" section 
 - **A single motion moment.** `HeroCheckConsole` is the only animated proof. The 900vh `ScrollFreightJourney` film supersedes the entry above and was removed, because it retold every other section and conflicts with UI_UX_PLAN's "no scroll-dependent content".
 - **Removed:** `ScrollFreightJourney`, `freight-art`, `lib/landing/scroll-journey`, `WorkflowSteps`, `BeforeAfterBand`, `RuleTicker`, `CountUp`, `MinimalShowcase`, `HeroSimulator`, `ProductTour`, and the orphaned `RuleCatalogueExplorer`, `IntroFilmPlayer` and `Reveal`.
 - **Fixes:** the hero scrim's invalid `/48`, `/94` and `/42` modifiers (and the CTA's `/92`) are now bracketed so they compile. `body` uses `overflow-x: clip` so `position: sticky` keeps working.
+- **Photo-led hero (`PhotoHero`, replaces `VideoHero`).** The hero uses one still photo, `cargo-terminal.jpg`, labelled "Sample photo" until we have a real factory or port shot. It is decorative (`alt=""`), served by `next/image` with `priority` and fixed width/height, and there is no video, autoplay or pause control.
+  - Desktop: a dark gradient rises from the bottom, with white copy and the next heading peeking in.
+  - Phone: the photo sits on top at 16:10, with the copy and a full-width button below it, all inside a 375×667 viewport.
+  - One primary action, "Start free 30-day pilot" → `/signup`. The quiet link "See it catch an error" → `#how-it-works`.
+  - An e2e pixel test checks copy contrast against the photo (≥ 4.5:1) and must be re-run whenever the photo changes.
+  - The trust panel switches to `ocean-vessel-topdown.jpg` so no photo appears twice. `hero-ambient.mp4`, `exportops-intro.mp4/.vtt`, `hero-poster.jpg` and `hero-vessel.jpg` are no longer referenced.

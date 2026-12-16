@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { ArrowUpRight, Check, Database, Download, KeyRound, ShieldOff } from 'lucide-react';
 import FaqAccordion from '@/components/public/FaqAccordion';
-import VideoHero from '@/components/public/landing/VideoHero';
+import PhotoHero from '@/components/public/landing/PhotoHero';
 import HeroCheckConsole from '@/components/public/landing/HeroCheckConsole';
 import CapabilitiesBento from '@/components/public/landing/CapabilitiesBento';
 import PricingTeaser from '@/components/public/landing/PricingTeaser';
@@ -52,8 +52,8 @@ const CONTAINER = 'max-w-6xl mx-auto px-4 sm:px-6 lg:px-8';
 export default function LandingPage() {
   return (
     <div className="bg-app text-ink-1">
-      {/* 1. Hero: value, primary CTA, intro video */}
-      <VideoHero />
+      {/* 1. Hero: one photo, value, primary CTA */}
+      <PhotoHero />
 
       {/* 2. Proof: ExportOps catching an invoice / packing-list mismatch */}
       <section
@@ -142,7 +142,7 @@ export default function LandingPage() {
           <div className="dark-stage lg:col-span-5 relative overflow-hidden rounded-2xl border border-line bg-[#051d20] text-white min-h-[22rem] flex">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/images/cargo-terminal.jpg"
+              src="/images/ocean-vessel-topdown.jpg"
               alt=""
               aria-hidden="true"
               loading="lazy"
