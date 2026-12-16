@@ -17,6 +17,8 @@ import BangladeshBento from '@/components/public/landing/BangladeshBento';
 import CountUp from '@/components/public/landing/CountUp';
 import BeforeAfterBand from '@/components/public/landing/BeforeAfterBand';
 import PricingTeaser from '@/components/public/landing/PricingTeaser';
+import { LANDING_FAQS, buildFaqJsonLd } from '@/lib/faq-data';
+import { SITE_CONFIG } from '@/lib/site-config';
 
 const STATS = [
   { value: 28, suffix: '', label: 'deterministic rules, R01–R28' },
@@ -45,25 +47,6 @@ const SECURITY_FACTS = [
     icon: Trash2,
     title: 'Full Export & Wipe',
     desc: 'Workspace owners export full JSON archives or permanently delete company data.',
-  },
-];
-
-const FAQS = [
-  {
-    q: 'Does ExportOps file directly with Customs or our bank?',
-    a: 'No. ExportOps is a pre-submission compliance control tower. Your commercial team reviews extracted fields, clears discrepancies, and exports the A4 Bank Submission Pack PDF for your bank or C&F agent.',
-  },
-  {
-    q: 'How accurate is extraction on stamped scans and Bengali script?',
-    a: 'Every PDF or phone photo runs through our Gemini vision + OCR field-box pipeline and opens in Review Studio with highlighted bounding boxes. Bengali Unicode script is preserved as printed, and nothing is saved until a human confirms.',
-  },
-  {
-    q: 'Are our commercial invoices and LCs used to train AI models?',
-    a: 'No. Production deployments run on the paid Gemini API tier with strict per-company PostgreSQL RLS and 5-minute signed URLs. Owners can export or permanently delete all company data anytime.',
-  },
-  {
-    q: 'Can we test ExportOps before setting up our company?',
-    a: 'Yes. Open the interactive Demo Workspace on the login page to inspect sample shipments, the Review Studio, all 28 rules, and BondIQ immediately.',
   },
 ];
 
@@ -232,20 +215,22 @@ export default function LandingPage() {
       </section>
 
       {/* 10. FAQ */}
-      <section className="border-t border-line py-20 sm:py-24">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-          <div className="reveal-on-scroll lg:col-span-4 space-y-3">
-            <p className={EYEBROW}>FAQ</p>
-            <h2 className="text-2xl sm:text-3xl font-bold font-display tracking-tight text-ink-1">
-              Clear answers before you start.
-            </h2>
-            <p className="text-sm text-ink-3 leading-relaxed">
-              Honest details on OCR accuracy, data isolation, and daily RMG export workflows.
-            </p>
-          </div>
-          <div className="lg:col-span-8">
-            <FaqAccordion items={FAQS} />
-          </div>
+      <section
+        id="faq"
+        aria-labelledby="faq-heading"
+        className="border-t border-line py-20 sm:py-24 scroll-mt-20"
+      >
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(buildFaqJsonLd(LANDING_FAQS)).replace(/</g, '\\u003c'),
+          }}
+        />
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <FaqAccordion
+            items={LANDING_FAQS}
+            supportEmail={SITE_CONFIG.supportEmail ?? undefined}
+          />
         </div>
       </section>
 

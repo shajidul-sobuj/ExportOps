@@ -143,3 +143,79 @@ test("video hero shows static still image under prefers-reduced-motion", async (
   await expect(page.locator("section[aria-label='ExportOps introduction'] img[src='/images/hero-poster.jpg']")).toBeVisible();
   await context.close();
 });
+
+test("FAQ accordion supports multi-open, Open/Close all, hidden=until-found, beforematch, URL hash, and FAQPage JSON-LD", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/", { waitUntil: "networkidle" });
+
+  const faqSection = page.locator("section#faq");
+  await expect(faqSection.getByRole("heading", { level: 2, name: "FAQ" })).toBeVisible();
+
+  // Every question button is inside an h3 and at least 44px tall
+  const triggers = faqSection.locator("h3 > button[aria-controls]");
+  const count = await triggers.count();
+  expect(count).toBeGreaterThanOrEqual(6);
+  for (let i = 0; i < count; i++) {
+    const box = await triggers.nth(i).boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+  }
+
+  // First item starts open, second starts closed with hidden="until-found" and block display (not display:none)
+  const firstTrigger = page.locator("#faq-trigger-bank-filing");
+  const secondTrigger = page.locator("#faq-trigger-ocr-bengali");
+  const secondPanel = page.locator("#faq-panel-ocr-bengali");
+
+  await expect(firstTrigger).toHaveAttribute("aria-expanded", "true");
+  await expect(secondTrigger).toHaveAttribute("aria-expanded", "false");
+  await expect(secondPanel).toHaveAttribute("hidden", "until-found");
+
+  const closedDisplay = await secondPanel.evaluate((el) => getComputedStyle(el).display);
+  expect(closedDisplay).toBe("block");
+
+  // Multi-open: opening second does NOT close first
+  await secondTrigger.click();
+  await expect(firstTrigger).toHaveAttribute("aria-expanded", "true");
+  await expect(secondTrigger).toHaveAttribute("aria-expanded", "true");
+  await expect(secondPanel).not.toHaveAttribute("hidden", /.*/);
+
+  // beforematch on a closed panel opens it and syncs aria-expanded
+  const privacyTrigger = page.locator("#faq-trigger-data-privacy");
+  const privacyPanel = page.locator("#faq-panel-data-privacy");
+  await expect(privacyTrigger).toHaveAttribute("aria-expanded", "false");
+  await privacyPanel.evaluate((el) => {
+    el.removeAttribute("hidden");
+    el.dispatchEvent(new Event("beforematch", { bubbles: true }));
+  });
+  await expect(privacyTrigger).toHaveAttribute("aria-expanded", "true");
+
+  // Open all switches to Close all once everything is open, and Close all closes every item
+  const toggleAllBtn = faqSection.getByRole("button", { name: /^(Open|Close) all$/ });
+  await expect(toggleAllBtn).toHaveText("Open all");
+  await toggleAllBtn.click();
+  await expect(toggleAllBtn).toHaveText("Close all");
+  for (let i = 0; i < count; i++) {
+    await expect(triggers.nth(i)).toHaveAttribute("aria-expanded", "true");
+  }
+  await toggleAllBtn.click();
+  await expect(toggleAllBtn).toHaveText("Open all");
+  for (let i = 0; i < count; i++) {
+    await expect(triggers.nth(i)).toHaveAttribute("aria-expanded", "false");
+  }
+
+  // Still need help footer note + contact CTA
+  await expect(faqSection.getByRole("heading", { level: 3, name: "Still need help?" })).toBeVisible();
+  await expect(faqSection.getByRole("link", { name: "Contact support" })).toBeVisible();
+
+  // FAQPage JSON-LD matches rendered questions
+  const jsonLdRaw = await faqSection.locator('script[type="application/ld+json"]').textContent();
+  expect(jsonLdRaw).toBeTruthy();
+  const jsonLd = JSON.parse(jsonLdRaw!);
+  expect(jsonLd["@type"]).toBe("FAQPage");
+  expect(jsonLd.mainEntity.length).toBe(count);
+
+  // URL fragment opens the targeted question on load
+  await page.goto("/#pilot-billing", { waitUntil: "networkidle" });
+  await expect(page.locator("#faq-trigger-pilot-billing")).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator("#faq-panel-pilot-billing")).not.toHaveAttribute("hidden", /.*/);
+});
