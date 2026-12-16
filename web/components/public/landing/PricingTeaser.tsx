@@ -160,7 +160,7 @@ export default function PricingTeaser({
           onChange={setCurrency}
           options={CURRENCY_OPTIONS}
         />
-        <p className="text-xs text-ink-3">
+        <p className="max-w-xl text-xs/[1.6] text-ink-3">
           Paid prices exclude tax. Every plan runs the same 28 rules, with a 09:00 Dhaka email
           digest and in-app alerts (WhatsApp Cloud API ready).
         </p>
@@ -190,7 +190,7 @@ export default function PricingTeaser({
             <article
               key={tier.id}
               data-plan-card={tier.id}
-              className={`relative md:row-span-5 md:grid md:grid-rows-subgrid rounded-2xl bg-canvas transition-colors ${
+              className={`relative md:row-span-5 md:grid md:grid-rows-subgrid rounded-2xl bg-surface-1 transition-colors ${
                 isRecommended
                   ? 'border-2 border-[#165144] dark:border-[#41B784] p-[23px]'
                   : 'border border-line hover:border-line-strong p-6'

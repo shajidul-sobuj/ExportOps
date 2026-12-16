@@ -81,7 +81,7 @@ const CONTAINER = 'max-w-6xl mx-auto px-4 sm:px-6 lg:px-8';
 
 export default function LandingPage() {
   return (
-    <div className="bg-app text-ink-1">
+    <div className="bg-canvas text-ink-1">
       {/* 1. Hero: one photo, value, primary CTA */}
       <PhotoHero />
 
@@ -92,7 +92,7 @@ export default function LandingPage() {
         className="border-b border-line bg-surface-1 pt-10 sm:pt-14 pb-16 sm:pb-24 scroll-mt-20"
       >
         <div className={`${CONTAINER} space-y-10`}>
-          <div className="max-w-2xl space-y-2.5">
+          <div className="max-w-2xl space-y-3">
             <h2 id="proof-heading" className={H2}>
               See a quantity mismatch caught before it reaches the bank.
             </h2>
@@ -124,7 +124,7 @@ export default function LandingPage() {
                     </span>
                   </div>
                   <div className="space-y-1.5">
-                    <h3 className="text-base font-semibold text-ink-1">
+                    <h3 className="text-base/[1.35] font-bold font-display tracking-[-0.01em] text-ink-1">
                       <span className="sm:hidden tabular-nums text-ink-3">{s.n}. </span>
                       {s.title}
                     </h3>
@@ -133,7 +133,7 @@ export default function LandingPage() {
                   {i < STEPS.length - 1 && (
                     <span
                       aria-hidden="true"
-                      className="hidden lg:flex absolute top-1/2 -right-[14px] z-10 h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-surface-1 text-ink-3"
+                      className="hidden lg:flex absolute top-1/2 -right-[22px] z-10 h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-surface-1 text-ink-3"
                     >
                       <ChevronRight className="h-3.5 w-3.5" />
                     </span>
@@ -158,8 +158,8 @@ export default function LandingPage() {
       </section>
 
       {/* 3. Capabilities: what the workspace gives you after the proof */}
-      <section id="platform" aria-labelledby="platform-heading" className="py-20 sm:py-28 scroll-mt-20">
-        <div className={`${CONTAINER} space-y-12`}>
+      <section id="platform" aria-labelledby="platform-heading" className="py-16 sm:py-24 scroll-mt-20">
+        <div className={`${CONTAINER} space-y-10 sm:space-y-12`}>
           <div className="max-w-2xl space-y-3">
             <h2 id="platform-heading" className={H2}>
               Everything between the LC draft and the bank counter.
@@ -177,10 +177,10 @@ export default function LandingPage() {
       <section
         id="security"
         aria-labelledby="security-heading"
-        className="border-y border-line bg-surface-1 py-20 sm:py-24 scroll-mt-20"
+        className="border-y border-line bg-surface-1 py-16 sm:py-24 scroll-mt-20"
       >
-        <div className={`${CONTAINER} space-y-10`}>
-          <div className="max-w-2xl space-y-2.5">
+        <div className={`${CONTAINER} space-y-10 sm:space-y-12`}>
+          <div className="max-w-2xl space-y-3">
             <h2 id="security-heading" className={H2}>
               Your LCs stay yours.
             </h2>
@@ -222,7 +222,7 @@ export default function LandingPage() {
                             {item.spec}
                           </span>
                         </div>
-                        <h3 className="text-base font-bold font-display text-ink-1">
+                        <h3 className="text-base/[1.35] font-bold font-display tracking-[-0.01em] text-ink-1">
                           {item.title}
                         </h3>
                         <p className="text-sm text-ink-2 leading-relaxed">{item.desc}</p>
@@ -292,9 +292,9 @@ export default function LandingPage() {
       </section>
 
       {/* 5. Pricing */}
-      <section id="pricing" aria-labelledby="pricing-heading" className="py-20 sm:py-24 scroll-mt-20">
-        <div className={`${CONTAINER} space-y-10`}>
-          <div className="max-w-2xl space-y-2.5">
+      <section id="pricing" aria-labelledby="pricing-heading" className="py-16 sm:py-24 scroll-mt-20">
+        <div className={`${CONTAINER} space-y-10 sm:space-y-12`}>
+          <div className="max-w-2xl space-y-3">
             <h2 id="pricing-heading" className={H2}>
               Start free for 30 days. Scale when ready.
             </h2>
@@ -311,7 +311,7 @@ export default function LandingPage() {
       <section
         id="faq"
         aria-labelledby="faq-heading"
-        className="border-t border-line bg-surface-1 py-20 sm:py-24 scroll-mt-20"
+        className="border-t border-line bg-surface-1 py-16 sm:py-24 scroll-mt-20"
       >
         <script
           type="application/ld+json"
@@ -340,7 +340,7 @@ export default function LandingPage() {
         />
         <div aria-hidden="true" className="absolute inset-0 bg-[#041412]/[0.72]" />
 
-        <div className={`relative ${CONTAINER} py-20 sm:py-28 lg:py-32`}>
+        <div className={`relative ${CONTAINER} py-16 sm:py-28 lg:py-32`}>
           <div className="max-w-2xl space-y-5">
             <h2
               id="final-cta-heading"

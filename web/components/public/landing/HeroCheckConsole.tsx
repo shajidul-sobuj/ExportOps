@@ -104,7 +104,7 @@ export default function HeroCheckConsole() {
     <div
       ref={ref}
       onMouseLeave={resumeAfterJump}
-      className="relative rounded-2xl border border-line-strong bg-surface-1 shadow-xl overflow-hidden text-left"
+      className="relative rounded-2xl border border-line-strong bg-surface-1 overflow-hidden text-left"
     >
       <div
         role="img"

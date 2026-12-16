@@ -5,9 +5,9 @@ import { ArrowRight, BellRing, FileCheck2, Landmark, Languages, ListChecks } fro
 /** Static capabilities bento: বাংলা Review Studio, BondIQ balances, Dhaka-time alerts, rules, Bank Pack. */
 export default function CapabilitiesBento() {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-6 gap-4 sm:gap-5">
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4 sm:gap-5">
       {/* Review Studio — the wide card: a static window showing how review actually works */}
-      <article className="md:col-span-4 md:row-span-2 rounded-2xl border border-line bg-surface-1 p-6 sm:p-7 flex flex-col gap-6">
+      <article className="md:col-span-2 lg:col-span-4 lg:row-span-2 rounded-2xl border border-line bg-surface-1 p-6 sm:p-7 flex flex-col gap-6">
         <div className="space-y-2 max-w-lg">
           <Languages className="h-5 w-5 text-[#165144] dark:text-[#41B784]" aria-hidden="true" />
           <h3 className="text-lg/[1.3] font-bold font-display tracking-[-0.015em] text-ink-1">
@@ -138,7 +138,7 @@ export default function CapabilitiesBento() {
       </Feature>
 
       <Feature
-        className="md:col-span-3"
+        className="lg:col-span-3"
         icon={ListChecks}
         title="R01–R28, in plain code"
         body="Currency, amounts, dates, parties, quantities, cartons and weights. Each finding gives the reason and the fix."
@@ -169,7 +169,7 @@ export default function CapabilitiesBento() {
       </Feature>
 
       <Feature
-        className="md:col-span-3"
+        className="lg:col-span-3"
         icon={FileCheck2}
         title="A4 Bank Pack"
         body="A clean submission summary with LC utilisation for your bank or C&F agent, once every error is cleared."
@@ -206,7 +206,7 @@ function Feature({
   icon: Icon,
   title,
   body,
-  className = 'md:col-span-2',
+  className = 'lg:col-span-2',
   href,
   linkLabel,
   children,
