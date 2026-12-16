@@ -208,3 +208,12 @@ This pass supersedes the visual choices in the "Signature Brand System" section 
   - Every gradient on the landing page is now a flat scrim: hero `/60`, trust panel `/[0.72]`, final CTA `/80`. The e2e pixel test still measures hero copy at ≥ 7:1.
   - Removed the all-caps eyebrows, the scroll `reveal-on-scroll` fade-ups and the bento's looping scan. `HeroCheckConsole` is the only motion left.
   - Proof section copy is user-centred, with a "run it on your own documents" pilot strip. Pricing amounts use the display font with a quieter "/ month". Footer links are plain and consistent.
+
+## Admin detail pages stay in the admin portal (2026-12-16)
+- **Problem:** from `/admin`, opening an invoice went to `/settings/invoices/[id]`, which loads inside the company workspace with Settings active. Customer shipments had no admin view at all, because `/shipments/[id]` only reads the active company.
+- **New pages:** `/admin/invoices/[id]` and `/admin/shipments/[id]`, both read-only.
+  - Guard order: `getAuthContext` → `isPlatformAdmin` (otherwise redirect) → `createAdminClient`. The service-role client is never created for non-admins.
+  - The shipment page throws to the error boundary if related rows fail to load, instead of showing empty lists.
+- **Customer invoice route:** `/settings/invoices/[id]` reads only the active company through RLS. Platform admins asking for an invoice outside their company are redirected to the admin page.
+  - Both routes render the shared `BillingInvoiceView`. It stays a white "paper" document in both themes because it is printed.
+- **Admin console:** links in the Billing table, Recent orders and the Shipments table point to the admin pages. Covered by `tests/admin-detail-pages.test.ts` and `tests/admin-detail-views.test.tsx`.

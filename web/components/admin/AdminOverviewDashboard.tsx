@@ -41,6 +41,8 @@ export interface CategoryBarItem {
 export interface RecentOrderItem {
   id: string;
   reference: string;
+  /** Optional detail page for the order (e.g. /admin/invoices/[id]). */
+  href?: string;
   customer: string;
   date: string;
   amount: string;
@@ -482,7 +484,16 @@ export default function AdminOverviewDashboard({
                       <tr key={order.id} className="hover:bg-surface-2/40 transition-colors">
                         <td className="py-2.5 pr-3 whitespace-nowrap">
                           <div className="font-mono text-xs font-semibold text-ink-1">
-                            {order.reference}
+                            {order.href ? (
+                              <Link
+                                href={order.href}
+                                className="text-brand hover:underline underline-offset-4"
+                              >
+                                {order.reference}
+                              </Link>
+                            ) : (
+                              order.reference
+                            )}
                           </div>
                           <div className="text-[11px] text-ink-3 tabular-nums">{order.date}</div>
                         </td>

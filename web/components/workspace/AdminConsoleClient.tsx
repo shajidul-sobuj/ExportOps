@@ -947,6 +947,7 @@ export default function AdminConsoleClient({
     const recentOrders: RecentOrderItem[] = invoices.slice(0, 5).map((inv) => ({
       id: inv.id,
       reference: inv.invoice_number,
+      href: `/admin/invoices/${inv.id}`,
       customer: inv.company_name,
       date: formatDhakaDate(inv.issued_at),
       amount: formatMoney(inv.amount, inv.currency),
@@ -1763,7 +1764,7 @@ export default function AdminConsoleClient({
                       <tr key={inv.id} className="hover:bg-surface-2/40">
                         <td className="px-4 py-3.5">
                           <Link
-                            href={`/settings/invoices/${inv.id}`}
+                            href={`/admin/invoices/${inv.id}`}
                             className="font-mono font-semibold text-brand hover:underline"
                           >
                             {inv.invoice_number}
@@ -1984,8 +1985,13 @@ export default function AdminConsoleClient({
                   ) : (
                     shipments.map((s) => (
                       <tr key={s.id} className="hover:bg-surface-2/40">
-                        <td className="px-4 py-3 font-mono font-semibold text-ink-1">
-                          {s.reference}
+                        <td className="px-4 py-3 font-mono font-semibold">
+                          <Link
+                            href={`/admin/shipments/${s.id}`}
+                            className="text-brand hover:underline"
+                          >
+                            {s.reference}
+                          </Link>
                         </td>
                         <td className="px-4 py-3 text-ink-2">{s.company_name}</td>
                         <td className="px-4 py-3 text-ink-2 font-bengali">

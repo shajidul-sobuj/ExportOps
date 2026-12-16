@@ -111,3 +111,20 @@ describe('AdminOverviewDashboard', () => {
     expect(html).not.toContain('ORD-1005');
   });
 });
+
+describe('AdminOverviewDashboard recent order links', () => {
+  it('links an order reference to its admin invoice page, never to company settings', () => {
+    const html = renderToStaticMarkup(
+      React.createElement(AdminOverviewDashboard, {
+        periodLabel: 'Nov 1 to Nov 13',
+        kpis: KPIS,
+        trendPoints: TREND,
+        categories: CATEGORIES,
+        recentOrders: [{ ...ORDERS[0], href: `/admin/invoices/${ORDERS[0].id}` }],
+        viewAllLabel: 'View all orders',
+      }),
+    );
+    expect(html).toContain(`href="/admin/invoices/${ORDERS[0].id}"`);
+    expect(html).not.toContain('/settings');
+  });
+});
