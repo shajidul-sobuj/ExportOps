@@ -17,8 +17,8 @@ import WorkflowSteps from '@/components/public/landing/WorkflowSteps';
 import RuleTicker from '@/components/public/landing/RuleTicker';
 import BangladeshBento from '@/components/public/landing/BangladeshBento';
 import CountUp from '@/components/public/landing/CountUp';
-import { PLANS } from '@/lib/plans';
-import { formatPlanPrice } from '@/lib/billing/plan-prices';
+import BeforeAfterBand from '@/components/public/landing/BeforeAfterBand';
+import PricingTeaser from '@/components/public/landing/PricingTeaser';
 
 const STATS = [
   { value: 28, suffix: '', label: 'deterministic rules, R01–R28' },
@@ -47,43 +47,6 @@ const SECURITY_FACTS = [
     icon: Trash2,
     title: 'Full Export & Wipe',
     desc: 'Workspace owners export full JSON archives or permanently delete company data.',
-  },
-];
-
-// Limits and prices come from lib/plans.ts and lib/billing/plan-prices.ts.
-const PRICING_TEASER = [
-  {
-    name: 'Pilot',
-    price: 'Free · 30 days',
-    subtitle: 'Try it with your real shipments',
-    limits: [
-      `${PLANS.pilot.shipmentsPerMonth} shipments / month`,
-      `${PLANS.pilot.docsPerMonth} documents / month`,
-      `${PLANS.pilot.seats} team seats · all 28 rules`,
-    ],
-    highlight: false,
-  },
-  {
-    name: 'Starter',
-    price: formatPlanPrice('starter', 'USD'),
-    subtitle: 'For exporters shipping regularly against LCs',
-    limits: [
-      `${PLANS.starter.shipmentsPerMonth} shipments / month`,
-      `${PLANS.starter.docsPerMonth} documents / month`,
-      `${PLANS.starter.seats} team seats · email & WhatsApp alerts`,
-    ],
-    highlight: true,
-  },
-  {
-    name: 'Growth',
-    price: formatPlanPrice('growth', 'USD'),
-    subtitle: 'For factory groups and C&F agents',
-    limits: [
-      `${PLANS.growth.shipmentsPerMonth} shipments / month`,
-      `${PLANS.growth.docsPerMonth.toLocaleString('en-US')} documents / month`,
-      `${PLANS.growth.seats} team seats · multi-company switcher`,
-    ],
-    highlight: false,
   },
 ];
 
@@ -232,6 +195,15 @@ export default function LandingPage() {
         <WorkflowSteps />
       </section>
 
+      {/* 4b. Before vs after */}
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-20 sm:pb-28 space-y-10">
+        <div className="reveal-on-scroll max-w-2xl space-y-3">
+          <p className={EYEBROW}>Before and after</p>
+          <h2 className={H2}>Before and after ExportOps.</h2>
+        </div>
+        <BeforeAfterBand />
+      </section>
+
       {/* 5. The rule catalogue in motion */}
       <section className="border-y border-line bg-surface-1 py-16 sm:py-20 space-y-10">
         <div className="reveal-on-scroll max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-end justify-between gap-4">
@@ -314,53 +286,7 @@ export default function LandingPage() {
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {PRICING_TEASER.map((tier) => (
-              <div
-                key={tier.name}
-                className={`reveal-on-scroll h-full rounded-2xl border p-6 flex flex-col justify-between gap-6 bg-canvas transition-colors ${
-                  tier.highlight
-                    ? 'border-[#165144] dark:border-[#41B784] shadow-md'
-                    : 'border-line hover:border-line-strong'
-                }`}
-              >
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <span className="text-base font-bold text-ink-1">{tier.name}</span>
-                    {tier.highlight && (
-                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-[#D2E3AA]/70 dark:bg-[#41B784]/15 text-[#165144] dark:text-[#41B784]">
-                        Popular
-                      </span>
-                    )}
-                  </div>
-                  <div>
-                    <div className="text-2xl font-bold font-mono tabular-nums text-ink-1">{tier.price}</div>
-                    <div className="text-xs text-ink-3 mt-1">{tier.subtitle}</div>
-                  </div>
-                  <ul className="space-y-2 text-xs text-ink-2 pt-2">
-                    {tier.limits.map((lim) => (
-                      <li key={lim} className="flex items-center gap-2 tabular-nums">
-                        <Check className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784] shrink-0" />
-                        <span>{lim}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <Link
-                  href={tier.name === 'Pilot' ? '/signup' : '/pricing'}
-                  className={`inline-flex items-center justify-center gap-1.5 rounded-xl text-xs font-semibold h-9 px-3.5 transition-colors ${
-                    tier.highlight
-                      ? 'bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0b1612]'
-                      : 'border border-line-strong bg-surface-2 hover:bg-surface-1 text-ink-1'
-                  }`}
-                >
-                  <span>{tier.name === 'Pilot' ? 'Start free pilot' : 'View details'}</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
-              </div>
-            ))}
-          </div>
+          <PricingTeaser />
         </div>
       </section>
 

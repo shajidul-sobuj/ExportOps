@@ -1,4 +1,5 @@
 import React from 'react';
+import Link from 'next/link';
 import { RULE_TITLES } from '@/lib/discrepancies/rule-help';
 
 const ENTRIES = Object.entries(RULE_TITLES);
@@ -26,12 +27,15 @@ export default function RuleTicker() {
               className="flex shrink-0 gap-3"
             >
               {row.map(([id, title]) => (
-                <li
-                  key={id}
-                  className="inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-line bg-surface-1 px-3.5 py-2 text-xs text-ink-2"
-                >
-                  <span className="font-mono font-semibold text-brand">{id}</span>
-                  <span>{title}</span>
+                <li key={id}>
+                  <Link
+                    href="/help#rules"
+                    tabIndex={copy === 1 ? -1 : undefined}
+                    className="inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-line bg-surface-1 px-3.5 py-2 text-xs text-ink-2 transition-colors hover:border-line-strong hover:text-ink-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                  >
+                    <span className="font-mono font-semibold text-brand">{id}</span>{' '}
+                    <span>{title}</span>
+                  </Link>
                 </li>
               ))}
             </ul>

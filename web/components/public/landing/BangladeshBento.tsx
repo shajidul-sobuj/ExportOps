@@ -50,7 +50,7 @@ export default function BangladeshBento() {
       <Feature
         icon={BellRing}
         title="09:00 Dhaka alerts"
-        body="A morning email and WhatsApp digest of expiring LCs, late shipment dates and open errors."
+        body="A 09:00 Dhaka email digest and live in-app alerts for expiring LCs, late shipment dates and open errors (WhatsApp Cloud API ready)."
       />
       <Feature
         className="md:col-span-6"
