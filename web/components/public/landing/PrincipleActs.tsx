@@ -33,7 +33,7 @@ export default function PrincipleActs({ h2, lead }: { h2: string; lead: string }
             <p className={ACT}>01</p>
             <h3 className={ACT_TITLE}>Reads</h3>
           </div>
-          <div aria-hidden="true" className="space-y-2 rounded-xl border border-line bg-surface-1 p-3">
+          <div aria-hidden="true" className="flex-1 flex flex-col justify-center space-y-2 rounded-xl border border-line bg-surface-1 p-3">
             <div className="rounded-lg border border-line bg-canvas px-3 py-2">
               <p className="text-xs text-ink-3">Seller</p>
               <p lang="bn" className="font-bengali leading-relaxed text-base text-ink-1">
@@ -64,7 +64,7 @@ export default function PrincipleActs({ h2, lead }: { h2: string; lead: string }
             <p className={ACT}>02</p>
             <h3 className={ACT_TITLE}>Judges</h3>
           </div>
-          <div aria-hidden="true" className="space-y-2 rounded-xl border border-line bg-surface-1 p-3">
+          <div aria-hidden="true" className="flex-1 flex flex-col justify-center space-y-2 rounded-xl border border-line bg-surface-1 p-3">
             <div className="rounded-lg border border-err/40 bg-canvas px-3 py-2.5 space-y-1">
               <p className="flex items-center gap-2 text-sm font-semibold text-err">
                 <span className="font-mono tabular-nums">R13</span>
@@ -93,7 +93,7 @@ export default function PrincipleActs({ h2, lead }: { h2: string; lead: string }
             <p className={ACT}>03</p>
             <h3 className={ACT_TITLE}>Confirms</h3>
           </div>
-          <div aria-hidden="true" className="space-y-2 rounded-xl border border-line bg-surface-1 p-3">
+          <div aria-hidden="true" className="flex-1 flex flex-col justify-center space-y-2 rounded-xl border border-line bg-surface-1 p-3">
             <div className="flex items-center gap-2.5 rounded-lg border border-ok/40 bg-canvas px-3 py-2.5">
               <UserCheck className="h-4 w-4 shrink-0 text-ok" />
               <p className="text-sm text-ink-1">
@@ -101,6 +101,7 @@ export default function PrincipleActs({ h2, lead }: { h2: string; lead: string }
                 <span className="tabular-nums">14:32</span> Asia/Dhaka
               </p>
             </div>
+            <p className="px-1 text-xs text-ink-3">Logged in audit trail before rules run</p>
           </div>
           <p className="sr-only">
             Example audit line: confirmed by commercial officer at 14:32 Asia/Dhaka.
