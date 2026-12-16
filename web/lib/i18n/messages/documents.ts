@@ -54,6 +54,20 @@ const en = {
   'hub.status_reading': 'Reading',
   'docs.page_count_one': '{count} page',
   'docs.page_count_other': '{count} pages',
+  'proc.stage_uploaded': 'Uploaded',
+  'proc.stage_reading': 'Reading',
+  'proc.stage_review': 'Needs review',
+  'proc.stage_confirmed': 'Confirmed',
+  'proc.label': 'Processing progress',
+  'proc.eta_queued': 'Waiting for the reader. Usually starts within a few seconds.',
+  'proc.eta_reading': 'Reading text and fields. Usually under a minute per document.',
+  'proc.fail_plan': 'Your plan limit for reading documents is reached. Enter the values manually or ask an owner to upgrade.',
+  'proc.fail_busy': 'The reading service is busy right now. Retry in a minute.',
+  'proc.fail_file': 'This file could not be opened. Upload a clear PDF or photo under 10 MB, or enter the values manually.',
+  'proc.fail_timeout': 'Reading took too long and was stopped. Retry, or enter the values manually.',
+  'proc.fail_setup': 'The reading service is not set up correctly. Enter the values manually and tell your administrator.',
+  'proc.fail_unknown': 'Reading failed. Retry once; if it fails again, enter the values manually.',
+  'proc.error_code': 'Error code: {code}',
 } as const;
 
 const bn = {
@@ -111,6 +125,20 @@ const bn = {
   'hub.status_reading': 'পড়া হচ্ছে',
   'docs.page_count_one': '{count} পেজ',
   'docs.page_count_other': '{count} পেজ',
+  'proc.stage_uploaded': 'আপলোড',
+  'proc.stage_reading': 'পড়া হচ্ছে',
+  'proc.stage_review': 'রিভিউ দরকার',
+  'proc.stage_confirmed': 'নিশ্চিত',
+  'proc.label': 'প্রক্রিয়াকরণের অগ্রগতি',
+  'proc.eta_queued': 'রিডারের অপেক্ষায়। সাধারণত কয়েক সেকেন্ডের মধ্যে শুরু হয়।',
+  'proc.eta_reading': 'লেখা ও ঘর পড়া হচ্ছে। সাধারণত প্রতি ডকুমেন্টে এক মিনিটের কম।',
+  'proc.fail_plan': 'ডকুমেন্ট পড়ার প্ল্যান সীমা শেষ। মান নিজে লিখুন বা মালিককে আপগ্রেড করতে বলুন।',
+  'proc.fail_busy': 'পড়ার সার্ভিস এখন ব্যস্ত। এক মিনিট পরে আবার চেষ্টা করুন।',
+  'proc.fail_file': 'ফাইলটি খোলা যায়নি। 10 MB-এর কম পরিষ্কার PDF বা ছবি আপলোড করুন, অথবা মান নিজে লিখুন।',
+  'proc.fail_timeout': 'পড়তে বেশি সময় লাগায় থামানো হয়েছে। আবার চেষ্টা করুন বা মান নিজে লিখুন।',
+  'proc.fail_setup': 'পড়ার সার্ভিস ঠিকমতো সেট করা নেই। মান নিজে লিখুন এবং অ্যাডমিনকে জানান।',
+  'proc.fail_unknown': 'পড়া ব্যর্থ হয়েছে। একবার আবার চেষ্টা করুন; আবার ব্যর্থ হলে মান নিজে লিখুন।',
+  'proc.error_code': 'ত্রুটি কোড: {code}',
 } satisfies Record<keyof typeof en, string>;
 
 export const documentsMessages = { en, bn };

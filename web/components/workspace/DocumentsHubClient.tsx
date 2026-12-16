@@ -23,6 +23,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { DocStatusChip } from '@/components/domain/StatusChip';
+import { failureGuidance } from '@/lib/documents/processing';
 import { Banner, Button, Card, EmptyState, Field, Input, PageHeader, Select, Table, TBody, Td, Th, THead, Tr } from '@/components/ui';
 import { Dialog, DialogClose, DialogContent } from '@/components/ui/dialog';
 import { FilterChips } from '@/components/ui/filter-chips';
@@ -388,7 +389,7 @@ export default function DocumentsHubClient({
                               </Link>
                               <p className="truncate text-xs text-ink-3">
                                 {fileMeta(doc, tn)}
-                                {doc.status === 'failed' && doc.error_message ? ` · ${doc.error_message}` : ''}
+                                {doc.status === 'failed' ? ` · ${t(failureGuidance(doc.error_message).messageKey)}` : ''}
                               </p>
                             </div>
                           </div>

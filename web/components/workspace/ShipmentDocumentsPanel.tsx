@@ -25,6 +25,8 @@ import {
 } from 'lucide-react';
 import { createClient, isSupabaseBrowserConfigured } from '@/lib/supabase/client';
 import { DocStatusChip } from '@/components/domain/StatusChip';
+import DocProcessingStages from '@/components/domain/DocProcessingStages';
+import { failureGuidance } from '@/lib/documents/processing';
 import {
   DOC_TYPES,
   MAX_UPLOAD_BYTES,
@@ -452,12 +454,7 @@ export default function ShipmentDocumentsPanel({
                           </>
                         ) : null}
                       </div>
-                      {doc.status === 'failed' && doc.error_message && (
-                        <div className="mt-1 text-xs text-err flex items-center gap-1.5">
-                          <AlertOctagon className="w-3.5 h-3.5 shrink-0" />
-                          <span>{doc.error_message}</span>
-                        </div>
-                      )}
+                      <DocProcessingStages status={doc.status} errorMessage={doc.error_message} />
                     </div>
                   </div>
 
@@ -528,6 +525,7 @@ export default function ShipmentDocumentsPanel({
                         >
                           {t('docs.enter_manually')}
                         </Link>
+{failureGuidance(doc.error_message).retryable && (
                         <button
                           type="button"
                           disabled={retryingId === doc.id}
@@ -539,6 +537,7 @@ export default function ShipmentDocumentsPanel({
                           />
                           <span>{retryingId === doc.id ? t('docs.retrying') : t('action.retry')}</span>
                         </button>
+                        )}
                       </>
                     )}
                   </div>
