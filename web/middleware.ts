@@ -30,6 +30,12 @@ function isAuthPage(pathname: string): boolean {
 
 export async function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+
+  // Never refresh or intercept auth cookies while signing out
+  if (pathname === '/auth/signout') {
+    return NextResponse.next();
+  }
+
   const protectedPath = isProtectedRoute(pathname);
   const authPage = isAuthPage(pathname);
 

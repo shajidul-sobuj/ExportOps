@@ -170,6 +170,22 @@ function WorkspaceShellInner({
   const [collapsed, setCollapsed] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [switchingId, setSwitchingId] = useState<string | null>(null);
+  const [signingOut, setSigningOut] = useState(false);
+
+  async function handleSignOut() {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await fetch('/auth/signout', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json' },
+      });
+    } catch {
+      // Navigate to /login even if request was interrupted
+    }
+    window.location.assign('/login');
+  }
   const [dark, toggleTheme] = useTheme();
   const bn = locale === 'bn' ? 'font-bengali' : '';
   const roleLabel = role === 'owner' || role === 'admin' || role === 'member' ? t(`role.${role}`) : role;
@@ -536,14 +552,16 @@ function WorkspaceShellInner({
                   <Kbd className="ml-auto">?</Kbd>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <form action="/auth/signout" method="post">
-                  <DropdownMenuItem asChild>
-                    <button type="submit" className="w-full">
-                      <LogOut />
-                      <span className={bn}>{t('nav.sign_out')}</span>
-                    </button>
-                  </DropdownMenuItem>
-                </form>
+                <DropdownMenuItem
+                  disabled={signingOut}
+                  onSelect={(e) => {
+                    e.preventDefault();
+                    void handleSignOut();
+                  }}
+                >
+                  <LogOut />
+                  <span className={bn}>{t('nav.sign_out')}</span>
+                </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
@@ -557,11 +575,14 @@ function WorkspaceShellInner({
                 <strong className="font-semibold text-ink-1">{t('shell.demo_title')}</strong> {t('shell.demo_body')}
               </span>
             </span>
-            <form action="/auth/signout" method="post">
-              <button type="submit" className="font-semibold text-brand underline-offset-4 hover:underline">
-                {t('shell.exit_demo')}
-              </button>
-            </form>
+            <button
+              type="button"
+              disabled={signingOut}
+              onClick={() => void handleSignOut()}
+              className="font-semibold text-brand underline-offset-4 hover:underline disabled:opacity-50"
+            >
+              {t('shell.exit_demo')}
+            </button>
           </div>
         )}
 
