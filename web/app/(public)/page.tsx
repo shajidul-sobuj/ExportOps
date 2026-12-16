@@ -17,6 +17,7 @@ import BangladeshBento from '@/components/public/landing/BangladeshBento';
 import CountUp from '@/components/public/landing/CountUp';
 import BeforeAfterBand from '@/components/public/landing/BeforeAfterBand';
 import PricingTeaser from '@/components/public/landing/PricingTeaser';
+import ScrollFreightJourney from '@/components/public/landing/ScrollFreightJourney';
 import { LANDING_FAQS, buildFaqJsonLd } from '@/lib/faq-data';
 import { SITE_CONFIG } from '@/lib/site-config';
 
@@ -106,6 +107,9 @@ export default function LandingPage() {
           </dl>
         </div>
       </section>
+
+      {/* 2b. 3-Act Freight-to-Vessel Scroll Journey */}
+      <ScrollFreightJourney />
 
       {/* 3. How it works */}
       <section id="how-it-works" className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28 space-y-12">

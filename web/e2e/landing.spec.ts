@@ -415,3 +415,38 @@ test("404 page returns HTTP 404, keeps site header/footer without breadcrumbs, p
   await expect(page.getByRole("heading", { level: 1, name: "Sitemap" })).toBeVisible();
   await expect(page.locator("main")).toContainText("R13");
 });
+
+test("3-act freight-to-vessel scroll journey responds to scroll and respects prefers-reduced-motion", async ({ page, browser }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/", { waitUntil: "networkidle" });
+
+  const journey = page.getByTestId("scroll-freight-journey");
+  await expect(journey).toBeVisible();
+
+  // Act 1 truck transform updates as user scrolls through the horizontal drive section
+  const truck = page.getByTestId("freight-truck-side");
+  const initialTransform = await truck.evaluate((el) => getComputedStyle(el).transform);
+  const journeyTop = await journey.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+  await page.evaluate((y) => window.scrollTo(0, y + 600), journeyTop);
+  await page.waitForTimeout(150);
+  const scrolledTransform = await truck.evaluate((el) => getComputedStyle(el).transform);
+  expect(scrolledTransform).not.toBe(initialTransform);
+
+  // Act 2 milestone corridor & Act 3 ocean vessel + 5 callouts are visible
+  await expect(journey.getByRole("heading", { level: 2, name: /Reliability at every milestone/i })).toBeVisible();
+  const vesselImg = page.getByTestId("ocean-vessel-image");
+  await expect(vesselImg).toHaveAttribute("src", "/images/ocean-vessel-topdown.jpg");
+  await expect(journey).toContainText("Human-Confirmed Only");
+  await expect(journey).toContainText("Ready Before Vessel Cut-Off");
+
+  // Reduced motion locks Act 3 vessel directly to resting scale(1)
+  const rmContext = await browser.newContext({ reducedMotion: "reduce" });
+  const rmPage = await rmContext.newPage();
+  await rmPage.setViewportSize({ width: 1440, height: 900 });
+  await rmPage.goto("/", { waitUntil: "networkidle" });
+  const rmVesselTransform = await rmPage
+    .getByTestId("ocean-vessel-image")
+    .evaluate((el) => (el as HTMLElement).style.transform);
+  expect(rmVesselTransform).toContain("scale(1)");
+  await rmContext.close();
+});
