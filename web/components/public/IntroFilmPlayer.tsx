@@ -10,12 +10,36 @@ import { Volume2, VolumeX } from 'lucide-react';
  * - Single sleek floating Sound On / Off toggle pill in bottom-right.
  */
 export default function IntroFilmPlayer() {
+  const frameRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [muted, setMuted] = useState(true);
+  // The 2 MB film loads only when it nears the viewport, so it never competes with the hero.
+  const [inView, setInView] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+
+  useEffect(() => {
+    setReducedMotion(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const el = frameRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setInView(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setInView(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: '300px 0px' }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   useEffect(() => {
     const v = videoRef.current;
-    if (!v) return;
+    if (!v || !inView || reducedMotion) return;
     v.muted = true;
     const playPromise = v.play();
     if (playPromise && typeof playPromise.catch === 'function') {
@@ -23,7 +47,7 @@ export default function IntroFilmPlayer() {
         // Autoplay policy fallback — muted autoplay is universally permitted in modern browsers
       });
     }
-  }, []);
+  }, [inView, reducedMotion]);
 
   function toggleSound() {
     const v = videoRef.current;
@@ -37,15 +61,17 @@ export default function IntroFilmPlayer() {
   }
 
   return (
-    <div className="dark-stage relative rounded-2xl overflow-hidden border border-line-strong bg-[#050808] shadow-2xl aspect-video select-none">
+    <div
+      ref={frameRef}
+      className="dark-stage relative rounded-2xl overflow-hidden border border-line-strong bg-[#050808] shadow-2xl aspect-video select-none"
+    >
       <video
         ref={videoRef}
-        src="/videos/exportops-intro.mp4"
-        autoPlay
+        src={inView ? '/videos/exportops-intro.mp4' : undefined}
         loop
         muted={muted}
         playsInline
-        preload="auto"
+        preload="metadata"
         controls={false}
         disablePictureInPicture
         controlsList="nodownload noplaybackrate nofullscreen"

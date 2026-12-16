@@ -63,9 +63,9 @@ Deadline that shapes the order: **showcase at DIU Ashulia, 25–26 Dec 2026 (10 
 - **Processing feedback:** clear per-document stages (Uploaded → Reading → Needs review → Confirmed) with time estimates, plus retry guidance on failure.
 - **Emails:** consistent branded templates (invite, digest, plan request, password reset) in EN and বাংলা.
 - **Performance:**
-  - Lazy-load the maps (`d3-geo`, `world-atlas`) and the intro film.
+  - Lazy-load the maps (`d3-geo`, `world-atlas`) and the intro film. **Done (2026-12-16):** landing first-load JS 273 → 173 kB, `/shipments` 234 → 164 kB.
   - Landing Lighthouse ≥ 90; route JS budget checked in CI.
-- **SEO and sharing:** metadata, Open Graph image, `sitemap.xml`, `robots.txt`.
+- **SEO and sharing:** metadata, Open Graph image, `sitemap.xml`, `robots.txt`. **Done (2026-12-15).**
 - **Help:** a keyboard-shortcut sheet and inline "why this rule" explanations on each finding, linked to `/help`.
 
 ### Phase D — After the showcase (roadmap, not built now)

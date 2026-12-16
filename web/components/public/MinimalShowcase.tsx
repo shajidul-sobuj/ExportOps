@@ -6,7 +6,7 @@ import { FileCheck2, Globe2, LayoutDashboard, ShieldCheck } from 'lucide-react';
 import HeroSimulator from '@/components/public/HeroSimulator';
 import ProductTour from '@/components/public/ProductTour';
 import RuleCatalogueExplorer from '@/components/public/RuleCatalogueExplorer';
-import ExportRouteMap from '@/components/workspace/ExportRouteMap';
+import { LazyExportRouteMap as ExportRouteMap } from '@/components/workspace/LazyMaps';
 
 type TabKey = 'simulator' | 'corridor' | 'workspace' | 'rules';
 
