@@ -417,6 +417,8 @@ function WorkspaceShellInner({
     );
   }
 
+  const isAdminPortal = pathname === '/admin' || pathname.startsWith('/admin/');
+
   return (
     <div lang={locale} className="flex min-h-screen bg-app text-ink-1">
       <a
@@ -426,34 +428,36 @@ function WorkspaceShellInner({
         Skip to content
       </a>
 
-      {/* Desktop sidebar */}
-      <aside
-        className={cn(
-          'hidden shrink-0 border-r border-line bg-surface-1 print:hidden lg:block',
-          collapsed ? 'w-[60px]' : 'w-60'
-        )}
-      >
-        <div className="sticky top-0 flex h-screen flex-col">
-        <div className={cn('flex h-14 items-center border-b border-line', collapsed ? 'justify-center px-2' : 'justify-between px-4')}>
-          {!collapsed && (
-            <Link href={homeHref} className="min-w-0" aria-label={t('shell.home')}>
-              <BrandLogo size="sm" />
-            </Link>
+      {/* Desktop sidebar (hidden on /admin where AdminSideNav provides the dedicated 224px left rail) */}
+      {!isAdminPortal && (
+        <aside
+          className={cn(
+            'hidden shrink-0 border-r border-line bg-surface-1 print:hidden lg:block',
+            collapsed ? 'w-[60px]' : 'w-60'
           )}
-          <Tooltip content={collapsed ? t('shell.expand_sidebar') : t('shell.collapse_sidebar')} side="right">
-            <button
-              type="button"
-              onClick={() => setCollapsedPersist(!collapsed)}
-              aria-label={collapsed ? t('shell.expand_sidebar') : t('shell.collapse_sidebar')}
-              className="rounded-md p-1.5 text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
-            >
-              {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
-            </button>
-          </Tooltip>
-        </div>
-        {renderSidebar(collapsed)}
-        </div>
-      </aside>
+        >
+          <div className="sticky top-0 flex h-screen flex-col">
+          <div className={cn('flex h-14 items-center border-b border-line', collapsed ? 'justify-center px-2' : 'justify-between px-4')}>
+            {!collapsed && (
+              <Link href={homeHref} className="min-w-0" aria-label={t('shell.home')}>
+                <BrandLogo size="sm" />
+              </Link>
+            )}
+            <Tooltip content={collapsed ? t('shell.expand_sidebar') : t('shell.collapse_sidebar')} side="right">
+              <button
+                type="button"
+                onClick={() => setCollapsedPersist(!collapsed)}
+                aria-label={collapsed ? t('shell.expand_sidebar') : t('shell.collapse_sidebar')}
+                className="rounded-md p-1.5 text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
+              >
+                {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+              </button>
+            </Tooltip>
+          </div>
+          {renderSidebar(collapsed)}
+          </div>
+        </aside>
+      )}
 
       {/* Mobile slide-over navigation */}
       <DialogPrimitive.Root open={mobileOpen} onOpenChange={setMobileOpen}>
@@ -605,7 +609,14 @@ function WorkspaceShellInner({
           </div>
         )}
 
-        <main id="main" className="mx-auto w-full max-w-[1440px] flex-1 p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8 lg:pb-10">
+        <main
+          id="main"
+          className={
+            isAdminPortal
+              ? 'w-full flex-1'
+              : 'mx-auto w-full max-w-[1440px] flex-1 p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8 lg:pb-10'
+          }
+        >
           {children}
         </main>
       </div>
