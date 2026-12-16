@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Clock, Globe, Mail } from 'lucide-react';
 import BrandLogo from '@/components/domain/BrandLogo';
+import { CookieSettingsButton } from '@/components/public/CookieConsentBar';
 import FooterNewsletter from '@/components/public/FooterNewsletter';
 import { SITE_CONFIG, siteValue } from '@/lib/site-config';
 
@@ -83,16 +84,21 @@ export default function PublicFooter({
                       </li>
                     ))}
                     {col.label === 'Company' && (
-                      <li className="pt-0.5">
-                        <a
-                          href={`mailto:${siteValue('supportEmail')}`}
-                          title={siteValue('supportEmail')}
-                          className="inline-flex items-center gap-1.5 font-medium text-[#165144] dark:text-[#41B784] hover:underline underline-offset-4"
-                        >
-                          <Mail className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                          <span>Email support</span>
-                        </a>
-                      </li>
+                      <>
+                        <li>
+                          <CookieSettingsButton />
+                        </li>
+                        <li className="pt-0.5">
+                          <a
+                            href={`mailto:${siteValue('supportEmail')}`}
+                            title={siteValue('supportEmail')}
+                            className="inline-flex items-center gap-1.5 font-medium text-[#165144] dark:text-[#41B784] hover:underline underline-offset-4"
+                          >
+                            <Mail className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                            <span>Email support</span>
+                          </a>
+                        </li>
+                      </>
                     )}
                   </ul>
                 </nav>

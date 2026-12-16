@@ -237,3 +237,80 @@ test("404 page returns HTTP 404, keeps site header/footer without breadcrumbs, p
   await expect(page.getByRole("heading", { level: 1, name: "Sitemap" })).toBeVisible();
   await expect(page.locator("main")).toContainText("R13");
 });
+
+test("cookie consent bar shows equal Reject/Accept buttons, off-by-default toggles, body bottom padding, aria-live announcement, persistence, and footer reopen", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/", { waitUntil: "networkidle" });
+
+  // Section connected via aria-labelledby to "About cookies"
+  const bar = page.getByTestId("cookie-consent-bar");
+  await expect(bar).toBeVisible();
+  const labelledBy = await bar.getAttribute("aria-labelledby");
+  expect(labelledBy).toBe("cookie-consent-heading");
+  await expect(bar.locator("#cookie-consent-heading")).toHaveText("About cookies");
+
+  // Full width at bottom of viewport with top shadow
+  const barBox = (await bar.boundingBox())!;
+  expect(barBox.width).toBeGreaterThanOrEqual(1438);
+  expect(Math.abs(barBox.y + barBox.height - 900)).toBeLessThanOrEqual(2);
+  const boxShadow = await bar.evaluate((el) => getComputedStyle(el).boxShadow);
+  expect(boxShadow).not.toBe("none");
+
+  // Body receives bottom padding equal to the fixed bar's height so focused elements are not obscured
+  const bodyPadWhileOpen = await page.evaluate(() => parseFloat(getComputedStyle(document.body).paddingBottom));
+  expect(Math.abs(bodyPadWhileOpen - barBox.height)).toBeLessThanOrEqual(2);
+
+  // "Learn more" links to /privacy#cookies
+  await expect(bar.getByRole("link", { name: "Learn more" })).toHaveAttribute("href", "/privacy#cookies");
+
+  // "Reject" and "Accept" have the exact same size and the exact same look
+  const rejectBtn = bar.getByRole("button", { name: "Reject", exact: true });
+  const acceptBtn = bar.getByRole("button", { name: "Accept", exact: true });
+  const customizeBtn = bar.getByRole("button", { name: "Customize", exact: true });
+  await expect(rejectBtn).toBeVisible();
+  await expect(acceptBtn).toBeVisible();
+  await expect(customizeBtn).toBeVisible();
+
+  const rejectBox = (await rejectBtn.boundingBox())!;
+  const acceptBox = (await acceptBtn.boundingBox())!;
+  expect(Math.abs(rejectBox.width - acceptBox.width)).toBeLessThanOrEqual(1);
+  expect(Math.abs(rejectBox.height - acceptBox.height)).toBeLessThanOrEqual(1);
+
+  const [rejectStyle, acceptStyle] = await Promise.all([
+    rejectBtn.evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { bg: s.backgroundColor, color: s.color, border: s.borderColor, fontWeight: s.fontWeight };
+    }),
+    acceptBtn.evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { bg: s.backgroundColor, color: s.color, border: s.borderColor, fontWeight: s.fontWeight };
+    }),
+  ]);
+  expect(acceptStyle).toEqual(rejectStyle);
+
+  // Customize opens with optional switches strictly OFF by default
+  await customizeBtn.click();
+  const prefToggle = bar.getByLabel("Preferences");
+  const analyticsToggle = bar.getByLabel(/Diagnostics & analytics/);
+  await expect(prefToggle).not.toBeChecked();
+  await expect(analyticsToggle).not.toBeChecked();
+
+  // Rejecting removes the bar, clears body padding, announces via aria-live, and persists on reload
+  await bar.getByRole("button", { name: "Reject", exact: true }).click();
+  await expect(bar).toHaveCount(0);
+  const bodyPadAfter = await page.evaluate(() => parseFloat(getComputedStyle(document.body).paddingBottom));
+  expect(bodyPadAfter).toBe(0);
+  await expect(page.locator('[role="status"][aria-live="polite"]')).toContainText("rejected");
+
+  await page.reload({ waitUntil: "networkidle" });
+  await expect(page.getByTestId("cookie-consent-bar")).toHaveCount(0);
+
+  // Footer "Cookie settings" reopens the bar so visitors can change their choice anytime
+  await page.locator("footer").getByRole("button", { name: "Cookie settings" }).click();
+  const reopened = page.getByTestId("cookie-consent-bar");
+  await expect(reopened).toBeVisible();
+  await reopened.getByLabel("Preferences").check();
+  await reopened.getByRole("button", { name: "Save preferences" }).click();
+  await expect(reopened).toHaveCount(0);
+  await expect(page.locator('[role="status"][aria-live="polite"]')).toContainText("preference cookies");
+});

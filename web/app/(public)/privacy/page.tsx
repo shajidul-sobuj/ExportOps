@@ -78,6 +78,33 @@ export default function PrivacyPage() {
             requests, contact <strong className="text-ink-1">{siteValue('supportEmail')}</strong>.
           </p>
         </section>
+
+        <section id="cookies" className="space-y-3 pt-4 border-t border-line scroll-mt-24">
+          <h2 className="text-lg font-semibold text-ink-1">5. Cookies &amp; Browser Storage</h2>
+          <p>
+            ExportOps uses strictly necessary cookies to keep your workspace secure, and only enables
+            optional categories if you explicitly accept them in the cookie bar or via{' '}
+            <strong className="text-ink-1">Cookie settings</strong> in the site footer.
+          </p>
+          <ul className="list-disc list-inside space-y-1.5 text-ink-3">
+            <li>
+              <strong className="text-ink-1">Necessary (always active):</strong> Supabase
+              authentication session cookies, active workspace/demo session state, and your saved
+              cookie choice (<code className="font-mono text-xs">exportops-cookie-consent</code>).
+            </li>
+            <li>
+              <strong className="text-ink-1">Preferences (optional, off by default):</strong>{' '}
+              Interface language (<code className="font-mono text-xs">exportops-lang</code>, English
+              or <span lang="bn" className="font-bengali">বাংলা</span>) and Light/Dark theme
+              preference (<code className="font-mono text-xs">exportops-theme</code>).
+            </li>
+            <li>
+              <strong className="text-ink-1">Diagnostics &amp; analytics (optional, sample category, off by default):</strong>{' '}
+              Aggregated error monitoring (Sentry, excluding document contents and extracted fields).
+              ExportOps does not run advertising or cross-site tracking cookies.
+            </li>
+          </ul>
+        </section>
       </div>
     </article>
   );

@@ -1,3 +1,4 @@
+import CookieConsentBar from '@/components/public/CookieConsentBar';
 import PublicFooter from '@/components/public/PublicFooter';
 import PublicHeader from '@/components/public/PublicHeader';
 import { getAuthContext } from '@/lib/auth/tenancy';
@@ -36,6 +37,7 @@ export default async function PublicLayout({ children }: { children: React.React
       <main className="flex-1">{children}</main>
 
       <PublicFooter isAuthenticated={isAuthenticated} dashboardHref={dashboardHref} />
+      <CookieConsentBar />
     </div>
   );
 }
