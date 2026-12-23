@@ -2,7 +2,7 @@ import React from 'react';
 import { Composition } from 'remotion';
 import { FPS, TOTAL_FRAMES } from './beats';
 import { DeskLoop } from './desk/DeskLoop';
-import { DESK_TOTAL_FRAMES, FPS as DESK_FPS } from './desk/timeline';
+import { DESK_FPS, DESK_TOTAL_FRAMES } from './desk/timeline';
 import { ExportOpsIntro } from './ExportOpsIntro';
 import { LandingFilm } from './landing/LandingFilm';
 import { FPS as LANDING_FPS, TOTAL_FRAMES as LANDING_TOTAL_FRAMES } from './landing/timeline';
