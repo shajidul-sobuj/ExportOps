@@ -54,6 +54,7 @@ import AdminInquiriesTable, {
   type InquiryStatus,
 } from '@/components/admin/AdminInquiriesTable';
 import { formatDhakaDate, formatMoney } from '@/lib/format';
+import { formatCsvRow } from '@/lib/audit/query';
 import { useToast } from '@/components/domain/ToastContext';
 import { useRealtime } from '@/components/workspace/RealtimeProvider';
 import {
@@ -209,11 +210,6 @@ const SHIPMENT_STATUS_OPTIONS = [
   'shipped',
   'closed',
 ] as const;
-
-function csvEscape(value: string): string {
-  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
-  return `"${safe.replaceAll('"', '""')}"`;
-}
 
 export default function AdminConsoleClient({
   initialTab,
@@ -617,18 +613,16 @@ export default function AdminConsoleClient({
   function exportAuditsCsv() {
     const headers = ['Timestamp', 'Company', 'Action', 'Entity', 'Entity ID', 'Details'];
     const lines = [
-      headers.map(csvEscape).join(','),
+      formatCsvRow(headers),
       ...filteredAudits.map((a) =>
-        [
+        formatCsvRow([
           formatDhakaDate(a.created_at),
           a.company_name,
           a.action,
           a.entity,
           a.entity_id ?? '',
           a.after_preview ?? '',
-        ]
-          .map(csvEscape)
-          .join(',')
+        ])
       ),
     ];
     const blob = new Blob([`\uFEFF${lines.join('\r\n')}`], {

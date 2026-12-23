@@ -4,7 +4,7 @@
 export function sanitizeCsvCell(value: unknown): string {
   if (value === null || value === undefined) return '';
   let str = String(value);
-  if (/^[=+\-@]/.test(str)) {
+  if (/^[=+\-@\t\r]/.test(str)) {
     str = `'${str}`;
   }
   if (/[",\r\n]/.test(str)) {

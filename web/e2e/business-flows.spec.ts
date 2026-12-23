@@ -35,5 +35,12 @@ test.describe('Business-ready end-to-end flows (Demo Sandbox)', () => {
     await expect(page.getByText(/WhatsApp alerts/i).first()).toBeVisible();
     await expect(page.getByText(/EO-INV-202612-DEMO01/i).first()).toBeVisible();
     await expect(page.getByText(/Delete all company data/i).first()).toBeVisible();
+
+    // Settings -> Audit log (tenant-facing activity trail)
+    await page.getByRole('link', { name: /^Audit log$/i }).click();
+    await expect(page).toHaveURL(/\/settings\/audit-log$/);
+    await expect(page.getByRole('heading', { name: /^Audit log$/i }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: /Export CSV/i })).toBeVisible();
+    await expect(page.getByText(/Document confirmed/i).first()).toBeVisible();
   });
 });

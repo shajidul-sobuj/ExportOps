@@ -3,6 +3,7 @@ import { getAuthContext } from '@/lib/auth/tenancy';
 import { isAdminEmail } from '@/lib/auth/roles';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { currentMonthStartIso } from '@/lib/usage';
+import { formatAuditDetailsPreview } from '@/lib/audit/query';
 import AdminConsoleClient, {
   type AdminAuditRow,
   type AdminCompanyRow,
@@ -282,7 +283,7 @@ export default async function AdminPage({
     action: String(a.action),
     entity: String(a.entity),
     entity_id: a.entity_id ? String(a.entity_id) : null,
-    after_preview: a.after ? JSON.stringify(a.after).slice(0, 160) : null,
+    after_preview: formatAuditDetailsPreview(a.after),
     created_at: String(a.created_at),
   }));
 

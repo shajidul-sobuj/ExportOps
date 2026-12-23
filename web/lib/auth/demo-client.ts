@@ -511,8 +511,9 @@ function buildDemoTables(): TableMap {
       {
         id: 101,
         company_id: DEMO_COMPANY_ID,
+        user_id: null,
         entity: 'document',
-        entity_id: DEMO_SHIP_2_ID,
+        entity_id: DEMO_DOC_PL2_ID,
         action: 'document.processed',
         after: { filename: 'PL-2026-045-photo.jpg' },
         created_at: isoTsOffset(-2),
@@ -520,8 +521,9 @@ function buildDemoTables(): TableMap {
       {
         id: 102,
         company_id: DEMO_COMPANY_ID,
+        user_id: DEMO_USER_ID,
         entity: 'document',
-        entity_id: DEMO_SHIP_2_ID,
+        entity_id: DEMO_DOC_INV2_ID,
         action: 'document.confirm',
         after: { invoice_number: 'INV-2026/045' },
         created_at: isoTsOffset(-5),
@@ -529,6 +531,7 @@ function buildDemoTables(): TableMap {
       {
         id: 103,
         company_id: DEMO_COMPANY_ID,
+        user_id: DEMO_USER_2_ID,
         entity: 'shipment',
         entity_id: DEMO_SHIP_2_ID,
         action: 'shipment.create',
@@ -538,7 +541,8 @@ function buildDemoTables(): TableMap {
       {
         id: 104,
         company_id: DEMO_COMPANY_ID,
-        entity: 'document',
+        user_id: DEMO_USER_ID,
+        entity: 'lc',
         entity_id: DEMO_LC_ID,
         action: 'document.confirm',
         after: { lc_number: 'LC-2026-0457' },
@@ -798,14 +802,32 @@ function resolveTableRows(store: TableMap, table: string): Record<string, unknow
 
 type Predicate = (row: Record<string, unknown>) => boolean;
 
+function sqlLikeToRegex(pattern: string, caseInsensitive: boolean): RegExp {
+  let out = '^';
+  for (let i = 0; i < pattern.length; i += 1) {
+    const ch = pattern[i];
+    if (ch === '\\' && i + 1 < pattern.length) {
+      out += pattern[i + 1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      i += 1;
+    } else if (ch === '%') {
+      out += '.*';
+    } else if (ch === '_') {
+      out += '.';
+    } else {
+      out += ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+  }
+  out += '$';
+  return new RegExp(out, caseInsensitive ? 'i' : '');
+}
+
 class DemoQueryBuilder {
   private store: TableMap;
   private table: string;
   private mode: 'select' | 'insert' | 'update' | 'upsert' | 'delete' = 'select';
   private predicates: Predicate[] = [];
   private payload: Record<string, unknown> | Record<string, unknown>[] | null = null;
-  private sortCol: string | null = null;
-  private sortAsc = true;
+  private sortCols: Array<{ col: string; asc: boolean }> = [];
   private maxRows: number | null = null;
   private headOnly = false;
   private wantSingle = false;
@@ -851,7 +873,42 @@ class DemoQueryBuilder {
     return this;
   }
 
+  lte(col: string, val: string) {
+    this.predicates.push((r) => String(r[col] ?? '') <= val);
+    return this;
+  }
+
+  like(col: string, pattern: string) {
+    const regex = sqlLikeToRegex(pattern, false);
+    this.predicates.push((r) => regex.test(String(r[col] ?? '')));
+    return this;
+  }
+
+  ilike(col: string, pattern: string) {
+    const regex = sqlLikeToRegex(pattern, true);
+    this.predicates.push((r) => regex.test(String(r[col] ?? '')));
+    return this;
+  }
+
   or(expr: string) {
+    const keysetMatch = expr.match(
+      /^created_at\.lt\.([^,]+),and\(created_at\.eq\.([^,]+),id\.lt\.(\d+)\)$/
+    );
+    if (keysetMatch) {
+      const [, tsLt, tsEq, idLtStr] = keysetMatch;
+      const idLt = Number(idLtStr);
+      this.predicates.push((row) => {
+        const ts = String(row.created_at ?? '');
+        if (ts < tsLt) return true;
+        if (ts === tsEq) {
+          const rowId = Number(row.id ?? 0);
+          return Number.isFinite(rowId) ? rowId < idLt : String(row.id ?? '') < idLtStr;
+        }
+        return false;
+      });
+      return this;
+    }
+
     const parts = expr.split(',');
     this.predicates.push((row) =>
       parts.some((part) => {
@@ -867,8 +924,7 @@ class DemoQueryBuilder {
   }
 
   order(col: string, opts?: { ascending?: boolean }) {
-    this.sortCol = col;
-    this.sortAsc = opts?.ascending !== false;
+    this.sortCols.push({ col, asc: opts?.ascending !== false });
     return this;
   }
 
@@ -926,8 +982,15 @@ class DemoQueryBuilder {
           ? [this.payload]
           : [];
       for (const item of list) {
+        const defaultId =
+          this.table === 'audit_log'
+            ? (this.store.audit_log ?? []).reduce(
+                (max, row) => Math.max(max, Number(row.id) || 0),
+                100
+              ) + 1
+            : globalThis.crypto.randomUUID();
         const created: Record<string, unknown> = {
-          id: item.id ?? globalThis.crypto.randomUUID(),
+          id: item.id ?? defaultId,
           created_at: item.created_at ?? nowIso,
           ...item,
         };
@@ -984,13 +1047,21 @@ class DemoQueryBuilder {
       affected = resolveTableRows(this.store, this.table).filter((r) => this.matches(r));
     }
 
-    if (this.sortCol) {
-      const col = this.sortCol;
-      const asc = this.sortAsc;
+    if (this.sortCols.length > 0) {
+      const cols = this.sortCols;
       affected.sort((a, b) => {
-        const av = String(a[col] ?? '');
-        const bv = String(b[col] ?? '');
-        return asc ? av.localeCompare(bv) : bv.localeCompare(av);
+        for (const { col, asc } of cols) {
+          const rawA = a[col];
+          const rawB = b[col];
+          let cmp = 0;
+          if (typeof rawA === 'number' && typeof rawB === 'number') {
+            cmp = rawA - rawB;
+          } else {
+            cmp = String(rawA ?? '').localeCompare(String(rawB ?? ''));
+          }
+          if (cmp !== 0) return asc ? cmp : -cmp;
+        }
+        return 0;
       });
     }
 
