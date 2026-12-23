@@ -91,6 +91,8 @@ describe('PATCH /api/profile', () => {
         billing_email: '',
         whatsapp_phone: '',
         bin_vat_number: '000123456-0101',
+        plan: 'enterprise',
+        plan_expires_at: '2099-01-01T00:00:00Z',
       })
     );
     expect(res.status).toBe(200);

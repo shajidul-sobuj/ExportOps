@@ -130,7 +130,7 @@ describe('Billing & Self-Serve Checkout APIs', () => {
     expect(mocks.requireCompanyAuth).toHaveBeenCalledWith({ roles: ['owner', 'admin'] });
   });
 
-  it('POST /api/billing/checkout creates proforma invoice with SSLCommerz graceful fallback', async () => {
+  it('POST /api/billing/checkout creates proforma invoice via admin client and ignores client-supplied amount', async () => {
     const fakeInvoice = {
       id: 'inv-123',
       invoice_number: 'EO-INV-202612-ABCDEF',
@@ -145,25 +145,31 @@ describe('Billing & Self-Serve Checkout APIs', () => {
       paid_at: null,
     };
 
+    const invoiceInsert = vi.fn().mockReturnValue({
+      select: vi.fn().mockReturnValue({
+        single: vi.fn().mockResolvedValue({ data: fakeInvoice, error: null }),
+      }),
+    });
     const planRequestInsert = vi.fn().mockResolvedValue({ data: null, error: null });
+    const userFrom = vi.fn((table: string) => {
+      if (table === 'billing_invoices') {
+        throw new Error('User client must not insert into billing_invoices');
+      }
+      if (table === 'plan_requests') {
+        return { insert: planRequestInsert };
+      }
+      return {
+        insert: vi.fn().mockResolvedValue({ data: null, error: null }),
+      };
+    });
 
-    mocks.createClient.mockResolvedValue({
+    mocks.createClient.mockResolvedValue({ from: userFrom });
+    mocks.createAdminClient.mockReturnValue({
       from: vi.fn((table: string) => {
         if (table === 'billing_invoices') {
-          return {
-            insert: vi.fn().mockReturnValue({
-              select: vi.fn().mockReturnValue({
-                single: vi.fn().mockResolvedValue({ data: fakeInvoice, error: null }),
-              }),
-            }),
-          };
+          return { insert: invoiceInsert };
         }
-        if (table === 'plan_requests') {
-          return { insert: planRequestInsert };
-        }
-        return {
-          insert: vi.fn().mockResolvedValue({ data: null, error: null }),
-        };
+        throw new Error(`Unexpected admin table ${table}`);
       }),
     });
 
@@ -174,7 +180,9 @@ describe('Billing & Self-Serve Checkout APIs', () => {
         body: JSON.stringify({
           plan: 'growth',
           currency: 'BDT',
+          amount: 1,
           payment_method: 'sslcommerz',
+          payment_reference: 'client-spoofed-ref',
         }),
       })
     );
@@ -185,6 +193,18 @@ describe('Billing & Self-Serve Checkout APIs', () => {
     expect(json.invoice_url).toBe('/settings/invoices/inv-123');
     expect(json.gateway_url).toBeNull();
     expect(json.notice).toContain('proforma invoice');
+    expect(mocks.createAdminClient).toHaveBeenCalledTimes(1);
+    expect(invoiceInsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        company_id: COMPANY_ID,
+        plan: 'growth',
+        currency: 'BDT',
+        amount: 15500,
+        payment_method: 'sslcommerz',
+        payment_reference: null,
+        status: 'pending',
+      })
+    );
     expect(planRequestInsert).toHaveBeenCalledWith(
       expect.objectContaining({ status: 'new', requested_plan: 'growth' })
     );
@@ -193,9 +213,42 @@ describe('Billing & Self-Serve Checkout APIs', () => {
     );
   });
 
+  it('POST /api/billing/checkout returns 409 when duplicate payment_reference hits unique index', async () => {
+    mocks.createClient.mockResolvedValue({ from: vi.fn() });
+    mocks.createAdminClient.mockReturnValue({
+      from: vi.fn(() => ({
+        insert: vi.fn().mockReturnValue({
+          select: vi.fn().mockReturnValue({
+            single: vi.fn().mockResolvedValue({
+              data: null,
+              error: { code: '23505', message: 'duplicate key value' },
+            }),
+          }),
+        }),
+      })),
+    });
+
+    const res = await postBillingCheckout(
+      new NextRequest('http://localhost/api/billing/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          plan: 'starter',
+          currency: 'BDT',
+          payment_method: 'bkash',
+          payment_reference: 'BKASH-DUP-1',
+        }),
+      })
+    );
+    const json = await res.json();
+    expect(res.status).toBe(409);
+    expect(json.error.code).toBe('duplicate_reference');
+  });
+
   it('POST /api/billing/checkout refuses enterprise (custom quote) without creating an invoice', async () => {
     const from = vi.fn();
     mocks.createClient.mockResolvedValue({ from });
+    mocks.createAdminClient.mockReturnValue({ from });
     const res = await postBillingCheckout(
       new NextRequest('http://localhost/api/billing/checkout', {
         method: 'POST',
@@ -223,7 +276,9 @@ describe('Billing & Self-Serve Checkout APIs', () => {
   function setupSslCallbackMock(params: {
     validationPayload: Record<string, unknown>;
     invoice: Record<string, unknown>;
+    existingRefInvoiceId?: string | null;
     updatedInvoiceRows?: Array<{ id: string }>;
+    invoiceUpdateError?: { code?: string; message: string } | null;
     company?: { plan: string; plan_expires_at: string | null } | null;
   }) {
     process.env.SSLCOMMERZ_STORE_ID = 'test-store';
@@ -249,17 +304,39 @@ describe('Billing & Self-Serve Checkout APIs', () => {
     mocks.createAdminClient.mockReturnValue({
       from: vi.fn((table: string) => {
         if (table === 'billing_invoices') {
-          const selectChain = {
-            eq: vi.fn().mockReturnThis(),
-            maybeSingle: vi.fn().mockResolvedValue({ data: params.invoice, error: null }),
-          };
           return {
-            select: vi.fn().mockReturnValue(selectChain),
+            select: vi.fn(() => {
+              const filters: Record<string, unknown> = {};
+              const selectChain = {
+                eq: vi.fn((col: string, val: unknown) => {
+                  filters[col] = val;
+                  return selectChain;
+                }),
+                maybeSingle: vi.fn(async () => {
+                  if ('payment_reference' in filters) {
+                    return {
+                      data: params.existingRefInvoiceId
+                        ? { id: params.existingRefInvoiceId }
+                        : null,
+                      error: null,
+                    };
+                  }
+                  return { data: params.invoice, error: null };
+                }),
+              };
+              return selectChain;
+            }),
             update: vi.fn((patch: Record<string, unknown>) => {
               invoiceUpdates.push(patch);
-              const secondEqResult = Object.assign(Promise.resolve({ error: null }), {
-                select: vi.fn().mockResolvedValue({ data: updatedRows, error: null }),
-              });
+              const secondEqResult = Object.assign(
+                Promise.resolve({ error: params.invoiceUpdateError ?? null }),
+                {
+                  select: vi.fn().mockResolvedValue({
+                    data: params.invoiceUpdateError ? null : updatedRows,
+                    error: params.invoiceUpdateError ?? null,
+                  }),
+                }
+              );
               return {
                 eq: vi.fn().mockReturnValue({
                   eq: vi.fn().mockReturnValue(secondEqResult),
@@ -641,5 +718,125 @@ describe('Billing & Self-Serve Checkout APIs', () => {
       plan: 'starter',
       plan_expires_at: expectedNowPlus30,
     });
+  });
+
+  it('POST /api/billing/sslcommerz/callback rejects tampered invoice amount that disagrees with server plan price', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { invoiceUpdates, companyUpdates, auditInserts } = setupSslCallbackMock({
+      validationPayload: {
+        status: 'VALID',
+        tran_id: 'EO_TAMP123',
+        amount: '1.00',
+        currency: 'BDT',
+      },
+      invoice: {
+        id: 'inv-tamp',
+        company_id: COMPANY_ID,
+        plan: 'growth',
+        status: 'pending',
+        amount: 1,
+        currency: 'BDT',
+        notes: null,
+        gateway_tran_id: 'EO_TAMP123',
+        invoice_number: 'EO-INV-202612-TAMP01',
+      },
+    });
+
+    const res = await postSslCallback(
+      new NextRequest('http://localhost/api/billing/sslcommerz/callback?status=ipn', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ val_id: 'val-tamp', tran_id: 'EO_TAMP123' }),
+      })
+    );
+    const json = await res.json();
+
+    expect(res.status).toBe(422);
+    expect(json.error.code).toBe('amount_mismatch');
+    expect(invoiceUpdates).toHaveLength(1);
+    expect(invoiceUpdates[0].status).toBe('cancelled');
+    expect(companyUpdates).toHaveLength(0);
+    expect(auditInserts).toContainEqual(
+      expect.objectContaining({
+        action: 'billing.invoice_failed',
+        entity_id: 'inv-tamp',
+        after: expect.objectContaining({ reason: 'amount_mismatch' }),
+      })
+    );
+    expect(warnSpy).toHaveBeenCalled();
+  });
+
+  it('POST /api/billing/sslcommerz/callback rejects with 409 when payment_reference (val_id) was already used', async () => {
+    const { invoiceUpdates, companyUpdates, auditInserts } = setupSslCallbackMock({
+      validationPayload: {
+        status: 'VALID',
+        tran_id: 'EO_REUSE123',
+        amount: '6000.00',
+        currency: 'BDT',
+      },
+      invoice: {
+        id: 'inv-new',
+        company_id: COMPANY_ID,
+        plan: 'starter',
+        status: 'pending',
+        amount: 6000,
+        currency: 'BDT',
+        notes: null,
+        gateway_tran_id: 'EO_REUSE123',
+        invoice_number: 'EO-INV-202612-NEW01',
+      },
+      existingRefInvoiceId: 'inv-previous',
+    });
+
+    const res = await postSslCallback(
+      new NextRequest('http://localhost/api/billing/sslcommerz/callback?status=ipn', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ val_id: 'val-already-used', tran_id: 'EO_REUSE123' }),
+      })
+    );
+    const json = await res.json();
+
+    expect(res.status).toBe(409);
+    expect(json.error.code).toBe('payment_reference_used');
+    expect(invoiceUpdates).toHaveLength(0);
+    expect(companyUpdates).toHaveLength(0);
+    expect(auditInserts).toHaveLength(0);
+  });
+
+  it('POST /api/billing/sslcommerz/callback returns 409 when concurrent update violates payment_reference uniqueness', async () => {
+    const { companyUpdates } = setupSslCallbackMock({
+      validationPayload: {
+        status: 'VALID',
+        tran_id: 'EO_UNIQ123',
+        amount: '6000.00',
+        currency: 'BDT',
+      },
+      invoice: {
+        id: 'inv-uniq',
+        company_id: COMPANY_ID,
+        plan: 'starter',
+        status: 'pending',
+        amount: 6000,
+        currency: 'BDT',
+        notes: null,
+        gateway_tran_id: 'EO_UNIQ123',
+        invoice_number: 'EO-INV-202612-UNIQ01',
+      },
+      invoiceUpdateError: { code: '23505', message: 'duplicate key value violates unique constraint' },
+    });
+
+    const res = await postSslCallback(
+      new NextRequest('http://localhost/api/billing/sslcommerz/callback?status=ipn', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ val_id: 'val-race-dup', tran_id: 'EO_UNIQ123' }),
+      })
+    );
+    const json = await res.json();
+
+    expect(res.status).toBe(409);
+    expect(json.error.code).toBe('payment_reference_used');
+    expect(companyUpdates).toHaveLength(0);
   });
 });

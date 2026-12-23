@@ -82,6 +82,8 @@ describe('Day 1 Auth, Company, Invite & Members API routes', () => {
       makeJsonReq('http://localhost/api/company', 'POST', {
         name: 'Alpha Garments Ltd',
         legal_name: 'Alpha Garments Limited',
+        plan: 'enterprise',
+        plan_expires_at: '2099-01-01T00:00:00Z',
       })
     );
     const json = await res.json();
@@ -89,6 +91,7 @@ describe('Day 1 Auth, Company, Invite & Members API routes', () => {
     expect(res.status).toBe(201);
     expect(json.company_id).toBe(COMPANY_A.id);
     expect(res.cookies.get('active_company')?.value).toBe(COMPANY_A.id);
+    expect(updateMock).toHaveBeenCalledWith({ legal_name: 'Alpha Garments Limited' });
   });
 
   it('POST /api/company/active rejects non-member company with 403', async () => {

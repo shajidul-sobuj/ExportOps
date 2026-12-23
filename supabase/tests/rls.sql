@@ -28,9 +28,13 @@ declare
   alert_b uuid := 'bbbb0008-0000-0000-0000-000000000008';
   invite_b uuid := 'bbbb0009-0000-0000-0000-000000000009';
   plan_req_b uuid := 'bbbb0010-0000-0000-0000-000000000010';
+  inv_a uuid := 'aaaa0011-0000-0000-0000-000000000011';
+  inv_b uuid := 'bbbb0011-0000-0000-0000-000000000011';
   cnt int;
   affected int;
   insert_blocked boolean;
+  update_blocked boolean;
+  unique_blocked boolean;
 begin
   -- -------------------------------------------------------------------------
   -- 1. Seed two auth.users + one member user (as superuser / postgres)
@@ -103,6 +107,11 @@ begin
   insert into public.plan_requests (id, company_id, requested_plan, requested_by, message)
   values
     (plan_req_b, comp_b, 'starter', user_b, 'Upgrade Company B');
+
+  insert into public.billing_invoices (id, company_id, invoice_number, plan, currency, amount, payment_method, gateway_tran_id, payment_reference, status, requested_by)
+  values
+    (inv_a, comp_a, 'EO-INV-TEST-A001', 'starter', 'BDT', 6000.00, 'sslcommerz', 'EO_TRAN_A001', 'VAL_REF_A001', 'pending', user_a),
+    (inv_b, comp_b, 'EO-INV-TEST-B001', 'growth', 'BDT', 15500.00, 'sslcommerz', 'EO_TRAN_B001', 'VAL_REF_B001', 'pending', user_b);
 
   insert into public.audit_log (company_id, user_id, action, entity, entity_id)
   values
@@ -181,6 +190,12 @@ begin
 
   select count(*) into cnt from public.plan_requests where company_id = comp_b;
   if cnt <> 0 then raise exception 'RLS BREACH: User A selected Company B plan_requests'; end if;
+
+  select count(*) into cnt from public.billing_invoices where company_id = comp_a;
+  if cnt <> 1 then raise exception 'Expected User A to see own Company A billing_invoices'; end if;
+
+  select count(*) into cnt from public.billing_invoices where company_id = comp_b;
+  if cnt <> 0 then raise exception 'RLS BREACH: User A selected Company B billing_invoices'; end if;
 
   select count(*) into cnt from storage.objects
    where bucket_id = 'documents' and name = comp_b::text || '/' || doc_b::text || '/original.pdf';
@@ -278,7 +293,88 @@ begin
   if not insert_blocked then raise exception 'RLS BREACH: User A uploaded storage object into Company B prefix'; end if;
 
   -- -------------------------------------------------------------------------
-  -- 3. Role enforcement check: Company A 'member' cannot delete or invite
+  -- 3. Billing lockdown checks (0012_billing_lockdown.sql)
+  -- -------------------------------------------------------------------------
+  -- Owner A can update non-billing fields on own company
+  update public.companies set legal_name = 'Alpha Garments Limited' where id = comp_a;
+  get diagnostics affected = row_count;
+  if affected <> 1 then raise exception 'Expected Owner A to update non-billing column on Company A'; end if;
+
+  -- Owner A CANNOT update plan or plan_expires_at on own company
+  update_blocked := false;
+  begin
+    update public.companies set plan = 'enterprise' where id = comp_a;
+  exception when insufficient_privilege then
+    update_blocked := true;
+  end;
+  if not update_blocked then raise exception 'SECURITY BREACH: Owner A mutated companies.plan'; end if;
+
+  update_blocked := false;
+  begin
+    update public.companies set plan_expires_at = now() + interval '365 days' where id = comp_a;
+  exception when insufficient_privilege then
+    update_blocked := true;
+  end;
+  if not update_blocked then raise exception 'SECURITY BREACH: Owner A mutated companies.plan_expires_at'; end if;
+
+  -- Owner A CANNOT insert, update, or delete billing_invoices (even for own company)
+  insert_blocked := false;
+  begin
+    insert into public.billing_invoices (company_id, invoice_number, plan, currency, amount, payment_method, status)
+    values (comp_a, 'EO-INV-EVIL-001', 'enterprise', 'BDT', 1.00, 'sslcommerz', 'paid');
+  exception when insufficient_privilege then
+    insert_blocked := true;
+  end;
+  if not insert_blocked then raise exception 'SECURITY BREACH: Owner A inserted into billing_invoices'; end if;
+
+  update public.billing_invoices set status = 'paid', amount = 1.00 where id = inv_a;
+  get diagnostics affected = row_count;
+  if affected <> 0 then raise exception 'SECURITY BREACH: Owner A updated billing_invoices'; end if;
+
+  delete from public.billing_invoices where id = inv_a;
+  get diagnostics affected = row_count;
+  if affected <> 0 then raise exception 'SECURITY BREACH: Owner A deleted billing_invoices'; end if;
+
+  -- service_role CAN update plan and plan_expires_at, and unique indexes enforce non-null uniqueness
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('role', 'service_role')::text, true);
+  set local role service_role;
+
+  update public.companies
+     set plan = 'starter',
+         plan_expires_at = now() + interval '30 days'
+   where id = comp_a;
+  get diagnostics affected = row_count;
+  if affected <> 1 then raise exception 'Expected service_role to update companies.plan and plan_expires_at'; end if;
+
+  -- Duplicate non-null gateway_tran_id must fail with unique_violation
+  unique_blocked := false;
+  begin
+    insert into public.billing_invoices (company_id, invoice_number, plan, currency, amount, payment_method, gateway_tran_id, status)
+    values (comp_a, 'EO-INV-DUP-TRAN', 'starter', 'BDT', 6000.00, 'sslcommerz', 'EO_TRAN_A001', 'pending');
+  exception when unique_violation then
+    unique_blocked := true;
+  end;
+  if not unique_blocked then raise exception 'SECURITY BREACH: duplicate gateway_tran_id was allowed'; end if;
+
+  -- Duplicate non-null payment_reference must fail with unique_violation
+  unique_blocked := false;
+  begin
+    insert into public.billing_invoices (company_id, invoice_number, plan, currency, amount, payment_method, payment_reference, status)
+    values (comp_a, 'EO-INV-DUP-REF', 'starter', 'BDT', 6000.00, 'sslcommerz', 'VAL_REF_A001', 'pending');
+  exception when unique_violation then
+    unique_blocked := true;
+  end;
+  if not unique_blocked then raise exception 'SECURITY BREACH: duplicate payment_reference was allowed'; end if;
+
+  -- Multiple rows with NULL gateway_tran_id and NULL payment_reference are allowed
+  insert into public.billing_invoices (company_id, invoice_number, plan, currency, amount, payment_method, gateway_tran_id, payment_reference, status)
+  values
+    (comp_a, 'EO-INV-NULL-001', 'starter', 'BDT', 6000.00, 'bank_transfer', null, null, 'pending'),
+    (comp_a, 'EO-INV-NULL-002', 'starter', 'BDT', 6000.00, 'bank_transfer', null, null, 'pending');
+
+  -- -------------------------------------------------------------------------
+  -- 4. Role enforcement check: Company A 'member' cannot delete or invite
   -- -------------------------------------------------------------------------
   reset role;
   perform set_config('request.jwt.claims', json_build_object('sub', user_a_member::text, 'role', 'authenticated')::text, true);

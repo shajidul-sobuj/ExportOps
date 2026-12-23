@@ -328,7 +328,7 @@ describe('Newsletter validation, double opt-in tokens & API routes', () => {
       confirmed_at: '2026-12-01T00:00:00.000Z',
     });
 
-    // 3. Previously unsubscribed email -> reopened to pending with unsubscribed_at=null, response identical
+    // 3. Previously unsubscribed email -> reopened to pending WITHOUT clearing unsubscribed_at, response identical
     const formerRes = await callSubscribe('former@dhakarmg.com', '203.0.113.52', 'bn');
     expect(formerRes.status).toBe(200);
     const formerJson = await formerRes.json();
@@ -339,8 +339,60 @@ describe('Newsletter validation, double opt-in tokens & API routes', () => {
     });
     expect(db.rows.get('former@dhakarmg.com')).toMatchObject({
       status: 'pending',
-      unsubscribed_at: null,
+      unsubscribed_at: '2026-12-10T00:00:00.000Z',
       locale: 'bn',
+    });
+  });
+
+  it('reopening an unsubscribed row preserves unsubscribed_at so pre-unsubscribe confirm tokens stay revoked until a newer token confirms', async () => {
+    process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://example.supabase.co';
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'service-role-test';
+
+    const tInitial = Date.parse('2026-12-20T10:00:00.000Z');
+    const tUnsub = Date.parse('2026-12-20T12:00:00.000Z');
+    const tResub = Date.parse('2026-12-20T13:00:00.000Z');
+
+    const db = createInMemoryNewsletterDb([
+      {
+        email: 'cycle@dhakarmg.com',
+        status: 'unsubscribed',
+        confirmed_at: '2026-12-20T10:05:00.000Z',
+        unsubscribed_at: new Date(tUnsub).toISOString(),
+      },
+    ]);
+    mocks.createAdminClient.mockReturnValue({ from: db.from, rpc: db.rpc });
+
+    // Reopen via upsertPendingSubscriber -> status becomes 'pending', unsubscribed_at MUST stay set
+    const reopenRes = await upsertPendingSubscriber('cycle@dhakarmg.com');
+    expect(reopenRes).toEqual({ ok: true, persisted: true });
+    expect(db.rows.get('cycle@dhakarmg.com')).toMatchObject({
+      status: 'pending',
+      unsubscribed_at: new Date(tUnsub).toISOString(),
+    });
+
+    // Old token issued before unsubscribe is rejected (iat < unsubscribed_at)
+    const staleBefore = await confirmNewsletterSubscriber('cycle@dhakarmg.com', tInitial);
+    expect(staleBefore).toEqual({ ok: false, persisted: false, error: 'token_revoked' });
+    expect(db.rows.get('cycle@dhakarmg.com')).toMatchObject({
+      status: 'pending',
+      unsubscribed_at: new Date(tUnsub).toISOString(),
+    });
+
+    // Boundary: token with iat === unsubscribed_at is also rejected (strict iat > unsubscribed_at)
+    const staleEqual = await confirmNewsletterSubscriber('cycle@dhakarmg.com', tUnsub);
+    expect(staleEqual).toEqual({ ok: false, persisted: false, error: 'token_revoked' });
+    expect(db.rows.get('cycle@dhakarmg.com')).toMatchObject({
+      status: 'pending',
+      unsubscribed_at: new Date(tUnsub).toISOString(),
+    });
+
+    // Fresh token issued after unsubscribe passes iat > unsubscribed_at and clears unsubscribed_at
+    const freshConfirm = await confirmNewsletterSubscriber('cycle@dhakarmg.com', tResub);
+    expect(freshConfirm).toEqual({ ok: true, persisted: true });
+    expect(db.rows.get('cycle@dhakarmg.com')).toMatchObject({
+      status: 'confirmed',
+      confirmed_at: expect.any(String),
+      unsubscribed_at: null,
     });
   });
 

@@ -2,12 +2,16 @@ import crypto from 'crypto';
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
 import { enforceRateLimit, RATE_LIMIT_MUTATION } from '@/lib/security/rate-limit';
 import {
   DEFAULT_PLAN_PRICES,
-  generateInvoiceNumber,
   getPlanAmount,
+  type BillingCurrency,
+} from '@/lib/billing/plan-prices';
+import {
+  generateInvoiceNumber,
   initiateSslCommerzCheckout,
 } from '@/lib/billing/sslcommerz';
 import { sendUpgradeRequestEmails } from '@/lib/email/resend';
@@ -45,7 +49,8 @@ export async function POST(request: NextRequest) {
   }
 
   const { plan, currency, payment_method, payment_reference, notes } = parsed.data;
-  const amount = getPlanAmount(plan, currency);
+  const resolvedCurrency: BillingCurrency = currency === 'USD' ? 'USD' : 'BDT';
+  const amount = getPlanAmount(plan, resolvedCurrency);
   if (amount === null) {
     return apiError(
       400,
@@ -56,18 +61,21 @@ export async function POST(request: NextRequest) {
   const invoiceNumber = generateInvoiceNumber();
   const gatewayTranId =
     payment_method === 'sslcommerz' ? `EO_${crypto.randomBytes(6).toString('hex').toUpperCase()}` : null;
+  const sanitizedPaymentRef =
+    payment_method === 'sslcommerz' ? null : payment_reference || null;
 
   const supabase = await createClient();
-  const { data: invoice, error: insertErr } = await supabase
+  const invoiceClient = auth.ctx.isDemoMode ? supabase : createAdminClient();
+  const { data: invoice, error: insertErr } = await invoiceClient
     .from('billing_invoices')
     .insert({
       company_id: activeCompany.id,
       invoice_number: invoiceNumber,
       plan,
-      currency,
+      currency: resolvedCurrency,
       amount,
       payment_method,
-      payment_reference: payment_reference || null,
+      payment_reference: sanitizedPaymentRef,
       gateway_tran_id: gatewayTranId,
       status: 'pending',
       notes: notes || null,
@@ -79,6 +87,9 @@ export async function POST(request: NextRequest) {
     .single();
 
   if (insertErr || !invoice) {
+    if (insertErr?.code === '23505') {
+      return apiError(409, 'duplicate_reference', 'This payment reference has already been used.');
+    }
     return apiError(500, 'invoice_create_failed', 'Could not create billing invoice.');
   }
 
@@ -87,7 +98,7 @@ export async function POST(request: NextRequest) {
     company_id: activeCompany.id,
     requested_by: user.id,
     requested_plan: plan,
-    message: `Invoice ${invoiceNumber} (${currency} ${amount} via ${payment_method})${notes ? ` — ${notes}` : ''}`,
+    message: `Invoice ${invoiceNumber} (${resolvedCurrency} ${amount} via ${payment_method})${notes ? ` — ${notes}` : ''}`,
     status: 'new',
   });
 
@@ -97,14 +108,14 @@ export async function POST(request: NextRequest) {
     action: 'billing.invoice_created',
     entity: 'billing_invoice',
     entityId: String(invoice.id),
-    after: { invoice_number: invoiceNumber, plan, currency, amount, payment_method },
+    after: { invoice_number: invoiceNumber, plan, currency: resolvedCurrency, amount, payment_method },
   });
 
   await emitWorkspaceNotification({
     companyId: activeCompany.id,
     kind: 'billing_update',
     severity: 'info',
-    message: `Proforma invoice ${invoiceNumber} issued for ${plan.toUpperCase()} (${currency} ${amount}).`,
+    message: `Proforma invoice ${invoiceNumber} issued for ${plan.toUpperCase()} (${resolvedCurrency} ${amount}).`,
     client: supabase,
   });
 
@@ -113,7 +124,7 @@ export async function POST(request: NextRequest) {
       companyName: activeCompany.name,
       requesterEmail: user.email,
       requestedPlan: plan,
-      message: `Proforma Invoice ${invoiceNumber} (${currency} ${amount}, ${payment_method})`,
+      message: `Proforma Invoice ${invoiceNumber} (${resolvedCurrency} ${amount}, ${payment_method})`,
       locale: await getLocale(),
     });
   }
@@ -127,7 +138,7 @@ export async function POST(request: NextRequest) {
       tranId: gatewayTranId,
       invoiceId: String(invoice.id),
       amount,
-      currency,
+      currency: resolvedCurrency,
       planLabel: DEFAULT_PLAN_PRICES[plan].label,
       companyName: activeCompany.name,
       customerEmail: activeCompany.billing_email || user.email || 'billing@exportops.local',

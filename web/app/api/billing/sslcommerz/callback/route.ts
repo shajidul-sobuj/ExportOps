@@ -1,5 +1,10 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
+import {
+  getPlanAmount,
+  type BillingCurrency,
+  type PaidPlan,
+} from '@/lib/billing/plan-prices';
 import { amountsEqual2dp, validateSslCommerzTransaction } from '@/lib/billing/sslcommerz';
 import { apiError } from '@/lib/api/response';
 import { readJsonBody } from '@/lib/api/read-json';
@@ -62,6 +67,23 @@ export async function POST(request: NextRequest) {
     return apiError(404, 'invoice_not_found', 'Matching invoice not found.');
   }
 
+  // Reject if this val_id was already recorded on another invoice (or on any non-paid invoice).
+  const { data: existingRef, error: refLookupErr } = await admin
+    .from('billing_invoices')
+    .select('id')
+    .eq('payment_reference', valId)
+    .maybeSingle();
+
+  if (refLookupErr) {
+    return apiError(500, 'invoice_lookup_failed', 'Could not verify payment reference.');
+  }
+  if (
+    existingRef &&
+    (String(existingRef.id) !== String(invoice.id) || invoice.status !== 'paid')
+  ) {
+    return apiError(409, 'payment_reference_used', 'This payment reference has already been used.');
+  }
+
   // Idempotent replay: already-paid invoices return success without re-applying.
   if (invoice.status === 'paid') {
     return successResponse(request, String(invoice.id));
@@ -78,13 +100,27 @@ export async function POST(request: NextRequest) {
 
   const expectedCurrency = String(invoice.currency ?? '').trim().toUpperCase();
   const validatedCurrency = String(verification.currency ?? '').trim().toUpperCase();
-  const amountMatches = amountsEqual2dp(verification.amount, invoice.amount);
-  const currencyMatches = Boolean(expectedCurrency) && validatedCurrency === expectedCurrency;
+  const isSupportedCurrency = expectedCurrency === 'BDT' || expectedCurrency === 'USD';
+  const currencyMatches = isSupportedCurrency && validatedCurrency === expectedCurrency;
+
+  const plan = String(invoice.plan ?? '').trim();
+  const isKnownPlan = plan === 'starter' || plan === 'growth' || plan === 'enterprise';
+  const expectedPlanAmount =
+    isKnownPlan && isSupportedCurrency
+      ? getPlanAmount(plan as PaidPlan, expectedCurrency as BillingCurrency)
+      : null;
+
+  const invoiceAmountMatches = amountsEqual2dp(verification.amount, invoice.amount);
+  const planAmountMatches =
+    expectedPlanAmount !== null && amountsEqual2dp(verification.amount, expectedPlanAmount);
+  const amountMatches = invoiceAmountMatches && planAmountMatches;
 
   if (!amountMatches || !currencyMatches) {
     const reasonCode = !amountMatches ? 'amount_mismatch' : 'currency_mismatch';
     const reasonDetail = !amountMatches
-      ? `Validated amount ${verification.amount ?? 'missing'} did not match invoice amount ${String(invoice.amount)}`
+      ? !invoiceAmountMatches
+        ? `Validated amount ${verification.amount ?? 'missing'} did not match invoice amount ${String(invoice.amount)}`
+        : `Validated amount ${verification.amount ?? 'missing'} did not match plan price ${expectedPlanAmount ?? 'unavailable'}`
       : `Validated currency ${validatedCurrency || 'missing'} did not match invoice currency ${expectedCurrency}`;
 
     const existingNotes =
@@ -135,6 +171,9 @@ export async function POST(request: NextRequest) {
     .select('id');
 
   if (invUpdErr) {
+    if (invUpdErr.code === '23505') {
+      return apiError(409, 'payment_reference_used', 'This payment reference has already been used.');
+    }
     return apiError(500, 'invoice_update_failed', 'Could not record payment status.');
   }
 

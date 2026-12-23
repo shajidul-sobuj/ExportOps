@@ -210,7 +210,6 @@ export async function upsertPendingSubscriber(
 
   const reopenPayload: Record<string, unknown> = {
     status: 'pending',
-    unsubscribed_at: null,
   };
   if (locale) reopenPayload.locale = locale;
 
@@ -269,7 +268,7 @@ export async function confirmNewsletterSubscriber(
       const unsubMs = Date.parse(String(existing.unsubscribed_at));
       if (
         Number.isFinite(unsubMs) &&
-        (typeof tokenIssuedAtMs !== 'number' || !Number.isFinite(tokenIssuedAtMs) || tokenIssuedAtMs < unsubMs)
+        (typeof tokenIssuedAtMs !== 'number' || !Number.isFinite(tokenIssuedAtMs) || tokenIssuedAtMs <= unsubMs)
       ) {
         return { ok: false, persisted: false, error: 'token_revoked' };
       }

@@ -215,6 +215,49 @@ describe('Google Web Search & Bengali OCR APIs', () => {
     expect(json.error.code).toBe('worker_not_configured');
   });
 
+  it('POST /api/ocr blocks expired pilot and paid plans with 403 before forwarding to worker', async () => {
+    process.env.WORKER_URL = 'https://worker.exportops.internal';
+    process.env.WORKER_SECRET = 'top-secret-worker';
+    const fetchMock = vi.fn();
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    // Expired pilot -> 403 pilot_expired
+    mocks.getAuthContext.mockResolvedValueOnce({
+      ...AUTH_CTX,
+      activeCompany: {
+        ...AUTH_CTX.activeCompany,
+        plan: 'pilot',
+        plan_expires_at: '2020-01-01T00:00:00.000Z',
+      },
+    });
+    const pilotForm = new FormData();
+    pilotForm.append('file', new Blob([PNG_BYTES], { type: 'image/png' }), 'invoice.png');
+    pilotForm.append('lang', 'eng+ben');
+    const pilotRes = await postOcr(new Request('http://localhost/api/ocr', { method: 'POST', body: pilotForm }));
+    const pilotJson = await pilotRes.json();
+    expect(pilotRes.status).toBe(403);
+    expect(pilotJson.error.code).toBe('pilot_expired');
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    // Expired starter past 7-day grace -> 403 plan_expired
+    mocks.getAuthContext.mockResolvedValueOnce({
+      ...AUTH_CTX,
+      activeCompany: {
+        ...AUTH_CTX.activeCompany,
+        plan: 'starter',
+        plan_expires_at: '2020-01-01T00:00:00.000Z',
+      },
+    });
+    const paidForm = new FormData();
+    paidForm.append('file', new Blob([PNG_BYTES], { type: 'image/png' }), 'invoice.png');
+    paidForm.append('lang', 'eng+ben');
+    const paidRes = await postOcr(new Request('http://localhost/api/ocr', { method: 'POST', body: paidForm }));
+    const paidJson = await paidRes.json();
+    expect(paidRes.status).toBe(403);
+    expect(paidJson.error.code).toBe('plan_expired');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('POST /api/ocr proxies multipart file + ben lang to worker and preserves Bengali Unicode', async () => {
     process.env.WORKER_URL = 'https://worker.exportops.internal';
     process.env.WORKER_SECRET = 'top-secret-worker';

@@ -8,6 +8,8 @@ import {
   truthRecordToParsedDoc,
 } from '@/lib/ocr/bakeoff-fixtures';
 import { detectMimeFromMagicBytes } from '@/lib/documents/constants';
+import { getPlanExpiredError, isPlanExpired } from '@/lib/plans';
+import { apiError } from '@/lib/api/response';
 
 const MAX_BYTES = 10 * 1024 * 1024; // 10 MB
 export const maxDuration = 60;
@@ -30,6 +32,11 @@ export async function POST(request: Request) {
 
   const rateLimited = await enforceRateLimit(ctx.user.id, 'ocr', 20);
   if (rateLimited) return rateLimited;
+
+  if (isPlanExpired(ctx.activeCompany)) {
+    const expiredErr = getPlanExpiredError(ctx.activeCompany.plan);
+    return apiError(403, expiredErr.code, expiredErr.message);
+  }
 
   let formData: FormData;
   try {
