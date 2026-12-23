@@ -16,6 +16,14 @@ import LandingPricing from '@/components/public/LandingPricing';
 import IntroFilmPlayer from '@/components/public/IntroFilmPlayer';
 import PublicHeader from '@/components/public/PublicHeader';
 import FooterNewsletter from '@/components/public/FooterNewsletter';
+import {
+  EASE_IN_OUT,
+  EASE_OUT,
+  GRID_STAGGER_SEC,
+  HERO_STAGGER_SEC,
+  REVEAL_DISTANCE_PX,
+  REVEAL_DURATION_SEC,
+} from '@/components/public/LandingMotion';
 import { LanguageProvider } from '@/components/domain/LanguageContext';
 import { getPlanAmount } from '@/lib/billing/plan-prices';
 import { PLANS } from '@/lib/plans';
@@ -52,6 +60,20 @@ describe('Task L1 landing redesign & public component polish', () => {
     expect(html).toContain('Open live demo');
     expect(html).not.toMatch(/href="\/login"[^>]*>[^<]*Open live demo/);
 
+    // Consistent section kickers + serif-italic brand accents (#how, #bangla, #pricing)
+    expect(html).toContain('How it works');
+    expect(html).toMatch(/font-serif-accent[^>]*>You decide\./);
+    expect(html).toContain('Reads Bangla');
+    expect(html).toMatch(/font-serif-accent[^>]*>exactly as printed\./);
+    expect(html).toContain('Pricing');
+    expect(html).toContain('Start free.');
+    expect(html).toMatch(/font-serif-accent[^>]*>Pay when it saves you\./);
+
+    // #how scroll story (>=1024px) + mobile stacked fallback, zero SSR opacity:0 on H1
+    expect(html).toContain('h-[250vh]');
+    expect(html).toContain('sticky top-0 flex min-h-screen');
+    expect(html).not.toMatch(/<h1[^>]*opacity:\s*0/);
+
     // Bangla showcase verbatim document samples
     expect(html).toContain('স্যাম্পল গার্মেন্টস লিমিটেড');
     expect(html).toContain('আশুলিয়া, সাভার, ঢাকা');
@@ -60,6 +82,15 @@ describe('Task L1 landing redesign & public component polish', () => {
     // Final CTA card
     expect(html).toContain('Your next shipment,');
     expect(html).toContain('checked before it ships.');
+  });
+
+  it('exports single-source motion tokens with spec easing, duration, distance, and staggers', () => {
+    expect(EASE_OUT).toEqual([0.23, 1, 0.32, 1]);
+    expect(EASE_IN_OUT).toEqual([0.77, 0, 0.175, 1]);
+    expect(REVEAL_DURATION_SEC).toBe(0.5);
+    expect(REVEAL_DISTANCE_PX).toBeLessThanOrEqual(12);
+    expect(HERO_STAGGER_SEC).toBe(0.07);
+    expect(GRID_STAGGER_SEC).toBe(0.06);
   });
 
   it('renders LandingPage in Bengali when LanguageProvider locale is bn', () => {
@@ -74,7 +105,8 @@ describe('Task L1 landing redesign & public component polish', () => {
     expect(html).toContain('সংশোধনের আগে');
     expect(html).toContain('সংশোধনের পরে');
     expect(html).toContain('লাইভ ডেমো খুলুন');
-    expect(html).toContain('ফ্রি শুরু করুন। সাশ্রয় হলে পেমেন্ট করুন।');
+    expect(html).toContain('ফ্রি শুরু করুন।');
+    expect(html).toContain('সাশ্রয় হলে পেমেন্ট করুন।');
   });
 
   it('renders LandingDemoCard with Before/After toggle, R13 and R03 findings, and semantic tokens', () => {

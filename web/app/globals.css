@@ -46,6 +46,10 @@
   --font-sans: 'Inter Variable', 'Noto Sans Bengali Variable', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: 'JetBrains Mono Variable', 'Noto Sans Bengali Variable', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --font-bengali: 'Noto Sans Bengali Variable', 'Inter Variable', sans-serif;
+
+  /* Motion tokens (mirrored in LandingMotion.tsx) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
 /* ── Matte Forest-Obsidian Dark Theme (Cohesive Cool-Neutral Elevation) ── */
@@ -290,11 +294,11 @@ html:not(.dark) .dark-stage .bg-surface-1:not([data-testid='cookie-consent-bar']
   backdrop-filter: blur(0px) saturate(100%);
   -webkit-backdrop-filter: blur(0px) saturate(100%);
   transition:
-    background-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    backdrop-filter 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    -webkit-backdrop-filter 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    background-color 220ms var(--ease-out),
+    border-color 220ms var(--ease-out),
+    box-shadow 220ms var(--ease-out),
+    backdrop-filter 220ms var(--ease-out),
+    -webkit-backdrop-filter 220ms var(--ease-out);
 }
 
 .landing-nav[data-scrolled="true"] {
@@ -305,36 +309,89 @@ html:not(.dark) .dark-stage .bg-surface-1:not([data-testid='cookie-consent-bar']
   box-shadow: 0 12px 36px -20px rgba(0, 0, 0, 0.8);
 }
 
+/* Interactive landing controls: press feedback via :active, hover strictly pointer-gated. */
+.landing-btn {
+  transition:
+    transform 120ms var(--ease-out),
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+.landing-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.landing-link {
+  transition: color 150ms ease;
+}
+
+.landing-icon-btn {
+  transition:
+    transform 120ms var(--ease-out),
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+.landing-icon-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .landing-btn-primary:hover:not(:disabled) {
+    background-color: rgb(var(--c-brand-hover));
+  }
+
+  .landing-btn-secondary:hover:not(:disabled) {
+    border-color: rgb(var(--c-brand));
+  }
+
+  .landing-btn-surface:hover:not(:disabled) {
+    background-color: var(--surface-1);
+    border-color: var(--border-strong);
+  }
+
+  .landing-btn-ghost:hover:not(:disabled) {
+    color: var(--text-1);
+  }
+
+  .landing-btn-subtle:hover:not(:disabled) {
+    color: var(--text-1);
+    background-color: var(--surface-2);
+  }
+
+  .landing-link:hover {
+    color: var(--text-1);
+  }
+
+  .landing-icon-btn:hover {
+    border-color: rgb(var(--c-brand));
+    color: var(--text-1);
+  }
+}
+
+@keyframes landingMaskRise {
+  0% {
+    opacity: 0;
+    transform: translateY(112%);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @keyframes landingRise {
   from {
     opacity: 0;
-    transform: translateY(16px);
+    transform: translateY(12px);
   }
   to {
     opacity: 1;
     transform: translateY(0);
-  }
-}
-
-@keyframes landingWordReveal {
-  from {
-    opacity: 0;
-    transform: translateY(105%);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes landingDemoRise {
-  from {
-    opacity: 0;
-    transform: translateY(20px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
   }
 }
 
@@ -355,7 +412,7 @@ html:not(.dark) .dark-stage .bg-surface-1:not([data-testid='cookie-consent-bar']
     opacity: 1;
   }
   45% {
-    transform: scale(1.035);
+    transform: scale(1.03);
     opacity: 0.92;
   }
   100% {
@@ -364,63 +421,52 @@ html:not(.dark) .dark-stage .bg-surface-1:not([data-testid='cookie-consent-bar']
   }
 }
 
-.landing-rise {
-  animation: landingRise 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+.landing-mask-rise {
+  animation: landingMaskRise 0.5s var(--ease-out) backwards;
 }
 
-.landing-word-reveal {
-  animation: landingWordReveal 0.62s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+.landing-rise {
+  animation: landingRise 0.5s var(--ease-out) backwards;
 }
 
 .landing-demo-rise {
-  animation: landingDemoRise 0.68s cubic-bezier(0.22, 1, 0.36, 1) 0.38s backwards;
+  animation: landingRise 0.5s var(--ease-out) 0.35s backwards;
 }
 
 .landing-finding-in {
-  animation: landingFindingIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: landingFindingIn 0.45s var(--ease-out) backwards;
 }
 
 .landing-pill-pulse {
-  animation: landingPillPulse 0.52s cubic-bezier(0.22, 1, 0.36, 1) 1;
+  animation: landingPillPulse 0.5s var(--ease-out) 1;
 }
 
-.landing-d1 {
-  animation-delay: 0.08s;
+.landing-hero-d0 {
+  animation-delay: 0ms;
 }
 
-.landing-d2 {
-  animation-delay: 0.38s;
+.landing-hero-d1 {
+  animation-delay: 70ms;
 }
 
-.landing-d3 {
-  animation-delay: 0.48s;
+.landing-hero-d2 {
+  animation-delay: 140ms;
 }
 
-.landing-d4 {
-  animation-delay: 0.4s;
+.landing-hero-d3 {
+  animation-delay: 210ms;
 }
 
-.landing-hero-glow {
-  background: radial-gradient(
-    ellipse 64% 52% at 50% 22%,
-    rgba(65, 183, 132, 0.12) 0%,
-    rgba(22, 81, 68, 0.06) 44%,
-    rgba(10, 20, 17, 0) 74%
-  );
+.landing-hero-d4 {
+  animation-delay: 280ms;
 }
 
-.landing-ocr-sweep {
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(65, 183, 132, 0.22) 45%,
-    rgba(210, 227, 170, 0.34) 55%,
-    transparent 100%
-  );
+.landing-hero-d5 {
+  animation-delay: 350ms;
 }
 
 .landing-card-shadow {
-  box-shadow: 0 40px 120px -40px rgba(65, 183, 132, 0.28), 0 0 0 6px rgba(15, 29, 24, 0.6);
+  box-shadow: 0 28px 72px -32px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(42, 61, 53, 0.45);
 }
 
 @keyframes scanSweep {
@@ -464,23 +510,26 @@ html:not(.dark) .dark-stage .bg-surface-1:not([data-testid='cookie-consent-bar']
   .animate-scan-sweep,
   .animate-pulse,
   .animate-spin,
+  .landing-mask-rise,
   .landing-rise,
-  .landing-word-reveal,
   .landing-demo-rise,
   .landing-finding-in,
   .landing-pill-pulse,
-  .landing-reveal,
   .landing-nav {
     animation: none !important;
   }
 
+  .landing-mask-rise,
   .landing-rise,
-  .landing-word-reveal,
   .landing-demo-rise,
   .landing-finding-in,
-  .landing-pill-pulse,
-  .landing-reveal {
+  .landing-pill-pulse {
     opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .landing-btn:active:not(:disabled),
+  .landing-icon-btn:active:not(:disabled) {
     transform: none !important;
   }
 

@@ -71,7 +71,7 @@ export default function LandingFooter({
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={s.label}
-                  className="w-11 h-11 rounded-xl border border-[#2C5A45] bg-brand-soft text-sage inline-flex items-center justify-center transition-colors hover:border-brand hover:text-ink-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                  className="landing-icon-btn w-11 h-11 rounded-xl border border-[#2C5A45] bg-brand-soft text-sage inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                 >
                   <svg width={s.size} height={s.size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                     <path fillRule="evenodd" d={s.path} />
@@ -91,25 +91,25 @@ export default function LandingFooter({
           <div className="font-mono text-xs tracking-[2px] text-sage uppercase">
             {t('landing.footer_col_product')}
           </div>
-          <a href="/#how" className="text-ink-2 hover:text-ink-1 transition-colors">
+          <a href="/#how" className="landing-link text-ink-2">
             {t('landing.nav_how')}
           </a>
-          <a href="/#demo" className="text-ink-2 hover:text-ink-1 transition-colors">
+          <a href="/#demo" className="landing-link text-ink-2">
             {t('landing.footer_link_sample')}
           </a>
-          <a href="/#bangla" className="text-ink-2 hover:text-ink-1 transition-colors">
+          <a href="/#bangla" className="landing-link text-ink-2">
             <span lang="bn" className="font-bengali">
               বাংলা
             </span>{' '}
             {t('landing.nav_bangla_suffix')}
           </a>
-          <a href="/#pricing" className="text-ink-2 hover:text-ink-1 transition-colors">
+          <a href="/#pricing" className="landing-link text-ink-2">
             {t('landing.nav_pricing')}
           </a>
-          <Link href="/help" className="text-ink-2 hover:text-ink-1 transition-colors">
+          <Link href="/help" className="landing-link text-ink-2">
             {t('landing.footer_link_help')}
           </Link>
-          <Link href="/site-map" className="text-ink-2 hover:text-ink-1 transition-colors">
+          <Link href="/site-map" className="landing-link text-ink-2">
             {t('landing.footer_link_sitemap')}
           </Link>
         </nav>
@@ -121,16 +121,16 @@ export default function LandingFooter({
           </div>
           <Link
             href={isAuthenticated ? dashboardHref : '/signup'}
-            className="text-ink-2 hover:text-ink-1 transition-colors"
+            className="landing-link text-ink-2"
           >
             {isAuthenticated ? t('landing.nav_dashboard') : t('landing.nav_start_pilot')}
           </Link>
-          <Link href="/login" className="text-ink-2 hover:text-ink-1 transition-colors">
+          <Link href="/login" className="landing-link text-ink-2">
             {t('landing.nav_sign_in')}
           </Link>
           <a
             href={`mailto:${supportEmail}`}
-            className="text-ink-2 hover:text-ink-1 transition-colors"
+            className="landing-link text-ink-2"
           >
             {t('landing.footer_link_talk')}
           </a>
@@ -143,19 +143,19 @@ export default function LandingFooter({
       >
         <span>{t('landing.footer_rights')}</span>
         <span className="flex flex-wrap items-center gap-5">
-          <Link href="/privacy" className="text-ink-3 hover:text-ink-1 transition-colors">
+          <Link href="/privacy" className="landing-link text-ink-3">
             {t('landing.footer_privacy')}
           </Link>
-          <Link href="/terms" className="text-ink-3 hover:text-ink-1 transition-colors">
+          <Link href="/terms" className="landing-link text-ink-3">
             {t('landing.footer_terms')}
           </Link>
-          <Link href="/privacy#cookies" className="text-ink-3 hover:text-ink-1 transition-colors">
+          <Link href="/privacy#cookies" className="landing-link text-ink-3">
             {t('landing.footer_cookies')}
           </Link>
-          <CookieSettingsButton className="text-left text-[13px] text-ink-3 hover:text-ink-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus rounded-sm" />
+          <CookieSettingsButton className="landing-link text-left text-[13px] text-ink-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus rounded-sm" />
           <Link
             href="/newsletter/unsubscribe"
-            className="text-ink-3 hover:text-ink-1 transition-colors"
+            className="landing-link text-ink-3"
           >
             {t('landing.footer_unsubscribe')}
           </Link>

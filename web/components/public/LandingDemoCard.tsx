@@ -12,9 +12,13 @@ import {
   interpolateDemoQty,
   scheduleDemoAutoplayStep,
 } from '@/lib/landing/demo-autoplay';
-import { CALM_EASE } from '@/components/public/LandingMotion';
+import { EASE_OUT } from '@/components/public/LandingMotion';
 
-export default function LandingDemoCard() {
+export interface LandingDemoCardProps {
+  animateEntrance?: boolean;
+}
+
+export default function LandingDemoCard({ animateEntrance = true }: LandingDemoCardProps = {}) {
   const { t, locale } = useLanguage();
   const bn = locale === 'bn' ? 'font-bengali leading-relaxed' : '';
   const prefersReduced = useHydratedReducedMotion();
@@ -120,7 +124,9 @@ export default function LandingDemoCard() {
       data-autoplay-active={
         !prefersReduced && inView && !userPaused && !hovered && !focused ? 'true' : 'false'
       }
-      className="scroll-mt-[84px] max-w-[1200px] mx-auto px-5 sm:px-10 pb-20 sm:pb-24 landing-demo-rise"
+      className={`scroll-mt-[84px] max-w-[1200px] mx-auto px-5 sm:px-10 pb-20 sm:pb-24 ${
+        animateEntrance ? 'landing-demo-rise' : ''
+      }`}
     >
       <div
         onMouseEnter={() => setHovered(true)}
@@ -157,10 +163,10 @@ export default function LandingDemoCard() {
               type="button"
               onClick={() => handleToggle(false)}
               aria-pressed={!after}
-              className={`min-h-[44px] px-4 rounded-[7px] text-[13px] font-medium transition-[color,background-color,box-shadow] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${bn} ${
+              className={`landing-btn min-h-[44px] px-4 rounded-[7px] text-[13px] font-medium cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${bn} ${
                 !after
-                  ? 'bg-brand text-brand-fg shadow-[0_2px_10px_-3px_rgba(65,183,132,0.45)]'
-                  : 'bg-transparent text-ink-2 hover:text-ink-1'
+                  ? 'bg-brand text-brand-fg'
+                  : 'bg-transparent text-ink-2 landing-btn-ghost'
               }`}
             >
               {t('landing.demo_before')}
@@ -169,10 +175,10 @@ export default function LandingDemoCard() {
               type="button"
               onClick={() => handleToggle(true)}
               aria-pressed={after}
-              className={`min-h-[44px] px-4 rounded-[7px] text-[13px] font-medium transition-[color,background-color,box-shadow] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${bn} ${
+              className={`landing-btn min-h-[44px] px-4 rounded-[7px] text-[13px] font-medium cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${bn} ${
                 after
-                  ? 'bg-brand text-brand-fg shadow-[0_2px_10px_-3px_rgba(65,183,132,0.45)]'
-                  : 'bg-transparent text-ink-2 hover:text-ink-1'
+                  ? 'bg-brand text-brand-fg'
+                  : 'bg-transparent text-ink-2 landing-btn-ghost'
               }`}
             >
               {t('landing.demo_after')}
@@ -279,13 +285,13 @@ export default function LandingDemoCard() {
                             opacity: 0,
                             y: -8,
                             scale: 0.985,
-                            transition: { duration: 0.24, ease: CALM_EASE },
+                            transition: { duration: 0.24, ease: EASE_OUT },
                           }
                     }
                     transition={
                       prefersReduced
                         ? { duration: 0 }
-                        : { duration: 0.38, delay: 0.06 + idx * 0.16, ease: CALM_EASE }
+                        : { duration: 0.38, delay: 0.06 + idx * 0.12, ease: EASE_OUT }
                     }
                     style={
                       cycle === 0
@@ -316,7 +322,7 @@ export default function LandingDemoCard() {
                 {after && (
                   <motion.div
                     key="all-pass-banner"
-                    initial={prefersReduced ? false : { opacity: 0, y: 14 }}
+                    initial={prefersReduced ? false : { opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={
                       prefersReduced
@@ -324,13 +330,13 @@ export default function LandingDemoCard() {
                         : {
                             opacity: 0,
                             y: -8,
-                            transition: { duration: 0.22, ease: CALM_EASE },
+                            transition: { duration: 0.22, ease: EASE_OUT },
                           }
                     }
                     transition={
                       prefersReduced
                         ? { duration: 0 }
-                        : { duration: 0.38, delay: 0.14, ease: CALM_EASE }
+                        : { duration: 0.38, delay: 0.12, ease: EASE_OUT }
                     }
                     className={`border border-[#2C5A45] bg-brand-soft rounded-xl p-4 text-[15px] text-sage flex items-center gap-3 ${bn}`}
                   >

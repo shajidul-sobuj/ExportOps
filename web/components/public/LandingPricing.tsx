@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { getPlanAmount, type BillingCurrency } from '@/lib/billing/plan-prices';
 import { PLANS } from '@/lib/plans';
 import { siteValue } from '@/lib/site-config';
+import { GRID_STAGGER_SEC, RevealItem, RevealSection } from '@/components/public/LandingMotion';
 import { useLanguage } from '@/components/domain/LanguageContext';
 
 const formatInt = (n: number) => n.toLocaleString('en-US');
@@ -88,17 +89,26 @@ export default function LandingPricing() {
   ];
 
   return (
-    <section
+    <RevealSection
       id="pricing"
-      className="scroll-mt-[84px] max-w-[1200px] mx-auto px-5 sm:px-10 py-20 sm:py-24 border-t border-[#1A2A24] landing-reveal"
+      staggerSec={GRID_STAGGER_SEC}
+      className="scroll-mt-[84px] max-w-[1200px] mx-auto px-5 sm:px-10 py-20 sm:py-24 border-t border-[#1A2A24]"
     >
-      <h2
-        className={`font-grotesk font-bold text-[32px] sm:text-[48px] leading-[1.1] tracking-[-1.5px] text-ink-1 mb-3 ${bn}`}
-      >
-        {t('landing.pricing_h2')}
-      </h2>
+      <RevealItem index={0} className="flex flex-col gap-3.5 mb-3">
+        <div className={`font-mono text-xs tracking-[2px] text-sage uppercase ${bn}`}>
+          {t('landing.pricing_eyebrow')}
+        </div>
+        <h2
+          className={`m-0 font-grotesk font-bold text-[32px] sm:text-[48px] leading-[1.1] tracking-[-1.5px] text-ink-1 text-balance ${bn}`}
+        >
+          {t('landing.pricing_h2_prefix')}{' '}
+          <span className="font-serif-accent italic font-normal text-[1.12em] tracking-[-0.5px] text-brand">
+            {t('landing.pricing_h2_accent')}
+          </span>
+        </h2>
+      </RevealItem>
 
-      <div className="flex flex-wrap gap-4 items-center justify-between mb-10">
+      <RevealItem index={1} className="flex flex-wrap gap-4 items-center justify-between mb-10">
         <p className={`text-[17px] text-ink-2 ${bn}`}>
           {isBdt ? t('landing.pricing_note_bdt') : t('landing.pricing_note_usd')}
         </p>
@@ -112,8 +122,8 @@ export default function LandingPricing() {
             type="button"
             onClick={() => setCurrency('USD')}
             aria-pressed={!isBdt}
-            className={`min-h-[44px] px-[18px] rounded-[7px] text-sm font-semibold transition-colors cursor-pointer tabular-nums ${
-              !isBdt ? 'bg-brand text-brand-fg' : 'bg-transparent text-ink-2 hover:text-ink-1'
+            className={`landing-btn min-h-[44px] px-[18px] rounded-[7px] text-sm font-semibold cursor-pointer tabular-nums ${
+              !isBdt ? 'bg-brand text-brand-fg' : 'bg-transparent text-ink-2 landing-btn-ghost'
             }`}
           >
             $ USD
@@ -122,26 +132,27 @@ export default function LandingPricing() {
             type="button"
             onClick={() => setCurrency('BDT')}
             aria-pressed={isBdt}
-            className={`min-h-[44px] px-[18px] rounded-[7px] text-sm font-semibold transition-colors cursor-pointer tabular-nums ${
-              isBdt ? 'bg-brand text-brand-fg' : 'bg-transparent text-ink-2 hover:text-ink-1'
+            className={`landing-btn min-h-[44px] px-[18px] rounded-[7px] text-sm font-semibold cursor-pointer tabular-nums ${
+              isBdt ? 'bg-brand text-brand-fg' : 'bg-transparent text-ink-2 landing-btn-ghost'
             }`}
           >
             ৳ BDT
           </button>
         </div>
-      </div>
+      </RevealItem>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {plans.map((p) => {
-          const ctaClass = `mt-auto text-center font-semibold text-[15px] py-3.5 px-4 rounded-[10px] transition-colors ${bn} ${
+        {plans.map((p, idx) => {
+          const ctaClass = `landing-btn mt-auto text-center font-semibold text-[15px] py-3.5 px-4 rounded-[10px] ${bn} ${
             p.highlighted
-              ? 'bg-brand hover:bg-brand-hover text-brand-fg'
-              : 'bg-surface-2 hover:bg-surface-1 border border-line text-ink-1'
+              ? 'landing-btn-primary bg-brand text-brand-fg'
+              : 'landing-btn-surface bg-surface-2 border border-line text-ink-1'
           }`;
 
           return (
-            <div
+            <RevealItem
               key={p.id}
+              index={idx + 2}
               className={`border rounded-2xl p-7 flex flex-col gap-3.5 ${
                 p.highlighted ? 'border-brand bg-brand-soft' : 'border-line bg-transparent'
               }`}
@@ -178,10 +189,10 @@ export default function LandingPricing() {
                   {p.cta}
                 </Link>
               )}
-            </div>
+            </RevealItem>
           );
         })}
       </div>
-    </section>
+    </RevealSection>
   );
 }

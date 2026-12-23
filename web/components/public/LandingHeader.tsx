@@ -76,13 +76,13 @@ export default function LandingHeader({
           >
             <a
               href="/#how"
-              className="text-ink-2 hover:text-ink-1 transition-colors duration-150 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+              className="landing-link text-ink-2 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
             >
               {t('landing.nav_how')}
             </a>
             <a
               href="/#bangla"
-              className="text-ink-2 hover:text-ink-1 transition-colors duration-150 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+              className="landing-link text-ink-2 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
             >
               <span lang="bn" className="font-bengali">
                 বাংলা
@@ -91,7 +91,7 @@ export default function LandingHeader({
             </a>
             <a
               href="/#pricing"
-              className="text-ink-2 hover:text-ink-1 transition-colors duration-150 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+              className="landing-link text-ink-2 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
             >
               {t('landing.nav_pricing')}
             </a>
@@ -103,7 +103,7 @@ export default function LandingHeader({
                 {isPlatformAdmin && dashboardHref !== '/admin' && (
                   <Link
                     href="/admin"
-                    className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-2.5 text-sm text-[#C9D6CF] hover:text-ink-1 transition-colors duration-150 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${bn}`}
+                    className={`landing-btn landing-btn-ghost hidden sm:inline-flex items-center gap-1.5 px-3 py-2.5 text-sm text-[#C9D6CF] rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${bn}`}
                   >
                     <ShieldCheck className="w-4 h-4 text-brand shrink-0" aria-hidden="true" />
                     <span>{t('landing.nav_admin')}</span>
@@ -112,7 +112,7 @@ export default function LandingHeader({
                 <Link
                   href={dashboardHref}
                   title={userEmail ? `Signed in as ${userEmail}` : undefined}
-                  className={`inline-flex items-center gap-2 bg-brand hover:bg-brand-hover text-brand-fg font-semibold text-sm px-[18px] py-2.5 sm:py-3 rounded-[10px] transition-[color,background-color,box-shadow] duration-200 hover:shadow-[0_6px_18px_-6px_rgba(65,183,132,0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas whitespace-nowrap ${bn}`}
+                  className={`landing-btn landing-btn-primary inline-flex items-center gap-2 bg-brand text-brand-fg font-semibold text-sm px-[18px] py-2.5 sm:py-3 rounded-[10px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas whitespace-nowrap ${bn}`}
                 >
                   <PrimaryIcon className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span>{primaryLabel}</span>
@@ -122,13 +122,13 @@ export default function LandingHeader({
               <>
                 <Link
                   href="/login"
-                  className={`hidden sm:inline-flex items-center text-[#C9D6CF] hover:text-ink-1 text-sm px-3.5 py-2.5 rounded-lg transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus whitespace-nowrap ${bn}`}
+                  className={`landing-btn landing-btn-ghost hidden sm:inline-flex items-center text-[#C9D6CF] text-sm px-3.5 py-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus whitespace-nowrap ${bn}`}
                 >
                   {t('landing.nav_sign_in')}
                 </Link>
                 <Link
                   href="/signup"
-                  className={`inline-flex items-center bg-brand hover:bg-brand-hover text-brand-fg font-semibold text-sm px-4 sm:px-[18px] py-2.5 sm:py-3 rounded-[10px] transition-[color,background-color,box-shadow] duration-200 hover:shadow-[0_6px_18px_-6px_rgba(65,183,132,0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas whitespace-nowrap ${bn}`}
+                  className={`landing-btn landing-btn-primary inline-flex items-center bg-brand text-brand-fg font-semibold text-sm px-4 sm:px-[18px] py-2.5 sm:py-3 rounded-[10px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas whitespace-nowrap ${bn}`}
                 >
                   {t('landing.nav_start_pilot')}
                 </Link>
@@ -141,7 +141,7 @@ export default function LandingHeader({
               aria-label={mobileOpen ? t('landing.nav_close_menu') : t('landing.nav_open_menu')}
               aria-expanded={mobileOpen}
               aria-controls="public-mobile-menu"
-              className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg text-ink-2 hover:text-ink-1 hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+              className="landing-btn landing-btn-subtle md:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg text-ink-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
             >
               {mobileOpen ? (
                 <X className="w-5 h-5" aria-hidden="true" />
@@ -166,14 +166,14 @@ export default function LandingHeader({
               <a
                 href="/#how"
                 onClick={() => setMobileOpen(false)}
-                className="block px-3 py-2.5 rounded-xl text-sm font-medium text-ink-2 hover:text-ink-1 hover:bg-surface-2"
+                className="landing-btn landing-btn-subtle block px-3 py-2.5 rounded-xl text-sm font-medium text-ink-2"
               >
                 {t('landing.nav_how')}
               </a>
               <a
                 href="/#bangla"
                 onClick={() => setMobileOpen(false)}
-                className="block px-3 py-2.5 rounded-xl text-sm font-medium text-ink-2 hover:text-ink-1 hover:bg-surface-2"
+                className="landing-btn landing-btn-subtle block px-3 py-2.5 rounded-xl text-sm font-medium text-ink-2"
               >
                 <span lang="bn" className="font-bengali leading-relaxed">
                   বাংলা
@@ -183,14 +183,14 @@ export default function LandingHeader({
               <a
                 href="/#pricing"
                 onClick={() => setMobileOpen(false)}
-                className="block px-3 py-2.5 rounded-xl text-sm font-medium text-ink-2 hover:text-ink-1 hover:bg-surface-2"
+                className="landing-btn landing-btn-subtle block px-3 py-2.5 rounded-xl text-sm font-medium text-ink-2"
               >
                 {t('landing.nav_pricing')}
               </a>
               <Link
                 href="/help"
                 onClick={() => setMobileOpen(false)}
-                className="block px-3 py-2.5 rounded-xl text-sm font-medium text-ink-2 hover:text-ink-1 hover:bg-surface-2"
+                className="landing-btn landing-btn-subtle block px-3 py-2.5 rounded-xl text-sm font-medium text-ink-2"
               >
                 {t('landing.footer_link_help')}
               </Link>
@@ -199,7 +199,7 @@ export default function LandingHeader({
                   <Link
                     href={dashboardHref}
                     onClick={() => setMobileOpen(false)}
-                    className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-semibold text-brand bg-brand-soft"
+                    className="landing-btn flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-semibold text-brand bg-brand-soft"
                   >
                     <PrimaryIcon className="w-4 h-4 shrink-0" aria-hidden="true" />
                     <span>{primaryLabel}</span>
@@ -208,7 +208,7 @@ export default function LandingHeader({
                   <Link
                     href="/login"
                     onClick={() => setMobileOpen(false)}
-                    className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-semibold text-ink-1 hover:bg-surface-2"
+                    className="landing-btn landing-btn-subtle flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-semibold text-ink-1"
                   >
                     <LogIn className="w-4 h-4 text-brand shrink-0" aria-hidden="true" />
                     <span>{t('landing.nav_sign_in_demo')}</span>

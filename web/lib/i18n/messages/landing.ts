@@ -56,6 +56,7 @@ const en = {
   'landing.film_aria': 'ExportOps product film',
 
   // How it works (3 steps)
+  'landing.how_eyebrow': 'How it works',
   'landing.how_h2_main': 'AI reads. Rules judge.',
   'landing.how_h2_muted': 'You decide.',
   'landing.how_step1_title': 'Upload the shipment set',
@@ -64,10 +65,32 @@ const en = {
   'landing.how_step2_body': 'Values highlighted on the page. You check and confirm in one screen.',
   'landing.how_step3_title': '28 rules flag mismatches',
   'landing.how_step3_body': 'Same input, same answer — every time. LC, UD and bond balances update.',
+  'landing.how_visual_stage1': 'Upload queue',
+  'landing.how_visual_stage2': 'Review Studio',
+  'landing.how_visual_stage3': 'Rule engine · R01–R28',
+  'landing.how_drop_zone_label': '5 shipment files ready',
+  'landing.how_doc_invoice': 'Invoice',
+  'landing.how_doc_packing_list': 'Packing List',
+  'landing.how_doc_lc': 'LC',
+  'landing.how_doc_bl': 'B/L',
+  'landing.how_doc_ud': 'UD',
+  'landing.how_draft_badge': 'DRAFT',
+  'landing.how_field_lc_no': 'LC number',
+  'landing.how_field_qty': 'Total quantity',
+  'landing.how_draft_note': 'Values stay draft until you confirm.',
+  'landing.how_rule_r01': 'Invoice currency matches LC',
+  'landing.how_rule_r07': 'Seller matches LC beneficiary',
+  'landing.how_rule_pass': 'Pass',
+  'landing.how_rule_flagged': 'Flagged',
+  'landing.how_rule_resolved': 'Resolved',
+  'landing.how_r13_resolved_detail': 'Invoice 6,000 PCS · Packing List 6,000 PCS',
+  'landing.how_status_flagged': '1 issue flagged',
+  'landing.how_status_resolved': 'All 28 rules pass',
 
   // Bangla showcase
   'landing.bangla_eyebrow_prefix': 'English +',
-  'landing.bangla_h2': 'Reads Bangla exactly as printed.',
+  'landing.bangla_h2_prefix': 'Reads Bangla',
+  'landing.bangla_h2_accent': 'exactly as printed.',
   'landing.bangla_body':
     'Never translated, never transliterated. Seller names, addresses and UD remarks stay word for word — so they match what the bank sees.',
   'landing.bangla_row_exporter': 'Exporter',
@@ -75,7 +98,9 @@ const en = {
   'landing.bangla_row_quantity': 'Quantity',
 
   // Pricing
-  'landing.pricing_h2': 'Start free. Pay when it saves you.',
+  'landing.pricing_eyebrow': 'Pricing',
+  'landing.pricing_h2_prefix': 'Start free.',
+  'landing.pricing_h2_accent': 'Pay when it saves you.',
   'landing.pricing_note_usd': 'Prices in USD, billed monthly.',
   'landing.pricing_note_bdt': 'Prices in BDT, billed monthly.',
   'landing.pricing_currency_aria': 'Pricing currency',
@@ -176,6 +201,7 @@ const bn = {
   'landing.film_aria': 'ExportOps প্রোডাক্ট ফিল্ম',
 
   // How it works (3 steps)
+  'landing.how_eyebrow': 'যেভাবে কাজ করে',
   'landing.how_h2_main': 'AI পড়ে। রুল যাচাই করে।',
   'landing.how_h2_muted': 'সিদ্ধান্ত আপনার।',
   'landing.how_step1_title': 'শিপমেন্ট সেট আপলোড করুন',
@@ -185,10 +211,32 @@ const bn = {
   'landing.how_step3_title': '28টি রুল গরমিল চিহ্নিত করে',
   'landing.how_step3_body':
     'একই ইনপুটে প্রতিবারই একই নির্ভুল ফলাফল। এলসি, UD ও বন্ড ব্যালেন্স আপডেট হয়।',
+  'landing.how_visual_stage1': 'আপলোড কিউ',
+  'landing.how_visual_stage2': 'রিভিউ স্টুডিও',
+  'landing.how_visual_stage3': 'রুল ইঞ্জিন · R01–R28',
+  'landing.how_drop_zone_label': '5টি শিপমেন্ট ফাইল প্রস্তুত',
+  'landing.how_doc_invoice': 'ইনভয়েস',
+  'landing.how_doc_packing_list': 'প্যাকিং লিস্ট',
+  'landing.how_doc_lc': 'এলসি',
+  'landing.how_doc_bl': 'B/L',
+  'landing.how_doc_ud': 'UD',
+  'landing.how_draft_badge': 'খসড়া',
+  'landing.how_field_lc_no': 'এলসি নম্বর',
+  'landing.how_field_qty': 'মোট পরিমাণ',
+  'landing.how_draft_note': 'নিশ্চিত না করা পর্যন্ত মানগুলো খসড়া থাকে।',
+  'landing.how_rule_r01': 'ইনভয়েস ও এলসির মুদ্রা মিলেছে',
+  'landing.how_rule_r07': 'বিক্রেতা ও এলসি বেনিফিশিয়ারি মিলেছে',
+  'landing.how_rule_pass': 'পাস',
+  'landing.how_rule_flagged': 'গরমিল',
+  'landing.how_rule_resolved': 'সমাধান হয়েছে',
+  'landing.how_r13_resolved_detail': 'ইনভয়েস 6,000 PCS · প্যাকিং লিস্ট 6,000 PCS',
+  'landing.how_status_flagged': '1টি গরমিল চিহ্নিত',
+  'landing.how_status_resolved': 'সব 28টি রুল পাস',
 
   // Bangla showcase
   'landing.bangla_eyebrow_prefix': 'ইংরেজি +',
-  'landing.bangla_h2': 'বাংলা যেমন ছাপা আছে তেমনই পড়ে।',
+  'landing.bangla_h2_prefix': 'বাংলা যেমন ছাপা আছে',
+  'landing.bangla_h2_accent': 'তেমনই পড়ে।',
   'landing.bangla_body':
     'কখনই অনুবাদ বা রূপান্তর করা হয় না। বিক্রেতার নাম, ঠিকানা ও UD মন্তব্য হুবহু অক্ষত থাকে — যাতে ব্যাংকের কপির সাথে সম্পূর্ণ মিলে যায়।',
   'landing.bangla_row_exporter': 'রপ্তানিকারক',
@@ -196,7 +244,9 @@ const bn = {
   'landing.bangla_row_quantity': 'পরিমাণ',
 
   // Pricing
-  'landing.pricing_h2': 'ফ্রি শুরু করুন। সাশ্রয় হলে পেমেন্ট করুন।',
+  'landing.pricing_eyebrow': 'প্রাইসিং',
+  'landing.pricing_h2_prefix': 'ফ্রি শুরু করুন।',
+  'landing.pricing_h2_accent': 'সাশ্রয় হলে পেমেন্ট করুন।',
   'landing.pricing_note_usd': 'মূল্য USD-তে, মাসিক বিলিং।',
   'landing.pricing_note_bdt': 'মূল্য BDT-তে, মাসিক বিলিং।',
   'landing.pricing_currency_aria': 'মূল্যের মুদ্রা',

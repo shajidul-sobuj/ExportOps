@@ -38,7 +38,7 @@ export default function LandingFilmSection() {
             className={`font-grotesk font-bold text-[32px] sm:text-[48px] leading-[1.1] tracking-[-1.5px] text-ink-1 ${bn}`}
           >
             {t('landing.film_h2_prefix')}{' '}
-            <span className="font-serif-accent italic font-normal text-[1.12em] text-brand">
+            <span className="font-serif-accent italic font-normal text-[1.12em] tracking-[-0.5px] text-brand">
               {t('landing.film_h2_accent')}
             </span>
           </h2>
