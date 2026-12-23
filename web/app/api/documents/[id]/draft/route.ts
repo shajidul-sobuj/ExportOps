@@ -1,12 +1,27 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
 import { getExtractionSchema } from '@/lib/schemas/extraction';
 import { apiError } from '@/lib/api/response';
 import { readJsonBody } from '@/lib/api/read-json';
 
 const UuidSchema = z.string().uuid();
+
+async function cancelQueuedJobsForDocument(companyId: string, documentId: string): Promise<void> {
+  try {
+    const admin = createAdminClient();
+    await admin
+      .from('processing_jobs')
+      .update({ status: 'failed', last_error: 'superseded_by_review' })
+      .eq('company_id', companyId)
+      .eq('document_id', documentId)
+      .eq('status', 'queued');
+  } catch {
+    // Non-fatal if service role is unconfigured (e.g. demo mode / unit tests).
+  }
+}
 
 export async function POST(
   request: NextRequest,
@@ -88,6 +103,10 @@ export async function POST(
     if (insErr) {
       return apiError(500, 'draft_save_failed', 'Could not save manual draft.');
     }
+  }
+
+  if (!auth.ctx.isDemoMode) {
+    await cancelQueuedJobsForDocument(activeCompany.id, documentId);
   }
 
   await writeAuditLog({

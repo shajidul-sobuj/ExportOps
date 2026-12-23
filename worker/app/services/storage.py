@@ -8,6 +8,12 @@ from typing import Any, Protocol
 from app.config import Settings
 from app.services.usage import first_day_of_month
 
+WORKER_MUTABLE_DOC_STATUSES: tuple[str, ...] = ("queued", "processing", "failed")
+
+
+class LeaseLostError(RuntimeError):
+    """Raised when a worker attempts to write after losing its DB job lease."""
+
 
 class WorkerRepository(Protocol):
     """Persistence contract for document extraction jobs (mockable in pytest)."""
@@ -17,7 +23,7 @@ class WorkerRepository(Protocol):
     def get_monthly_docs_processed(self, company_id: str, month_iso: str) -> int: ...
     def get_daily_docs_processed(self, company_id: str) -> int: ...
     def get_latest_ocr_pages(self, document_id: str) -> list[dict[str, Any]] | None: ...
-    def update_document(self, document_id: str, fields: dict[str, Any]) -> None: ...
+    def update_document(self, document_id: str, fields: dict[str, Any]) -> Any: ...
     def download_storage_object(self, storage_path: str) -> bytes: ...
     def upload_page_image(self, storage_path: str, jpeg_bytes: bytes) -> None: ...
     def save_extraction(self, record: dict[str, Any]) -> str: ...
@@ -35,6 +41,7 @@ class WorkerRepository(Protocol):
 class JobQueueRepository(Protocol):
     """Persistence contract for the durable DB-leased processing_jobs queue."""
 
+    def get_document(self, document_id: str) -> dict[str, Any] | None: ...
     def enqueue_processing_job(
         self, document_id: str, company_id: str, max_attempts: int = 3
     ) -> dict[str, Any]: ...
@@ -42,18 +49,21 @@ class JobQueueRepository(Protocol):
         self, worker_id: str, lease_seconds: int
     ) -> dict[str, Any] | None: ...
     def extend_job_lease(
-        self, job_id: str, worker_id: str, lease_seconds: int
+        self, job_id: str, worker_id: str, lease_seconds: int, attempts: int
     ) -> bool: ...
-    def complete_processing_job(self, job_id: str, worker_id: str) -> None: ...
+    def complete_processing_job(
+        self, job_id: str, worker_id: str, attempts: int
+    ) -> bool: ...
     def fail_processing_job(
         self,
         job_id: str,
         worker_id: str,
         status: str,
         last_error: str,
+        attempts: int,
         run_after_iso: str | None = None,
-    ) -> None: ...
-    def update_document(self, document_id: str, fields: dict[str, Any]) -> None: ...
+    ) -> bool: ...
+    def update_document(self, document_id: str, fields: dict[str, Any]) -> Any: ...
 
 
 def _is_unique_violation(exc: Exception) -> bool:
@@ -133,8 +143,12 @@ class SupabaseWorkerRepository:
                 return pages
         return None
 
-    def update_document(self, document_id: str, fields: dict[str, Any]) -> None:
-        self.client.table("documents").update(fields).eq("id", document_id).execute()
+    def update_document(self, document_id: str, fields: dict[str, Any]) -> bool:
+        query = self.client.table("documents").update(fields).eq("id", document_id)
+        if "status" in fields:
+            query = query.in_("status", list(WORKER_MUTABLE_DOC_STATUSES))
+        res = query.execute()
+        return bool(res and res.data)
 
     def download_storage_object(self, storage_path: str) -> bytes:
         data = self.client.storage.from_("documents").download(storage_path)
@@ -267,7 +281,7 @@ class SupabaseWorkerRepository:
         return None
 
     def extend_job_lease(
-        self, job_id: str, worker_id: str, lease_seconds: int
+        self, job_id: str, worker_id: str, lease_seconds: int, attempts: int
     ) -> bool:
         new_expiry = (
             datetime.now(timezone.utc) + timedelta(seconds=max(1, int(lease_seconds)))
@@ -276,14 +290,17 @@ class SupabaseWorkerRepository:
             self.client.table("processing_jobs")
             .update({"lease_expires_at": new_expiry})
             .eq("id", job_id)
-            .eq("status", "running")
             .eq("leased_by", worker_id)
+            .eq("status", "running")
+            .eq("attempts", attempts)
             .execute()
         )
         return bool(res and res.data)
 
-    def complete_processing_job(self, job_id: str, worker_id: str) -> None:
-        (
+    def complete_processing_job(
+        self, job_id: str, worker_id: str, attempts: int
+    ) -> bool:
+        res = (
             self.client.table("processing_jobs")
             .update(
                 {
@@ -295,8 +312,11 @@ class SupabaseWorkerRepository:
             )
             .eq("id", job_id)
             .eq("leased_by", worker_id)
+            .eq("status", "running")
+            .eq("attempts", attempts)
             .execute()
         )
+        return bool(res and res.data)
 
     def fail_processing_job(
         self,
@@ -304,8 +324,9 @@ class SupabaseWorkerRepository:
         worker_id: str,
         status: str,
         last_error: str,
+        attempts: int,
         run_after_iso: str | None = None,
-    ) -> None:
+    ) -> bool:
         fields: dict[str, Any] = {
             "status": status,
             "leased_by": None,
@@ -314,13 +335,16 @@ class SupabaseWorkerRepository:
         }
         if run_after_iso is not None:
             fields["run_after"] = run_after_iso
-        (
+        res = (
             self.client.table("processing_jobs")
             .update(fields)
             .eq("id", job_id)
             .eq("leased_by", worker_id)
+            .eq("status", "running")
+            .eq("attempts", attempts)
             .execute()
         )
+        return bool(res and res.data)
 
 
 def current_month_iso() -> str:

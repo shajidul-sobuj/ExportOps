@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
 import {
   diffChangedFields,
@@ -35,6 +36,20 @@ function toIsoDateOrNull(v: string | null | undefined): string | null {
 function clampTolerance(v: number | null | undefined): number {
   if (typeof v !== 'number' || !Number.isFinite(v)) return 0;
   return Math.min(100, Math.max(0, Math.round(v * 100) / 100));
+}
+
+async function cancelQueuedJobsForDocument(companyId: string, documentId: string): Promise<void> {
+  try {
+    const admin = createAdminClient();
+    await admin
+      .from('processing_jobs')
+      .update({ status: 'failed', last_error: 'superseded_by_review' })
+      .eq('company_id', companyId)
+      .eq('document_id', documentId)
+      .eq('status', 'queued');
+  } catch {
+    // Non-fatal if service role is unconfigured (e.g. demo mode / unit tests).
+  }
 }
 
 export async function POST(
@@ -148,6 +163,10 @@ export async function POST(
 
   if (docUpdErr || !updatedDoc) {
     return apiError(500, 'confirm_failed', 'Could not mark document confirmed.');
+  }
+
+  if (!auth.ctx.isDemoMode) {
+    await cancelQueuedJobsForDocument(activeCompany.id, documentId);
   }
 
   const changedFields = diffChangedFields(rawJson, reviewedData);

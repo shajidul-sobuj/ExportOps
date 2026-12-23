@@ -9,6 +9,7 @@ import {
 
 const mocks = vi.hoisted(() => ({
   createClient: vi.fn(),
+  createAdminClient: vi.fn(),
   requireCompanyAuth: vi.fn(),
   writeAuditLog: vi.fn(),
   triggerWorkerValidateShipment: vi.fn(),
@@ -16,6 +17,10 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@/lib/supabase/server', () => ({
   createClient: mocks.createClient,
+}));
+
+vi.mock('@/lib/supabase/admin', () => ({
+  createAdminClient: mocks.createAdminClient,
 }));
 
 vi.mock('@/lib/auth/tenancy', () => ({
@@ -324,5 +329,112 @@ describe('Day 3 Review & Confirm API routes', () => {
       params: Promise.resolve({ id: DOC_ID }),
     });
     expect(delRes.status).toBe(200);
+  });
+
+  it('POST /api/documents/[id]/confirm and /draft cancel queued processing_jobs via admin client', async () => {
+    const jobEqStatus = vi.fn().mockResolvedValue({ error: null });
+    const jobEqDoc = vi.fn().mockReturnValue({ eq: jobEqStatus });
+    const jobEqCompany = vi.fn().mockReturnValue({ eq: jobEqDoc });
+    const jobUpdate = vi.fn().mockReturnValue({ eq: jobEqCompany });
+
+    mocks.createAdminClient.mockReturnValue({
+      from: vi.fn((table: string) => {
+        if (table === 'processing_jobs') {
+          return { update: jobUpdate };
+        }
+        return {};
+      }),
+    });
+
+    const reviewedPl = { ...emptyExtractionFor('packing_list'), total_quantity: 500 };
+
+    mocks.createClient.mockResolvedValue({
+      from: vi.fn((table: string) => {
+        if (table === 'documents') {
+          return {
+            select: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                eq: vi.fn().mockReturnValue({
+                  maybeSingle: vi.fn().mockResolvedValue({
+                    data: {
+                      id: DOC_ID,
+                      company_id: COMPANY.id,
+                      shipment_id: null,
+                      doc_type: 'packing_list',
+                      status: 'needs_review',
+                    },
+                    error: null,
+                  }),
+                }),
+              }),
+            }),
+            update: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                eq: vi.fn().mockReturnValue({
+                  select: vi.fn().mockReturnValue({
+                    single: vi.fn().mockResolvedValue({
+                      data: { id: DOC_ID, status: 'confirmed' },
+                      error: null,
+                    }),
+                  }),
+                }),
+              }),
+            }),
+          };
+        }
+        if (table === 'extractions') {
+          return {
+            select: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                eq: vi.fn().mockReturnValue({
+                  eq: vi.fn().mockReturnValue({
+                    maybeSingle: vi.fn().mockResolvedValue({
+                      data: { id: 'ext-1', raw_json: reviewedPl },
+                      error: null,
+                    }),
+                  }),
+                }),
+              }),
+            }),
+            update: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                eq: vi.fn().mockResolvedValue({ error: null }),
+              }),
+            }),
+          };
+        }
+        return { insert: vi.fn().mockResolvedValue({ error: null }) };
+      }),
+    });
+
+    const confirmRes = await confirmPost(
+      makeReq(`http://localhost/api/documents/${DOC_ID}/confirm`, 'POST', {
+        reviewed_json: reviewedPl,
+      }),
+      { params: Promise.resolve({ id: DOC_ID }) }
+    );
+    expect(confirmRes.status).toBe(200);
+
+    const draftRes = await draftPost(
+      makeReq(`http://localhost/api/documents/${DOC_ID}/draft`, 'POST', {
+        reviewed_json: reviewedPl,
+      }),
+      { params: Promise.resolve({ id: DOC_ID }) }
+    );
+    expect(draftRes.status).toBe(200);
+
+    expect(mocks.createAdminClient).toHaveBeenCalledTimes(2);
+    expect(jobUpdate).toHaveBeenCalledTimes(2);
+    expect(jobUpdate).toHaveBeenNthCalledWith(1, {
+      status: 'failed',
+      last_error: 'superseded_by_review',
+    });
+    expect(jobUpdate).toHaveBeenNthCalledWith(2, {
+      status: 'failed',
+      last_error: 'superseded_by_review',
+    });
+    expect(jobEqCompany).toHaveBeenCalledWith('company_id', COMPANY.id);
+    expect(jobEqDoc).toHaveBeenCalledWith('document_id', DOC_ID);
+    expect(jobEqStatus).toHaveBeenCalledWith('status', 'queued');
   });
 });

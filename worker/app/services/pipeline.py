@@ -15,7 +15,7 @@ from app.services.ocr import run_ocr
 from app.services.postprocess import postprocess_extraction
 from app.services.render import DocumentValidationError, RenderedPage, render_document_pages
 from app.services.schemas import SUPPORTED_DOC_TYPES, get_schema
-from app.services.storage import WorkerRepository, current_month_iso
+from app.services.storage import LeaseLostError, WorkerRepository, current_month_iso
 from app.services.usage import check_document_quota
 
 logger = logging.getLogger("exportops.worker.pipeline")
@@ -93,6 +93,9 @@ def process_document_job(
             doc.get("company_id"),
         )
         return ProcessOutcome(status="rejected", error_message="company_mismatch")
+
+    if str(doc.get("status") or "") == "confirmed":
+        return ProcessOutcome(status="confirmed")
 
     doc_type = str(doc.get("doc_type") or "")
 
@@ -245,6 +248,9 @@ def process_document_job(
             gem_result.cost_usd,
         )
         return ProcessOutcome(status="needs_review", extraction_id=extraction_id)
+
+    except LeaseLostError:
+        raise
 
     except DocumentValidationError as exc:
         msg = str(exc)

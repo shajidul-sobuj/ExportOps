@@ -16,7 +16,7 @@ from app.main import create_app
 from app.routers import health as health_router
 from app.services.pipeline import ProcessOutcome
 from app.services.queue import DocumentQueueWorker, backoff_seconds
-from app.services.storage import SupabaseWorkerRepository
+from app.services.storage import WORKER_MUTABLE_DOC_STATUSES, SupabaseWorkerRepository
 
 
 def _make_settings(**overrides: Any) -> Settings:
@@ -51,8 +51,13 @@ class FakeQueueRepo:
 
     jobs: list[dict[str, Any]] = field(default_factory=list)
     documents: dict[str, dict[str, Any]] = field(default_factory=dict)
+    extractions: list[dict[str, Any]] = field(default_factory=list)
     now: datetime = field(default_factory=lambda: datetime(2026, 12, 23, 12, 0, 0, tzinfo=timezone.utc))
-    lease_extensions: list[tuple[str, str, int]] = field(default_factory=list)
+    lease_extensions: list[tuple[str, str, int, int]] = field(default_factory=list)
+
+    def get_document(self, document_id: str) -> dict[str, Any] | None:
+        doc = self.documents.get(document_id)
+        return dict(doc) if doc is not None else None
 
     def enqueue_processing_job(
         self, document_id: str, company_id: str, max_attempts: int = 3
@@ -93,21 +98,35 @@ class FakeQueueRepo:
                 return dict(job)
         return None
 
-    def extend_job_lease(self, job_id: str, worker_id: str, lease_seconds: int) -> bool:
+    def extend_job_lease(
+        self, job_id: str, worker_id: str, lease_seconds: int, attempts: int
+    ) -> bool:
         for job in self.jobs:
-            if job["id"] == job_id and job["status"] == "running" and job["leased_by"] == worker_id:
+            if (
+                job["id"] == job_id
+                and job["status"] == "running"
+                and job["leased_by"] == worker_id
+                and job["attempts"] == attempts
+            ):
                 job["lease_expires_at"] = (self.now + timedelta(seconds=lease_seconds)).isoformat()
-                self.lease_extensions.append((job_id, worker_id, lease_seconds))
+                self.lease_extensions.append((job_id, worker_id, lease_seconds, attempts))
                 return True
         return False
 
-    def complete_processing_job(self, job_id: str, worker_id: str) -> None:
+    def complete_processing_job(self, job_id: str, worker_id: str, attempts: int) -> bool:
         for job in self.jobs:
-            if job["id"] == job_id and job["leased_by"] == worker_id:
+            if (
+                job["id"] == job_id
+                and job["status"] == "running"
+                and job["leased_by"] == worker_id
+                and job["attempts"] == attempts
+            ):
                 job["status"] = "succeeded"
                 job["leased_by"] = None
                 job["lease_expires_at"] = None
                 job["last_error"] = None
+                return True
+        return False
 
     def fail_processing_job(
         self,
@@ -115,19 +134,35 @@ class FakeQueueRepo:
         worker_id: str,
         status: str,
         last_error: str,
+        attempts: int,
         run_after_iso: str | None = None,
-    ) -> None:
+    ) -> bool:
         for job in self.jobs:
-            if job["id"] == job_id and job["leased_by"] == worker_id:
+            if (
+                job["id"] == job_id
+                and job["status"] == "running"
+                and job["leased_by"] == worker_id
+                and job["attempts"] == attempts
+            ):
                 job["status"] = status
                 job["leased_by"] = None
                 job["lease_expires_at"] = None
                 job["last_error"] = last_error
                 if run_after_iso is not None:
                     job["run_after"] = run_after_iso
+                return True
+        return False
 
-    def update_document(self, document_id: str, fields: dict[str, Any]) -> None:
-        self.documents.setdefault(document_id, {"id": document_id}).update(fields)
+    def update_document(self, document_id: str, fields: dict[str, Any]) -> bool:
+        doc = self.documents.setdefault(document_id, {"id": document_id, "status": "queued"})
+        if "status" in fields and doc.get("status") not in WORKER_MUTABLE_DOC_STATUSES:
+            return False
+        doc.update(fields)
+        return True
+
+    def save_extraction(self, record: dict[str, Any]) -> str:
+        self.extractions.append(dict(record))
+        return f"ext-{len(self.extractions)}"
 
 
 def test_backoff_seconds_formula() -> None:
@@ -194,7 +229,8 @@ def test_exponential_backoff_and_dead_letter_on_exceptions() -> None:
     job = repo.jobs[0]
     assert job["status"] == "queued"
     assert job["attempts"] == 1
-    assert "transient network failure" in str(job["last_error"])
+    assert job["last_error"] == "extraction_failed: RuntimeError"
+    assert "transient network failure" not in str(job["last_error"])
     assert datetime.fromisoformat(job["run_after"]) == repo.now + timedelta(seconds=60)
     assert repo.documents["doc-1"]["status"] == "queued"
 
@@ -269,7 +305,7 @@ def test_expired_lease_reclaimed_and_heartbeat_extends_lease() -> None:
     assert asyncio.run(worker.process_one()) is True
 
     assert len(repo.lease_extensions) >= 1
-    assert repo.lease_extensions[0] == ("job-stale", "live-worker", 120)
+    assert repo.lease_extensions[0] == ("job-stale", "live-worker", 120, 2)
     assert repo.jobs[0]["status"] == "succeeded"
     assert repo.jobs[0]["attempts"] == 2
 
@@ -411,3 +447,283 @@ def test_supabase_repo_enqueue_handles_23505_and_claim_rpc() -> None:
     assert fake_client.rpc_calls == [
         ("claim_processing_job", {"p_worker": "worker-a", "p_lease_seconds": 180})
     ]
+
+
+def test_no_raw_exception_or_outcome_detail_leaked_to_tenants_or_logs(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level("WARNING", logger="exportops.worker.queue")
+    repo = FakeQueueRepo(
+        documents={
+            "doc-exc": {"id": "doc-exc", "status": "queued", "error_message": None},
+            "doc-retry": {"id": "doc-retry", "status": "queued", "error_message": None},
+            "doc-term": {"id": "doc-term", "status": "queued", "error_message": None},
+        }
+    )
+    repo.enqueue_processing_job("doc-exc", "comp-1", max_attempts=1)
+    repo.enqueue_processing_job("doc-retry", "comp-1", max_attempts=1)
+    repo.enqueue_processing_job("doc-term", "comp-1", max_attempts=3)
+    settings = _make_settings()
+
+    def runner(doc_id: str, _comp: str, _s: Settings, _r: Any) -> ProcessOutcome:
+        if doc_id == "doc-exc":
+            raise RuntimeError("postgres://admin:supersecret_pw@10.0.0.5/db")
+        if doc_id == "doc-retry":
+            return ProcessOutcome(
+                status="failed",
+                error_message="extraction_failed: KeyError('secret_token_xyz')",
+            )
+        return ProcessOutcome(
+            status="failed",
+            error_message="unsupported_mime: application/x-internal-secret",
+        )
+
+    worker = DocumentQueueWorker(settings=settings, repo=repo, runner=runner, clock=lambda: repo.now)
+    assert asyncio.run(worker.process_one()) is True
+    assert asyncio.run(worker.process_one()) is True
+    assert asyncio.run(worker.process_one()) is True
+
+    # 1) Unhandled exception uses _safe_error_summary(exc) with zero raw message text
+    assert repo.jobs[0]["status"] == "dead"
+    assert repo.jobs[0]["last_error"] == "extraction_failed: RuntimeError"
+    assert repo.documents["doc-exc"]["error_message"] == "extraction_failed: RuntimeError"
+    assert "supersecret_pw" not in str(repo.jobs[0]["last_error"])
+    assert "supersecret_pw" not in str(repo.documents["doc-exc"]["error_message"])
+
+    # 2) Retryable outcome strips detail after ':'
+    assert repo.jobs[1]["status"] == "dead"
+    assert repo.jobs[1]["last_error"] == "extraction_failed"
+    assert repo.documents["doc-retry"]["error_message"] == "extraction_failed"
+
+    # 3) Terminal outcome strips detail after ':'
+    assert repo.jobs[2]["status"] == "failed"
+    assert repo.jobs[2]["last_error"] == "unsupported_mime"
+
+    # 4) Logs never contain raw exception / detail strings
+    combined_logs = "\n".join(rec.getMessage() for rec in caplog.records)
+    assert "supersecret_pw" not in combined_logs
+    assert "secret_token_xyz" not in combined_logs
+    assert "internal-secret" not in combined_logs
+
+
+def test_supabase_repo_lease_fencing_and_conditional_doc_updates() -> None:
+    class _FakeResp:
+        def __init__(self, data: Any) -> None:
+            self.data = data
+
+    class _QuerySpy:
+        def __init__(self, table: str, return_data: Any) -> None:
+            self.table = table
+            self.return_data = return_data
+            self.payload: dict[str, Any] | None = None
+            self.eqs: list[tuple[str, Any]] = []
+            self.ins: list[tuple[str, Any]] = []
+
+        def update(self, payload: dict[str, Any]) -> _QuerySpy:
+            self.payload = payload
+            return self
+
+        def eq(self, col: str, val: Any) -> _QuerySpy:
+            self.eqs.append((col, val))
+            return self
+
+        def in_(self, col: str, vals: Any) -> _QuerySpy:
+            self.ins.append((col, vals))
+            return self
+
+        def execute(self) -> _FakeResp:
+            return _FakeResp(self.return_data)
+
+    class _ClientSpy:
+        def __init__(self) -> None:
+            self.queries: list[_QuerySpy] = []
+            self.next_data: Any = [{"id": "row-1"}]
+
+        def table(self, name: str) -> _QuerySpy:
+            q = _QuerySpy(name, self.next_data)
+            self.queries.append(q)
+            return q
+
+    repo = SupabaseWorkerRepository.__new__(SupabaseWorkerRepository)
+    client = _ClientSpy()
+    repo.client = client
+
+    assert repo.extend_job_lease("j1", "w1", 120, attempts=2) is True
+    assert client.queries[-1].eqs == [
+        ("id", "j1"),
+        ("leased_by", "w1"),
+        ("status", "running"),
+        ("attempts", 2),
+    ]
+
+    assert repo.complete_processing_job("j1", "w1", attempts=2) is True
+    assert client.queries[-1].eqs == [
+        ("id", "j1"),
+        ("leased_by", "w1"),
+        ("status", "running"),
+        ("attempts", 2),
+    ]
+
+    client.next_data = []
+    assert repo.fail_processing_job("j1", "w1", "dead", "extraction_failed", attempts=2) is False
+    assert client.queries[-1].eqs == [
+        ("id", "j1"),
+        ("leased_by", "w1"),
+        ("status", "running"),
+        ("attempts", 2),
+    ]
+
+    # Document status updates are conditional on ('queued','processing','failed')
+    client.next_data = [{"id": "doc-1"}]
+    assert repo.update_document("doc-1", {"status": "failed", "error_message": "err"}) is True
+    assert client.queries[-1].eqs == [("id", "doc-1")]
+    assert client.queries[-1].ins == [("status", ["queued", "processing", "failed"])]
+
+    # Non-status metadata updates do not add a status filter
+    assert repo.update_document("doc-1", {"page_count": 3}) is True
+    assert client.queries[-1].ins == []
+
+
+def test_lost_lease_skips_document_updates() -> None:
+    repo = FakeQueueRepo(
+        documents={"doc-1": {"id": "doc-1", "status": "processing", "error_message": None}}
+    )
+    repo.enqueue_processing_job("doc-1", "comp-1", max_attempts=1)
+    settings = _make_settings(worker_id="worker-1")
+
+    def stolen_lease_runner(doc_id: str, _comp: str, _s: Settings, _r: Any) -> ProcessOutcome:
+        # Simulate another worker reclaiming the expired lease mid-flight
+        repo.jobs[0]["leased_by"] = "worker-2"
+        repo.jobs[0]["attempts"] = 2
+        raise RuntimeError("slow failure after lease expired")
+
+    worker = DocumentQueueWorker(
+        settings=settings,
+        repo=repo,
+        runner=stolen_lease_runner,
+        clock=lambda: repo.now,
+    )
+    claimed = repo.claim_processing_job("worker-1", 300)
+    assert claimed is not None
+    result = asyncio.run(worker.execute_claimed_job(claimed))
+
+    assert result == "lease_lost"
+    # Job still owned by worker-2, and document was NOT clobbered to 'failed'
+    assert repo.jobs[0]["leased_by"] == "worker-2"
+    assert repo.jobs[0]["status"] == "running"
+    assert repo.documents["doc-1"]["status"] == "processing"
+    assert repo.documents["doc-1"]["error_message"] is None
+
+
+def test_heartbeat_lease_loss_cancels_runner_and_stops_writes() -> None:
+    repo = FakeQueueRepo(
+        documents={"doc-1": {"id": "doc-1", "status": "processing", "error_message": None}}
+    )
+    repo.enqueue_processing_job("doc-1", "comp-1", max_attempts=3)
+    settings = _make_settings(worker_id="worker-1")
+    claimed = repo.claim_processing_job("worker-1", 300)
+    assert claimed is not None
+
+    # Another worker takes over the lease before worker-1's first heartbeat fires
+    repo.jobs[0]["leased_by"] = "worker-2"
+    repo.jobs[0]["attempts"] = 2
+
+    write_blocked = False
+    thread_done = asyncio.Event()
+
+    def slow_writing_runner(doc_id: str, comp_id: str, _s: Settings, fenced_repo: Any) -> ProcessOutcome:
+        nonlocal write_blocked
+        time.sleep(0.08)
+        try:
+            fenced_repo.save_extraction({"document_id": doc_id, "company_id": comp_id})
+            fenced_repo.update_document(doc_id, {"status": "needs_review"})
+        except Exception:
+            write_blocked = True
+            raise
+        return ProcessOutcome(status="needs_review", extraction_id="ext-stale")
+
+    async def _run() -> str:
+        worker = DocumentQueueWorker(
+            settings=settings,
+            repo=repo,
+            runner=slow_writing_runner,
+            clock=lambda: repo.now,
+            heartbeat_interval_seconds=0.015,
+        )
+        res = await worker.execute_claimed_job(claimed)
+        # Wait long enough for background thread to attempt its write and hit the fence
+        await asyncio.sleep(0.12)
+        thread_done.set()
+        return res
+
+    result = asyncio.run(_run())
+    assert result == "lease_lost"
+    assert write_blocked is True
+    assert repo.extractions == []
+    assert repo.documents["doc-1"]["status"] == "processing"
+    assert repo.jobs[0]["leased_by"] == "worker-2"
+    assert repo.jobs[0]["status"] == "running"
+
+
+def test_confirmed_document_is_noop_before_run_and_before_requeue_or_dead() -> None:
+    # 1) Already confirmed before job starts -> runner never runs, job succeeds, doc untouched
+    repo1 = FakeQueueRepo(
+        documents={"doc-1": {"id": "doc-1", "status": "confirmed", "error_message": None}}
+    )
+    repo1.enqueue_processing_job("doc-1", "comp-1", max_attempts=3)
+    runner_called = False
+
+    def spy_runner(doc_id: str, _c: str, _s: Settings, _r: Any) -> ProcessOutcome:
+        nonlocal runner_called
+        runner_called = True
+        return ProcessOutcome(status="needs_review")
+
+    worker1 = DocumentQueueWorker(
+        settings=_make_settings(), repo=repo1, runner=spy_runner, clock=lambda: repo1.now
+    )
+    assert asyncio.run(worker1.process_one()) is True
+    assert runner_called is False
+    assert repo1.jobs[0]["status"] == "succeeded"
+    assert repo1.documents["doc-1"]["status"] == "confirmed"
+
+    # 2) Confirmed mid-run before retryable requeue -> job succeeds (no-op), doc untouched
+    repo2 = FakeQueueRepo(
+        documents={"doc-2": {"id": "doc-2", "status": "queued", "error_message": None}}
+    )
+    repo2.enqueue_processing_job("doc-2", "comp-1", max_attempts=3)
+
+    def confirm_then_fail_runner(doc_id: str, _c: str, _s: Settings, _r: Any) -> ProcessOutcome:
+        repo2.documents[doc_id]["status"] = "confirmed"
+        raise RuntimeError("transient error after human confirmed")
+
+    worker2 = DocumentQueueWorker(
+        settings=_make_settings(),
+        repo=repo2,
+        runner=confirm_then_fail_runner,
+        clock=lambda: repo2.now,
+    )
+    assert asyncio.run(worker2.process_one()) is True
+    assert repo2.jobs[0]["status"] == "succeeded"
+    assert repo2.documents["doc-2"]["status"] == "confirmed"
+    assert repo2.documents["doc-2"]["error_message"] is None
+
+    # 3) Confirmed mid-run on final attempt (would have dead-lettered) -> job succeeds, doc untouched
+    repo3 = FakeQueueRepo(
+        documents={"doc-3": {"id": "doc-3", "status": "queued", "error_message": None}}
+    )
+    repo3.enqueue_processing_job("doc-3", "comp-1", max_attempts=1)
+
+    def confirm_then_dead_runner(doc_id: str, _c: str, _s: Settings, _r: Any) -> ProcessOutcome:
+        repo3.documents[doc_id]["status"] = "confirmed"
+        return ProcessOutcome(status="failed", error_message="extraction_failed: timeout")
+
+    worker3 = DocumentQueueWorker(
+        settings=_make_settings(),
+        repo=repo3,
+        runner=confirm_then_dead_runner,
+        clock=lambda: repo3.now,
+    )
+    assert asyncio.run(worker3.process_one()) is True
+    assert repo3.jobs[0]["status"] == "succeeded"
+    assert repo3.documents["doc-3"]["status"] == "confirmed"
+    assert repo3.documents["doc-3"]["error_message"] is None
