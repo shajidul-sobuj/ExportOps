@@ -3,27 +3,32 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, CheckCircle2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { EMAIL_FORMAT_ERROR, isValidEmailAddress } from '@/lib/email/newsletter-validation';
 
 export default function NewsletterUnsubscribeForm({
-  preVerifiedEmail,
+  token,
+  verifiedEmail,
+  tokenInvalid,
 }: {
-  preVerifiedEmail?: string;
+  token?: string;
+  verifiedEmail?: string;
+  tokenInvalid?: boolean;
 }) {
-  const [email, setEmail] = useState(preVerifiedEmail ?? '');
+  const [email, setEmail] = useState(verifiedEmail ?? '');
   const [touched, setTouched] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [status, setStatus] = useState<'idle' | 'sending' | 'done'>(
-    preVerifiedEmail ? 'done' : 'idle',
+  const [error, setError] = useState<string | null>(
+    tokenInvalid ? 'This unsubscribe link is invalid. Enter your email address below instead.' : null,
   );
-  const [doneEmail, setDoneEmail] = useState(preVerifiedEmail ?? '');
+  const [status, setStatus] = useState<'idle' | 'sending' | 'done'>('idle');
+  const [doneEmail, setDoneEmail] = useState('');
   const doneHeadingRef = useRef<HTMLHeadingElement | null>(null);
 
   useEffect(() => {
-    if (status === 'done' && !preVerifiedEmail) {
+    if (status === 'done') {
       doneHeadingRef.current?.focus();
     }
-  }, [status, preVerifiedEmail]);
+  }, [status]);
 
   const handleBlur = () => {
     setTouched(true);
@@ -36,6 +41,40 @@ export default function NewsletterUnsubscribeForm({
     setEmail(next);
     if (touched && error && isValidEmailAddress(next)) {
       setError(null);
+    }
+  };
+
+  const handleTokenSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!token) return;
+
+    setError(null);
+    setStatus('sending');
+    try {
+      const res = await fetch('/api/newsletter/unsubscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        email?: string;
+        error?: { message?: string };
+        message?: string;
+      };
+      if (!res.ok) {
+        setStatus('idle');
+        setError(
+          data.error?.message ||
+            data.message ||
+            'Could not process unsubscribe right now. Please try again.',
+        );
+        return;
+      }
+      setDoneEmail(data.email || verifiedEmail || '');
+      setStatus('done');
+    } catch {
+      setStatus('idle');
+      setError('Could not process unsubscribe right now. Please try again.');
     }
   };
 
@@ -55,10 +94,18 @@ export default function NewsletterUnsubscribeForm({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: email.trim() }),
       });
-      const data = (await res.json().catch(() => ({}))) as { email?: string; error?: string; message?: string };
+      const data = (await res.json().catch(() => ({}))) as {
+        email?: string;
+        error?: { message?: string };
+        message?: string;
+      };
       if (!res.ok) {
         setStatus('idle');
-        setError(data.message || 'Could not process unsubscribe right now. Please try again.');
+        setError(
+          data.error?.message ||
+            data.message ||
+            'Could not process unsubscribe right now. Please try again.',
+        );
         return;
       }
       setDoneEmail(data.email || email.trim());
@@ -100,6 +147,28 @@ export default function NewsletterUnsubscribeForm({
     );
   }
 
+  if (token && verifiedEmail) {
+    return (
+      <form onSubmit={handleTokenSubmit} className="space-y-4">
+        <p className="text-sm text-ink-2 leading-relaxed">
+          Confirm that you want to unsubscribe{' '}
+          <strong className="font-mono text-ink-1">{verifiedEmail}</strong> from monthly ExportOps
+          email updates.
+        </p>
+        <div className="space-y-2">
+          <Button type="submit" variant="primary" size="lg" loading={status === 'sending'}>
+            {status === 'sending' ? 'Unsubscribing…' : 'Confirm unsubscribe'}
+          </Button>
+          {error && (
+            <p role="alert" className="text-xs text-[#B83232] dark:text-rose-300">
+              {error}
+            </p>
+          )}
+        </div>
+      </form>
+    );
+  }
+
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
       <div className="space-y-1.5">
@@ -121,13 +190,9 @@ export default function NewsletterUnsubscribeForm({
             aria-describedby={error ? 'unsubscribe-email-error' : undefined}
             className="flex-1 h-11 px-3.5 rounded-xl bg-surface-2 border border-line-strong text-sm text-ink-1 placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-[#165144]/30 dark:focus:ring-[#41B784]/35 focus:border-[#165144] dark:focus:border-[#41B784]"
           />
-          <button
-            type="submit"
-            disabled={status === 'sending'}
-            className="inline-flex items-center justify-center h-11 px-5 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0B1612] text-sm font-semibold transition-colors disabled:opacity-60"
-          >
+          <Button type="submit" variant="primary" size="lg" loading={status === 'sending'}>
             {status === 'sending' ? 'Sending…' : 'Unsubscribe'}
-          </button>
+          </Button>
         </div>
         {error && (
           <p id="unsubscribe-email-error" role="alert" className="text-xs text-[#B83232] dark:text-rose-300">

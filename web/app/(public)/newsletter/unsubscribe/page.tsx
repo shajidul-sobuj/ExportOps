@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import NewsletterUnsubscribeForm from '@/components/public/NewsletterUnsubscribeForm';
-import { unsubscribeNewsletterSubscriber, verifyNewsletterToken } from '@/lib/email/newsletter';
+import { verifyNewsletterToken } from '@/lib/email/newsletter';
 
 export const metadata: Metadata = {
   title: 'Unsubscribe from email updates',
@@ -15,7 +15,7 @@ export default async function NewsletterUnsubscribePage({
 }) {
   const { token } = await searchParams;
   const verified = token ? verifyNewsletterToken(token, 'unsubscribe') : null;
-  const unsubResult = verified && verified.valid ? await unsubscribeNewsletterSubscriber(verified.email) : null;
+  const validToken = Boolean(token && verified && verified.valid);
 
   return (
     <div className="max-w-xl mx-auto px-4 sm:px-6 py-20">
@@ -28,7 +28,9 @@ export default async function NewsletterUnsubscribePage({
         </div>
 
         <NewsletterUnsubscribeForm
-          preVerifiedEmail={verified && verified.valid && unsubResult?.ok ? verified.email : undefined}
+          token={validToken ? token : undefined}
+          verifiedEmail={verified && verified.valid ? verified.email : undefined}
+          tokenInvalid={Boolean(token && (!verified || !verified.valid))}
         />
       </div>
     </div>

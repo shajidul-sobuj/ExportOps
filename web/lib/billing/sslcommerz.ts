@@ -80,11 +80,55 @@ export async function initiateSslCommerzCheckout(params: {
   }
 }
 
-export async function validateSslCommerzTransaction(valId: string): Promise<{
+export interface SslCommerzValidationResult {
   valid: boolean;
+  status?: string;
   tranId?: string;
-  amount?: number;
-}> {
+  /** Validated decimal amount string as returned by SSLCommerz (compare via amountsEqual2dp). */
+  amount?: string;
+  /** Uppercased 3-letter currency code returned by SSLCommerz. */
+  currency?: string;
+}
+
+/**
+ * Parse a decimal amount (string or finite number) into integer minor units (1/100),
+ * rounded half-up to 2 decimal places without binary floating-point comparison.
+ */
+export function toMinorUnits2dp(value: string | number | null | undefined): bigint | null {
+  if (value === null || value === undefined) return null;
+  let raw: string;
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value)) return null;
+    raw = value.toFixed(6);
+  } else {
+    raw = value.trim();
+  }
+  if (!raw) return null;
+
+  const match = /^([+-]?)(\d+)(?:\.(\d+))?$/.exec(raw);
+  if (!match) return null;
+
+  const sign = match[1] === '-' ? -1n : 1n;
+  const intPart = BigInt(match[2]);
+  const fracPadded = (match[3] ?? '').padEnd(3, '0');
+  let minor = intPart * 100n + BigInt(fracPadded.slice(0, 2));
+  if (Number(fracPadded[2]) >= 5) {
+    minor += 1n;
+  }
+  return sign * minor;
+}
+
+/** Compare two monetary amounts as decimals rounded to 2 decimal places. */
+export function amountsEqual2dp(
+  a: string | number | null | undefined,
+  b: string | number | null | undefined
+): boolean {
+  const minorA = toMinorUnits2dp(a);
+  const minorB = toMinorUnits2dp(b);
+  return minorA !== null && minorB !== null && minorA === minorB;
+}
+
+export async function validateSslCommerzTransaction(valId: string): Promise<SslCommerzValidationResult> {
   const storeId = process.env.SSLCOMMERZ_STORE_ID?.trim();
   const storePass = process.env.SSLCOMMERZ_STORE_PASSWORD?.trim();
   if (!storeId || !storePass || !valId) {
@@ -100,16 +144,28 @@ export async function validateSslCommerzTransaction(valId: string): Promise<{
   try {
     const res = await fetch(url);
     if (!res.ok) return { valid: false };
-    const data = (await res.json()) as { status?: string; tran_id?: string; amount?: string };
-    const status = (data.status ?? '').toUpperCase();
+    const data = (await res.json()) as {
+      status?: string;
+      tran_id?: string;
+      amount?: string | number;
+      currency?: string;
+      currency_type?: string;
+    };
+    const status = (data.status ?? '').trim().toUpperCase();
+    const rawCurrency = (data.currency ?? data.currency_type ?? '').trim().toUpperCase();
+    const rawAmount =
+      data.amount !== undefined && data.amount !== null ? String(data.amount).trim() : undefined;
+
     if (status === 'VALID' || status === 'VALIDATED') {
       return {
         valid: true,
-        tranId: data.tran_id,
-        amount: data.amount ? Number(data.amount) : undefined,
+        status,
+        tranId: data.tran_id ? String(data.tran_id).trim() : undefined,
+        amount: rawAmount || undefined,
+        currency: rawCurrency || undefined,
       };
     }
-    return { valid: false };
+    return { valid: false, status: status || undefined };
   } catch {
     return { valid: false };
   }

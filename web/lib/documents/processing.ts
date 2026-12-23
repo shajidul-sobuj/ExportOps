@@ -50,7 +50,7 @@ const GUIDANCE: Record<FailureKind, FailureGuidance> = {
 
 export function failureGuidance(errorMessage: string | null | undefined): FailureGuidance {
   const m = (errorMessage ?? '').toLowerCase();
-  if (/^(plan_limit|daily_limit|pilot_expired)\b/.test(m)) return GUIDANCE.plan;
+  if (/^(plan_limit|daily_limit|pilot_expired|plan_expired)\b/.test(m)) return GUIDANCE.plan;
   if (m === 'timeout') return GUIDANCE.timeout;
   if (/overloaded|quota|rate limit|resource_exhausted|high demand|\b503\b|\b429\b/.test(m)) return GUIDANCE.busy;
   if (/empty|10 mb|corrupt|unreadable|no pages|decode image|file format|magic-byte|upload_url_failed/.test(m)) {

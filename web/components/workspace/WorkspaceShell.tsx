@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import {
-  AlertTriangle,
   Bell,
   Building2,
   Check,
@@ -45,7 +44,7 @@ import ShortcutsDialog from '@/components/workspace/ShortcutsDialog';
 import { resolveShortcut } from '@/lib/shortcuts';
 import NotificationBell from '@/components/workspace/NotificationBell';
 import { RealtimeProvider } from '@/components/workspace/RealtimeProvider';
-import { Kbd } from '@/components/ui/feedback';
+import { Banner, Kbd } from '@/components/ui/feedback';
 import { Tooltip, TooltipProvider } from '@/components/ui/tooltip';
 import {
   DropdownMenu,
@@ -591,22 +590,39 @@ function WorkspaceShellInner({
         )}
 
         {planNotice && (
-          <div
-            role="status"
-            className="flex flex-wrap items-center justify-between gap-2 border-b border-warn-solid/40 bg-warn-solid/10 px-4 py-2 text-sm text-ink-1 print:hidden sm:px-6"
+          <Banner
+            tone={
+              planNotice.kind === 'plan_expired' || planNotice.kind === 'pilot_ended'
+                ? 'err'
+                : 'warn'
+            }
+            className="rounded-none border-x-0 border-t-0 px-4 py-2 print:hidden sm:px-6"
+            action={
+              role !== 'member' ? (
+                <Link
+                  href="/settings#plan"
+                  className="text-sm font-semibold text-brand underline-offset-4 hover:underline"
+                >
+                  {planNotice.kind === 'plan_expired' || planNotice.kind === 'plan_grace'
+                    ? t('shell.renew_plan')
+                    : t('shell.request_upgrade')}
+                </Link>
+              ) : undefined
+            }
           >
-            <span className="inline-flex items-start gap-2">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warn" aria-hidden="true" />
+            <span className="text-ink-1">
               {planNotice.kind === 'pilot_ended'
                 ? t('shell.plan_pilot_ended')
-                : t('shell.plan_limit_reached', { plan: planNotice.planLabel })}
+                : planNotice.kind === 'plan_expired'
+                  ? t('shell.plan_expired', { plan: planNotice.planLabel })
+                  : planNotice.kind === 'plan_grace'
+                    ? t('shell.plan_grace', {
+                        plan: planNotice.planLabel,
+                        days: String(planNotice.graceDaysRemaining ?? 1),
+                      })
+                    : t('shell.plan_limit_reached', { plan: planNotice.planLabel })}
             </span>
-            {role !== 'member' && (
-              <Link href="/settings#plan" className="font-semibold text-brand underline-offset-4 hover:underline">
-                {t('shell.request_upgrade')}
-              </Link>
-            )}
-          </div>
+          </Banner>
         )}
 
         <main

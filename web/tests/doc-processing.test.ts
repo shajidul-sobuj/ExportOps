@@ -20,6 +20,7 @@ describe('document processing stages', () => {
   it.each([
     ['plan_limit', 'plan', false],
     ['pilot_expired', 'plan', false],
+    ['plan_expired', 'plan', false],
     ['daily_limit', 'plan', false],
     ['timeout', 'timeout', true],
     ['extraction_failed: ServerError (Gemini model temporarily overloaded; retry shortly.)', 'busy', true],

@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
-import { canAddSeat, isPilotExpired } from '@/lib/plans';
+import { canAddSeat, getPlanExpiredError, isPlanExpired } from '@/lib/plans';
 import { sendInviteEmail } from '@/lib/email/resend';
 import { apiError } from '@/lib/api/response';
 import { emitWorkspaceNotification } from '@/lib/alerts/emit';
@@ -20,12 +20,9 @@ export async function POST(request: NextRequest) {
 
   const { user, activeCompany } = auth.ctx;
 
-  if (isPilotExpired(activeCompany.plan, activeCompany.plan_expires_at)) {
-    return apiError(
-      403,
-      'pilot_expired',
-      'Your free pilot has ended. Your data is safe and you can still view and export it. Request an upgrade to keep working.'
-    );
+  if (isPlanExpired(activeCompany)) {
+    const expiredErr = getPlanExpiredError(activeCompany.plan);
+    return apiError(403, expiredErr.code, expiredErr.message);
   }
 
   let body: unknown;

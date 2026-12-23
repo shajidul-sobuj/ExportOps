@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
 import { enforceRateLimit, RATE_LIMIT_MUTATION } from '@/lib/security/rate-limit';
-import { getPlanLimits, isPilotExpired } from '@/lib/plans';
+import { getPlanExpiredError, getPlanLimits, isPlanExpired } from '@/lib/plans';
 import { getMonthlyUsage, incrementShipmentsCreated } from '@/lib/usage';
 import { apiError } from '@/lib/api/response';
 import { SHIPMENT_STATUSES, type ShipmentStatus } from '@/lib/documents/constants';
@@ -83,12 +83,9 @@ export async function POST(request: NextRequest) {
   const limited = await enforceRateLimit(user.id, 'shipments_create', RATE_LIMIT_MUTATION);
   if (limited) return limited;
 
-  if (isPilotExpired(activeCompany.plan, activeCompany.plan_expires_at)) {
-    return apiError(
-      403,
-      'pilot_expired',
-      'Your free pilot has ended. Your data is safe and you can still view and export it. Request an upgrade to keep working.'
-    );
+  if (isPlanExpired(activeCompany)) {
+    const expiredErr = getPlanExpiredError(activeCompany.plan);
+    return apiError(403, expiredErr.code, expiredErr.message);
   }
 
   let body: unknown;

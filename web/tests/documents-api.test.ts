@@ -263,4 +263,34 @@ describe('Day 2 Document upload-url and process API routes', () => {
       expect.objectContaining({ action: 'document.queued', entityId: DOC_ID })
     );
   });
+
+  it('blocks upload-url and process with 403 plan_expired when paid tier is past 7-day grace', async () => {
+    const expiredCompany = {
+      ...COMPANY,
+      plan: 'starter' as const,
+      plan_expires_at: new Date(Date.now() - 8 * 86_400_000).toISOString(),
+    };
+    mocks.requireCompanyAuth.mockResolvedValue({
+      ok: true,
+      ctx: { user: USER, activeCompany: expiredCompany, role: 'member' },
+    });
+
+    const uploadRes = await uploadUrlPost(
+      makeReq('http://localhost/api/documents/upload-url', {
+        shipment_id: SHIPMENT_ID,
+        doc_type: 'invoice',
+        filename: 'inv.pdf',
+        mime_type: 'application/pdf',
+        size_bytes: 1024,
+      })
+    );
+    expect(uploadRes.status).toBe(403);
+    expect((await uploadRes.json()).error.code).toBe('plan_expired');
+
+    const processRes = await processDocPost(makeReq(`http://localhost/api/documents/${DOC_ID}/process`), {
+      params: Promise.resolve({ id: DOC_ID }),
+    });
+    expect(processRes.status).toBe(403);
+    expect((await processRes.json()).error.code).toBe('plan_expired');
+  });
 });

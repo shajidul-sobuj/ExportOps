@@ -31,6 +31,7 @@ function getSigningSecret(): string {
 interface TokenPayload {
   email: string;
   purpose: NewsletterTokenPurpose;
+  iat?: number;
   exp: number | null;
 }
 
@@ -42,6 +43,7 @@ export function createNewsletterToken(
   const payload: TokenPayload = {
     email: normalizeEmail(email),
     purpose,
+    iat: nowMs,
     exp: purpose === 'confirm' ? nowMs + CONFIRM_TTL_MS : null,
   };
   const encoded = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
@@ -56,7 +58,7 @@ export function verifyNewsletterToken(
   token: string,
   expectedPurpose: NewsletterTokenPurpose,
   nowMs: number = Date.now(),
-): { valid: true; email: string } | { valid: false; reason: 'invalid' | 'expired' } {
+): { valid: true; email: string; issuedAt: number | null } | { valid: false; reason: 'invalid' | 'expired' } {
   const parts = token.split('.');
   if (parts.length !== 2) return { valid: false, reason: 'invalid' };
   const [encoded, providedSig] = parts;
@@ -85,7 +87,13 @@ export function verifyNewsletterToken(
     if (typeof parsed.exp === 'number' && parsed.exp < nowMs) {
       return { valid: false, reason: 'expired' };
     }
-    return { valid: true, email: normalizeEmail(parsed.email) };
+    const issuedAt =
+      typeof parsed.iat === 'number' && Number.isFinite(parsed.iat)
+        ? parsed.iat
+        : typeof parsed.exp === 'number' && Number.isFinite(parsed.exp)
+          ? parsed.exp - CONFIRM_TTL_MS
+          : null;
+    return { valid: true, email: normalizeEmail(parsed.email), issuedAt };
   } catch {
     return { valid: false, reason: 'invalid' };
   }
@@ -192,21 +200,38 @@ export async function upsertPendingSubscriber(
     return { ok: true, persisted: false };
   }
   const normalized = normalizeEmail(email);
-  const payload: Record<string, unknown> = {
+  const insertPayload: Record<string, unknown> = {
     email: normalized,
     status: 'pending',
     confirmed_at: null,
     unsubscribed_at: null,
   };
-  if (locale) payload.locale = locale;
+  if (locale) insertPayload.locale = locale;
+
+  const reopenPayload: Record<string, unknown> = {
+    status: 'pending',
+    unsubscribed_at: null,
+  };
+  if (locale) reopenPayload.locale = locale;
 
   try {
-    const { error } = await createAdminClient()
+    const admin = createAdminClient();
+    const { error: insertErr } = await admin
       .from('newsletter_subscribers')
-      .upsert(payload, { onConflict: 'email' });
-    if (error) {
-      return { ok: false, persisted: false, error: error.message };
+      .upsert(insertPayload, { onConflict: 'email', ignoreDuplicates: true });
+    if (insertErr) {
+      return { ok: false, persisted: false, error: insertErr.message };
     }
+
+    const { error: updateErr } = await admin
+      .from('newsletter_subscribers')
+      .update(reopenPayload)
+      .eq('email', normalized)
+      .eq('status', 'unsubscribed');
+    if (updateErr) {
+      return { ok: false, persisted: false, error: updateErr.message };
+    }
+
     return { ok: true, persisted: true };
   } catch (err) {
     return {
@@ -219,25 +244,57 @@ export async function upsertPendingSubscriber(
 
 export async function confirmNewsletterSubscriber(
   email: string,
+  tokenIssuedAtMs?: number | null,
 ): Promise<NewsletterPersistResult> {
   if (!(await canPersistSubscribers())) {
     return { ok: true, persisted: false };
   }
   const normalized = normalizeEmail(email);
   try {
-    const { error } = await createAdminClient()
+    const admin = createAdminClient();
+    const { data: existing, error: readErr } = await admin
       .from('newsletter_subscribers')
-      .upsert(
-        {
-          email: normalized,
-          status: 'confirmed',
-          confirmed_at: new Date().toISOString(),
-          unsubscribed_at: null,
-        },
-        { onConflict: 'email' },
-      );
+      .select('status, unsubscribed_at')
+      .eq('email', normalized)
+      .maybeSingle();
+
+    if (readErr) {
+      return { ok: false, persisted: false, error: readErr.message };
+    }
+    if (!existing) {
+      return { ok: false, persisted: false, error: 'not_found' };
+    }
+
+    if (existing.unsubscribed_at) {
+      const unsubMs = Date.parse(String(existing.unsubscribed_at));
+      if (
+        Number.isFinite(unsubMs) &&
+        (typeof tokenIssuedAtMs !== 'number' || !Number.isFinite(tokenIssuedAtMs) || tokenIssuedAtMs < unsubMs)
+      ) {
+        return { ok: false, persisted: false, error: 'token_revoked' };
+      }
+    }
+
+    if (existing.status !== 'pending') {
+      return { ok: false, persisted: false, error: 'not_pending' };
+    }
+
+    const { data: updated, error } = await admin
+      .from('newsletter_subscribers')
+      .update({
+        status: 'confirmed',
+        confirmed_at: new Date().toISOString(),
+        unsubscribed_at: null,
+      })
+      .eq('email', normalized)
+      .eq('status', 'pending')
+      .select('email');
+
     if (error) {
       return { ok: false, persisted: false, error: error.message };
+    }
+    if (!updated || updated.length === 0) {
+      return { ok: false, persisted: false, error: 'not_pending' };
     }
     return { ok: true, persisted: true };
   } catch (err) {
@@ -259,14 +316,11 @@ export async function unsubscribeNewsletterSubscriber(
   try {
     const { error } = await createAdminClient()
       .from('newsletter_subscribers')
-      .upsert(
-        {
-          email: normalized,
-          status: 'unsubscribed',
-          unsubscribed_at: new Date().toISOString(),
-        },
-        { onConflict: 'email' },
-      );
+      .update({
+        status: 'unsubscribed',
+        unsubscribed_at: new Date().toISOString(),
+      })
+      .eq('email', normalized);
     if (error) {
       return { ok: false, persisted: false, error: error.message };
     }

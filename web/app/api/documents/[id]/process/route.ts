@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
 import { enforceRateLimit, RATE_LIMIT_UPLOAD_PROCESS } from '@/lib/security/rate-limit';
 import { detectMimeFromMagicBytes } from '@/lib/documents/constants';
+import { getPlanExpiredError, isPlanExpired } from '@/lib/plans';
 import { apiError } from '@/lib/api/response';
 import { normalizeWorkerUrl } from '@/lib/worker/client';
 import { exportDemoOverlay } from '@/lib/auth/demo-client';
@@ -28,6 +29,11 @@ export async function POST(
   const { user, activeCompany } = auth.ctx;
   const limited = await enforceRateLimit(user.id, 'doc_process', RATE_LIMIT_UPLOAD_PROCESS);
   if (limited) return limited;
+
+  if (isPlanExpired(activeCompany)) {
+    const expiredErr = getPlanExpiredError(activeCompany.plan);
+    return apiError(403, expiredErr.code, expiredErr.message);
+  }
   const supabase = await createClient();
 
   const { data: doc, error: fetchErr } = await supabase

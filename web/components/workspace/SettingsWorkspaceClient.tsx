@@ -35,7 +35,9 @@ import {
   type PaymentMethod,
 } from '@/lib/billing/plan-prices';
 import type { MemberRole } from '@/lib/auth/roles';
+import type { PlanNotice } from '@/lib/plans';
 import { Button } from '@/components/ui/button';
+import { Banner } from '@/components/ui/feedback';
 import { Field, Input, Select, Textarea } from '@/components/ui/form';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 
@@ -58,7 +60,7 @@ export default function SettingsWorkspaceClient({
   usage,
   limits,
   seatsUsed,
-  pilotExpired,
+  planExpiryNotice = null,
   initialInvoices = [],
   sslcommerzEnabled = false,
   teamSection,
@@ -81,7 +83,7 @@ export default function SettingsWorkspaceClient({
   usage: { docs_processed: number; shipments_created: number };
   limits: { shipmentsPerMonth: number | null; docsPerMonth: number | null; seats: number | null };
   seatsUsed: number;
-  pilotExpired: boolean;
+  planExpiryNotice?: PlanNotice | null;
   initialInvoices?: BillingInvoiceRow[];
   sslcommerzEnabled?: boolean;
   /** Rendered after Plan & usage so the page reads profile → alerts → plan → team → data. */
@@ -291,24 +293,39 @@ export default function SettingsWorkspaceClient({
 
   return (
     <div className="space-y-6">
-      {pilotExpired && (
-        <div className="rounded-2xl border border-warn-solid/40 bg-warn-solid/10 p-4 flex flex-wrap items-center justify-between gap-3 text-sm text-ink-1">
-          <span className="flex items-start gap-2.5">
-            <AlertTriangle className="w-4 h-4 text-warn shrink-0 mt-0.5" />
-            <span>
-              {t('set.pilot_ended')}
-            </span>
-          </span>
-          <button
-            type="button"
-            onClick={() => setUpgradeOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-brand hover:bg-brand-hover text-brand-fg font-semibold text-xs px-4 py-2 transition-colors"
+      {planExpiryNotice &&
+        (planExpiryNotice.kind === 'pilot_ended' ||
+          planExpiryNotice.kind === 'plan_expired' ||
+          planExpiryNotice.kind === 'plan_grace') && (
+          <Banner
+            tone={planExpiryNotice.kind === 'plan_grace' ? 'warn' : 'err'}
+            action={
+              <button
+                type="button"
+                onClick={() => setUpgradeOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-4 py-2 text-xs font-semibold text-brand-fg transition-colors hover:bg-brand-hover"
+              >
+                <span>
+                  {planExpiryNotice.kind === 'pilot_ended'
+                    ? t('shell.request_upgrade')
+                    : t('shell.renew_plan')}
+                </span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </button>
+            }
           >
-            <span>{t('shell.request_upgrade')}</span>
-            <ArrowUpRight className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      )}
+            <span className="text-ink-1">
+              {planExpiryNotice.kind === 'pilot_ended'
+                ? t('set.pilot_ended')
+                : planExpiryNotice.kind === 'plan_expired'
+                  ? t('set.plan_expired', { plan: planExpiryNotice.planLabel })
+                  : t('set.plan_grace', {
+                      plan: planExpiryNotice.planLabel,
+                      days: String(planExpiryNotice.graceDaysRemaining ?? 1),
+                    })}
+            </span>
+          </Banner>
+        )}
 
       {error && (
         <div

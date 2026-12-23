@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest, NextResponse } from 'next/server';
 
 const mocks = vi.hoisted(() => ({
@@ -35,7 +35,12 @@ vi.mock('@/lib/email/resend', () => ({
 import { GET as getBillingInvoices } from '@/app/api/billing/invoices/route';
 import { POST as postBillingCheckout } from '@/app/api/billing/checkout/route';
 import { POST as postSslCallback } from '@/app/api/billing/sslcommerz/callback/route';
-import { generateInvoiceNumber, getPlanAmount } from '@/lib/billing/sslcommerz';
+import {
+  amountsEqual2dp,
+  generateInvoiceNumber,
+  getPlanAmount,
+  toMinorUnits2dp,
+} from '@/lib/billing/sslcommerz';
 
 const COMPANY_ID = '11111111-1111-4111-8111-111111111111';
 
@@ -63,11 +68,27 @@ describe('Billing & Self-Serve Checkout APIs', () => {
     });
   });
 
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('generates formatted invoice numbers and plan pricing amounts', () => {
     expect(generateInvoiceNumber(new Date('2026-12-08T00:00:00Z'))).toMatch(/^EO-INV-202612-[A-F0-9]{6}$/);
     expect(getPlanAmount('starter', 'BDT')).toBe(6000);
     expect(getPlanAmount('growth', 'USD')).toBe(129);
     expect(getPlanAmount('enterprise', 'USD')).toBeNull();
+  });
+
+  it('compares decimal amounts rounded to 2dp without float equality issues', () => {
+    expect(toMinorUnits2dp('6000.00')).toBe(600000n);
+    expect(toMinorUnits2dp(19.99)).toBe(1999n);
+    expect(toMinorUnits2dp('19.994')).toBe(1999n);
+    expect(toMinorUnits2dp('19.995')).toBe(2000n);
+    expect(toMinorUnits2dp('bad')).toBeNull();
+    expect(amountsEqual2dp('6000.00', 6000)).toBe(true);
+    expect(amountsEqual2dp('129.004', '129.00')).toBe(true);
+    expect(amountsEqual2dp('6000.01', 6000)).toBe(false);
+    expect(amountsEqual2dp(undefined, 6000)).toBe(false);
   });
 
   it('GET /api/billing/invoices returns company-scoped invoices', async () => {
@@ -197,5 +218,428 @@ describe('Billing & Self-Serve Checkout APIs', () => {
       })
     );
     expect(res.status).toBe(403);
+  });
+
+  function setupSslCallbackMock(params: {
+    validationPayload: Record<string, unknown>;
+    invoice: Record<string, unknown>;
+    updatedInvoiceRows?: Array<{ id: string }>;
+    company?: { plan: string; plan_expires_at: string | null } | null;
+  }) {
+    process.env.SSLCOMMERZ_STORE_ID = 'test-store';
+    process.env.SSLCOMMERZ_STORE_PASSWORD = 'test-password';
+
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify(params.validationPayload), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    );
+
+    const invoiceUpdates: Record<string, unknown>[] = [];
+    const companyReads: string[] = [];
+    const companyUpdates: Record<string, unknown>[] = [];
+    const auditInserts: Record<string, unknown>[] = [];
+    const updatedRows = params.updatedInvoiceRows ?? [{ id: String(params.invoice.id) }];
+    const companyRow =
+      params.company !== undefined
+        ? params.company
+        : { plan: 'pilot', plan_expires_at: null };
+
+    mocks.createAdminClient.mockReturnValue({
+      from: vi.fn((table: string) => {
+        if (table === 'billing_invoices') {
+          const selectChain = {
+            eq: vi.fn().mockReturnThis(),
+            maybeSingle: vi.fn().mockResolvedValue({ data: params.invoice, error: null }),
+          };
+          return {
+            select: vi.fn().mockReturnValue(selectChain),
+            update: vi.fn((patch: Record<string, unknown>) => {
+              invoiceUpdates.push(patch);
+              const secondEqResult = Object.assign(Promise.resolve({ error: null }), {
+                select: vi.fn().mockResolvedValue({ data: updatedRows, error: null }),
+              });
+              return {
+                eq: vi.fn().mockReturnValue({
+                  eq: vi.fn().mockReturnValue(secondEqResult),
+                }),
+              };
+            }),
+          };
+        }
+        if (table === 'companies') {
+          return {
+            select: vi.fn((cols: string) => {
+              companyReads.push(cols);
+              return {
+                eq: vi.fn().mockReturnValue({
+                  maybeSingle: vi.fn().mockResolvedValue({ data: companyRow, error: null }),
+                }),
+              };
+            }),
+            update: vi.fn((patch: Record<string, unknown>) => {
+              companyUpdates.push(patch);
+              return {
+                eq: vi.fn().mockResolvedValue({ error: null }),
+              };
+            }),
+          };
+        }
+        if (table === 'audit_log') {
+          return {
+            insert: vi.fn((row: Record<string, unknown>) => {
+              auditInserts.push(row);
+              return Promise.resolve({ error: null });
+            }),
+          };
+        }
+        return {};
+      }),
+    });
+
+    return { invoiceUpdates, companyReads, companyUpdates, auditInserts };
+  }
+
+  it('POST /api/billing/sslcommerz/callback fails invoice and skips upgrade on amount mismatch', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { invoiceUpdates, companyUpdates, auditInserts } = setupSslCallbackMock({
+      validationPayload: {
+        status: 'VALID',
+        tran_id: 'EO_AMT123',
+        amount: '500.00',
+        currency: 'BDT',
+      },
+      invoice: {
+        id: 'inv-amt',
+        company_id: COMPANY_ID,
+        plan: 'starter',
+        status: 'pending',
+        amount: '6000.00',
+        currency: 'BDT',
+        notes: null,
+        gateway_tran_id: 'EO_AMT123',
+        invoice_number: 'EO-INV-202612-AMT001',
+      },
+    });
+
+    const res = await postSslCallback(
+      new NextRequest('http://localhost/api/billing/sslcommerz/callback?status=ipn', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ val_id: 'val-amt', tran_id: 'EO_AMT123' }),
+      })
+    );
+    const json = await res.json();
+
+    expect(res.status).toBe(422);
+    expect(json.error.code).toBe('amount_mismatch');
+    expect(invoiceUpdates).toHaveLength(1);
+    expect(invoiceUpdates[0].status).toBe('cancelled');
+    expect(String(invoiceUpdates[0].notes)).toContain('amount_mismatch');
+    expect(companyUpdates).toHaveLength(0);
+    expect(auditInserts).toContainEqual(
+      expect.objectContaining({
+        action: 'billing.invoice_failed',
+        entity_id: 'inv-amt',
+        after: expect.objectContaining({ reason: 'amount_mismatch' }),
+      })
+    );
+    expect(warnSpy).toHaveBeenCalled();
+  });
+
+  it('POST /api/billing/sslcommerz/callback fails invoice and skips upgrade on currency mismatch', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { invoiceUpdates, companyUpdates, auditInserts } = setupSslCallbackMock({
+      validationPayload: {
+        status: 'VALID',
+        tran_id: 'EO_CUR123',
+        amount: '129.00',
+        currency: 'BDT',
+      },
+      invoice: {
+        id: 'inv-cur',
+        company_id: COMPANY_ID,
+        plan: 'growth',
+        status: 'pending',
+        amount: 129,
+        currency: 'USD',
+        notes: 'Requested by finance',
+        gateway_tran_id: 'EO_CUR123',
+        invoice_number: 'EO-INV-202612-CUR001',
+      },
+    });
+
+    const res = await postSslCallback(
+      new NextRequest('http://localhost/api/billing/sslcommerz/callback?status=ipn', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ val_id: 'val-cur', tran_id: 'EO_CUR123' }),
+      })
+    );
+    const json = await res.json();
+
+    expect(res.status).toBe(422);
+    expect(json.error.code).toBe('currency_mismatch');
+    expect(invoiceUpdates).toHaveLength(1);
+    expect(invoiceUpdates[0].status).toBe('cancelled');
+    expect(String(invoiceUpdates[0].notes)).toContain('Requested by finance');
+    expect(String(invoiceUpdates[0].notes)).toContain('currency_mismatch');
+    expect(companyUpdates).toHaveLength(0);
+    expect(auditInserts).toContainEqual(
+      expect.objectContaining({
+        action: 'billing.invoice_failed',
+        entity_id: 'inv-cur',
+        after: expect.objectContaining({ reason: 'currency_mismatch' }),
+      })
+    );
+    expect(warnSpy).toHaveBeenCalled();
+  });
+
+  it('POST /api/billing/sslcommerz/callback is idempotent on replay of already-paid invoice', async () => {
+    const { invoiceUpdates, companyUpdates, auditInserts } = setupSslCallbackMock({
+      validationPayload: {
+        status: 'VALIDATED',
+        tran_id: 'EO_PAID123',
+        amount: '6000.00',
+        currency: 'BDT',
+      },
+      invoice: {
+        id: 'inv-paid',
+        company_id: COMPANY_ID,
+        plan: 'starter',
+        status: 'paid',
+        amount: '6000.00',
+        currency: 'BDT',
+        notes: null,
+        gateway_tran_id: 'EO_PAID123',
+        invoice_number: 'EO-INV-202612-PAID01',
+      },
+    });
+
+    const res = await postSslCallback(
+      new NextRequest('http://localhost/api/billing/sslcommerz/callback?status=ipn', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ val_id: 'val-paid', tran_id: 'EO_PAID123' }),
+      })
+    );
+    const json = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(json).toEqual({ ok: true, invoice_id: 'inv-paid', status: 'paid' });
+    expect(invoiceUpdates).toHaveLength(0);
+    expect(companyUpdates).toHaveLength(0);
+    expect(auditInserts).toHaveLength(0);
+  });
+
+  it('POST /api/billing/sslcommerz/callback upgrades company on validated happy path', async () => {
+    const { invoiceUpdates, companyUpdates, auditInserts } = setupSslCallbackMock({
+      validationPayload: {
+        status: 'VALID',
+        tran_id: 'EO_OK123',
+        amount: '15500.00',
+        currency: 'BDT',
+      },
+      invoice: {
+        id: 'inv-ok',
+        company_id: COMPANY_ID,
+        plan: 'growth',
+        status: 'pending',
+        amount: 15500,
+        currency: 'BDT',
+        notes: null,
+        gateway_tran_id: 'EO_OK123',
+        invoice_number: 'EO-INV-202612-OK001',
+      },
+    });
+
+    const res = await postSslCallback(
+      new NextRequest('http://localhost/api/billing/sslcommerz/callback?status=ipn', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ val_id: 'val-ok', tran_id: 'EO_OK123' }),
+      })
+    );
+    const json = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(json).toEqual({ ok: true, invoice_id: 'inv-ok', status: 'paid' });
+    expect(invoiceUpdates).toHaveLength(1);
+    expect(invoiceUpdates[0]).toMatchObject({ status: 'paid', payment_reference: 'val-ok' });
+    expect(companyUpdates).toHaveLength(1);
+    expect(companyUpdates[0]).toMatchObject({ plan: 'growth' });
+    expect(typeof companyUpdates[0].plan_expires_at).toBe('string');
+    expect(auditInserts).toContainEqual(
+      expect.objectContaining({
+        action: 'billing.invoice_paid',
+        entity_id: 'inv-ok',
+        after: expect.objectContaining({ plan: 'growth', tran_id: 'EO_OK123' }),
+      })
+    );
+  });
+
+  it('POST /api/billing/sslcommerz/callback returns success without touching companies or audit_log when concurrent callback wins the race', async () => {
+    const { invoiceUpdates, companyReads, companyUpdates, auditInserts } = setupSslCallbackMock({
+      validationPayload: {
+        status: 'VALID',
+        tran_id: 'EO_RACE123',
+        amount: '6000.00',
+        currency: 'BDT',
+      },
+      invoice: {
+        id: 'inv-race',
+        company_id: COMPANY_ID,
+        plan: 'starter',
+        status: 'pending',
+        amount: 6000,
+        currency: 'BDT',
+        notes: null,
+        gateway_tran_id: 'EO_RACE123',
+        invoice_number: 'EO-INV-202612-RACE01',
+      },
+      updatedInvoiceRows: [],
+    });
+
+    const res = await postSslCallback(
+      new NextRequest('http://localhost/api/billing/sslcommerz/callback?status=ipn', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ val_id: 'val-race', tran_id: 'EO_RACE123' }),
+      })
+    );
+    const json = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(json).toEqual({ ok: true, invoice_id: 'inv-race', status: 'paid' });
+    expect(invoiceUpdates).toHaveLength(1);
+    expect(companyReads).toHaveLength(0);
+    expect(companyUpdates).toHaveLength(0);
+    expect(auditInserts).toHaveLength(0);
+  });
+
+  it('POST /api/billing/sslcommerz/callback preserves remaining days on same-plan renewal with future expiry', async () => {
+    const fixedNow = Date.parse('2026-12-23T00:00:00.000Z');
+    vi.spyOn(Date, 'now').mockReturnValue(fixedNow);
+
+    const existingExpiry = '2027-01-02T00:00:00.000Z'; // 10 days in the future
+    const { companyUpdates } = setupSslCallbackMock({
+      validationPayload: {
+        status: 'VALID',
+        tran_id: 'EO_REN123',
+        amount: '15500.00',
+        currency: 'BDT',
+      },
+      invoice: {
+        id: 'inv-ren',
+        company_id: COMPANY_ID,
+        plan: 'growth',
+        status: 'pending',
+        amount: 15500,
+        currency: 'BDT',
+        notes: null,
+        gateway_tran_id: 'EO_REN123',
+        invoice_number: 'EO-INV-202612-REN01',
+      },
+      company: {
+        plan: 'growth',
+        plan_expires_at: existingExpiry,
+      },
+    });
+
+    const res = await postSslCallback(
+      new NextRequest('http://localhost/api/billing/sslcommerz/callback?status=ipn', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ val_id: 'val-ren', tran_id: 'EO_REN123' }),
+      })
+    );
+
+    expect(res.status).toBe(200);
+    expect(companyUpdates).toHaveLength(1);
+    const expectedExpiry = new Date(Date.parse(existingExpiry) + 30 * 86_400_000).toISOString();
+    expect(companyUpdates[0]).toEqual({ plan: 'growth', plan_expires_at: expectedExpiry });
+  });
+
+  it('POST /api/billing/sslcommerz/callback uses now + 30 days when changing plans or renewing an expired plan', async () => {
+    const fixedNow = Date.parse('2026-12-23T00:00:00.000Z');
+    vi.spyOn(Date, 'now').mockReturnValue(fixedNow);
+    const expectedNowPlus30 = new Date(fixedNow + 30 * 86_400_000).toISOString();
+
+    // Case 1: Different plan with future expiry -> does not carry over remaining days
+    const upgradeMock = setupSslCallbackMock({
+      validationPayload: {
+        status: 'VALID',
+        tran_id: 'EO_UPG123',
+        amount: '15500.00',
+        currency: 'BDT',
+      },
+      invoice: {
+        id: 'inv-upg',
+        company_id: COMPANY_ID,
+        plan: 'growth',
+        status: 'pending',
+        amount: 15500,
+        currency: 'BDT',
+        notes: null,
+        gateway_tran_id: 'EO_UPG123',
+        invoice_number: 'EO-INV-202612-UPG01',
+      },
+      company: {
+        plan: 'starter',
+        plan_expires_at: '2027-01-10T00:00:00.000Z',
+      },
+    });
+
+    const upgRes = await postSslCallback(
+      new NextRequest('http://localhost/api/billing/sslcommerz/callback?status=ipn', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ val_id: 'val-upg', tran_id: 'EO_UPG123' }),
+      })
+    );
+    expect(upgRes.status).toBe(200);
+    expect(upgradeMock.companyUpdates[0]).toEqual({
+      plan: 'growth',
+      plan_expires_at: expectedNowPlus30,
+    });
+
+    // Case 2: Same plan but already expired -> uses now + 30 days
+    const expiredMock = setupSslCallbackMock({
+      validationPayload: {
+        status: 'VALID',
+        tran_id: 'EO_EXP123',
+        amount: '6000.00',
+        currency: 'BDT',
+      },
+      invoice: {
+        id: 'inv-exp',
+        company_id: COMPANY_ID,
+        plan: 'starter',
+        status: 'pending',
+        amount: 6000,
+        currency: 'BDT',
+        notes: null,
+        gateway_tran_id: 'EO_EXP123',
+        invoice_number: 'EO-INV-202612-EXP01',
+      },
+      company: {
+        plan: 'starter',
+        plan_expires_at: '2026-12-01T00:00:00.000Z',
+      },
+    });
+
+    const expRes = await postSslCallback(
+      new NextRequest('http://localhost/api/billing/sslcommerz/callback?status=ipn', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ val_id: 'val-exp', tran_id: 'EO_EXP123' }),
+      })
+    );
+    expect(expRes.status).toBe(200);
+    expect(expiredMock.companyUpdates[0]).toEqual({
+      plan: 'starter',
+      plan_expires_at: expectedNowPlus30,
+    });
   });
 });

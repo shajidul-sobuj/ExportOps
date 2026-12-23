@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
 import { enforceRateLimit, RATE_LIMIT_UPLOAD_PROCESS } from '@/lib/security/rate-limit';
-import { getPlanLimits, isPilotExpired } from '@/lib/plans';
+import { getPlanExpiredError, getPlanLimits, isPlanExpired } from '@/lib/plans';
 import { getMonthlyUsage } from '@/lib/usage';
 import {
   ALLOWED_UPLOAD_MIMES,
@@ -45,12 +45,9 @@ export async function POST(request: NextRequest) {
   const limited = await enforceRateLimit(user.id, 'upload_url', RATE_LIMIT_UPLOAD_PROCESS);
   if (limited) return limited;
 
-  if (isPilotExpired(activeCompany.plan, activeCompany.plan_expires_at)) {
-    return apiError(
-      403,
-      'pilot_expired',
-      'Your free pilot has ended. Your data is safe and you can still view and export it. Request an upgrade to keep working.'
-    );
+  if (isPlanExpired(activeCompany)) {
+    const expiredErr = getPlanExpiredError(activeCompany.plan);
+    return apiError(403, expiredErr.code, expiredErr.message);
   }
 
   let body: unknown;

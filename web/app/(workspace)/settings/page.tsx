@@ -3,7 +3,7 @@ import { PageHeader } from '@/components/ui';
 import SettingsNav from '@/components/workspace/SettingsNav';
 import { createClient } from '@/lib/supabase/server';
 import { getAuthContext } from '@/lib/auth/tenancy';
-import { getPlanLimits, isPilotExpired } from '@/lib/plans';
+import { getPlanLimits, getPlanNotice } from '@/lib/plans';
 import { getMonthlyUsage } from '@/lib/usage';
 import { isSslCommerzConfigured } from '@/lib/billing/sslcommerz';
 import MembersSection from '@/components/workspace/MembersSection';
@@ -53,6 +53,11 @@ export default async function SettingsPage() {
   ]);
 
   const planLimits = getPlanLimits(ctx.activeCompany.plan);
+  const planExpiryNotice = getPlanNotice({
+    plan: ctx.activeCompany.plan,
+    planExpiresAt: ctx.activeCompany.plan_expires_at,
+    usage: null,
+  });
 
   return (
     <div className="space-y-6">
@@ -90,7 +95,7 @@ export default async function SettingsPage() {
           seats: Number.isFinite(planLimits.seats) ? planLimits.seats : null,
         }}
         seatsUsed={(memberCount ?? 0) + (inviteCount ?? 0)}
-        pilotExpired={isPilotExpired(ctx.activeCompany.plan, ctx.activeCompany.plan_expires_at)}
+        planExpiryNotice={planExpiryNotice}
         initialInvoices={(invoices ?? []) as BillingInvoiceRow[]}
         sslcommerzEnabled={isSslCommerzConfigured()}
         teamSection={<MembersSection currentUserId={ctx.user.id} currentRole={ctx.role} />}
