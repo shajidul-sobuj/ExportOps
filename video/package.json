@@ -8,7 +8,9 @@
     "studio": "remotion studio src/index.ts",
     "typecheck": "tsc --noEmit",
     "poster": "remotion still src/index.ts ExportOpsIntro ../web/public/images/hero-poster.jpg --frame=1335 --image-format=jpeg --jpeg-quality=88 --overwrite",
-    "render": "remotion render src/index.ts ExportOpsIntro ../web/public/videos/exportops-intro.mp4 --codec=h264 --audio-codec=aac --audio-bitrate=128k --crf=20 --pixel-format=yuv420p --overwrite"
+    "render": "remotion render src/index.ts ExportOpsIntro ../web/public/videos/exportops-intro.mp4 --codec=h264 --audio-codec=aac --audio-bitrate=128k --crf=20 --pixel-format=yuv420p --overwrite",
+    "poster:landing": "remotion still src/index.ts LandingFilm ../web/public/images/hero-poster.jpg --frame=1830 --image-format=jpeg --jpeg-quality=90 --overwrite",
+    "render:landing": "remotion render src/index.ts LandingFilm ../web/public/videos/exportops-intro.mp4 --codec=h264 --audio-codec=aac --audio-bitrate=128k --crf=22 --pixel-format=yuv420p --overwrite"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.2.5",
@@ -17,6 +19,8 @@
     "@fontsource-variable/noto-sans-bengali": "^5.2.5",
     "@fontsource/instrument-serif": "^5.2.5",
     "@remotion/cli": "^4.0.242",
+    "@remotion/motion-blur": "4.0.551",
+    "@remotion/paths": "4.0.551",
     "@remotion/renderer": "^4.0.242",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

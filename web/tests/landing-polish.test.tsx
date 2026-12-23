@@ -100,11 +100,11 @@ describe('Task L1 landing redesign & public component polish', () => {
     expect(html).toContain('id="film"');
     expect(html).toContain('From five documents to');
     expect(html).toContain('bank-ready.');
-    expect(html).toContain('sound on · captions');
-    expect(html).not.toContain('1:00 · sound on · captions');
+    expect(html).toContain('sound on');
+    expect(html).not.toContain('1:00 · sound on');
     expect(html).toContain('src="/videos/exportops-intro.mp4"');
     expect(html).toContain('poster="/images/hero-poster.jpg"');
-    expect(html).toContain('<track kind="captions" src="/videos/exportops-intro.vtt"');
+    expect(html).not.toContain('<track');
   });
 
   it('renders LandingPricing using single-source prices from plan-prices.ts and limits from plans.ts', () => {
@@ -156,7 +156,7 @@ describe('Task L1 landing redesign & public component polish', () => {
     const html = renderToStaticMarkup(React.createElement(IntroFilmPlayer));
 
     expect(html).toContain('poster="/images/hero-poster.jpg"');
-    expect(html).toContain('<track kind="captions" src="/videos/exportops-intro.vtt"');
+    expect(html).not.toContain('<track');
     expect(html).toContain('aria-label="Play overview video"');
     expect(html).toContain('aria-label="Turn sound on"');
     expect(html).toContain('transition-colors');

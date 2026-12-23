@@ -81,7 +81,7 @@ test("landing renders hero, interactive Before/After demo, intro film, 3 steps, 
   const video = page.locator('#film video[src="/videos/exportops-intro.mp4"]');
   await expect(video).toHaveCount(1);
   await expect(video).toHaveAttribute("poster", "/images/hero-poster.jpg");
-  await expect(video.locator('track[kind="captions"]')).toHaveCount(1);
+  await expect(video.locator('track')).toHaveCount(0); // music-only film: no captions track
   await expect(page.getByRole("button", { name: /Play overview video|Pause overview video/ })).toBeVisible();
   expect(await video.evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
 

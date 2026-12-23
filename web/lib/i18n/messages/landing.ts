@@ -52,7 +52,7 @@ const en = {
   'landing.film_eyebrow': 'The product film',
   'landing.film_h2_prefix': 'From five documents to',
   'landing.film_h2_accent': 'bank-ready.',
-  'landing.film_meta_base': 'sound on · captions',
+  'landing.film_meta_base': 'sound on',
   'landing.film_aria': 'ExportOps product film',
 
   // How it works (3 steps)
@@ -172,7 +172,7 @@ const bn = {
   'landing.film_eyebrow': 'প্রোডাক্ট ফিল্ম',
   'landing.film_h2_prefix': 'পাঁচটি ডকুমেন্ট থেকে',
   'landing.film_h2_accent': 'ব্যাংক-রেডি।',
-  'landing.film_meta_base': 'সাউন্ড অন · ক্যাপশন',
+  'landing.film_meta_base': 'সাউন্ড অন',
   'landing.film_aria': 'ExportOps প্রোডাক্ট ফিল্ম',
 
   // How it works (3 steps)

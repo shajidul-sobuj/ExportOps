@@ -19,7 +19,7 @@ export interface IntroFilmPlayerProps {
  * Product intro film player:
  * - Auto-plays muted by default unless prefers-reduced-motion is active.
  * - Under reduced motion, stays static on the poster image until the visitor presses Play.
- * - Exposes Pause/Play and Sound On/Mute controls plus WebVTT captions.
+ * - Exposes Pause/Play and Sound On/Mute controls. The film is music-only (no speech), so it has no captions track.
  */
 export default function IntroFilmPlayer({
   onDurationLoaded,
@@ -127,15 +127,7 @@ export default function IntroFilmPlayer({
         className={`w-full h-full object-cover pointer-events-none select-none ${
           showStaticPoster ? 'opacity-0' : 'opacity-100'
         }`}
-      >
-        <track
-          kind="captions"
-          src="/videos/exportops-intro.vtt"
-          srcLang="en"
-          label="English captions"
-          default
-        />
-      </video>
+      />
 
       {showStaticPoster && (
         // eslint-disable-next-line @next/next/no-img-element
