@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 
 const FAQS = [
@@ -40,40 +40,49 @@ export default function MinimalFaq({
   items?: { q: string; a: string }[];
 }) {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
+  const baseId = useId();
 
   return (
     <div className="space-y-3">
       {items.map((item, idx) => {
         const isOpen = openIndex === idx;
+        const btnId = `${baseId}-faq-trigger-${idx}`;
+        const panelId = `${baseId}-faq-panel-${idx}`;
         return (
           <div
             key={item.q}
             className={`rounded-xl border transition-colors ${
               isOpen
-                ? 'bg-surface-1 border-[#165144]/40 dark:border-[#41B784]/45'
+                ? 'bg-surface-1 border-brand/45'
                 : 'bg-surface-1/70 border-line hover:border-line-strong'
             }`}
           >
             <button
+              id={btnId}
               type="button"
               aria-expanded={isOpen}
+              aria-controls={panelId}
               onClick={() => setOpenIndex(isOpen ? null : idx)}
-              className="w-full px-5 py-4 flex items-center justify-between gap-4 text-left"
+              className="w-full px-5 py-4 flex items-center justify-between gap-4 text-left rounded-xl"
             >
               <span className="text-sm font-semibold text-ink-1">{item.q}</span>
               <ChevronDown
+                aria-hidden="true"
                 className={`w-4 h-4 text-ink-3 shrink-0 transition-transform duration-300 ${
-                  isOpen ? 'rotate-180 text-[#165144] dark:text-[#41B784]' : ''
+                  isOpen ? 'rotate-180 text-brand' : ''
                 }`}
               />
             </button>
             <div
-              className={`grid transition-all duration-300 ease-out ${
+              id={panelId}
+              role="region"
+              aria-labelledby={btnId}
+              className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
                 isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
               }`}
             >
               <div className="overflow-hidden">
-                <p className="px-5 pb-4 text-sm text-ink-3 leading-relaxed">{item.a}</p>
+                <p className="px-5 pb-4 text-sm text-ink-2 leading-relaxed">{item.a}</p>
               </div>
             </div>
           </div>

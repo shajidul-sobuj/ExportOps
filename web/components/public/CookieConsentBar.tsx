@@ -176,7 +176,7 @@ export default function CookieConsentBar() {
 
   // Identical size and identical look for both "Reject" and "Accept" (no visual bias)
   const equalActionButtonClass =
-    'inline-flex items-center justify-center h-11 min-w-[112px] px-5 rounded-xl border border-line-strong bg-surface-2 hover:bg-canvas text-ink-1 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165144] dark:focus-visible:ring-[#41B784] focus-visible:ring-offset-2 focus-visible:ring-offset-surface-1';
+    'inline-flex items-center justify-center flex-1 sm:flex-none h-9 sm:h-11 sm:min-w-[112px] px-3 sm:px-5 rounded-xl border border-line-strong bg-surface-2 hover:bg-canvas text-ink-1 text-xs sm:text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface-1';
 
   return (
     <>
@@ -192,23 +192,23 @@ export default function CookieConsentBar() {
           data-testid="cookie-consent-bar"
           className="fixed inset-x-0 bottom-0 z-50 w-full border-t border-line bg-surface-1 text-ink-1 shadow-[0_-8px_24px_rgba(20,26,23,0.08)] dark:shadow-[0_-8px_28px_rgba(0,0,0,0.45)]"
         >
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 sm:py-4">
             {!customizing ? (
-              <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 lg:gap-8">
-                {/* Left: heading, 1–2 lines of plain explanation, and Learn more link */}
-                <div className="space-y-1 max-w-2xl">
+              <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 lg:gap-8">
+                {/* Left: heading, concise explanation, and Learn more link */}
+                <div className="space-y-0.5 sm:space-y-1 max-w-2xl">
                   <h2
                     id="cookie-consent-heading"
-                    className="font-display text-sm sm:text-[15px]/[1.3] font-bold text-ink-1"
+                    className="font-display text-xs sm:text-[15px]/[1.3] font-bold text-ink-1"
                   >
                     About cookies
                   </h2>
-                  <p className="text-xs sm:text-[13px]/[1.55] text-ink-2">
-                    ExportOps uses necessary cookies for sign-in and workspace security (Supabase).
-                    Optional preference and diagnostic cookies are used only if you accept.{' '}
+                  <p className="text-[11px]/[1.45] sm:text-[13px]/[1.55] text-ink-2">
+                    Essential cookies keep sign-in secure. Optional preference and diagnostic
+                    cookies stay off unless you accept.{' '}
                     <Link
                       href="/privacy#cookies"
-                      className="font-semibold text-[#165144] dark:text-[#41B784] underline underline-offset-4 hover:opacity-90 whitespace-nowrap"
+                      className="font-semibold text-brand underline underline-offset-4 hover:opacity-90 whitespace-nowrap"
                     >
                       Learn more
                     </Link>
@@ -216,7 +216,7 @@ export default function CookieConsentBar() {
                 </div>
 
                 {/* Right: equal-weight Reject and Accept buttons + Customize text button */}
-                <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 shrink-0">
+                <div className="flex items-center gap-2 sm:gap-3 shrink-0">
                   <button
                     type="button"
                     onClick={handleReject}
@@ -235,7 +235,7 @@ export default function CookieConsentBar() {
                     ref={customizeBtnRef}
                     type="button"
                     onClick={() => setCustomizing(true)}
-                    className="inline-flex items-center justify-center h-11 px-3 text-sm font-medium text-ink-2 hover:text-ink-1 underline underline-offset-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165144] dark:focus-visible:ring-[#41B784] rounded-lg"
+                    className="inline-flex items-center justify-center h-9 sm:h-11 px-2 sm:px-3 text-xs sm:text-sm font-medium text-ink-2 hover:text-ink-1 underline underline-offset-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus rounded-lg shrink-0"
                   >
                     Customize
                   </button>
@@ -315,15 +315,14 @@ export default function CookieConsentBar() {
                     </p>
                   </div>
 
-                  {/* Analytics & diagnostics (starts OFF — labeled as sample where not active) */}
+                  {/* Analytics & diagnostics (starts OFF) */}
                   <div className="rounded-xl border border-line bg-canvas p-3.5 space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
                       <label
                         htmlFor="cookie-toggle-analytics"
                         className="text-xs font-semibold text-ink-1 cursor-pointer"
                       >
-                        Diagnostics &amp; analytics{' '}
-                        <span className="font-normal text-ink-3">(sample)</span>
+                        Diagnostics &amp; analytics
                       </label>
                       <input
                         id="cookie-toggle-analytics"
@@ -334,8 +333,8 @@ export default function CookieConsentBar() {
                       />
                     </div>
                     <p className="text-xs text-ink-2 leading-relaxed">
-                      Sample optional category for aggregated error diagnostics (Sentry, excludes
-                      document data). No ad trackers are used.
+                      Optional aggregated error diagnostics (Sentry, excludes document data). No ad
+                      trackers are used.
                     </p>
                   </div>
                 </div>

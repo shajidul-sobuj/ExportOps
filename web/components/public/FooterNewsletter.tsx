@@ -282,23 +282,24 @@ export default function FooterNewsletter({
               type="email"
               autoComplete="email"
               inputMode="email"
+              spellCheck={false}
               placeholder="name@example.com"
               value={email}
               onChange={(e) => handleEmailChange(e.target.value)}
               onBlur={handleEmailBlur}
               aria-invalid={Boolean(emailError)}
               aria-describedby={emailDescribedBy}
-              className={`w-full sm:flex-1 min-w-0 h-10 px-3.5 rounded-xl bg-canvas border text-sm text-ink-1 placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-[#165144]/30 dark:focus:ring-[#41B784]/35 ${
+              className={`w-full sm:flex-1 min-w-0 h-10 px-3.5 rounded-xl bg-canvas border text-sm text-ink-1 placeholder:text-ink-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40 ${
                 emailError
-                  ? 'border-[#B83232] dark:border-[#DD5555]'
-                  : 'border-line-strong focus:border-[#165144] dark:focus:border-[#41B784]'
+                  ? 'border-err-solid'
+                  : 'border-line-strong focus-visible:border-brand'
               }`}
             />
             <button
               type="submit"
               disabled={status === 'sending'}
               aria-busy={status === 'sending'}
-              className="inline-flex items-center justify-center shrink-0 h-10 px-5 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0B1612] text-xs sm:text-sm font-semibold transition-colors disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165144]/40 dark:focus-visible:ring-[#41B784]/45"
+              className="inline-flex items-center justify-center shrink-0 h-10 px-5 rounded-xl bg-brand hover:bg-brand-hover text-brand-fg text-xs sm:text-sm font-semibold transition-colors disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/45"
             >
               {status === 'sending' ? 'Sending…' : 'Subscribe'}
             </button>
@@ -308,7 +309,7 @@ export default function FooterNewsletter({
             <p
               id="footer-newsletter-email-error"
               aria-live="polite"
-              className="text-xs text-[#B83232] dark:text-rose-300 flex items-center gap-1.5"
+              className="text-xs text-err flex items-center gap-1.5"
             >
               <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>{emailError}</span>
@@ -318,7 +319,10 @@ export default function FooterNewsletter({
 
         {/* Marketing consent checkbox — never pre-ticked */}
         <div className="space-y-1">
-          <div className="flex items-start gap-2">
+          <label
+            htmlFor="footer-newsletter-consent"
+            className="flex items-start gap-2 text-xs text-ink-2 leading-relaxed cursor-pointer"
+          >
             <input
               ref={consentInputRef}
               id="footer-newsletter-consent"
@@ -330,18 +334,13 @@ export default function FooterNewsletter({
               aria-describedby={consentError ? 'footer-newsletter-consent-error' : undefined}
               className="mt-0.5 h-4 w-4 rounded border-line-strong accent-[#165144] dark:accent-[#41B784] shrink-0"
             />
-            <label
-              htmlFor="footer-newsletter-consent"
-              className="text-xs text-ink-2 leading-relaxed cursor-pointer"
-            >
-              I agree to receive monthly updates by email from {senderInfo}.
-            </label>
-          </div>
+            <span>I agree to receive monthly updates by email from {senderInfo}.</span>
+          </label>
 
           {consentError && (
             <p
               id="footer-newsletter-consent-error"
-              className="text-xs text-[#B83232] dark:text-rose-300 flex items-center gap-1.5"
+              className="text-xs text-err flex items-center gap-1.5"
             >
               <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>{consentError}</span>
@@ -353,7 +352,7 @@ export default function FooterNewsletter({
           <p
             id="footer-newsletter-submit-error"
             role="alert"
-            className="rounded-lg border border-[#B83232]/35 dark:border-[#DD5555]/40 bg-[#B83232]/10 dark:bg-[#DD5555]/10 px-3 py-2 text-xs text-[#B83232] dark:text-rose-300 leading-relaxed"
+            className="rounded-lg border border-err-solid/40 bg-err-solid/10 px-3 py-2 text-xs text-err leading-relaxed"
           >
             {submitError}
           </p>

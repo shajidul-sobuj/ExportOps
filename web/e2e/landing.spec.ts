@@ -26,6 +26,11 @@ for (const theme of ["light", "dark"] as const) {
       await expect(page.getByRole("heading", { level: 1 })).toContainText("before the bank does");
       await expect(page.getByRole("tablist", { name: "ExportOps interactive product preview" })).toBeVisible();
 
+      // Product proof (#live-demo) must appear above the fold at both 1440 and 390
+      const liveDemoBox = await page.locator("#live-demo").boundingBox();
+      expect(liveDemoBox).not.toBeNull();
+      expect(liveDemoBox!.y).toBeLessThan(vp.height);
+
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(overflow).toBeLessThanOrEqual(1);
 
@@ -54,15 +59,26 @@ test("restored maritime landing renders hero, intro film, interactive showcase t
   await page.goto("/", { waitUntil: "networkidle" });
 
   await expect(page.getByRole("heading", { level: 1 })).toContainText("before the bank does");
-  await expect(page.locator('video[src="/videos/exportops-intro.mp4"]')).toHaveCount(1);
+  await expect(page.locator('a[href="#main"]')).toHaveText("Skip to main content");
+  await expect(page.locator("main#main")).toHaveCount(1);
 
-  // Interactive MinimalShowcase tabs switch cleanly
+  const video = page.locator('video[src="/videos/exportops-intro.mp4"]');
+  await expect(video).toHaveCount(1);
+  await expect(video).toHaveAttribute("poster", "/images/hero-poster.jpg");
+  await expect(video.locator('track[kind="captions"]')).toHaveCount(1);
+  await expect(page.getByRole("button", { name: /Play overview video|Pause overview video/ })).toBeVisible();
+  expect(await video.evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
+
+  // Interactive MinimalShowcase tabs switch cleanly via click and keyboard arrows
   const tablist = page.getByRole("tablist", { name: "ExportOps interactive product preview" });
-  await expect(tablist.getByRole("tab", { name: "Live Check" })).toHaveAttribute("aria-selected", "true");
-  await tablist.getByRole("tab", { name: "Global Corridor" }).click();
+  const liveTab = tablist.getByRole("tab", { name: "Live Check" });
+  await expect(liveTab).toHaveAttribute("aria-selected", "true");
+  await liveTab.focus();
+  await page.keyboard.press("ArrowRight");
   await expect(tablist.getByRole("tab", { name: "Global Corridor" })).toHaveAttribute("aria-selected", "true");
   await tablist.getByRole("tab", { name: "Workspace Tour" }).click();
   await expect(tablist.getByRole("tab", { name: "Workspace Tour" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator("main")).not.toContainText("Appendix B fixture");
   await tablist.getByRole("tab", { name: "All 28 Rules" }).click();
   await expect(tablist.getByRole("tab", { name: "All 28 Rules" })).toHaveAttribute("aria-selected", "true");
 
@@ -70,6 +86,32 @@ test("restored maritime landing renders hero, intro film, interactive showcase t
   for (const id of ["how-it-works", "platform", "security", "pricing", "faq"]) {
     await expect(page.locator(`#${id}`)).toHaveCount(1);
   }
+});
+
+test("Open Demo Workspace starts demo in one click and routes to /dashboard", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.route("**/api/auth/demo", async (route) => {
+    if (route.request().method() === "POST") {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ ok: true, user: { email: "demo@exportops.app" } }),
+      });
+      return;
+    }
+    await route.continue();
+  });
+
+  await page.goto("/", { waitUntil: "networkidle" });
+  const demoBtn = page.getByRole("button", { name: "Open Demo Workspace" }).first();
+  await expect(demoBtn).toBeVisible();
+
+  const [demoReq] = await Promise.all([
+    page.waitForRequest((req) => req.url().includes("/api/auth/demo") && req.method() === "POST"),
+    demoBtn.click(),
+  ]);
+  expect(demoReq.postDataJSON()).toMatchObject({ email: "demo@exportops.app" });
+  await expect(page).toHaveURL(/\/dashboard|\/login\?next=%2Fdashboard/);
 });
 
 test("reduced motion hydrates cleanly and keeps the dark theme", async ({ browser }) => {
@@ -288,12 +330,13 @@ test("cookie consent bar shows equal Reject/Accept buttons, off-by-default toggl
   ]);
   expect(acceptStyle).toEqual(rejectStyle);
 
-  // Customize opens with optional switches strictly OFF by default
+  // Customize opens with optional switches strictly OFF by default and no "(sample)" placeholder copy
   await customizeBtn.click();
   const prefToggle = bar.getByLabel("Preferences");
   const analyticsToggle = bar.getByLabel(/Diagnostics & analytics/);
   await expect(prefToggle).not.toBeChecked();
   await expect(analyticsToggle).not.toBeChecked();
+  await expect(bar).not.toContainText("(sample)");
 
   // Rejecting removes the bar, clears body padding, announces via aria-live, and persists on reload
   await bar.getByRole("button", { name: "Reject", exact: true }).click();

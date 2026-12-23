@@ -57,146 +57,175 @@ export default function PublicHeader({
     dashboardHref === '/admin' ? ShieldCheck : LayoutDashboard;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-surface-1/90 backdrop-blur-md">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-        <Link href="/" className="shrink-0">
-          <BrandLogo size="sm" />
-        </Link>
+    <>
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-brand focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-brand-fg focus:shadow-lg"
+      >
+        Skip to main content
+      </a>
 
-        {/* Clean centered pill navigation (Waypoint editorial style) */}
-        <nav
-          aria-label="Public navigation"
-          className="hidden md:flex items-center gap-1 rounded-full bg-surface-2/80 border border-line px-1.5 py-1 text-[13px]"
-        >
-          {NAV_LINKS.map((item) => {
-            const active = pathname === item.href;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`px-3.5 py-1.5 rounded-full font-medium transition-colors ${
-                  active
-                    ? 'bg-surface-1 text-[#165144] dark:text-[#41B784] shadow-sm font-semibold'
-                    : 'text-ink-2 hover:text-ink-1'
-                }`}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
+      <header className="sticky top-0 z-40 border-b border-line bg-surface-1/95 backdrop-blur-md">
+        <div className="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
+          <Link href="/" className="shrink-0">
+            <BrandLogo size="sm" />
+          </Link>
 
-        <div className="flex items-center gap-2">
-          <ThemeToggle />
-
-          {isAuthenticated ? (
-            <>
-              {isPlatformAdmin && dashboardHref !== '/admin' && (
-                <Link
-                  href="/admin"
-                  className="hidden sm:inline-flex items-center gap-1.5 h-9 rounded-lg px-3.5 text-xs font-medium text-ink-2 hover:text-ink-1 hover:bg-surface-2 transition-colors"
-                >
-                  <ShieldCheck className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784]" />
-                  <span>Admin</span>
-                </Link>
-              )}
-              <Link
-                href={dashboardHref}
-                title={userEmail ? `Signed in as ${userEmail}` : 'Return to workspace'}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0b1612] font-semibold text-xs h-9 px-3.5 transition-colors shadow-sm"
-              >
-                <PrimaryIcon className="w-3.5 h-3.5" />
-                <span>{primaryLabel}</span>
-                <span className="w-4 h-4 rounded bg-white/15 dark:bg-black/15 flex items-center justify-center">
-                  <ArrowUpRight className="w-3 h-3" />
-                </span>
-              </Link>
-            </>
-          ) : (
-            <>
-              <Link
-                href="/login"
-                className="hidden sm:inline-flex items-center gap-1.5 h-9 rounded-lg px-3.5 text-xs font-medium text-ink-2 hover:text-ink-1 hover:bg-surface-2 transition-colors"
-              >
-                <LogIn className="w-3.5 h-3.5" />
-                <span>Sign in</span>
-              </Link>
-              <Link
-                href="/signup"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0b1612] font-semibold text-xs h-9 px-3.5 transition-colors shadow-sm"
-              >
-                <span>Start Pilot</span>
-                <span className="w-4 h-4 rounded bg-white/15 dark:bg-black/15 flex items-center justify-center">
-                  <ArrowUpRight className="w-3 h-3" />
-                </span>
-              </Link>
-            </>
-          )}
-
-          <button
-            type="button"
-            onClick={() => setMobileOpen((o) => !o)}
-            aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
-            aria-expanded={mobileOpen}
-            aria-controls="public-mobile-menu"
-            className="md:hidden p-2 rounded-lg text-ink-2 hover:text-ink-1 hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165144] dark:focus-visible:ring-[#41B784]"
+          {/* Clean centered pill navigation (Waypoint editorial style) */}
+          <nav
+            aria-label="Public navigation"
+            className="hidden md:flex items-center gap-1 rounded-full bg-surface-2/80 border border-line px-1.5 py-1 text-[13px]"
           >
-            {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
-        </div>
-      </div>
+            {NAV_LINKS.map((item) => {
+              const active = pathname === item.href;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`px-3.5 py-1.5 rounded-full font-medium transition-colors ${
+                    active
+                      ? 'bg-surface-1 text-brand shadow-sm font-semibold'
+                      : 'text-ink-2 hover:text-ink-1'
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
 
-      {mobileOpen && (
-        <div id="public-mobile-menu" className="md:hidden border-t border-line bg-surface-1 px-4 py-4 space-y-1.5 shadow-lg">
-          {NAV_LINKS.map((item) => {
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setMobileOpen(false)}
-                className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-ink-2 hover:text-ink-1 hover:bg-surface-2"
-              >
-                <Icon className="w-4 h-4 text-[#165144] dark:text-[#41B784]" />
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
-          <div className="pt-2 border-t border-line space-y-1">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <ThemeToggle />
+
             {isAuthenticated ? (
               <>
-                <Link
-                  href={dashboardHref}
-                  onClick={() => setMobileOpen(false)}
-                  className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-semibold text-[#165144] dark:text-[#41B784] bg-[#D2E3AA]/35 dark:bg-[#41B784]/15"
-                >
-                  <PrimaryIcon className="w-4 h-4" />
-                  <span>Go to {primaryLabel}</span>
-                </Link>
                 {isPlatformAdmin && dashboardHref !== '/admin' && (
                   <Link
                     href="/admin"
-                    onClick={() => setMobileOpen(false)}
-                    className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-ink-1 hover:bg-surface-2"
+                    className="hidden sm:inline-flex items-center gap-1.5 h-9 rounded-lg px-3.5 text-xs font-medium text-ink-2 hover:text-ink-1 hover:bg-surface-2 transition-colors"
                   >
-                    <ShieldCheck className="w-4 h-4 text-[#165144] dark:text-[#41B784]" />
-                    <span>Super Admin Portal</span>
+                    <ShieldCheck className="w-3.5 h-3.5 text-brand" aria-hidden="true" />
+                    <span>Admin</span>
                   </Link>
                 )}
+                <Link
+                  href={dashboardHref}
+                  title={userEmail ? `Signed in as ${userEmail}` : 'Return to workspace'}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-brand hover:bg-brand-hover text-brand-fg font-semibold text-xs h-9 px-2.5 sm:px-3.5 transition-colors shadow-sm whitespace-nowrap"
+                >
+                  <PrimaryIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>{primaryLabel}</span>
+                  <span
+                    aria-hidden="true"
+                    className="hidden sm:flex w-4 h-4 rounded bg-white/15 dark:bg-black/15 items-center justify-center"
+                  >
+                    <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
+                  </span>
+                </Link>
               </>
             ) : (
-              <Link
-                href="/login"
-                onClick={() => setMobileOpen(false)}
-                className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-semibold text-ink-1 hover:bg-surface-2"
-              >
-                <LogIn className="w-4 h-4 text-[#165144] dark:text-[#41B784]" />
-                <span>Sign in / Try Demo</span>
-              </Link>
+              <>
+                <Link
+                  href="/login"
+                  className="hidden sm:inline-flex items-center gap-1.5 h-9 rounded-lg px-3 text-xs font-medium text-ink-2 hover:text-ink-1 hover:bg-surface-2 transition-colors whitespace-nowrap"
+                >
+                  <LogIn className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>Sign in</span>
+                </Link>
+                <Link
+                  href="/signup"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-brand hover:bg-brand-hover text-brand-fg font-semibold text-xs h-9 px-2.5 sm:px-3.5 transition-colors shadow-sm whitespace-nowrap"
+                >
+                  <span>Start Pilot</span>
+                  <span
+                    aria-hidden="true"
+                    className="hidden sm:flex w-4 h-4 rounded bg-white/15 dark:bg-black/15 items-center justify-center"
+                  >
+                    <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
+                  </span>
+                </Link>
+              </>
             )}
+
+            <button
+              type="button"
+              onClick={() => setMobileOpen((o) => !o)}
+              aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={mobileOpen}
+              aria-controls="public-mobile-menu"
+              className="md:hidden p-2 rounded-lg text-ink-2 hover:text-ink-1 hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+            >
+              {mobileOpen ? (
+                <X className="w-5 h-5" aria-hidden="true" />
+              ) : (
+                <Menu className="w-5 h-5" aria-hidden="true" />
+              )}
+            </button>
           </div>
         </div>
-      )}
-    </header>
+
+        {mobileOpen && (
+          <>
+            <div
+              aria-hidden="true"
+              onClick={() => setMobileOpen(false)}
+              className="fixed inset-0 top-16 z-30 bg-black/45 md:hidden"
+            />
+            <div
+              id="public-mobile-menu"
+              className="relative z-40 md:hidden border-t border-line bg-surface-1 px-4 py-4 space-y-1.5 shadow-lg max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain"
+            >
+              {NAV_LINKS.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMobileOpen(false)}
+                    className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-ink-2 hover:text-ink-1 hover:bg-surface-2"
+                  >
+                    <Icon className="w-4 h-4 text-brand shrink-0" aria-hidden="true" />
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              })}
+              <div className="pt-2 border-t border-line space-y-1">
+                {isAuthenticated ? (
+                  <>
+                    <Link
+                      href={dashboardHref}
+                      onClick={() => setMobileOpen(false)}
+                      className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-semibold text-brand bg-brand-soft/35 dark:bg-brand/15"
+                    >
+                      <PrimaryIcon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      <span>Go to {primaryLabel}</span>
+                    </Link>
+                    {isPlatformAdmin && dashboardHref !== '/admin' && (
+                      <Link
+                        href="/admin"
+                        onClick={() => setMobileOpen(false)}
+                        className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-ink-1 hover:bg-surface-2"
+                      >
+                        <ShieldCheck className="w-4 h-4 text-brand shrink-0" aria-hidden="true" />
+                        <span>Super Admin Portal</span>
+                      </Link>
+                    )}
+                  </>
+                ) : (
+                  <Link
+                    href="/login"
+                    onClick={() => setMobileOpen(false)}
+                    className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-semibold text-ink-1 hover:bg-surface-2"
+                  >
+                    <LogIn className="w-4 h-4 text-brand shrink-0" aria-hidden="true" />
+                    <span>Sign in / Try Demo</span>
+                  </Link>
+                )}
+              </div>
+            </div>
+          </>
+        )}
+      </header>
+    </>
   );
 }
