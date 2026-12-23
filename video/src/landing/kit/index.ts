@@ -9,3 +9,5 @@ export { GlitchSlice } from './GlitchSlice';
 export { LetterMorph } from './LetterMorph';
 export { Odometer } from './Odometer';
 export { easeOutProgress, ruleCellCenter, S4_HANDOFF, S5_GRID, smoothSpring } from './handoff';
+export { InvoicePaper } from './InvoicePaper';
+export type { InvoiceMarkId } from './InvoicePaper';

@@ -1,13 +1,20 @@
 import React from 'react';
 import { AbsoluteFill, interpolate, useCurrentFrame } from 'remotion';
 import { COLORS, EASE_OUT, FONTS } from '../../theme';
-import { Chip, Cursor, DocCard, easeOutProgress, LetterMorph } from '../kit';
+import { Chip, Cursor, easeOutProgress, InvoicePaper, LetterMorph } from '../kit';
 import { b } from '../timeline';
 
 const DOC_FILENAME = 'CI-2026-0412.pdf';
-const SELLER_BN = 'স্যাম্পল গার্মেন্টস লিমিটেড';
-const INVOICE_AMT = 'USD 52,000.00';
-const INVOICE_QTY = '6,000 PCS';
+// Extracted fields, in the order they are marked on the paper (one per half-beat from beat 4)
+const FIELDS = [
+  { id: 'seller', label: 'Seller', value: 'স্যাম্পল গার্মেন্টস লিমিটেড', bn: true },
+  { id: 'lc', label: 'L/C No.', value: 'BD-LC-2026-019' },
+  { id: 'hs', label: 'HS code', value: '6105.10 · 6109.10' },
+  { id: 'qty', label: 'Total qty', value: '6,000 PCS' },
+  { id: 'amount', label: 'Amount', value: 'USD 52,000.00' },
+] as const;
+const FIELD_BEAT0 = 4.0;
+const CONFIRM_BEAT = 7.0;
 const KICKER = 'AI reads · drafts until you confirm';
 
 export const S3Reads: React.FC = () => {
@@ -30,9 +37,15 @@ export const S3Reads: React.FC = () => {
   const cardP = easeOutProgress(frame, b(2.15), b(0.85));
 
   // Field highlights one per beat: Beat 4, Beat 5, Beat 6
-  const hlSeller = easeOutProgress(frame, b(4.0), 14);
-  const hlInvoice = easeOutProgress(frame, b(5.0), 14);
-  const hlQty = easeOutProgress(frame, b(6.0), 14);
+  const fieldP = FIELDS.map((_, i) => easeOutProgress(frame, b(FIELD_BEAT0 + i * 0.5), 14));
+  const drafted = fieldP.filter((p) => p > 0.5).length;
+  const confirmed = frame >= b(CONFIRM_BEAT);
+  const confirmP = (i: number) => easeOutProgress(frame, b(CONFIRM_BEAT) + i * 3, 10);
+  const marks = Object.fromEntries(FIELDS.map((f, i) => [f.id, fieldP[i] * (1 - 0.6 * confirmP(i))]));
+  const confirmCursorOpacity = interpolate(frame, [b(6.2), b(6.4), b(7.3), b(7.7)], [0, 1, 1, 0], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
 
   // Kicker fades in cleanly once the card & script morph land so it anchors the extraction beats
   const kickerP = easeOutProgress(frame, b(3.4), 16);
@@ -245,59 +258,134 @@ export const S3Reads: React.FC = () => {
 
             <Chip
               label={
-                frame >= b(6.0)
-                  ? '3 / 3 FIELDS DRAFTED'
-                  : frame >= b(5.0)
-                    ? '2 / 3 FIELDS DRAFTED'
-                    : frame >= b(4.0)
-                      ? '1 / 3 FIELDS DRAFTED'
-                      : 'SCANNING DOCUMENT'
+                confirmed
+                  ? '5 / 5 CONFIRMED'
+                  : drafted > 0
+                    ? `${drafted} / 5 FIELDS DRAFTED`
+                    : 'SCANNING DOCUMENT'
               }
-              tone={frame >= b(4.0) ? 'brand' : 'neutral'}
+              tone={drafted > 0 ? 'brand' : 'neutral'}
               size="md"
               showDot
             />
           </div>
 
-          {/* Commercial Invoice DocCard (~2x larger, centered) */}
-          <DocCard
-            width={1380}
-            size="lg"
-            code="CI"
-            title="Commercial Invoice"
-            subtitle="INV-2026-0412 · LC #BD-LC-2026-019"
-            statusTag="DRAFT"
-            statusTone="brand"
-            fields={[
-              {
-                id: 'seller',
-                label: 'Seller',
-                value: SELLER_BN,
-                isBengali: true,
-                highlight: hlSeller > 0.05 ? 'brand' : 'none',
-                highlightProgress: hlSeller,
-                badge: hlSeller > 0.7 ? 'BN · DRAFT' : undefined,
-              },
-              {
-                id: 'invoice',
-                label: 'Invoice',
-                value: INVOICE_AMT,
-                isMono: true,
-                highlight: hlInvoice > 0.05 ? 'brand' : 'none',
-                highlightProgress: hlInvoice,
-                badge: hlInvoice > 0.7 ? 'DRAFT' : undefined,
-              },
-              {
-                id: 'qty',
-                label: 'Qty',
-                value: INVOICE_QTY,
-                isMono: true,
-                highlight: hlQty > 0.05 ? 'brand' : 'none',
-                highlightProgress: hlQty,
-                badge: hlQty > 0.7 ? 'DRAFT' : undefined,
-              },
-            ]}
-          />
+          {/* Real invoice (left) + extraction panel (right) */}
+          <div style={{ width: '100%', display: 'flex', gap: 28, alignItems: 'stretch' }}>
+            <InvoicePaper width={770} marks={marks} />
+            <div
+              style={{
+                flex: 1,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 12,
+                padding: '22px 22px 20px',
+                borderRadius: 24,
+                backgroundColor: COLORS.surface,
+                border: `2px solid ${COLORS.borderStrong}`,
+                boxSizing: 'border-box',
+              }}
+            >
+              <div style={{ fontFamily: FONTS.mono, fontSize: 19, fontWeight: 700, letterSpacing: '0.08em', color: COLORS.textSecondary }}>
+                EXTRACTED · REVIEW
+              </div>
+              {FIELDS.map((f, i) => {
+                const p = fieldP[i];
+                const c = confirmP(i);
+                return (
+                  <div
+                    key={f.id}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 14,
+                      padding: '12px 14px',
+                      borderRadius: 14,
+                      border: `2px solid ${p > 0.1 ? COLORS.brand : COLORS.border}`,
+                      backgroundColor: p > 0.1 ? `rgba(65,183,132,${(0.1 * p).toFixed(3)})` : COLORS.surfaceAlt,
+                    }}
+                  >
+                    <span
+                      style={{
+                        width: 30,
+                        height: 30,
+                        borderRadius: 99,
+                        flexShrink: 0,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontFamily: FONTS.mono,
+                        fontSize: 17,
+                        fontWeight: 700,
+                        backgroundColor: p > 0.1 ? COLORS.brand : COLORS.border,
+                        color: COLORS.canvas,
+                      }}
+                    >
+                      {i + 1}
+                    </span>
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <div style={{ fontFamily: FONTS.mono, fontSize: 15, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: COLORS.textSecondary }}>
+                        {f.label}
+                      </div>
+                      {p > 0.05 ? (
+                        <div
+                          style={{
+                            fontFamily: 'bn' in f ? FONTS.bengali : FONTS.mono,
+                            fontSize: 'bn' in f ? 22 : 24,
+                            fontWeight: 700,
+                            color: COLORS.textPrimary,
+                            fontVariantNumeric: 'tabular-nums',
+                            whiteSpace: 'nowrap',
+                            opacity: p,
+                            filter: `blur(${((1 - p) * 6).toFixed(1)}px)`,
+                            lineHeight: 1.35,
+                          }}
+                        >
+                          {f.value}
+                        </div>
+                      ) : (
+                        <div style={{ height: 12, width: '70%', marginTop: 9, borderRadius: 6, backgroundColor: COLORS.border }} />
+                      )}
+                    </div>
+                    {p > 0.5 && (
+                      <span
+                        style={{
+                          padding: '5px 10px',
+                          borderRadius: 9,
+                          fontFamily: FONTS.mono,
+                          fontSize: 15,
+                          fontWeight: 700,
+                          flexShrink: 0,
+                          border: `1.5px solid ${c > 0.5 ? COLORS.brand : COLORS.borderStrong}`,
+                          backgroundColor: c > 0.5 ? COLORS.brand : 'transparent',
+                          color: c > 0.5 ? COLORS.canvas : COLORS.sage,
+                        }}
+                      >
+                        {c > 0.5 ? '✓ OK' : 'DRAFT'}
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+              <div
+                style={{
+                  marginTop: 'auto',
+                  padding: '16px 0',
+                  borderRadius: 14,
+                  textAlign: 'center',
+                  fontFamily: FONTS.display,
+                  fontSize: 24,
+                  fontWeight: 700,
+                  backgroundColor: confirmed ? COLORS.brandDeep : COLORS.brand,
+                  color: confirmed ? COLORS.sage : COLORS.canvas,
+                  opacity: drafted === FIELDS.length ? 1 : 0.35,
+                  transform: frame >= b(CONFIRM_BEAT) - 2 && frame < b(CONFIRM_BEAT) + 6 ? 'scale(0.96)' : 'scale(1)',
+                }}
+              >
+                {confirmed ? 'Confirmed by you' : 'Confirm all'}
+              </div>
+            </div>
+          </div>
         </div>
       )}
 
@@ -372,6 +460,16 @@ export const S3Reads: React.FC = () => {
             </div>
           ) : undefined
         }
+      />
+      {/* Human confirms the drafts */}
+      <Cursor
+        frame={frame}
+        opacity={confirmCursorOpacity}
+        keyframes={[
+          { frame: b(6.2), x: 1300, y: 1010 },
+          { frame: b(CONFIRM_BEAT), x: 1370, y: 872, click: true },
+          { frame: b(7.7), x: 1420, y: 920 },
+        ]}
       />
     </AbsoluteFill>
   );
