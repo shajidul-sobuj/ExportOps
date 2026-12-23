@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import BrandLogo from '@/components/domain/BrandLogo';
 import { LayoutDashboard, LogIn, Menu, ShieldCheck, X } from 'lucide-react';
 import { useLanguage } from '@/components/domain/LanguageContext';
 
@@ -63,20 +64,10 @@ export default function LandingHeader({
             href="/#top"
             className="inline-flex items-center gap-2.5 text-ink-1 font-grotesk font-bold text-[18px] tracking-tight shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
           >
-            <span className="w-[30px] h-[30px] rounded-[8px] bg-brand inline-flex items-center justify-center shrink-0">
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="#0A1411"
-                strokeWidth="2.4"
-                aria-hidden="true"
-              >
-                <path d="M5 12l4 4 10-10" />
-              </svg>
+            <BrandLogo size="sm" tone="dark" showWordmark={false} />
+            <span>
+              Export<span className="text-brand">Ops</span>
             </span>
-            <span>ExportOps</span>
           </a>
 
           <nav
@@ -196,6 +187,13 @@ export default function LandingHeader({
               >
                 {t('landing.nav_pricing')}
               </a>
+              <Link
+                href="/help"
+                onClick={() => setMobileOpen(false)}
+                className="block px-3 py-2.5 rounded-xl text-sm font-medium text-ink-2 hover:text-ink-1 hover:bg-surface-2"
+              >
+                {t('landing.footer_link_help')}
+              </Link>
               <div className="pt-2 border-t border-line space-y-1">
                 {isAuthenticated ? (
                   <Link

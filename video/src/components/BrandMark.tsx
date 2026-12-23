@@ -15,7 +15,8 @@ export const BrandTile: React.FC<BrandTileProps> = ({ size = 96 }) => {
         width: size,
         height: size,
         borderRadius: radius,
-        backgroundColor: COLORS.brand,
+        backgroundColor: COLORS.brandTile,
+        border: `2px solid ${COLORS.borderStrong}`,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -24,9 +25,24 @@ export const BrandTile: React.FC<BrandTileProps> = ({ size = 96 }) => {
     >
       <svg width={iconSize} height={iconSize} viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <path
-          d="M6.5 12.5L10.25 16.25L17.5 8.75"
-          stroke="#0B1612"
-          strokeWidth="2.6"
+          d="M12 2.75L20 7.25V16.75L12 21.25L4 16.75V7.25L12 2.75Z"
+          stroke={COLORS.sage}
+          strokeWidth="1.75"
+          strokeLinejoin="round"
+          opacity={0.92}
+        />
+        <path
+          d="M4.5 7.6L12 11.8L19.5 7.6"
+          stroke={COLORS.sage}
+          strokeWidth="1.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          opacity={0.45}
+        />
+        <path
+          d="M8.75 13.6L11 15.85L15.75 10.6"
+          stroke={COLORS.sage}
+          strokeWidth="2.2"
           strokeLinecap="round"
           strokeLinejoin="round"
         />

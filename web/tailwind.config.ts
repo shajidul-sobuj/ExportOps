@@ -93,6 +93,7 @@ export default {
         ],
         "serif-accent": [
           "var(--font-serif-accent)",
+          "var(--font-bengali)",
           "Georgia",
           "Times New Roman",
           "serif",

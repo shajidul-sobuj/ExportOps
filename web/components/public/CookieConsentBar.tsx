@@ -7,11 +7,11 @@ import {
   COOKIE_CONSENT_OPEN_EVENT,
   DEFAULT_OPTIONAL_PREFERENCES,
   buildCookieConsent,
-  formatConsentAnnouncement,
   persistCookieConsent,
   readStoredCookieConsent,
   type CookieConsentPreferences,
 } from '@/lib/cookies/consent';
+import { useLanguage } from '@/components/domain/LanguageContext';
 
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
@@ -20,11 +20,14 @@ const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffec
  */
 export function CookieSettingsButton({
   className,
-  label = 'Cookie settings',
+  label,
 }: {
   className?: string;
   label?: string;
 }) {
+  const { t, locale } = useLanguage();
+  const bn = locale === 'bn' ? 'font-bengali leading-relaxed' : '';
+
   const handleOpen = () => {
     window.dispatchEvent(new CustomEvent(COOKIE_CONSENT_OPEN_EVENT));
   };
@@ -33,12 +36,12 @@ export function CookieSettingsButton({
     <button
       type="button"
       onClick={handleOpen}
-      className={
+      className={`${
         className ??
         'text-left text-sm text-ink-2 hover:text-ink-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus rounded-sm'
-      }
+      }${bn ? ` ${bn}` : ''}`}
     >
-      {label}
+      {label ?? t('cookies.settings_button')}
     </button>
   );
 }
@@ -53,6 +56,8 @@ export function CookieSettingsButton({
  * - Removes bar on choice and announces the result via an `aria-live="polite"` region
  */
 export default function CookieConsentBar() {
+  const { t, locale } = useLanguage();
+  const bn = locale === 'bn' ? 'font-bengali leading-relaxed' : '';
   const [mounted, setMounted] = useState(false);
   const [visible, setVisible] = useState(false);
   const [customizing, setCustomizing] = useState(false);
@@ -148,20 +153,36 @@ export default function CookieConsentBar() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [visible, customizing]);
 
-  const commitChoice = useCallback((consent: CookieConsentPreferences) => {
-    persistCookieConsent(consent);
-    setPreferencesOn(consent.preferences);
-    setAnalyticsOn(consent.analytics);
-    setCustomizing(false);
-    setVisible(false);
-    setAnnouncement(formatConsentAnnouncement(consent));
+  const commitChoice = useCallback(
+    (consent: CookieConsentPreferences) => {
+      persistCookieConsent(consent);
+      setPreferencesOn(consent.preferences);
+      setAnalyticsOn(consent.analytics);
+      setCustomizing(false);
+      setVisible(false);
 
-    const opener = openerRef.current;
-    if (opener && document.contains(opener)) {
-      requestAnimationFrame(() => opener.focus());
-      openerRef.current = null;
-    }
-  }, []);
+      if (consent.decision === 'accepted') {
+        setAnnouncement(t('cookies.announce_accepted'));
+      } else if (consent.decision === 'rejected') {
+        setAnnouncement(t('cookies.announce_rejected'));
+      } else if (consent.preferences && consent.analytics) {
+        setAnnouncement(t('cookies.announce_custom_both'));
+      } else if (consent.preferences) {
+        setAnnouncement(t('cookies.announce_custom_preferences'));
+      } else if (consent.analytics) {
+        setAnnouncement(t('cookies.announce_custom_analytics'));
+      } else {
+        setAnnouncement(t('cookies.announce_custom_none'));
+      }
+
+      const opener = openerRef.current;
+      if (opener && document.contains(opener)) {
+        requestAnimationFrame(() => opener.focus());
+        openerRef.current = null;
+      }
+    },
+    [t],
+  );
 
   const handleReject = () => {
     commitChoice(buildCookieConsent('rejected'));
@@ -196,7 +217,7 @@ export default function CookieConsentBar() {
           ref={barRef}
           aria-labelledby="cookie-consent-heading"
           data-testid="cookie-consent-bar"
-          className="fixed inset-x-0 bottom-0 z-50 w-full border-t border-line bg-surface-1 text-ink-1 shadow-[0_-8px_24px_rgba(20,26,23,0.08)] dark:shadow-[0_-8px_28px_rgba(0,0,0,0.45)]"
+          className={`fixed inset-x-0 bottom-0 z-50 w-full border-t border-line bg-surface-1 text-ink-1 shadow-[0_-8px_24px_rgba(20,26,23,0.08)] dark:shadow-[0_-8px_28px_rgba(0,0,0,0.45)] ${bn}`}
         >
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 sm:py-4">
             {!customizing ? (
@@ -205,18 +226,17 @@ export default function CookieConsentBar() {
                 <div className="space-y-0.5 sm:space-y-1 max-w-2xl">
                   <h2
                     id="cookie-consent-heading"
-                    className="font-display text-xs sm:text-[15px]/[1.3] font-bold text-ink-1"
+                    className={`font-display text-xs sm:text-[15px]/[1.3] font-bold text-ink-1 ${bn}`}
                   >
-                    About cookies
+                    {t('cookies.heading')}
                   </h2>
                   <p className="text-[11px]/[1.45] sm:text-[13px]/[1.55] text-ink-2">
-                    Essential cookies keep sign-in secure. Optional preference and diagnostic
-                    cookies stay off unless you accept.{' '}
+                    {t('cookies.summary_body')}{' '}
                     <Link
                       href="/privacy#cookies"
                       className="font-semibold text-brand underline underline-offset-4 hover:opacity-90 whitespace-nowrap"
                     >
-                      Learn more
+                      {t('cookies.learn_more')}
                     </Link>
                   </p>
                 </div>
@@ -228,14 +248,14 @@ export default function CookieConsentBar() {
                     onClick={handleReject}
                     className={equalActionButtonClass}
                   >
-                    Reject
+                    {t('cookies.reject')}
                   </button>
                   <button
                     type="button"
                     onClick={handleAccept}
                     className={equalActionButtonClass}
                   >
-                    Accept
+                    {t('cookies.accept')}
                   </button>
                   <button
                     ref={customizeBtnRef}
@@ -243,7 +263,7 @@ export default function CookieConsentBar() {
                     onClick={() => setCustomizing(true)}
                     className="inline-flex items-center justify-center h-9 sm:h-11 px-2 sm:px-3 text-xs sm:text-sm font-medium text-ink-2 hover:text-ink-1 underline underline-offset-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus rounded-lg shrink-0"
                   >
-                    Customize
+                    {t('cookies.customize')}
                   </button>
                 </div>
               </div>
@@ -255,25 +275,24 @@ export default function CookieConsentBar() {
                       id="cookie-consent-heading"
                       ref={customizeHeadingRef}
                       tabIndex={-1}
-                      className="font-display text-base font-bold text-ink-1 focus:outline-none"
+                      className={`font-display text-base font-bold text-ink-1 focus:outline-none ${bn}`}
                     >
-                      About cookies — Customize preferences
+                      {t('cookies.customize_heading')}
                     </h2>
                     <p className="text-xs sm:text-[13px] text-ink-2 leading-relaxed">
-                      Choose which optional categories you allow. Anything beyond necessary cookies
-                      starts off and is only used if you turn it on.{' '}
+                      {t('cookies.customize_body')}{' '}
                       <Link
                         href="/privacy#cookies"
                         className="font-semibold text-brand underline underline-offset-4"
                       >
-                        Learn more
+                        {t('cookies.learn_more')}
                       </Link>
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => setCustomizing(false)}
-                    aria-label="Back to cookie summary"
+                    aria-label={t('cookies.back_aria')}
                     className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line bg-canvas text-ink-2 hover:text-ink-1 hover:bg-surface-2 transition-colors"
                   >
                     <X className="w-4 h-4" aria-hidden="true" />
@@ -284,14 +303,17 @@ export default function CookieConsentBar() {
                   {/* Necessary (always active) */}
                   <div className="rounded-xl border border-line bg-canvas p-3.5 space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-ink-1">Necessary cookies</span>
-                      <span className="rounded-md border border-line bg-surface-2 px-2 py-0.5 font-mono text-[11px] font-medium text-ink-2">
-                        Always on
+                      <span className="text-xs font-semibold text-ink-1">
+                        {t('cookies.cat_necessary_title')}
+                      </span>
+                      <span
+                        className={`rounded-md border border-line bg-surface-2 px-2 py-0.5 font-mono text-[11px] font-medium text-ink-2 ${bn}`}
+                      >
+                        {t('cookies.always_on')}
                       </span>
                     </div>
                     <p className="text-xs text-ink-2 leading-relaxed">
-                      Required for Supabase sign-in sessions, active company security, and saving
-                      your cookie choice.
+                      {t('cookies.cat_necessary_body')}
                     </p>
                   </div>
 
@@ -302,7 +324,7 @@ export default function CookieConsentBar() {
                         htmlFor="cookie-toggle-preferences"
                         className="text-xs font-semibold text-ink-1 cursor-pointer"
                       >
-                        Preferences
+                        {t('cookies.cat_preferences_title')}
                       </label>
                       <input
                         id="cookie-toggle-preferences"
@@ -313,11 +335,11 @@ export default function CookieConsentBar() {
                       />
                     </div>
                     <p className="text-xs text-ink-2 leading-relaxed">
-                      Remembers interface language (English /{' '}
+                      {t('cookies.cat_preferences_body_before_bn')}{' '}
                       <span lang="bn" className="font-bengali leading-relaxed">
                         বাংলা
                       </span>
-                      ) and Light or Dark theme in your browser.
+                      {t('cookies.cat_preferences_body_after_bn')}
                     </p>
                   </div>
 
@@ -328,7 +350,7 @@ export default function CookieConsentBar() {
                         htmlFor="cookie-toggle-analytics"
                         className="text-xs font-semibold text-ink-1 cursor-pointer"
                       >
-                        Diagnostics &amp; analytics
+                        {t('cookies.cat_analytics_title')}
                       </label>
                       <input
                         id="cookie-toggle-analytics"
@@ -339,8 +361,7 @@ export default function CookieConsentBar() {
                       />
                     </div>
                     <p className="text-xs text-ink-2 leading-relaxed">
-                      Optional aggregated error diagnostics (Sentry, excludes document data). No ad
-                      trackers are used.
+                      {t('cookies.cat_analytics_body')}
                     </p>
                   </div>
                 </div>
@@ -351,21 +372,21 @@ export default function CookieConsentBar() {
                     onClick={handleReject}
                     className={equalActionButtonClass}
                   >
-                    Reject
+                    {t('cookies.reject')}
                   </button>
                   <button
                     type="button"
                     onClick={handleAccept}
                     className={equalActionButtonClass}
                   >
-                    Accept
+                    {t('cookies.accept')}
                   </button>
                   <button
                     type="button"
                     onClick={handleSaveCustom}
                     className="inline-flex items-center justify-center h-11 px-5 rounded-xl bg-brand hover:bg-brand-hover text-brand-fg text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface-1"
                   >
-                    Save preferences
+                    {t('cookies.save_preferences')}
                   </button>
                 </div>
               </div>

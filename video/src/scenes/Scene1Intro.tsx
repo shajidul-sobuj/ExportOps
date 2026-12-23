@@ -80,7 +80,7 @@ export const Scene1Intro: React.FC = () => {
             }}
           >
             <span style={{ color: COLORS.textPrimary }}>{exportPart}</span>
-            <span>{opsPart}</span>
+            <span style={{ color: COLORS.brand }}>{opsPart}</span>
             {showCursor && (
               <span
                 style={{

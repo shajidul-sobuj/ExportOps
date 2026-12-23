@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import BrandLogo from '@/components/domain/BrandLogo';
 import { CookieSettingsButton } from '@/components/public/CookieConsentBar';
 import FooterNewsletter from '@/components/public/FooterNewsletter';
 import { SITE_CONFIG, siteValue } from '@/lib/site-config';
@@ -37,20 +38,10 @@ export default function LandingFooter({
             href="/#top"
             className="inline-flex items-center gap-2.5 text-ink-1 font-grotesk font-bold text-[22px] tracking-[-0.5px]"
           >
-            <span className="w-8 h-8 rounded-[8px] bg-brand inline-flex items-center justify-center shrink-0">
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="#0A1411"
-                strokeWidth="2.4"
-                aria-hidden="true"
-              >
-                <path d="M5 12l4 4 10-10" />
-              </svg>
+            <BrandLogo size="md" tone="dark" showWordmark={false} />
+            <span>
+              Export<span className="text-brand">Ops</span>
             </span>
-            <span>ExportOps</span>
           </a>
 
           <div

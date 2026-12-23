@@ -54,7 +54,7 @@ export const Scene7CTA: React.FC = () => {
               color: COLORS.textPrimary,
             }}
           >
-            ExportOps
+            Export<span style={{ color: COLORS.brand }}>Ops</span>
           </span>
         </div>
 

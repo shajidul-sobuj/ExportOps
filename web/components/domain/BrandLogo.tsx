@@ -5,6 +5,8 @@ interface BrandLogoProps {
   showWordmark?: boolean;
   subtitle?: string;
   className?: string;
+  /** 'dark' forces the dark-stage palette regardless of the html theme (landing). */
+  tone?: 'auto' | 'dark';
 }
 
 const SIZE_MAP = {
@@ -21,13 +23,15 @@ export default function BrandLogo({
   showWordmark = true,
   subtitle,
   className = '',
+  tone = 'auto',
 }: BrandLogoProps) {
   const cfg = SIZE_MAP[size];
+  const dark = tone === 'dark';
 
   return (
     <span className={`inline-flex items-center gap-2.5 min-w-0 ${className}`}>
       <span
-        className={`${cfg.box} shrink-0 relative flex items-center justify-center bg-[#165144] border border-[#165144] dark:bg-[#1e6a59] dark:border-[#41b784]/40 shadow-sm`}
+        className={`${cfg.box} shrink-0 relative flex items-center justify-center shadow-sm ${dark ? 'bg-[#1e6a59] border border-[#41b784]/40' : 'bg-[#165144] border border-[#165144] dark:bg-[#1e6a59] dark:border-[#41b784]/40'}`}
       >
         <svg
           viewBox="0 0 24 24"
@@ -68,7 +72,7 @@ export default function BrandLogo({
           <span
             className={`${cfg.title} font-bold font-display tracking-tight text-ink-1 leading-tight truncate`}
           >
-            Export<span className="text-[#165144] dark:text-[#41B784]">Ops</span>
+            Export<span className={dark ? 'text-[#41B784]' : 'text-[#165144] dark:text-[#41B784]'}>Ops</span>
           </span>
           {subtitle && (
             <span className="text-[11px] text-ink-3 leading-tight truncate mt-0.5">

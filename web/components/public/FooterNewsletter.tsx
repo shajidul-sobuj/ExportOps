@@ -9,6 +9,7 @@ import {
   EMAIL_FORMAT_ERROR,
   isValidEmailAddress,
 } from '@/lib/email/newsletter-validation';
+import { useLanguage } from '@/components/domain/LanguageContext';
 
 type FormStatus = 'idle' | 'sending' | 'pending_confirmation';
 
@@ -20,12 +21,14 @@ export default function FooterNewsletter({
   /** Lays the heading and the form side by side from lg up. */
   wide?: boolean;
 }) {
+  const { t, locale } = useLanguage();
+  const bn = locale === 'bn' ? 'font-bengali leading-relaxed' : '';
   const pathname = usePathname();
   const [email, setEmail] = useState('');
   const [consent, setConsent] = useState(false);
   const [emailTouched, setEmailTouched] = useState(false);
-  const [emailError, setEmailError] = useState<string | null>(null);
-  const [consentError, setConsentError] = useState<string | null>(null);
+  const [emailInvalid, setEmailInvalid] = useState(false);
+  const [consentMissing, setConsentMissing] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [status, setStatus] = useState<FormStatus>('idle');
   const [submittedEmail, setSubmittedEmail] = useState('');
@@ -55,25 +58,30 @@ export default function FooterNewsletter({
   // Keep footer sign-up low-key on dedicated newsletter pages that already have a form in content.
   if (pathname?.startsWith('/newsletter')) {
     return (
-      <div className="space-y-1.5">
-        <h2 className="text-sm font-bold font-display text-ink-1">Email updates</h2>
+      <div className={`space-y-1.5 ${bn}`}>
+        <h2 className={`text-sm font-bold font-display text-ink-1 ${bn}`}>
+          {t('newsletter.compact_heading')}
+        </h2>
         <p className="text-xs text-ink-2 leading-relaxed">
-          Manage your monthly compliance digest above or return to the{' '}
+          {t('newsletter.compact_body_before')}{' '}
           <Link href="/" className="text-brand underline underline-offset-4">
-            home page
+            {t('newsletter.compact_home_link')}
           </Link>
-          .
+          {t('newsletter.compact_body_after')}
         </p>
       </div>
     );
   }
 
+  const emailError = emailInvalid ? t('newsletter.error_email_format') : null;
+  const consentError = consentMissing ? t('newsletter.error_consent_required') : null;
+
   const handleEmailBlur = () => {
     setEmailTouched(true);
     if (email.trim().length > 0 && !isValidEmailAddress(email)) {
-      setEmailError(EMAIL_FORMAT_ERROR);
-    } else if (emailError && isValidEmailAddress(email)) {
-      setEmailError(null);
+      setEmailInvalid(true);
+    } else if (emailInvalid && isValidEmailAddress(email)) {
+      setEmailInvalid(false);
     }
   };
 
@@ -81,15 +89,22 @@ export default function FooterNewsletter({
     setEmail(nextValue);
     if (submitError) setSubmitError(null);
     // Do not show an error on first keystroke; once an error is shown, clear it as soon as format is valid.
-    if (emailTouched && emailError && isValidEmailAddress(nextValue)) {
-      setEmailError(null);
+    if (emailTouched && emailInvalid && isValidEmailAddress(nextValue)) {
+      setEmailInvalid(false);
     }
   };
 
   const handleConsentChange = (checked: boolean) => {
     setConsent(checked);
-    if (checked && consentError) setConsentError(null);
+    if (checked && consentMissing) setConsentMissing(false);
     if (submitError) setSubmitError(null);
+  };
+
+  const localizeServerMessage = (raw?: string) => {
+    if (!raw) return t('newsletter.error_send_failed');
+    if (raw === EMAIL_FORMAT_ERROR) return t('newsletter.error_email_format');
+    if (raw === CONSENT_REQUIRED_ERROR) return t('newsletter.error_consent_required');
+    return raw;
   };
 
   const sendSubscription = async (targetEmail: string, isResend: boolean) => {
@@ -106,9 +121,7 @@ export default function FooterNewsletter({
       };
 
       if (!res.ok || !data.ok) {
-        const msg =
-          data.message ||
-          'Sending failed. Your email address has been kept — please try sending again.';
+        const msg = localizeServerMessage(data.message);
         if (isResend) {
           setResendNotice(msg);
         } else {
@@ -122,13 +135,13 @@ export default function FooterNewsletter({
       setSubmittedEmail(confirmedAddress);
       setEmail(confirmedAddress);
       if (isResend) {
-        setResendNotice(`Sent another confirmation email to ${confirmedAddress}.`);
+        setResendNotice(t('newsletter.resend_sent', { email: confirmedAddress }));
       } else {
         setResendNotice(null);
         setStatus('pending_confirmation');
       }
     } catch {
-      const msg = 'Sending failed due to a network error. Your address has been kept — you can send again.';
+      const msg = t('newsletter.error_network');
       if (isResend) {
         setResendNotice(msg);
       } else {
@@ -146,17 +159,8 @@ export default function FooterNewsletter({
     setSubmitError(null);
 
     const emailValid = isValidEmailAddress(email);
-    if (!emailValid) {
-      setEmailError(EMAIL_FORMAT_ERROR);
-    } else {
-      setEmailError(null);
-    }
-
-    if (!consent) {
-      setConsentError(CONSENT_REQUIRED_ERROR);
-    } else {
-      setConsentError(null);
-    }
+    setEmailInvalid(!emailValid);
+    setConsentMissing(!consent);
 
     if (!emailValid) {
       emailInputRef.current?.focus();
@@ -190,7 +194,7 @@ export default function FooterNewsletter({
     return (
       <div
         data-testid="footer-newsletter-pending"
-        className="rounded-xl border border-brand/45 bg-canvas p-4 space-y-3"
+        className={`rounded-xl border border-brand/45 bg-canvas p-4 space-y-3 ${bn}`}
       >
         <div className="flex items-start gap-2.5">
           <MailCheck
@@ -201,18 +205,19 @@ export default function FooterNewsletter({
             <h2
               ref={pendingHeadingRef}
               tabIndex={-1}
-              className="text-sm font-bold font-display text-ink-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus/45 rounded"
+              className={`text-sm font-bold font-display text-ink-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus/45 rounded ${bn}`}
             >
-              We have sent a confirmation email
+              {t('newsletter.pending_heading')}
             </h2>
             <p className="text-xs text-ink-2 leading-relaxed">
-              Sent to <strong className="font-mono text-ink-1 break-all">{submittedEmail}</strong>.{' '}
-              <strong className="text-ink-1">Your sign-up is not complete yet</strong> — click or
-              tap the confirmation button inside that email to finish subscribing.
+              {t('newsletter.pending_sent_prefix')}{' '}
+              <strong className="font-mono text-ink-1 break-all">{submittedEmail}</strong>
+              {t('newsletter.pending_sent_suffix')}{' '}
+              <strong className="text-ink-1">{t('newsletter.pending_incomplete')}</strong>{' '}
+              {t('newsletter.pending_finish')}
             </p>
             <p className="text-xs text-ink-3 leading-relaxed">
-              Not in your inbox? Check your spam or junk folder, allow up to 2 minutes, and verify
-              that your email address is spelled correctly.
+              {t('newsletter.pending_spam_hint')}
             </p>
           </div>
         </div>
@@ -225,7 +230,7 @@ export default function FooterNewsletter({
             className="inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-lg bg-brand hover:bg-brand-hover text-brand-fg text-xs font-semibold transition-colors disabled:opacity-60"
           >
             <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>{resending ? 'Sending…' : 'Resend email'}</span>
+            <span>{resending ? t('newsletter.sending') : t('newsletter.resend_button')}</span>
           </button>
 
           <button
@@ -233,7 +238,7 @@ export default function FooterNewsletter({
             onClick={handleCorrectAddress}
             className="inline-flex items-center justify-center h-9 px-3 rounded-lg border border-line-strong bg-surface-2 hover:bg-surface-1 text-ink-1 text-xs font-semibold transition-colors"
           >
-            Correct email address
+            {t('newsletter.correct_email_button')}
           </button>
         </div>
 
@@ -258,21 +263,24 @@ export default function FooterNewsletter({
     .join(' ');
 
   return (
-    <div className={wide ? 'grid gap-5 lg:grid-cols-2 lg:gap-12 lg:items-start' : 'space-y-3.5'}>
+    <div
+      className={`${wide ? 'grid gap-5 lg:grid-cols-2 lg:gap-12 lg:items-start' : 'space-y-3.5'} ${bn}`}
+    >
       <div className="space-y-1.5">
-        <h2 className={`font-bold font-display text-ink-1 ${wide ? 'text-base' : 'text-[15px]/[1.35]'}`}>
-          Get RMG compliance guides and product updates by email
+        <h2
+          className={`font-bold font-display text-ink-1 ${wide ? 'text-base' : 'text-[15px]/[1.35]'} ${bn}`}
+        >
+          {t('newsletter.heading')}
         </h2>
         <p className="text-xs text-ink-2 leading-relaxed">
-          Monthly release notes on rules R01–R28, Bangladesh LC &amp; UD checklists, and OCR
-          improvements — once a month. Unsubscribe at any time.
+          {t('newsletter.description')}
         </p>
       </div>
 
       <form onSubmit={handleSubmit} noValidate className="space-y-3">
         <div className="space-y-1.5">
           <label htmlFor="footer-newsletter-email" className="block text-xs font-semibold text-ink-1">
-            Email
+            {t('newsletter.email_label')}
           </label>
           <div className="flex flex-col sm:flex-row gap-2">
             <input
@@ -283,7 +291,7 @@ export default function FooterNewsletter({
               autoComplete="email"
               inputMode="email"
               spellCheck={false}
-              placeholder="name@example.com"
+              placeholder={t('newsletter.email_placeholder')}
               value={email}
               onChange={(e) => handleEmailChange(e.target.value)}
               onBlur={handleEmailBlur}
@@ -301,7 +309,7 @@ export default function FooterNewsletter({
               aria-busy={status === 'sending'}
               className="inline-flex items-center justify-center shrink-0 h-10 px-5 rounded-xl bg-brand hover:bg-brand-hover text-brand-fg text-xs sm:text-sm font-semibold transition-colors disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/45"
             >
-              {status === 'sending' ? 'Sending…' : 'Subscribe'}
+              {status === 'sending' ? t('newsletter.sending') : t('newsletter.subscribe_button')}
             </button>
           </div>
 
@@ -334,7 +342,7 @@ export default function FooterNewsletter({
               aria-describedby={consentError ? 'footer-newsletter-consent-error' : undefined}
               className="mt-0.5 h-4 w-4 rounded border-line-strong accent-[#165144] dark:accent-[#41B784] shrink-0"
             />
-            <span>I agree to receive monthly updates by email from {senderInfo}.</span>
+            <span>{t('newsletter.consent_label', { sender: senderInfo })}</span>
           </label>
 
           {consentError && (
@@ -359,14 +367,14 @@ export default function FooterNewsletter({
         )}
 
         <p id="footer-newsletter-note" className="text-xs text-ink-3 leading-relaxed">
-          A confirmation email will follow to complete your sign-up (double opt-in). Read our{' '}
+          {t('newsletter.double_opt_in_before')}{' '}
           <Link
             href="/privacy"
             className="font-medium text-brand hover:underline underline-offset-4"
           >
-            Privacy Policy
+            {t('newsletter.privacy_policy_link')}
           </Link>
-          .
+          {t('newsletter.double_opt_in_after')}
         </p>
       </form>
     </div>

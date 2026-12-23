@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Home, Map, Search } from 'lucide-react';
-import PublicFooter from '@/components/public/PublicFooter';
-import PublicHeader from '@/components/public/PublicHeader';
+import { LanguageProvider } from '@/components/domain/LanguageContext';
+import LandingFooter from '@/components/public/LandingFooter';
+import LandingHeader from '@/components/public/LandingHeader';
+import { getLocale } from '@/lib/i18n/server';
 import { siteValue } from '@/lib/site-config';
 
 export const metadata: Metadata = {
@@ -13,13 +15,15 @@ export const metadata: Metadata = {
     'The page you are looking for may have been moved or deleted. Search ExportOps, visit the home page, or browse the sitemap.',
 };
 
-export default function NotFound() {
+export default async function NotFound() {
   const supportEmail = siteValue('supportEmail');
+  const locale = await getLocale();
 
   return (
-    <div className="min-h-screen bg-canvas text-ink-1 flex flex-col">
+    <LanguageProvider initialLocale={locale}>
+    <div lang={locale} className="dark-stage min-h-screen bg-canvas text-[#E8EFEA] flex flex-col">
       {/* Usual site header — no breadcrumbs */}
-      <PublicHeader />
+      <LandingHeader />
 
       <main id="main" className="flex-1 flex items-center">
         <div className="w-full max-w-[720px] mx-auto px-4 sm:px-6 py-20 sm:py-28">
@@ -59,12 +63,12 @@ export default function NotFound() {
                     name="q"
                     type="search"
                     placeholder="Search compliance rules, pricing, OCR guides…"
-                    className="w-full h-11 pl-10 pr-4 rounded-xl bg-surface-2 border border-line-strong text-sm text-ink-1 placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-[#165144]/30 dark:focus:ring-[#41B784]/35 focus:border-[#165144] dark:focus:border-[#41B784]"
+                    className="w-full h-11 pl-10 pr-4 rounded-xl bg-surface-2 border border-line-strong text-sm text-ink-1 placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-focus/40 focus:border-brand"
                   />
                 </div>
                 <button
                   type="submit"
-                  className="inline-flex items-center justify-center h-11 px-5 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0B1612] text-sm font-semibold transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165144]/40 dark:focus-visible:ring-[#41B784]/45"
+                  className="inline-flex items-center justify-center h-11 px-5 rounded-xl bg-brand hover:bg-brand-hover text-brand-fg text-sm font-semibold transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/45"
                 >
                   Search
                 </button>
@@ -75,7 +79,7 @@ export default function NotFound() {
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <Link
                 href="/"
-                className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0B1612] text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165144]/40 dark:focus-visible:ring-[#41B784]/45"
+                className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl bg-brand hover:bg-brand-hover text-brand-fg text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/45"
               >
                 <Home className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>Go to the home page</span>
@@ -83,7 +87,7 @@ export default function NotFound() {
 
               <Link
                 href="/site-map"
-                className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl border border-line-strong bg-surface-2 hover:bg-surface-1 text-ink-1 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165144]/40 dark:focus-visible:ring-[#41B784]/45"
+                className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl border border-line-strong bg-surface-2 hover:bg-surface-1 text-ink-1 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/45"
               >
                 <Map className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>Sitemap</span>
@@ -94,7 +98,7 @@ export default function NotFound() {
               Still cannot find what you need? Email our support team at{' '}
               <a
                 href={`mailto:${supportEmail}`}
-                className="font-medium text-[#165144] dark:text-[#41B784] hover:underline underline-offset-4"
+                className="font-medium text-brand hover:underline underline-offset-4"
               >
                 {supportEmail}
               </a>
@@ -105,7 +109,8 @@ export default function NotFound() {
       </main>
 
       {/* Usual site footer */}
-      <PublicFooter />
+      <LandingFooter />
     </div>
+    </LanguageProvider>
   );
 }

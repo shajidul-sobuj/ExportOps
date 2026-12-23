@@ -38,7 +38,14 @@ export default function LandingContent() {
         className="scroll-mt-[84px] max-w-[1200px] mx-auto px-5 sm:px-10 pt-14 sm:pt-[72px] pb-10 sm:pb-12 flex flex-col items-center text-center gap-6"
       >
         <div className={`font-mono text-xs tracking-[2px] text-sage uppercase text-balance landing-rise ${bn}`}>
-          {t('landing.hero_eyebrow')}
+          {t('landing.hero_eyebrow')
+            .split(' · ')
+            .map((part, i) => (
+              <span key={part} className="block sm:inline">
+                {i > 0 && <span className="hidden sm:inline" aria-hidden="true">{' · '}</span>}
+                {part}
+              </span>
+            ))}
         </div>
 
         <h1
