@@ -23,6 +23,7 @@ declare
   doc_b uuid := 'bbbb0003-0000-0000-0000-000000000003';
   ext_b uuid := 'bbbb0004-0000-0000-0000-000000000004';
   disc_b uuid := 'bbbb0005-0000-0000-0000-000000000005';
+  bond_a uuid := 'aaaa0006-0000-0000-0000-000000000006';
   bond_b uuid := 'bbbb0006-0000-0000-0000-000000000006';
   util_b uuid := 'bbbb0007-0000-0000-0000-000000000007';
   alert_b uuid := 'bbbb0008-0000-0000-0000-000000000008';
@@ -32,7 +33,12 @@ declare
   inv_b uuid := 'bbbb0011-0000-0000-0000-000000000011';
   job_a uuid := 'aaaa0012-0000-0000-0000-000000000012';
   job_b uuid := 'bbbb0012-0000-0000-0000-000000000012';
+  amend_a uuid := 'aaaa0013-0000-0000-0000-000000000013';
+  amend_b uuid := 'bbbb0013-0000-0000-0000-000000000013';
   claimed_job public.processing_jobs%rowtype;
+  auto_util_row record;
+  auto_util_row2 record;
+  amend_row public.lc_amendments%rowtype;
   cnt int;
   affected int;
   insert_blocked boolean;
@@ -89,7 +95,13 @@ begin
 
   insert into public.bond_entries (id, company_id, kind, reference_no, allowed_qty, unit, lc_id)
   values
+    (bond_a, comp_a, 'ud', 'UD-A-001', 1000.000, 'KG', lc_a),
     (bond_b, comp_b, 'ud', 'UD-B-001', 5000.000, 'KG', lc_b);
+
+  insert into public.lc_amendments (id, company_id, lc_id, amendment_no, changed_fields, source_document_id, created_by)
+  values
+    (amend_a, comp_a, lc_a, 1, '{"amount":{"before":90000,"after":100000}}'::jsonb, doc_a, user_a),
+    (amend_b, comp_b, lc_b, 1, '{"amount":{"before":180000,"after":200000}}'::jsonb, doc_b, user_b);
 
   insert into public.bond_utilizations (id, company_id, bond_entry_id, shipment_id, qty_used, created_by)
   values
@@ -210,6 +222,12 @@ begin
 
   select count(*) into cnt from public.processing_jobs where company_id = comp_b;
   if cnt <> 0 then raise exception 'RLS BREACH: User A selected Company B processing_jobs'; end if;
+
+  select count(*) into cnt from public.lc_amendments where company_id = comp_a;
+  if cnt <> 1 then raise exception 'Expected User A to see own Company A lc_amendments'; end if;
+
+  select count(*) into cnt from public.lc_amendments where company_id = comp_b;
+  if cnt <> 0 then raise exception 'RLS BREACH: User A selected Company B lc_amendments'; end if;
 
   select count(*) into cnt from storage.objects
    where bucket_id = 'documents' and name = comp_b::text || '/' || doc_b::text || '/original.pdf';
@@ -414,6 +432,72 @@ begin
   end;
   if not update_blocked then raise exception 'SECURITY BREACH: Owner A executed claim_processing_job'; end if;
 
+  -- -------------------------------------------------------------------------
+  -- 3c. Ledger automation checks (0015_ledger_automation.sql)
+  -- -------------------------------------------------------------------------
+  -- Owner A CANNOT insert lc_amendments for Company B
+  insert_blocked := false;
+  begin
+    insert into public.lc_amendments (company_id, lc_id, amendment_no, changed_fields, created_by)
+    values (comp_b, lc_b, 2, '{"amount":{"before":200000,"after":210000}}'::jsonb, user_a);
+  exception when insufficient_privilege then
+    insert_blocked := true;
+  end;
+  if not insert_blocked then raise exception 'RLS BREACH: User A inserted lc_amendments into Company B'; end if;
+
+  -- Owner A CAN insert lc_amendments for own Company A (via RLS or record_lc_amendment)
+  select * into amend_row
+    from public.record_lc_amendment(comp_a, lc_a, '{"expiry_date":{"before":"2026-12-31","after":"2027-01-15"}}'::jsonb, null, user_a);
+  if amend_row.amendment_no <> 2 then
+    raise exception 'Expected sequential amendment_no = 2, got %', amend_row.amendment_no;
+  end if;
+
+  -- lc_amendments is append-only: Owner A cannot UPDATE or DELETE own rows
+  update public.lc_amendments set amendment_no = 99 where id = amend_a;
+  get diagnostics affected = row_count;
+  if affected <> 0 then raise exception 'SECURITY BREACH: lc_amendments must not be updatable'; end if;
+
+  delete from public.lc_amendments where id = amend_a;
+  get diagnostics affected = row_count;
+  if affected <> 0 then raise exception 'SECURITY BREACH: lc_amendments must not be deletable'; end if;
+
+  -- Cross-company RPC calls must be blocked
+  insert_blocked := false;
+  begin
+    perform * from public.record_lc_amendment(comp_b, lc_b, '{"amount":{"before":200000,"after":250000}}'::jsonb, null, user_a);
+  exception when insufficient_privilege then
+    insert_blocked := true;
+  end;
+  if not insert_blocked then raise exception 'RLS BREACH: User A called record_lc_amendment on Company B'; end if;
+
+  insert_blocked := false;
+  begin
+    perform * from public.post_auto_ud_utilization(comp_b, bond_b, ship_b, 100.000, 1000.00, 'USD', current_date, 'evil', user_a);
+  exception when insufficient_privilege then
+    insert_blocked := true;
+  end;
+  if not insert_blocked then raise exception 'RLS BREACH: User A called post_auto_ud_utilization on Company B'; end if;
+
+  -- Atomic idempotent UD utilisation + over-balance flag + reversal on own Company A
+  select * into auto_util_row
+    from public.post_auto_ud_utilization(comp_a, bond_a, ship_a, 1250.000, 52000.00, 'USD', current_date, 'Auto UD post', user_a);
+  if not auto_util_row.created or not auto_util_row.exceeded or auto_util_row.over_by <> 250.000 then
+    raise exception 'Expected atomic auto UD utilization to create row and report exceeded by 250';
+  end if;
+
+  -- Second call with same (bond_a, ship_a) is idempotent (created = false, same utilization_id)
+  select * into auto_util_row2
+    from public.post_auto_ud_utilization(comp_a, bond_a, ship_a, 1250.000, 52000.00, 'USD', current_date, 'Auto UD post', user_a);
+  if auto_util_row2.created or auto_util_row2.utilization_id <> auto_util_row.utilization_id then
+    raise exception 'Expected post_auto_ud_utilization to be idempotent per shipment+UD';
+  end if;
+
+  -- Reversal removes the auto row
+  select count(*) into cnt from public.reverse_auto_ud_utilization(comp_a, ship_a);
+  if cnt <> 1 then
+    raise exception 'Expected reverse_auto_ud_utilization to delete 1 row, got %', cnt;
+  end if;
+
   -- service_role CAN update plan and plan_expires_at, and unique indexes enforce non-null uniqueness
   reset role;
   perform set_config('request.jwt.claims', json_build_object('role', 'service_role')::text, true);
@@ -485,6 +569,19 @@ begin
     insert_blocked := true;
   end;
   if not insert_blocked then raise exception 'RLS BREACH: non-admin member created invite'; end if;
+
+  -- Company A 'member' can SELECT own lc_amendments, but CANNOT directly INSERT into lc_amendments
+  select count(*) into cnt from public.lc_amendments where company_id = comp_a;
+  if cnt <> 2 then raise exception 'Expected Company A member to read own lc_amendments'; end if;
+
+  insert_blocked := false;
+  begin
+    insert into public.lc_amendments (company_id, lc_id, amendment_no, changed_fields, created_by)
+    values (comp_a, lc_a, 3, '{"incoterm":{"before":"FOB","after":"CIF"}}'::jsonb, user_a_member);
+  exception when insufficient_privilege then
+    insert_blocked := true;
+  end;
+  if not insert_blocked then raise exception 'RLS BREACH: non-admin member inserted lc_amendments directly'; end if;
 
   reset role;
   raise notice 'ALL RLS ISOLATION & ROLE CHECKS PASSED';

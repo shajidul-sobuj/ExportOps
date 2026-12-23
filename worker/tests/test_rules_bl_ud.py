@@ -193,6 +193,49 @@ def test_r28_ud_validity_and_lc_match() -> None:
     assert all(f.rule_id == "R28" and f.severity == "warning" for f in findings)
 
 
+def test_r28_ud_over_balance_check() -> None:
+    # Passing: within allowed balance
+    assert (
+        r28_ud_validity_and_lc_match(
+            RuleContext(
+                shipment={},
+                ud_balances=[
+                    {"reference_no": "UD-2026-01", "allowed_qty": 1000, "used": 850, "unit": "KG"}
+                ],
+            )
+        )
+        == []
+    )
+    # Null / missing quantities produce no finding
+    assert (
+        r28_ud_validity_and_lc_match(
+            RuleContext(
+                shipment={},
+                ud_balances=[
+                    {"reference_no": "UD-2026-01", "allowed_qty": None, "used": None, "unit": "KG"}
+                ],
+            )
+        )
+        == []
+    )
+    # Failing: exceeded balance produces R28 warning with deterministic fingerprint
+    findings = r28_ud_validity_and_lc_match(
+        RuleContext(
+            shipment={},
+            ud_balances=[
+                {"reference_no": "UD-2026-01", "allowed_qty": 1000, "used": 1250.5, "unit": "KG"}
+            ],
+        )
+    )
+    assert len(findings) == 1
+    assert findings[0].rule_id == "R28"
+    assert findings[0].severity == "warning"
+    assert findings[0].field_a == "bond_utilizations.qty_used"
+    assert findings[0].value_a == "UD UD-2026-01: 1250.5 KG"
+    assert findings[0].value_b == "1000 KG"
+    assert "exceeded by 250.5 KG" in findings[0].detail
+
+
 def test_evaluate_shipment_includes_r24_to_r28() -> None:
     ctx = RuleContext(
         shipment={"status": "in_progress", "planned_ship_date": "2026-12-25"},

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import { CalendarClock, ChevronRight, FileText } from 'lucide-react';
+import { ArrowRight, CalendarClock, ChevronRight, FileText, GitCommitHorizontal } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { getAuthContext } from '@/lib/auth/tenancy';
 import BalanceBar from '@/components/domain/BalanceBar';
@@ -21,8 +21,9 @@ import {
 } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { ShipmentStatus } from '@/lib/documents/constants';
+import type { LcChangedFields } from '@/lib/bonds/lc-amendments';
 import { getTranslator } from '@/lib/i18n/server';
-import type { Translator } from '@/lib/i18n/translations';
+import type { MessageKey, Translator } from '@/lib/i18n/translations';
 
 export default async function LcDetailPage({
   params,
@@ -37,7 +38,7 @@ export default async function LcDetailPage({
   const { t, tn, locale } = await getTranslator();
   const companyId = ctx.activeCompany.id;
 
-  const [{ data: lc }, { data: balance }, { data: shipments }, { data: audits }] = await Promise.all([
+  const [{ data: lc }, { data: balance }, { data: shipments }, { data: audits }, { data: amendments }] = await Promise.all([
     supabase.from('lcs').select('*').eq('company_id', companyId).eq('id', id).maybeSingle(),
     supabase.from('lc_balances').select('*').eq('company_id', companyId).eq('lc_id', id).maybeSingle(),
     supabase
@@ -53,6 +54,12 @@ export default async function LcDetailPage({
       .eq('entity_id', id)
       .order('created_at', { ascending: false })
       .limit(15),
+    supabase
+      .from('lc_amendments')
+      .select('id, amendment_no, changed_fields, source_document_id, created_at')
+      .eq('company_id', companyId)
+      .eq('lc_id', id)
+      .order('amendment_no', { ascending: false }),
   ]);
 
   if (!lc) notFound();
@@ -70,6 +77,13 @@ export default async function LcDetailPage({
   const expiryDays = daysUntilDhaka(lc.expiry_date as string | null);
   const currency = String(lc.currency ?? 'USD');
   const linked = shipments ?? [];
+  const amendmentList = (amendments ?? []) as Array<{
+    id: string;
+    amendment_no: number;
+    changed_fields: LcChangedFields | null;
+    source_document_id: string | null;
+    created_at: string;
+  }>;
   const applicant = (lc.applicant_name as string | null) ?? null;
   const beneficiary = (lc.beneficiary_name as string | null) ?? null;
   const isOpen = String(lc.status) === 'open';
@@ -243,6 +257,103 @@ export default async function LcDetailPage({
           </Card>
 
           <Card>
+            <CardHeader
+              title={t('lc.amendments')}
+              description={t('lc.amendments_desc')}
+              action={
+                amendmentList.length > 0 ? (
+                  <Badge tone="neutral">
+                    <span className="tabular-nums">{amendmentList.length}</span>
+                  </Badge>
+                ) : undefined
+              }
+            />
+            <CardBody className="pt-0">
+              {amendmentList.length === 0 ? (
+                <p className="text-sm text-ink-3">{t('lc.no_amendments')}</p>
+              ) : (
+                <ol className="relative space-y-4 border-l border-line pl-4">
+                  {amendmentList.map((amend) => {
+                    const entries = Object.entries(amend.changed_fields ?? {});
+                    return (
+                      <li key={amend.id} className="relative space-y-2">
+                        <span
+                          aria-hidden="true"
+                          className="absolute -left-[21px] top-1 flex h-2.5 w-2.5 items-center justify-center rounded-full border border-brand bg-surface-1"
+                        />
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold tabular-nums text-ink-1">
+                              <GitCommitHorizontal className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
+                              {t('lc.amendment_no', { no: amend.amendment_no })}
+                            </span>
+                            {amend.source_document_id ? (
+                              <Link
+                                href={`/documents/${amend.source_document_id}/review`}
+                                className="text-xs font-medium text-brand hover:underline"
+                              >
+                                {t('lc.amendment_source_doc')}
+                              </Link>
+                            ) : (
+                              <span className="text-xs text-ink-3">{t('lc.amendment_manual_edit')}</span>
+                            )}
+                          </div>
+                          <time
+                            className="shrink-0 text-xs tabular-nums text-ink-3"
+                            dateTime={String(amend.created_at)}
+                          >
+                            {formatDhakaDateTime(amend.created_at)}
+                          </time>
+                        </div>
+                        {entries.length > 0 && (
+                          <dl className="divide-y divide-line rounded-xl border border-line bg-surface-2/50">
+                            {entries.map(([field, change]) => {
+                              const beforeText = formatAmendmentValue(field, change?.before, currency, t);
+                              const afterText = formatAmendmentValue(field, change?.after, currency, t);
+                              const isMono = field === 'amount' || field === 'incoterm' || field === 'currency';
+                              return (
+                                <div
+                                  key={field}
+                                  className="flex flex-col gap-1 px-3 py-2 text-xs sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+                                >
+                                  <dt className="shrink-0 font-medium text-ink-2">
+                                    {amendmentFieldLabel(field, t)}
+                                  </dt>
+                                  <dd className="flex flex-wrap items-center gap-1.5 sm:justify-end">
+                                    <span
+                                      className={cn(
+                                        'tabular-nums text-ink-3 line-through decoration-ink-3/60',
+                                        isMono && 'font-mono',
+                                        hasBengali(beforeText) && 'font-bengali leading-relaxed'
+                                      )}
+                                    >
+                                      {beforeText}
+                                    </span>
+                                    <ArrowRight className="h-3 w-3 shrink-0 text-ink-3" aria-hidden="true" />
+                                    <span
+                                      className={cn(
+                                        'font-semibold tabular-nums text-ink-1',
+                                        isMono && 'font-mono',
+                                        hasBengali(afterText) && 'font-bengali leading-relaxed'
+                                      )}
+                                    >
+                                      {afterText}
+                                    </span>
+                                  </dd>
+                                </div>
+                              );
+                            })}
+                          </dl>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ol>
+              )}
+            </CardBody>
+          </Card>
+
+          <Card>
             <CardHeader title={t('ship.tab_activity')} />
             <CardBody className="pt-0">
               {(audits ?? []).length === 0 ? (
@@ -271,4 +382,61 @@ function yesNo(t: Translator['t'], v: unknown): string {
   if (v === true) return t('lc.allowed');
   if (v === false) return t('lc.not_allowed');
   return '—';
+}
+
+const AMENDMENT_FIELD_LABEL_KEYS: Record<string, MessageKey> = {
+  issue_date: 'lc.t_issue',
+  expiry_date: 'lc.t_expiry',
+  latest_shipment_date: 'lc.t_latest_ship',
+  presentation_days: 'lc.t_presentation',
+  applicant_name: 'lc.f_applicant',
+  beneficiary_name: 'lc.f_beneficiary',
+  issuing_bank: 'lc.t_issuing_bank',
+  advising_bank: 'lc.t_advising_bank',
+  currency: 'lc.f_currency',
+  amount: 'lc.amount',
+  tol_plus: 'lc.f_tol_plus',
+  tol_minus: 'lc.f_tol_minus',
+  partial_allowed: 'lc.t_partial',
+  transhipment_allowed: 'lc.t_transhipment',
+  incoterm: 'lc.t_incoterm',
+  port_of_loading: 'ship.f_pol',
+  port_of_discharge: 'ship.f_pod',
+  required_documents: 'lc.f_required_docs',
+};
+
+function amendmentFieldLabel(field: string, t: Translator['t']): string {
+  const key = AMENDMENT_FIELD_LABEL_KEYS[field];
+  if (key) return t(key);
+  return field.replaceAll('_', ' ');
+}
+
+function formatAmendmentValue(
+  field: string,
+  value: unknown,
+  currency: string,
+  t: Translator['t']
+): string {
+  if (value === null || value === undefined || value === '') return '—';
+  if (field === 'amount') {
+    return formatMoney(typeof value === 'number' || typeof value === 'string' ? value : Number(value), currency);
+  }
+  if (field === 'issue_date' || field === 'expiry_date' || field === 'latest_shipment_date') {
+    return formatDhakaDate(String(value));
+  }
+  if (field === 'tol_plus' || field === 'tol_minus') {
+    const n = Number(value);
+    return Number.isFinite(n) ? `${n}%` : String(value);
+  }
+  if (field === 'presentation_days') {
+    const n = Number(value);
+    return Number.isFinite(n) ? t('lc.days_count', { count: n }) : String(value);
+  }
+  if (field === 'partial_allowed' || field === 'transhipment_allowed') {
+    return yesNo(t, value);
+  }
+  if (field === 'required_documents' && Array.isArray(value)) {
+    return String(value.length);
+  }
+  return String(value);
 }

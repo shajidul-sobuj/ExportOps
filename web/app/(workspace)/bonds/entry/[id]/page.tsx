@@ -9,7 +9,7 @@ import BalanceSummary from '@/components/domain/BalanceSummary';
 import { LcBondStatusChip } from '@/components/domain/StatusChip';
 import { BondCloseButton, DeleteUtilizationButton } from '@/components/workspace/BondDetailActions';
 import { Badge, Button, Card, CardBody, CardHeader, EmptyState, PageHeader, Table, TBody, Td, Th, THead, Tr } from '@/components/ui';
-import { daysUntilDhaka, deadlineTone, formatDaysLeft, formatDhakaDate } from '@/lib/format';
+import { daysUntilDhaka, deadlineTone, formatDaysLeft, formatDhakaDate, formatMoney } from '@/lib/format';
 import { getTranslator } from '@/lib/i18n/server';
 import type { MessageKey } from '@/lib/i18n/translations';
 
@@ -36,7 +36,7 @@ export default async function BondEntryDetailPage({
       .maybeSingle(),
     supabase
       .from('bond_utilizations')
-      .select('id, qty_used, used_on, note, shipment_id, shipments ( reference )')
+      .select('id, qty_used, amount_used, currency, is_auto, used_on, note, shipment_id, shipments ( reference )')
       .eq('company_id', companyId)
       .eq('bond_entry_id', id)
       .order('used_on', { ascending: false }),
@@ -130,16 +130,24 @@ export default async function BondEntryDetailPage({
                   <Tr key={u.id}>
                     <Td className="whitespace-nowrap">{formatDhakaDate(u.used_on)}</Td>
                     <Td numeric className="font-semibold text-ink-1">
-                      {qty(Number(u.qty_used ?? 0))}
+                      <span className="tabular-nums">{qty(Number(u.qty_used ?? 0))}</span>
+                      {u.amount_used !== null && u.amount_used !== undefined && (
+                        <span className="ml-2 font-mono text-xs font-normal tabular-nums text-ink-3">
+                          {formatMoney(Number(u.amount_used), (u.currency as string | null) ?? undefined)}
+                        </span>
+                      )}
                     </Td>
                     <Td>
-                      {shipObj?.reference ? (
-                        <Link href={`/shipments/${u.shipment_id}`} className="font-mono text-brand hover:underline">
-                          {shipObj.reference}
-                        </Link>
-                      ) : (
-                        <span className="text-ink-3">—</span>
-                      )}
+                      <span className="inline-flex items-center gap-1.5">
+                        {shipObj?.reference ? (
+                          <Link href={`/shipments/${u.shipment_id}`} className="font-mono text-brand hover:underline">
+                            {shipObj.reference}
+                          </Link>
+                        ) : (
+                          <span className="text-ink-3">—</span>
+                        )}
+                        {u.is_auto ? <Badge tone="info">{t('bond.auto_badge')}</Badge> : null}
+                      </span>
                     </Td>
                     <Td className="max-w-[320px] truncate">{u.note || <span className="text-ink-3">—</span>}</Td>
                     {isAdmin && (

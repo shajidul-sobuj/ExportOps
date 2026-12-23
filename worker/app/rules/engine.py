@@ -212,6 +212,31 @@ def sync_discrepancies_for_shipment(
                 if rev:
                     other_invoices.append(rev)
 
+    # Load UD balances utilised by this shipment so R28 preserves over-balance findings
+    ud_balances: list[dict[str, Any]] = []
+    try:
+        util_res = (
+            supabase_client.table("bond_utilizations")
+            .select("bond_entry_id")
+            .eq("company_id", company_id)
+            .eq("shipment_id", shipment_id)
+            .execute()
+        )
+        bond_ids = sorted({str(r["bond_entry_id"]) for r in (util_res.data or []) if r.get("bond_entry_id")})
+        if bond_ids:
+            bal_res = (
+                supabase_client.table("bond_balances")
+                .select("bond_entry_id, kind, reference_no, allowed_qty, used, remaining, unit")
+                .eq("company_id", company_id)
+                .in_("bond_entry_id", bond_ids)
+                .execute()
+            )
+            ud_balances = [
+                row for row in (bal_res.data or []) if str(row.get("kind") or "") == "ud"
+            ]
+    except Exception:
+        ud_balances = []
+
     ctx = RuleContext(
         shipment=shipment,
         lc=lc,
@@ -225,6 +250,7 @@ def sync_discrepancies_for_shipment(
         ud_doc_id=str(ud_doc["id"]) if ud_doc else None,
         lc_doc_id=str(lc["document_id"]) if (lc and lc.get("document_id")) else None,
         other_invoices_on_lc=other_invoices,
+        ud_balances=ud_balances,
         confirmed_doc_types=set(latest_by_type.keys()),
         today=today or date.today(),
     )

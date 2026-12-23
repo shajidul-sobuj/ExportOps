@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
 import { apiError } from '@/lib/api/response';
+import { reverseAutoUdUtilizationForShipment } from '@/lib/bonds/ud-utilization';
 
 const UuidSchema = z.string().uuid();
 
@@ -23,7 +24,7 @@ export async function POST(
 
   const { data: doc } = await supabase
     .from('documents')
-    .select('id, status')
+    .select('id, status, shipment_id')
     .eq('company_id', activeCompany.id)
     .eq('id', documentId)
     .maybeSingle();
@@ -42,6 +43,24 @@ export async function POST(
 
   if (error || !updated) {
     return apiError(500, 'reopen_failed', 'Could not reopen document for review.');
+  }
+
+  if (doc.shipment_id) {
+    const { data: shipRow } = await supabase
+      .from('shipments')
+      .select('id, status')
+      .eq('company_id', activeCompany.id)
+      .eq('id', doc.shipment_id)
+      .maybeSingle();
+    if (shipRow && shipRow.status !== 'shipped' && shipRow.status !== 'closed') {
+      await reverseAutoUdUtilizationForShipment({
+        supabase,
+        companyId: activeCompany.id,
+        shipmentId: String(doc.shipment_id),
+        userId: user.id,
+        reason: 'document_reopened',
+      });
+    }
   }
 
   await writeAuditLog({

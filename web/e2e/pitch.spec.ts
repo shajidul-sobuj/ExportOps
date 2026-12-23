@@ -27,10 +27,13 @@ test('pitch path: LC → findings → notice → review → resolve → bank pac
     await expect(page.getByText(/Waiting for your review/i)).toBeVisible();
   });
 
-  await test.step('LC shows amount, tolerance and balance', async () => {
+  await test.step('LC shows amount, tolerance, balance, and Amendments timeline', async () => {
     await page.goto(LC);
     await expect(page.getByRole('heading', { name: /LC-2026-0457/ })).toBeVisible();
     await expect(page.getByText(/USD 120,000\.00/).first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: /^Amendments$/ }).first()).toBeVisible();
+    await expect(page.getByText(/Amendment #1/).first()).toBeVisible();
+    await expect(page.getByText(/USD 110,000\.00/).first()).toBeVisible();
   });
 
   await test.step('rule engine findings show side-by-side values', async () => {

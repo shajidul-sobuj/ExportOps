@@ -234,5 +234,6 @@ class RuleContext:
     ud_doc_id: str | None = None
     lc_doc_id: str | None = None
     other_invoices_on_lc: list[dict[str, Any]] = field(default_factory=list)
+    ud_balances: list[dict[str, Any]] = field(default_factory=list)
     confirmed_doc_types: set[str] = field(default_factory=set)
     today: date = field(default_factory=date.today)

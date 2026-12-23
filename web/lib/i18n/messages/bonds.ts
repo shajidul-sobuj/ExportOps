@@ -119,6 +119,19 @@ const en = {
   'bond.delete_util': 'Delete utilization',
   'lc.f_amount': 'Amount ({currency})',
   'lc.edit_terms_of': 'Edit terms of',
+  'lc.amendments': 'Amendments',
+  'lc.amendments_desc': 'Recorded changes to LC terms from edits or newer confirmed LC documents.',
+  'lc.amendment_no': 'Amendment #{no}',
+  'lc.amendment_source_doc': 'From LC document',
+  'lc.amendment_manual_edit': 'Manual edit',
+  'lc.no_amendments': 'No amendments recorded yet.',
+  'lc.f_applicant': 'Applicant',
+  'lc.f_beneficiary': 'Beneficiary',
+  'lc.f_currency': 'Currency',
+  'lc.f_tol_plus': 'Tolerance (+)',
+  'lc.f_tol_minus': 'Tolerance (−)',
+  'lc.f_required_docs': 'Required documents',
+  'bond.auto_badge': 'Auto',
 } as const;
 
 const bn = {
@@ -241,6 +254,19 @@ const bn = {
   'bond.delete_util': 'ব্যবহার মুছুন',
   'lc.f_amount': 'অ্যামাউন্ট ({currency})',
   'lc.edit_terms_of': 'শর্ত সম্পাদনা:',
+  'lc.amendments': 'সংশোধনী',
+  'lc.amendments_desc': 'সম্পাদনা বা নতুন নিশ্চিত এলসি ডকুমেন্ট থেকে রেকর্ড করা শর্তের পরিবর্তন।',
+  'lc.amendment_no': 'সংশোধনী #{no}',
+  'lc.amendment_source_doc': 'এলসি ডকুমেন্ট থেকে',
+  'lc.amendment_manual_edit': 'হাতে সম্পাদনা',
+  'lc.no_amendments': 'এখনও কোনো সংশোধনী রেকর্ড হয়নি।',
+  'lc.f_applicant': 'আবেদনকারী',
+  'lc.f_beneficiary': 'বেনিফিশিয়ারি',
+  'lc.f_currency': 'মুদ্রা',
+  'lc.f_tol_plus': 'টলারেন্স (+)',
+  'lc.f_tol_minus': 'টলারেন্স (−)',
+  'lc.f_required_docs': 'প্রয়োজনীয় ডকুমেন্ট',
+  'bond.auto_badge': 'স্বয়ংক্রিয়',
 } satisfies Record<keyof typeof en, string>;
 
 export const bondsMessages = { en, bn };

@@ -6,6 +6,10 @@ import { SHIPMENT_STATUSES } from '@/lib/documents/constants';
 import { apiError } from '@/lib/api/response';
 import { emitWorkspaceNotification } from '@/lib/alerts/emit';
 import { readJsonBody } from '@/lib/api/read-json';
+import {
+  reverseAutoUdUtilizationForShipment,
+  syncAutoUdUtilizationForShipment,
+} from '@/lib/bonds/ud-utilization';
 
 const UuidSchema = z.string().uuid();
 
@@ -48,7 +52,7 @@ export async function PATCH(
   const admin = createAdminClient();
   const { data: existing } = await admin
     .from('shipments')
-    .select('id, company_id, reference, status')
+    .select('id, company_id, reference, status, lc_id')
     .eq('id', id)
     .maybeSingle();
 
@@ -78,6 +82,34 @@ export async function PATCH(
   });
 
   if (parsed.data.status && parsed.data.status !== existing.status) {
+    const prevStatus = String(existing.status ?? 'draft');
+    const nextStatus = String(parsed.data.status);
+    if (
+      nextStatus === 'shipped' ||
+      (nextStatus === 'closed' && prevStatus !== 'shipped')
+    ) {
+      await syncAutoUdUtilizationForShipment({
+        supabase: admin,
+        companyId: String(existing.company_id),
+        shipmentId: id,
+        shipmentReference: String(existing.reference ?? id),
+        lcId: existing.lc_id ? String(existing.lc_id) : null,
+        userId: ctx.user.id,
+      });
+    } else if (
+      prevStatus === 'shipped' ||
+      prevStatus === 'closed' ||
+      (prevStatus === 'ready_to_ship' && (nextStatus === 'draft' || nextStatus === 'in_progress'))
+    ) {
+      await reverseAutoUdUtilizationForShipment({
+        supabase: admin,
+        companyId: String(existing.company_id),
+        shipmentId: id,
+        userId: ctx.user.id,
+        reason: `admin_status_${prevStatus}_to_${nextStatus}`,
+      });
+    }
+
     await emitWorkspaceNotification({
       companyId: String(existing.company_id),
       kind: 'shipment_updated',

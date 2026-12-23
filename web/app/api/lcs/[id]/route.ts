@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
 import { apiError } from '@/lib/api/response';
 import { readJsonBody } from '@/lib/api/read-json';
+import { computeLcAmendmentDiff, recordLcAmendment } from '@/lib/bonds/lc-amendments';
 
 const UuidSchema = z.string().uuid();
 
@@ -77,6 +78,19 @@ export async function PATCH(
     return apiError(500, 'lc_update_failed', 'Could not update LC terms.');
   }
 
+  const changedFields = computeLcAmendmentDiff(
+    existing as Record<string, unknown>,
+    updated as Record<string, unknown>
+  );
+  const amendment = await recordLcAmendment({
+    supabase,
+    companyId: activeCompany.id,
+    lcId: id,
+    changedFields,
+    sourceDocumentId: null,
+    userId: user.id,
+  });
+
   await writeAuditLog({
     companyId: activeCompany.id,
     userId: user.id,
@@ -87,5 +101,5 @@ export async function PATCH(
     after: updated,
   });
 
-  return NextResponse.json({ lc: updated });
+  return NextResponse.json({ lc: updated, amendment });
 }

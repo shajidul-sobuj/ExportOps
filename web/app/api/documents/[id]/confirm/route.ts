@@ -16,6 +16,8 @@ import { triggerWorkerValidateShipment } from '@/lib/worker/client';
 import { apiError } from '@/lib/api/response';
 import { emitWorkspaceNotification } from '@/lib/alerts/emit';
 import { readJsonBody } from '@/lib/api/read-json';
+import { computeLcAmendmentDiff, recordLcAmendment } from '@/lib/bonds/lc-amendments';
+import { syncAutoUdUtilizationForShipment } from '@/lib/bonds/ud-utilization';
 
 const UuidSchema = z.string().uuid();
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -169,7 +171,7 @@ export async function POST(
 
     const { data: existingLc } = await supabase
       .from('lcs')
-      .select('id, lc_number, amount, expiry_date, latest_shipment_date')
+      .select('*')
       .eq('company_id', activeCompany.id)
       .eq('lc_number', lcNumber)
       .maybeSingle();
@@ -201,7 +203,7 @@ export async function POST(
     const { data: upsertedLc, error: lcUpsertErr } = await supabase
       .from('lcs')
       .upsert(lcPayload, { onConflict: 'company_id,lc_number' })
-      .select('id')
+      .select('*')
       .single();
 
     if (lcUpsertErr) {
@@ -211,6 +213,19 @@ export async function POST(
     upsertedLcId = upsertedLc ? String(upsertedLc.id) : null;
 
     if (existingLc && upsertedLcId) {
+      const changedLcFields = computeLcAmendmentDiff(
+        existingLc as Record<string, unknown>,
+        (upsertedLc as Record<string, unknown>) ?? lcPayload
+      );
+      await recordLcAmendment({
+        supabase,
+        companyId: activeCompany.id,
+        lcId: upsertedLcId,
+        changedFields: changedLcFields,
+        sourceDocumentId: documentId,
+        userId: user.id,
+      });
+
       await writeAuditLog({
         companyId: activeCompany.id,
         userId: user.id,
@@ -359,16 +374,28 @@ export async function POST(
       String(doc.shipment_id),
       activeCompany.id
     );
+    const { data: shipRow } = await supabase
+      .from('shipments')
+      .select('id, reference, lc_id, status')
+      .eq('company_id', activeCompany.id)
+      .eq('id', doc.shipment_id)
+      .maybeSingle();
+
     if (validation?.shipment_status) {
       shipmentStatus = validation.shipment_status;
     } else {
-      const { data: shipRow } = await supabase
-        .from('shipments')
-        .select('status')
-        .eq('company_id', activeCompany.id)
-        .eq('id', doc.shipment_id)
-        .maybeSingle();
       shipmentStatus = shipRow ? String(shipRow.status) : null;
+    }
+
+    if (shipRow && (shipmentStatus === 'ready_to_ship' || shipmentStatus === 'shipped')) {
+      await syncAutoUdUtilizationForShipment({
+        supabase,
+        companyId: activeCompany.id,
+        shipmentId: String(doc.shipment_id),
+        shipmentReference: String(shipRow.reference ?? doc.shipment_id),
+        lcId: shipRow.lc_id ? String(shipRow.lc_id) : null,
+        userId: user.id,
+      });
     }
   }
 

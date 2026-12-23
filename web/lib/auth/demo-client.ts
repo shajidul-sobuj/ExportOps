@@ -414,9 +414,26 @@ function buildDemoTables(): TableMap {
     unit: 'KG',
     issue_date: isoDateOffset(-60),
     expiry_date: isoDateOffset(11),
+    lc_id: DEMO_LC_ID,
     status: 'open',
     created_at: isoTsOffset(-120),
   };
+
+  const lcAmendments: Record<string, unknown>[] = [
+    {
+      id: '00000000-0000-4000-8000-000000000851',
+      company_id: DEMO_COMPANY_ID,
+      lc_id: DEMO_LC_ID,
+      amendment_no: 1,
+      changed_fields: {
+        amount: { before: 110000, after: 120000 },
+        latest_shipment_date: { before: isoDateOffset(2), after: isoDateOffset(9) },
+      },
+      source_document_id: DEMO_DOC_LC_ID,
+      created_by: DEMO_USER_ID,
+      created_at: isoTsOffset(-36),
+    },
+  ];
 
   return {
     companies: [company],
@@ -440,6 +457,7 @@ function buildDemoTables(): TableMap {
     ],
     invites: [],
     lcs: [lc],
+    lc_amendments: lcAmendments,
     bond_entries: [bondEntry],
     bond_utilizations: [
       {
@@ -448,6 +466,9 @@ function buildDemoTables(): TableMap {
         bond_entry_id: DEMO_BOND_ID,
         shipment_id: DEMO_SHIP_1_ID,
         qty_used: 4800,
+        amount_used: 78000,
+        currency: 'USD',
+        is_auto: false,
         used_on: isoDateOffset(-10),
         note: 'Fabric consumption for SAMPLE-SHIP-001',
       },
@@ -457,6 +478,9 @@ function buildDemoTables(): TableMap {
         bond_entry_id: DEMO_BOND_ID,
         shipment_id: DEMO_SHIP_2_ID,
         qty_used: 3200,
+        amount_used: 52000,
+        currency: 'USD',
+        is_auto: false,
         used_on: isoDateOffset(-2),
         note: 'Fabric consumption for SAMPLE-SHIP-002',
       },
@@ -1021,7 +1045,14 @@ class DemoQueryBuilder {
             r.month === row.month) ||
           (this.table === 'lcs' &&
             r.company_id === row.company_id &&
-            r.lc_number === row.lc_number)
+            r.lc_number === row.lc_number) ||
+          (this.table === 'bond_entries' &&
+            r.company_id === row.company_id &&
+            r.kind === row.kind &&
+            r.reference_no === row.reference_no) ||
+          (this.table === 'discrepancies' &&
+            r.shipment_id === row.shipment_id &&
+            r.fingerprint === row.fingerprint)
       );
       if (existingIdx >= 0) {
         target[existingIdx] = { ...target[existingIdx], ...row };
@@ -1118,6 +1149,144 @@ export function createDemoSupabaseClient(overlay?: DemoOverlayState | null, sess
     },
     from(table: string) {
       return new DemoQueryBuilder(store, table);
+    },
+    async rpc(fn: string, params: Record<string, unknown> = {}) {
+      const nowIso = new Date().toISOString();
+      if (fn === 'record_lc_amendment') {
+        const companyId = String(params.p_company_id ?? '');
+        const lcId = String(params.p_lc_id ?? '');
+        const lcRow = (store.lcs ?? []).find((l) => l.id === lcId && l.company_id === companyId);
+        if (!lcRow) {
+          return { data: null, error: { message: 'lc not found in company' } };
+        }
+        if (!store.lc_amendments) store.lc_amendments = [];
+        const maxNo = store.lc_amendments
+          .filter((a) => a.lc_id === lcId)
+          .reduce((m, a) => Math.max(m, Number(a.amendment_no ?? 0)), 0);
+        const created = {
+          id: globalThis.crypto.randomUUID(),
+          company_id: companyId,
+          lc_id: lcId,
+          amendment_no: maxNo + 1,
+          changed_fields: (params.p_changed_fields as Record<string, unknown>) ?? {},
+          source_document_id: params.p_source_document_id ?? null,
+          created_by: params.p_created_by ?? DEMO_USER_ID,
+          created_at: nowIso,
+        };
+        store.lc_amendments.unshift(created);
+        return { data: created, error: null };
+      }
+
+      if (fn === 'post_auto_ud_utilization') {
+        const companyId = String(params.p_company_id ?? '');
+        const bondId = String(params.p_bond_entry_id ?? '');
+        const shipId = String(params.p_shipment_id ?? '');
+        const qtyUsed = Math.round(Number(params.p_qty_used ?? 0) * 1000) / 1000;
+        const amountUsed =
+          params.p_amount_used !== null && params.p_amount_used !== undefined
+            ? Math.round(Number(params.p_amount_used) * 100) / 100
+            : null;
+        const currency = params.p_currency ? String(params.p_currency) : null;
+        const usedOn = String(params.p_used_on ?? nowIso.slice(0, 10));
+        const note = params.p_note ? String(params.p_note) : null;
+
+        const bond = (store.bond_entries ?? []).find(
+          (b) => b.id === bondId && b.company_id === companyId && b.kind === 'ud'
+        );
+        if (!bond) return { data: [], error: null };
+
+        if (!store.bond_utilizations) store.bond_utilizations = [];
+        const existing = store.bond_utilizations.find(
+          (u) =>
+            u.company_id === companyId &&
+            u.bond_entry_id === bondId &&
+            u.shipment_id === shipId &&
+            u.is_auto === true
+        );
+
+        let utilId: string;
+        let created = false;
+        let usedBefore = 0;
+
+        if (existing) {
+          usedBefore = store.bond_utilizations
+            .filter((u) => u.bond_entry_id === bondId && u.id !== existing.id)
+            .reduce((sum, u) => sum + Number(u.qty_used ?? 0), 0);
+          existing.qty_used = qtyUsed;
+          existing.amount_used = amountUsed;
+          existing.currency = currency;
+          existing.used_on = usedOn;
+          existing.note = note;
+          utilId = String(existing.id);
+        } else {
+          usedBefore = store.bond_utilizations
+            .filter((u) => u.bond_entry_id === bondId)
+            .reduce((sum, u) => sum + Number(u.qty_used ?? 0), 0);
+          utilId = globalThis.crypto.randomUUID();
+          store.bond_utilizations.unshift({
+            id: utilId,
+            company_id: companyId,
+            bond_entry_id: bondId,
+            shipment_id: shipId,
+            qty_used: qtyUsed,
+            amount_used: amountUsed,
+            currency,
+            used_on: usedOn,
+            note,
+            is_auto: true,
+            created_by: params.p_actor_id ?? DEMO_USER_ID,
+            created_at: nowIso,
+          });
+          created = true;
+        }
+
+        const allowedQty = Number(bond.allowed_qty ?? 0);
+        const usedAfter = Math.round((usedBefore + qtyUsed) * 1000) / 1000;
+        const remainingAfter = Math.round((allowedQty - usedAfter) * 1000) / 1000;
+        return {
+          data: [
+            {
+              utilization_id: utilId,
+              created,
+              allowed_qty: allowedQty,
+              used_before: Math.round(usedBefore * 1000) / 1000,
+              used_after: usedAfter,
+              remaining_after: remainingAfter,
+              exceeded: remainingAfter < 0,
+              over_by: remainingAfter < 0 ? Math.round(-remainingAfter * 1000) / 1000 : 0,
+              unit: String(bond.unit ?? 'KG'),
+              reference_no: String(bond.reference_no ?? ''),
+            },
+          ],
+          error: null,
+        };
+      }
+
+      if (fn === 'reverse_auto_ud_utilization') {
+        const companyId = String(params.p_company_id ?? '');
+        const shipId = String(params.p_shipment_id ?? '');
+        const removed: Record<string, unknown>[] = [];
+        const kept: Record<string, unknown>[] = [];
+        for (const u of store.bond_utilizations ?? []) {
+          if (u.company_id === companyId && u.shipment_id === shipId && u.is_auto === true) {
+            const bond = (store.bond_entries ?? []).find((b) => b.id === u.bond_entry_id);
+            removed.push({
+              utilization_id: u.id,
+              bond_entry_id: u.bond_entry_id,
+              qty_used: Number(u.qty_used ?? 0),
+              amount_used: u.amount_used ?? null,
+              reference_no: String(bond?.reference_no ?? ''),
+              unit: String(bond?.unit ?? 'KG'),
+            });
+          } else {
+            kept.push(u);
+          }
+        }
+        store.bond_utilizations = kept;
+        return { data: removed, error: null };
+      }
+
+      return { data: null, error: null };
     },
     storage: {
       from() {

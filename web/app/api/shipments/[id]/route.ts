@@ -8,6 +8,10 @@ import { apiError } from '@/lib/api/response';
 import { exportDemoOverlay } from '@/lib/auth/demo-client';
 import { attachDemoOverlayCookie } from '@/lib/auth/demo-state';
 import { readJsonBody } from '@/lib/api/read-json';
+import {
+  reverseAutoUdUtilizationForShipment,
+  syncAutoUdUtilizationForShipment,
+} from '@/lib/bonds/ud-utilization';
 
 const UuidSchema = z.string().uuid();
 
@@ -142,6 +146,35 @@ export async function PATCH(
 
   if (parsed.data.lc_id !== undefined && parsed.data.lc_id !== existing.lc_id) {
     await triggerWorkerValidateShipment(id, activeCompany.id);
+  }
+
+  const prevStatus = String(existing.status ?? 'draft');
+  const nextStatus = String(updated.status ?? prevStatus);
+  if (nextStatus !== prevStatus) {
+    if (
+      nextStatus === 'shipped' ||
+      (nextStatus === 'closed' && prevStatus !== 'shipped')
+    ) {
+      await syncAutoUdUtilizationForShipment({
+        supabase,
+        companyId: activeCompany.id,
+        shipmentId: id,
+        shipmentReference: String(updated.reference ?? id),
+        lcId: updated.lc_id ? String(updated.lc_id) : null,
+        userId: user.id,
+      });
+    } else if (
+      (prevStatus === 'shipped' || prevStatus === 'closed') ||
+      (prevStatus === 'ready_to_ship' && (nextStatus === 'draft' || nextStatus === 'in_progress'))
+    ) {
+      await reverseAutoUdUtilizationForShipment({
+        supabase,
+        companyId: activeCompany.id,
+        shipmentId: id,
+        userId: user.id,
+        reason: `status_${prevStatus}_to_${nextStatus}`,
+      });
+    }
   }
 
   const response = NextResponse.json({ shipment: updated });

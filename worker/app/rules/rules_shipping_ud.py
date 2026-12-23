@@ -169,50 +169,88 @@ def r27_bl_lc_and_clean_status(ctx: RuleContext) -> list[Finding]:
     return findings
 
 
+def _fmt_ud_qty(d: Decimal) -> str:
+    quantized = d.quantize(Decimal("0.001"))
+    s = f"{quantized:f}".rstrip("0").rstrip(".")
+    return s or "0"
+
+
 def r28_ud_validity_and_lc_match(ctx: RuleContext) -> list[Finding]:
-    """R28 (warning): UD expired before shipment date/today, or UD LC number mismatches linked LC."""
-    if not ctx.utilization_declaration:
-        return []
+    """R28 (warning): UD expired before shipment date/today, UD LC number mismatches linked LC,
+    or UD utilisation exceeds allowed balance."""
     findings: list[Finding] = []
 
-    ud_expiry = parse_iso_date(ctx.utilization_declaration.get("expiry_date"))
-    planned = parse_iso_date(ctx.shipment.get("planned_ship_date"))
-    if ud_expiry:
-        compare_date = planned or ctx.today
-        if ud_expiry < compare_date:
+    if ctx.utilization_declaration:
+        ud_expiry = parse_iso_date(ctx.utilization_declaration.get("expiry_date"))
+        planned = parse_iso_date(ctx.shipment.get("planned_ship_date"))
+        if ud_expiry:
+            compare_date = planned or ctx.today
+            if ud_expiry < compare_date:
+                findings.append(
+                    Finding(
+                        rule_id="R28",
+                        severity="warning",
+                        title="Utilization Declaration (UD) expires before shipment",
+                        detail=(
+                            f"UD expires on {ud_expiry.isoformat()}, before "
+                            f"{'planned ship date ' + planned.isoformat() if planned else 'today ' + ctx.today.isoformat()}."
+                        ),
+                        doc_a=ctx.ud_doc_id,
+                        field_a="expiry_date",
+                        value_a=ud_expiry.isoformat(),
+                        field_b="planned_ship_date",
+                        value_b=compare_date.isoformat(),
+                    )
+                )
+
+        if ctx.lc and ctx.lc.get("lc_number"):
+            lc_num = str(ctx.lc["lc_number"])
+            ud_lc = ctx.utilization_declaration.get("lc_number")
+            if ud_lc and norm_id(str(ud_lc)) != norm_id(lc_num):
+                findings.append(
+                    Finding(
+                        rule_id="R28",
+                        severity="warning",
+                        title="UD LC number does not match linked LC",
+                        detail=f"UD references LC '{ud_lc}', while shipment is linked to '{lc_num}'.",
+                        doc_a=ctx.ud_doc_id,
+                        field_a="lc_number",
+                        value_a=str(ud_lc),
+                        doc_b=ctx.lc_doc_id,
+                        field_b="lc_number",
+                        value_b=lc_num,
+                    )
+                )
+
+    for ud_bal in ctx.ud_balances:
+        allowed = to_decimal(ud_bal.get("allowed_qty"))
+        used = to_decimal(ud_bal.get("used"))
+        if allowed is None or used is None or allowed <= Decimal("0"):
+            continue
+        remaining = allowed - used
+        if remaining < Decimal("0"):
+            over_by = -remaining
+            ref = str(ud_bal.get("reference_no") or "UD")
+            unit = str(ud_bal.get("unit") or "KG")
+            used_str = _fmt_ud_qty(used)
+            allowed_str = _fmt_ud_qty(allowed)
+            over_str = _fmt_ud_qty(over_by)
             findings.append(
                 Finding(
                     rule_id="R28",
                     severity="warning",
-                    title="Utilization Declaration (UD) expires before shipment",
+                    title=f"UD {ref} utilization exceeds allowed balance",
                     detail=(
-                        f"UD expires on {ud_expiry.isoformat()}, before "
-                        f"{'planned ship date ' + planned.isoformat() if planned else 'today ' + ctx.today.isoformat()}."
+                        f"UD {ref} has {used_str} {unit} utilized against {allowed_str} {unit} "
+                        f"allowed (exceeded by {over_str} {unit})."
                     ),
                     doc_a=ctx.ud_doc_id,
-                    field_a="expiry_date",
-                    value_a=ud_expiry.isoformat(),
-                    field_b="planned_ship_date",
-                    value_b=compare_date.isoformat(),
+                    field_a="bond_utilizations.qty_used",
+                    value_a=f"UD {ref}: {used_str} {unit}",
+                    doc_b=None,
+                    field_b="bond_entries.allowed_qty",
+                    value_b=f"{allowed_str} {unit}",
                 )
             )
 
-    if ctx.lc and ctx.lc.get("lc_number"):
-        lc_num = str(ctx.lc["lc_number"])
-        ud_lc = ctx.utilization_declaration.get("lc_number")
-        if ud_lc and norm_id(str(ud_lc)) != norm_id(lc_num):
-            findings.append(
-                Finding(
-                    rule_id="R28",
-                    severity="warning",
-                    title="UD LC number does not match linked LC",
-                    detail=f"UD references LC '{ud_lc}', while shipment is linked to '{lc_num}'.",
-                    doc_a=ctx.ud_doc_id,
-                    field_a="lc_number",
-                    value_a=str(ud_lc),
-                    doc_b=ctx.lc_doc_id,
-                    field_b="lc_number",
-                    value_b=lc_num,
-                )
-            )
     return findings
