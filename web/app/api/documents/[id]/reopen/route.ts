@@ -11,7 +11,7 @@ export async function POST(
   _request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const auth = await requireCompanyAuth();
+  const auth = await requireCompanyAuth({ roles: ['owner', 'admin', 'member'] });
   if (!auth.ok) return auth.response;
 
   const { id: documentId } = await context.params;
@@ -45,24 +45,6 @@ export async function POST(
     return apiError(500, 'reopen_failed', 'Could not reopen document for review.');
   }
 
-  if (doc.shipment_id) {
-    const { data: shipRow } = await supabase
-      .from('shipments')
-      .select('id, status')
-      .eq('company_id', activeCompany.id)
-      .eq('id', doc.shipment_id)
-      .maybeSingle();
-    if (shipRow && shipRow.status !== 'shipped' && shipRow.status !== 'closed') {
-      await reverseAutoUdUtilizationForShipment({
-        supabase,
-        companyId: activeCompany.id,
-        shipmentId: String(doc.shipment_id),
-        userId: user.id,
-        reason: 'document_reopened',
-      });
-    }
-  }
-
   await writeAuditLog({
     companyId: activeCompany.id,
     userId: user.id,
@@ -72,6 +54,34 @@ export async function POST(
     before: { status: doc.status },
     after: { status: 'needs_review' },
   });
+
+  if (doc.shipment_id) {
+    const { data: shipRow } = await supabase
+      .from('shipments')
+      .select('id, status')
+      .eq('company_id', activeCompany.id)
+      .eq('id', doc.shipment_id)
+      .maybeSingle();
+    if (shipRow && shipRow.status !== 'shipped' && shipRow.status !== 'closed') {
+      try {
+        await reverseAutoUdUtilizationForShipment({
+          supabase,
+          companyId: activeCompany.id,
+          shipmentId: String(doc.shipment_id),
+          userId: user.id,
+          reason: 'document_reopened',
+          isDemoMode: Boolean(auth.ctx.isDemoMode),
+        });
+      } catch (udErr) {
+        console.error('[api/documents/[id]/reopen] reverseAutoUdUtilization failed', udErr);
+        return apiError(
+          500,
+          'ud_utilization_reversal_failed',
+          'Document was reopened, but reversing automatic UD utilization failed.'
+        );
+      }
+    }
+  }
 
   return NextResponse.json({ document: updated });
 }

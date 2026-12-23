@@ -76,7 +76,7 @@ export async function PATCH(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const auth = await requireCompanyAuth();
+  const auth = await requireCompanyAuth({ roles: ['owner', 'admin', 'member'] });
   if (!auth.ok) return auth.response;
 
   const { id } = await context.params;
@@ -151,29 +151,40 @@ export async function PATCH(
   const prevStatus = String(existing.status ?? 'draft');
   const nextStatus = String(updated.status ?? prevStatus);
   if (nextStatus !== prevStatus) {
-    if (
-      nextStatus === 'shipped' ||
-      (nextStatus === 'closed' && prevStatus !== 'shipped')
-    ) {
-      await syncAutoUdUtilizationForShipment({
-        supabase,
-        companyId: activeCompany.id,
-        shipmentId: id,
-        shipmentReference: String(updated.reference ?? id),
-        lcId: updated.lc_id ? String(updated.lc_id) : null,
-        userId: user.id,
-      });
-    } else if (
-      (prevStatus === 'shipped' || prevStatus === 'closed') ||
-      (prevStatus === 'ready_to_ship' && (nextStatus === 'draft' || nextStatus === 'in_progress'))
-    ) {
-      await reverseAutoUdUtilizationForShipment({
-        supabase,
-        companyId: activeCompany.id,
-        shipmentId: id,
-        userId: user.id,
-        reason: `status_${prevStatus}_to_${nextStatus}`,
-      });
+    try {
+      if (
+        nextStatus === 'shipped' ||
+        (nextStatus === 'closed' && prevStatus !== 'shipped')
+      ) {
+        await syncAutoUdUtilizationForShipment({
+          supabase,
+          companyId: activeCompany.id,
+          shipmentId: id,
+          shipmentReference: String(updated.reference ?? id),
+          lcId: updated.lc_id ? String(updated.lc_id) : null,
+          userId: user.id,
+          isDemoMode: Boolean(auth.ctx.isDemoMode),
+        });
+      } else if (
+        (prevStatus === 'shipped' || prevStatus === 'closed') ||
+        (prevStatus === 'ready_to_ship' && (nextStatus === 'draft' || nextStatus === 'in_progress'))
+      ) {
+        await reverseAutoUdUtilizationForShipment({
+          supabase,
+          companyId: activeCompany.id,
+          shipmentId: id,
+          userId: user.id,
+          reason: `status_${prevStatus}_to_${nextStatus}`,
+          isDemoMode: Boolean(auth.ctx.isDemoMode),
+        });
+      }
+    } catch (udErr) {
+      console.error('[api/shipments/[id]] UD utilization sync failed', udErr);
+      return apiError(
+        500,
+        'ud_utilization_failed',
+        'Shipment was updated, but synchronizing automatic UD utilization failed.'
+      );
     }
   }
 

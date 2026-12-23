@@ -13,13 +13,18 @@ import { emptyExtractionFor } from '@/lib/schemas/extraction';
 
 const mocks = vi.hoisted(() => ({
   createClient: vi.fn(),
+  createAdminClient: vi.fn(),
   requireCompanyAuth: vi.fn(),
   writeAuditLog: vi.fn(),
   triggerWorkerValidateShipment: vi.fn(),
   emitWorkspaceNotification: vi.fn(),
 }));
 
-vi.mock('@/lib/supabase/server', () => ({ createClient: mocks.createClient }));
+vi.mock('@/lib/supabase/server', () => ({
+  createClient: mocks.createClient,
+  isSupabaseServerConfigured: () => true,
+}));
+vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: mocks.createAdminClient }));
 vi.mock('@/lib/auth/tenancy', () => ({
   requireCompanyAuth: mocks.requireCompanyAuth,
   writeAuditLog: mocks.writeAuditLog,
@@ -162,7 +167,7 @@ describe('M5 LC amendment API integration', () => {
     });
   });
 
-  it('PATCH /api/lcs/[id] records an amendment diff row via record_lc_amendment RPC', async () => {
+  it('PATCH /api/lcs/[id] records an amendment diff row via createAdminClient().rpc(record_lc_amendment)', async () => {
     const existing = {
       id: LC_ID,
       company_id: COMPANY.id,
@@ -173,7 +178,8 @@ describe('M5 LC amendment API integration', () => {
       tol_minus: 5,
     };
     const updated = { ...existing, amount: 120000, expiry_date: '2027-01-15' };
-    const rpcSpy = vi.fn().mockResolvedValue({
+    const tenantRpcSpy = vi.fn();
+    const adminRpcSpy = vi.fn().mockResolvedValue({
       data: {
         id: 'amend-1',
         lc_id: LC_ID,
@@ -187,8 +193,9 @@ describe('M5 LC amendment API integration', () => {
       error: null,
     });
 
+    mocks.createAdminClient.mockReturnValue({ rpc: adminRpcSpy });
     mocks.createClient.mockResolvedValue({
-      rpc: rpcSpy,
+      rpc: tenantRpcSpy,
       from: vi.fn().mockReturnValue({
         select: vi.fn().mockReturnValue({
           eq: vi.fn().mockReturnValue({
@@ -220,7 +227,8 @@ describe('M5 LC amendment API integration', () => {
 
     expect(res.status).toBe(200);
     expect(json.amendment?.amendment_no).toBe(1);
-    expect(rpcSpy).toHaveBeenCalledWith('record_lc_amendment', {
+    expect(tenantRpcSpy).not.toHaveBeenCalled();
+    expect(adminRpcSpy).toHaveBeenCalledWith('record_lc_amendment', {
       p_company_id: COMPANY.id,
       p_lc_id: LC_ID,
       p_changed_fields: {
@@ -232,7 +240,104 @@ describe('M5 LC amendment API integration', () => {
     });
   });
 
-  it('POST /api/documents/[id]/confirm records LC amendment with source_document_id when updating an existing LC', async () => {
+  it('PATCH /api/lcs/[id] surfaces 500 when record_lc_amendment RPC fails', async () => {
+    const existing = {
+      id: LC_ID,
+      company_id: COMPANY.id,
+      lc_number: 'LC-2026-0457',
+      amount: 110000,
+      expiry_date: '2026-12-31',
+      tol_plus: 5,
+      tol_minus: 5,
+    };
+    const updated = { ...existing, amount: 120000 };
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    mocks.createAdminClient.mockReturnValue({
+      rpc: vi.fn().mockResolvedValue({ data: null, error: { message: 'permission denied' } }),
+    });
+    mocks.createClient.mockResolvedValue({
+      from: vi.fn().mockReturnValue({
+        select: vi.fn().mockReturnValue({
+          eq: vi.fn().mockReturnValue({
+            eq: vi.fn().mockReturnValue({
+              maybeSingle: vi.fn().mockResolvedValue({ data: existing, error: null }),
+            }),
+          }),
+        }),
+        update: vi.fn().mockReturnValue({
+          eq: vi.fn().mockReturnValue({
+            eq: vi.fn().mockReturnValue({
+              select: vi.fn().mockReturnValue({
+                single: vi.fn().mockResolvedValue({ data: updated, error: null }),
+              }),
+            }),
+          }),
+        }),
+      }),
+    });
+
+    const res = await patchLc(
+      makeReq(`http://localhost/api/lcs/${LC_ID}`, 'PATCH', { amount: 120000 }),
+      { params: Promise.resolve({ id: LC_ID }) }
+    );
+    const json = await res.json();
+
+    expect(res.status).toBe(500);
+    expect(json.error?.code).toBe('lc_amendment_failed');
+    expect(errSpy).toHaveBeenCalled();
+    errSpy.mockRestore();
+  });
+
+  it('PATCH /api/lcs/[id] keeps demo client in demo mode without calling createAdminClient', async () => {
+    mocks.requireCompanyAuth.mockResolvedValue({
+      ok: true,
+      ctx: { user: USER, activeCompany: COMPANY, role: 'owner', isDemoMode: true },
+    });
+    const existing = {
+      id: LC_ID,
+      company_id: COMPANY.id,
+      lc_number: 'LC-2026-0457',
+      amount: 110000,
+    };
+    const updated = { ...existing, amount: 115000 };
+    const demoRpcSpy = vi.fn().mockResolvedValue({
+      data: { id: 'amend-demo-1', lc_id: LC_ID, amendment_no: 2 },
+      error: null,
+    });
+
+    mocks.createClient.mockResolvedValue({
+      rpc: demoRpcSpy,
+      from: vi.fn().mockReturnValue({
+        select: vi.fn().mockReturnValue({
+          eq: vi.fn().mockReturnValue({
+            eq: vi.fn().mockReturnValue({
+              maybeSingle: vi.fn().mockResolvedValue({ data: existing, error: null }),
+            }),
+          }),
+        }),
+        update: vi.fn().mockReturnValue({
+          eq: vi.fn().mockReturnValue({
+            eq: vi.fn().mockReturnValue({
+              select: vi.fn().mockReturnValue({
+                single: vi.fn().mockResolvedValue({ data: updated, error: null }),
+              }),
+            }),
+          }),
+        }),
+      }),
+    });
+
+    const res = await patchLc(
+      makeReq(`http://localhost/api/lcs/${LC_ID}`, 'PATCH', { amount: 115000 }),
+      { params: Promise.resolve({ id: LC_ID }) }
+    );
+    expect(res.status).toBe(200);
+    expect(mocks.createAdminClient).not.toHaveBeenCalled();
+    expect(demoRpcSpy).toHaveBeenCalledWith('record_lc_amendment', expect.objectContaining({ p_lc_id: LC_ID }));
+  });
+
+  it('POST /api/documents/[id]/confirm records LC amendment via admin client with source_document_id when updating an existing LC', async () => {
     const existingLc = {
       id: LC_ID,
       company_id: COMPANY.id,
@@ -267,8 +372,20 @@ describe('M5 LC amendment API integration', () => {
       error: null,
     });
 
-    mocks.createClient.mockResolvedValue({
+    mocks.createAdminClient.mockReturnValue({
       rpc: rpcSpy,
+      from: vi.fn().mockReturnValue({
+        update: vi.fn().mockReturnValue({
+          eq: vi.fn().mockReturnValue({
+            eq: vi.fn().mockReturnValue({
+              eq: vi.fn().mockResolvedValue({ error: null }),
+            }),
+          }),
+        }),
+      }),
+    });
+
+    mocks.createClient.mockResolvedValue({
       from: vi.fn((table: string) => {
         if (table === 'documents') {
           return {
@@ -392,8 +509,10 @@ describe('M5 Automatic UD utilisation on shipment transitions', () => {
       error: null,
     });
 
+    const tenantRpcSpy = vi.fn();
+    mocks.createAdminClient.mockReturnValue({ rpc: rpcSpy });
     mocks.createClient.mockResolvedValue({
-      rpc: rpcSpy,
+      rpc: tenantRpcSpy,
       from: vi.fn((table: string) => {
         if (table === 'shipments') {
           return {
@@ -486,6 +605,7 @@ describe('M5 Automatic UD utilisation on shipment transitions', () => {
     );
 
     expect(res.status).toBe(200);
+    expect(tenantRpcSpy).not.toHaveBeenCalled();
     expect(rpcSpy).toHaveBeenCalledWith(
       'post_auto_ud_utilization',
       expect.objectContaining({
@@ -537,8 +657,10 @@ describe('M5 Automatic UD utilisation on shipment transitions', () => {
       error: null,
     });
 
+    const tenantRpcSpy = vi.fn();
+    mocks.createAdminClient.mockReturnValue({ rpc: rpcSpy });
     mocks.createClient.mockResolvedValue({
-      rpc: rpcSpy,
+      rpc: tenantRpcSpy,
       from: vi.fn((table: string) => {
         if (table === 'shipments') {
           return {
@@ -591,6 +713,7 @@ describe('M5 Automatic UD utilisation on shipment transitions', () => {
     );
 
     expect(res.status).toBe(200);
+    expect(tenantRpcSpy).not.toHaveBeenCalled();
     expect(rpcSpy).toHaveBeenCalledWith('reverse_auto_ud_utilization', {
       p_company_id: COMPANY.id,
       p_shipment_id: SHIP_ID,
@@ -601,14 +724,16 @@ describe('M5 Automatic UD utilisation on shipment transitions', () => {
     );
   });
 
-  it('POST /api/documents/[id]/reopen reverses auto UD utilization when shipment is not shipped', async () => {
+  it('POST /api/documents/[id]/reopen reverses auto UD utilization via admin client when shipment is not shipped', async () => {
     const rpcSpy = vi.fn().mockResolvedValue({
       data: [{ utilization_id: 'util-auto-2', bond_entry_id: BOND_ID, qty_used: 500, amount_used: 20000, reference_no: 'UD-1', unit: 'KG' }],
       error: null,
     });
+    const tenantRpcSpy = vi.fn();
 
+    mocks.createAdminClient.mockReturnValue({ rpc: rpcSpy });
     mocks.createClient.mockResolvedValue({
-      rpc: rpcSpy,
+      rpc: tenantRpcSpy,
       from: vi.fn((table: string) => {
         if (table === 'documents') {
           return {
@@ -652,10 +777,131 @@ describe('M5 Automatic UD utilisation on shipment transitions', () => {
       params: Promise.resolve({ id: DOC_ID }),
     });
     expect(res.status).toBe(200);
+    expect(tenantRpcSpy).not.toHaveBeenCalled();
     expect(rpcSpy).toHaveBeenCalledWith('reverse_auto_ud_utilization', {
       p_company_id: COMPANY.id,
       p_shipment_id: SHIP_ID,
     });
+  });
+
+  it('PATCH /api/shipments/[id] and POST /api/documents/[id]/reopen return 500 when UD RPC fails', async () => {
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mocks.createAdminClient.mockReturnValue({
+      rpc: vi.fn().mockResolvedValue({ data: null, error: { message: 'rpc failed' } }),
+    });
+
+    mocks.createClient.mockResolvedValue({
+      from: vi.fn((table: string) => {
+        if (table === 'shipments') {
+          return {
+            select: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                eq: vi.fn().mockReturnValue({
+                  maybeSingle: vi.fn().mockResolvedValue({
+                    data: { id: SHIP_ID, company_id: COMPANY.id, reference: 'EXP-01', status: 'shipped', lc_id: LC_ID },
+                    error: null,
+                  }),
+                }),
+              }),
+            }),
+            update: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                eq: vi.fn().mockReturnValue({
+                  select: vi.fn().mockReturnValue({
+                    single: vi.fn().mockResolvedValue({
+                      data: { id: SHIP_ID, company_id: COMPANY.id, reference: 'EXP-01', status: 'in_progress', lc_id: LC_ID },
+                      error: null,
+                    }),
+                  }),
+                }),
+              }),
+            }),
+          };
+        }
+        if (table === 'documents') {
+          return {
+            select: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                eq: vi.fn().mockReturnValue({
+                  maybeSingle: vi.fn().mockResolvedValue({
+                    data: { id: DOC_ID, status: 'confirmed', shipment_id: SHIP_ID },
+                    error: null,
+                  }),
+                }),
+              }),
+            }),
+            update: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                eq: vi.fn().mockReturnValue({
+                  select: vi.fn().mockReturnValue({
+                    single: vi.fn().mockResolvedValue({ data: { id: DOC_ID, status: 'needs_review' }, error: null }),
+                  }),
+                }),
+              }),
+            }),
+          };
+        }
+        return {};
+      }),
+    });
+
+    const shipRes = await patchShipment(
+      makeReq(`http://localhost/api/shipments/${SHIP_ID}`, 'PATCH', { status: 'in_progress' }),
+      { params: Promise.resolve({ id: SHIP_ID }) }
+    );
+    expect(shipRes.status).toBe(500);
+    expect((await shipRes.json()).error?.code).toBe('ud_utilization_failed');
+
+    mocks.createClient.mockResolvedValue({
+      from: vi.fn((table: string) => {
+        if (table === 'shipments') {
+          return {
+            select: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                eq: vi.fn().mockReturnValue({
+                  maybeSingle: vi.fn().mockResolvedValue({
+                    data: { id: SHIP_ID, status: 'ready_to_ship' },
+                    error: null,
+                  }),
+                }),
+              }),
+            }),
+          };
+        }
+        if (table === 'documents') {
+          return {
+            select: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                eq: vi.fn().mockReturnValue({
+                  maybeSingle: vi.fn().mockResolvedValue({
+                    data: { id: DOC_ID, status: 'confirmed', shipment_id: SHIP_ID },
+                    error: null,
+                  }),
+                }),
+              }),
+            }),
+            update: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                eq: vi.fn().mockReturnValue({
+                  select: vi.fn().mockReturnValue({
+                    single: vi.fn().mockResolvedValue({ data: { id: DOC_ID, status: 'needs_review' }, error: null }),
+                  }),
+                }),
+              }),
+            }),
+          };
+        }
+        return {};
+      }),
+    });
+
+    const reopenRes = await reopenDoc(makeReq(`http://localhost/api/documents/${DOC_ID}/reopen`, 'POST'), {
+      params: Promise.resolve({ id: DOC_ID }),
+    });
+    expect(reopenRes.status).toBe(500);
+    expect((await reopenRes.json()).error?.code).toBe('ud_utilization_reversal_failed');
+    expect(errSpy).toHaveBeenCalled();
+    errSpy.mockRestore();
   });
 });
 

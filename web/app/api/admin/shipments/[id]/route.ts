@@ -84,30 +84,41 @@ export async function PATCH(
   if (parsed.data.status && parsed.data.status !== existing.status) {
     const prevStatus = String(existing.status ?? 'draft');
     const nextStatus = String(parsed.data.status);
-    if (
-      nextStatus === 'shipped' ||
-      (nextStatus === 'closed' && prevStatus !== 'shipped')
-    ) {
-      await syncAutoUdUtilizationForShipment({
-        supabase: admin,
-        companyId: String(existing.company_id),
-        shipmentId: id,
-        shipmentReference: String(existing.reference ?? id),
-        lcId: existing.lc_id ? String(existing.lc_id) : null,
-        userId: ctx.user.id,
-      });
-    } else if (
-      prevStatus === 'shipped' ||
-      prevStatus === 'closed' ||
-      (prevStatus === 'ready_to_ship' && (nextStatus === 'draft' || nextStatus === 'in_progress'))
-    ) {
-      await reverseAutoUdUtilizationForShipment({
-        supabase: admin,
-        companyId: String(existing.company_id),
-        shipmentId: id,
-        userId: ctx.user.id,
-        reason: `admin_status_${prevStatus}_to_${nextStatus}`,
-      });
+    try {
+      if (
+        nextStatus === 'shipped' ||
+        (nextStatus === 'closed' && prevStatus !== 'shipped')
+      ) {
+        await syncAutoUdUtilizationForShipment({
+          supabase: admin,
+          companyId: String(existing.company_id),
+          shipmentId: id,
+          shipmentReference: String(existing.reference ?? id),
+          lcId: existing.lc_id ? String(existing.lc_id) : null,
+          userId: ctx.user.id,
+          isDemoMode: false,
+        });
+      } else if (
+        prevStatus === 'shipped' ||
+        prevStatus === 'closed' ||
+        (prevStatus === 'ready_to_ship' && (nextStatus === 'draft' || nextStatus === 'in_progress'))
+      ) {
+        await reverseAutoUdUtilizationForShipment({
+          supabase: admin,
+          companyId: String(existing.company_id),
+          shipmentId: id,
+          userId: ctx.user.id,
+          reason: `admin_status_${prevStatus}_to_${nextStatus}`,
+          isDemoMode: false,
+        });
+      }
+    } catch (udErr) {
+      console.error('[api/admin/shipments/[id]] UD utilization sync failed', udErr);
+      return apiError(
+        500,
+        'ud_utilization_failed',
+        'Shipment was updated, but synchronizing automatic UD utilization failed.'
+      );
     }
 
     await emitWorkspaceNotification({

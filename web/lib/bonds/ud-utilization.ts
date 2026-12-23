@@ -1,7 +1,9 @@
 import crypto from 'crypto';
 import { emitWorkspaceNotification } from '@/lib/alerts/emit';
+import { hasDemoSessionCookie } from '@/lib/auth/demo';
 import { writeAuditLog } from '@/lib/auth/tenancy';
 import { todayDhakaIso } from '@/lib/format';
+import { createAdminClient } from '@/lib/supabase/admin';
 
 /**
  * Automatic UD utilisation posting & reversal (M5).
@@ -421,10 +423,26 @@ async function resolveR28OverBalanceFindings(
   }
 }
 
+async function resolveLedgerRpcClient(
+  tenantOrDemoClient: MinimalSupabase | null | undefined,
+  isDemoMode?: boolean
+): Promise<MinimalSupabase> {
+  const demo = isDemoMode ?? (await hasDemoSessionCookie());
+  if (demo) {
+    if (!tenantOrDemoClient) {
+      throw new Error('Demo client is required for UD utilization RPC in demo mode.');
+    }
+    return tenantOrDemoClient;
+  }
+  return createAdminClient() as unknown as MinimalSupabase;
+}
+
 /**
  * Post automated UD utilisation entries for a shipment when its documents are confirmed
  * (`ready_to_ship`) or the shipment is marked `shipped`.
- * Atomic & idempotent via `post_auto_ud_utilization`. Never blocks on over-balance.
+ * Calls the service_role-only `post_auto_ud_utilization` RPC via `createAdminClient()`
+ * (only after the calling route has enforced auth/role checks), or the demo client in demo mode.
+ * Never blocks on over-balance; logs and throws on RPC failure.
  */
 export async function syncAutoUdUtilizationForShipment(params: {
   supabase: unknown;
@@ -434,9 +452,10 @@ export async function syncAutoUdUtilizationForShipment(params: {
   lcId: string | null;
   userId: string;
   usedOn?: string | null;
+  isDemoMode?: boolean;
 }): Promise<AutoUdPostResult[]> {
   const db = params.supabase as MinimalSupabase | null | undefined;
-  if (!db || typeof db.rpc !== 'function') return [];
+  if (!db) return [];
 
   const docs = await loadConfirmedShipmentDocs(db, params.companyId, params.shipmentId);
   const udNumber =
@@ -448,15 +467,27 @@ export async function syncAutoUdUtilizationForShipment(params: {
   const uds = await loadMatchingUds(db, params.companyId, params.lcId, udNumber);
   if (uds.length === 0) return [];
 
+  const toPost = uds
+    .map((ud) => ({ ud, computed: computeShipmentUdQuantity(ud, docs) }))
+    .filter((entry): entry is { ud: UdBondCandidate; computed: ComputedUdUsage } => entry.computed !== null);
+  if (toPost.length === 0) return [];
+
+  const rpcClient = await resolveLedgerRpcClient(db, params.isDemoMode);
+  if (typeof rpcClient.rpc !== 'function') {
+    const err = new Error('Supabase RPC interface unavailable for post_auto_ud_utilization.');
+    console.error('[ud-utilization] post_auto_ud_utilization RPC unavailable', {
+      companyId: params.companyId,
+      shipmentId: params.shipmentId,
+    });
+    throw err;
+  }
+
   const posted: AutoUdPostResult[] = [];
   const usedOn = params.usedOn ?? todayDhakaIso();
 
-  for (const ud of uds) {
-    const computed = computeShipmentUdQuantity(ud, docs);
-    if (!computed) continue;
-
+  for (const { ud, computed } of toPost) {
     const note = `Auto-posted for shipment ${params.shipmentReference}`;
-    const rpcRes = await db.rpc('post_auto_ud_utilization', {
+    const rpcRes = await rpcClient.rpc('post_auto_ud_utilization', {
       p_company_id: params.companyId,
       p_bond_entry_id: ud.id,
       p_shipment_id: params.shipmentId,
@@ -468,7 +499,19 @@ export async function syncAutoUdUtilizationForShipment(params: {
       p_actor_id: params.userId,
     });
 
-    if (!rpcRes || rpcRes.error || !rpcRes.data) continue;
+    if (!rpcRes || rpcRes.error) {
+      console.error('[ud-utilization] post_auto_ud_utilization RPC failed', {
+        companyId: params.companyId,
+        shipmentId: params.shipmentId,
+        bondEntryId: ud.id,
+        error: rpcRes?.error ?? 'empty_response',
+      });
+      throw new Error('Could not post automatic UD utilization.', {
+        cause: rpcRes?.error ?? undefined,
+      });
+    }
+
+    if (!rpcRes.data) continue;
     const rawRow = Array.isArray(rpcRes.data) ? rpcRes.data[0] : rpcRes.data;
     if (!rawRow || typeof rawRow !== 'object') continue;
 
@@ -534,6 +577,8 @@ export async function syncAutoUdUtilizationForShipment(params: {
 /**
  * Reverse any automated UD utilisation entries posted for a shipment when it is
  * reopened/cancelled or when a confirmed document is reopened.
+ * Calls the service_role-only `reverse_auto_ud_utilization` RPC via `createAdminClient()`
+ * (or demo client in demo mode). Logs and throws on RPC failure.
  */
 export async function reverseAutoUdUtilizationForShipment(params: {
   supabase: unknown;
@@ -541,16 +586,37 @@ export async function reverseAutoUdUtilizationForShipment(params: {
   shipmentId: string;
   userId: string;
   reason?: string;
+  isDemoMode?: boolean;
 }): Promise<AutoUdReversalResult[]> {
   const db = params.supabase as MinimalSupabase | null | undefined;
-  if (!db || typeof db.rpc !== 'function') return [];
+  const rpcClient = await resolveLedgerRpcClient(db, params.isDemoMode);
 
-  const rpcRes = await db.rpc('reverse_auto_ud_utilization', {
+  if (typeof rpcClient.rpc !== 'function') {
+    const err = new Error('Supabase RPC interface unavailable for reverse_auto_ud_utilization.');
+    console.error('[ud-utilization] reverse_auto_ud_utilization RPC unavailable', {
+      companyId: params.companyId,
+      shipmentId: params.shipmentId,
+    });
+    throw err;
+  }
+
+  const rpcRes = await rpcClient.rpc('reverse_auto_ud_utilization', {
     p_company_id: params.companyId,
     p_shipment_id: params.shipmentId,
   });
 
-  if (!rpcRes || rpcRes.error || !rpcRes.data) return [];
+  if (!rpcRes || rpcRes.error) {
+    console.error('[ud-utilization] reverse_auto_ud_utilization RPC failed', {
+      companyId: params.companyId,
+      shipmentId: params.shipmentId,
+      error: rpcRes?.error ?? 'empty_response',
+    });
+    throw new Error('Could not reverse automatic UD utilization.', {
+      cause: rpcRes?.error ?? undefined,
+    });
+  }
+
+  if (!rpcRes.data) return [];
   const rawList = Array.isArray(rpcRes.data) ? rpcRes.data : [rpcRes.data];
   const reversed: AutoUdReversalResult[] = rawList
     .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
@@ -563,7 +629,7 @@ export async function reverseAutoUdUtilizationForShipment(params: {
       unit: String(r.unit ?? 'KG'),
     }));
 
-  if (reversed.length > 0) {
+  if (reversed.length > 0 && db) {
     await resolveR28OverBalanceFindings(db, params.companyId, params.shipmentId);
     for (const row of reversed) {
       await writeAuditLog({

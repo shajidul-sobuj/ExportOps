@@ -3,6 +3,9 @@
  * Pure diff logic + server-side atomic recording via `record_lc_amendment` RPC.
  */
 
+import { hasDemoSessionCookie } from '@/lib/auth/demo';
+import { createAdminClient } from '@/lib/supabase/admin';
+
 export interface FieldChange {
   before: unknown;
   after: unknown;
@@ -123,10 +126,25 @@ type DbLike = {
   from?: (table: string) => unknown;
 };
 
+async function resolveLedgerRpcClient(
+  tenantOrDemoClient: DbLike | null | undefined,
+  isDemoMode?: boolean
+): Promise<DbLike> {
+  const demo = isDemoMode ?? (await hasDemoSessionCookie());
+  if (demo) {
+    if (!tenantOrDemoClient) {
+      throw new Error('Demo client is required to record LC amendment in demo mode.');
+    }
+    return tenantOrDemoClient;
+  }
+  return createAdminClient() as unknown as DbLike;
+}
+
 /**
  * Records an amendment diff row in `public.lc_amendments` if at least one field changed.
- * Uses the atomic `record_lc_amendment` SQL RPC when available (real Postgres & demo client),
- * and falls back gracefully in minimal unit-test mocks.
+ * Calls the service_role-only `record_lc_amendment` SQL RPC via `createAdminClient()`
+ * (after the calling route has already enforced auth/role checks), or via the demo client
+ * in demo mode. Logs and throws on RPC failure so callers never treat errors as silent success.
  */
 export async function recordLcAmendment(params: {
   supabase: unknown;
@@ -135,87 +153,53 @@ export async function recordLcAmendment(params: {
   changedFields: LcChangedFields;
   sourceDocumentId?: string | null;
   userId?: string | null;
+  isDemoMode?: boolean;
 }): Promise<LcAmendmentRow | null> {
   if (Object.keys(params.changedFields).length === 0) {
     return null;
   }
 
-  const db = params.supabase as DbLike | null | undefined;
-  if (!db) return null;
+  const rpcClient = await resolveLedgerRpcClient(
+    params.supabase as DbLike | null | undefined,
+    params.isDemoMode
+  );
 
-  try {
-    if (typeof db.rpc === 'function') {
-      const res = (await db.rpc('record_lc_amendment', {
-        p_company_id: params.companyId,
-        p_lc_id: params.lcId,
-        p_changed_fields: params.changedFields,
-        p_source_document_id: params.sourceDocumentId ?? null,
-        p_created_by: params.userId ?? null,
-      })) as { data?: unknown; error?: unknown } | null;
-
-      if (res && !res.error && res.data) {
-        const row = Array.isArray(res.data) ? res.data[0] : res.data;
-        return (row as LcAmendmentRow) ?? null;
-      }
-      return null;
-    }
-
-    // Fallback for lightweight mocks without `.rpc()`
-    if (typeof db.from === 'function') {
-      const table = db.from('lc_amendments') as {
-        select?: (cols: string) => {
-          eq?: (c: string, v: unknown) => {
-            eq?: (c: string, v: unknown) => {
-              order?: (c: string, opts: { ascending: boolean }) => {
-                limit?: (n: number) => Promise<{ data?: Array<{ amendment_no?: number }> | null }>;
-              };
-            };
-          };
-        };
-        insert?: (row: Record<string, unknown>) => {
-          select?: (cols: string) => {
-            single?: () => Promise<{ data?: unknown; error?: unknown }>;
-          };
-        };
-      };
-
-      let nextNo = 1;
-      const existingQ = table
-        ?.select?.('amendment_no')
-        ?.eq?.('company_id', params.companyId)
-        ?.eq?.('lc_id', params.lcId)
-        ?.order?.('amendment_no', { ascending: false })
-        ?.limit?.(1);
-      if (existingQ) {
-        const existingRes = await existingQ;
-        const maxNo = existingRes?.data?.[0]?.amendment_no;
-        if (typeof maxNo === 'number' && Number.isFinite(maxNo)) {
-          nextNo = maxNo + 1;
-        }
-      }
-
-      const insertQ = table
-        ?.insert?.({
-          company_id: params.companyId,
-          lc_id: params.lcId,
-          amendment_no: nextNo,
-          changed_fields: params.changedFields,
-          source_document_id: params.sourceDocumentId ?? null,
-          created_by: params.userId ?? null,
-        })
-        ?.select?.('*')
-        ?.single?.();
-
-      if (insertQ) {
-        const insRes = await insertQ;
-        if (insRes && !insRes.error && insRes.data) {
-          return insRes.data as LcAmendmentRow;
-        }
-      }
-    }
-  } catch {
-    // Non-fatal in minimal test mocks; real DB errors are returned via RPC above
+  if (typeof rpcClient.rpc !== 'function') {
+    const err = new Error('Supabase RPC interface unavailable for record_lc_amendment.');
+    console.error('[lc-amendments] record_lc_amendment RPC unavailable', {
+      companyId: params.companyId,
+      lcId: params.lcId,
+    });
+    throw err;
   }
 
-  return null;
+  const res = (await rpcClient.rpc('record_lc_amendment', {
+    p_company_id: params.companyId,
+    p_lc_id: params.lcId,
+    p_changed_fields: params.changedFields,
+    p_source_document_id: params.sourceDocumentId ?? null,
+    p_created_by: params.userId ?? null,
+  })) as { data?: unknown; error?: unknown } | null;
+
+  if (!res || res.error || !res.data) {
+    console.error('[lc-amendments] record_lc_amendment RPC failed', {
+      companyId: params.companyId,
+      lcId: params.lcId,
+      error: res?.error ?? 'empty_response',
+    });
+    throw new Error('Could not record LC amendment history.', {
+      cause: res?.error ?? undefined,
+    });
+  }
+
+  const row = Array.isArray(res.data) ? res.data[0] : res.data;
+  if (!row || typeof row !== 'object') {
+    console.error('[lc-amendments] record_lc_amendment returned unexpected payload', {
+      companyId: params.companyId,
+      lcId: params.lcId,
+    });
+    throw new Error('Could not record LC amendment history.');
+  }
+
+  return row as LcAmendmentRow;
 }

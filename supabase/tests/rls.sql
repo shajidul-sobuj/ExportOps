@@ -25,6 +25,7 @@ declare
   disc_b uuid := 'bbbb0005-0000-0000-0000-000000000005';
   bond_a uuid := 'aaaa0006-0000-0000-0000-000000000006';
   bond_b uuid := 'bbbb0006-0000-0000-0000-000000000006';
+  util_a_manual uuid := 'aaaa0007-0000-0000-0000-000000000007';
   util_b uuid := 'bbbb0007-0000-0000-0000-000000000007';
   alert_b uuid := 'bbbb0008-0000-0000-0000-000000000008';
   invite_b uuid := 'bbbb0009-0000-0000-0000-000000000009';
@@ -433,9 +434,9 @@ begin
   if not update_blocked then raise exception 'SECURITY BREACH: Owner A executed claim_processing_job'; end if;
 
   -- -------------------------------------------------------------------------
-  -- 3c. Ledger automation checks (0015_ledger_automation.sql)
+  -- 3c. Ledger automation lockdown checks (0015 + 0017_ledger_lockdown.sql)
   -- -------------------------------------------------------------------------
-  -- Owner A CANNOT insert lc_amendments for Company B
+  -- Owner A CANNOT insert lc_amendments (neither for Company B nor for own Company A)
   insert_blocked := false;
   begin
     insert into public.lc_amendments (company_id, lc_id, amendment_no, changed_fields, created_by)
@@ -445,63 +446,129 @@ begin
   end;
   if not insert_blocked then raise exception 'RLS BREACH: User A inserted lc_amendments into Company B'; end if;
 
-  -- Owner A CAN insert lc_amendments for own Company A (via RLS or record_lc_amendment)
+  insert_blocked := false;
+  begin
+    insert into public.lc_amendments (company_id, lc_id, amendment_no, changed_fields, created_by)
+    values (comp_a, lc_a, 2, '{"expiry_date":{"before":"2026-12-31","after":"2027-01-15"}}'::jsonb, user_a);
+  exception when insufficient_privilege then
+    insert_blocked := true;
+  end;
+  if not insert_blocked then raise exception 'SECURITY BREACH: Owner A inserted lc_amendments directly'; end if;
+
+  -- lc_amendments is read-only for tenants: UPDATE and DELETE are revoked (42501)
+  update_blocked := false;
+  begin
+    update public.lc_amendments set amendment_no = 99 where id = amend_a;
+  exception when insufficient_privilege then
+    update_blocked := true;
+  end;
+  if not update_blocked then raise exception 'SECURITY BREACH: lc_amendments must not be updatable by authenticated'; end if;
+
+  update_blocked := false;
+  begin
+    delete from public.lc_amendments where id = amend_a;
+  exception when insufficient_privilege then
+    update_blocked := true;
+  end;
+  if not update_blocked then raise exception 'SECURITY BREACH: lc_amendments must not be deletable by authenticated'; end if;
+
+  -- Owner A CANNOT execute any of the three ledger RPCs (service_role only)
+  insert_blocked := false;
+  begin
+    perform * from public.record_lc_amendment(comp_a, lc_a, '{"expiry_date":{"before":"2026-12-31","after":"2027-01-15"}}'::jsonb, null, user_a);
+  exception when insufficient_privilege then
+    insert_blocked := true;
+  end;
+  if not insert_blocked then raise exception 'SECURITY BREACH: authenticated executed record_lc_amendment'; end if;
+
+  insert_blocked := false;
+  begin
+    perform * from public.post_auto_ud_utilization(comp_a, bond_a, ship_a, 100.000, 1000.00, 'USD', current_date, 'evil', user_a);
+  exception when insufficient_privilege then
+    insert_blocked := true;
+  end;
+  if not insert_blocked then raise exception 'SECURITY BREACH: authenticated executed post_auto_ud_utilization'; end if;
+
+  insert_blocked := false;
+  begin
+    perform * from public.reverse_auto_ud_utilization(comp_a, ship_a);
+  exception when insufficient_privilege then
+    insert_blocked := true;
+  end;
+  if not insert_blocked then raise exception 'SECURITY BREACH: authenticated executed reverse_auto_ud_utilization'; end if;
+
+  -- Owner A CANNOT insert bond_utilizations with is_auto = true (42501 trigger)
+  insert_blocked := false;
+  begin
+    insert into public.bond_utilizations (company_id, bond_entry_id, shipment_id, qty_used, is_auto, created_by)
+    values (comp_a, bond_a, ship_a, 50.000, true, user_a);
+  exception when insufficient_privilege then
+    insert_blocked := true;
+  end;
+  if not insert_blocked then raise exception 'SECURITY BREACH: authenticated inserted bond_utilizations with is_auto = true'; end if;
+
+  -- Owner A CAN insert a manual bond_utilization (is_auto = false), but CANNOT toggle is_auto on UPDATE
+  insert into public.bond_utilizations (id, company_id, bond_entry_id, shipment_id, qty_used, is_auto, created_by)
+  values (util_a_manual, comp_a, bond_a, ship_a, 50.000, false, user_a);
+
+  update_blocked := false;
+  begin
+    update public.bond_utilizations set is_auto = true where id = util_a_manual;
+  exception when insufficient_privilege then
+    update_blocked := true;
+  end;
+  if not update_blocked then raise exception 'SECURITY BREACH: authenticated mutated bond_utilizations.is_auto to true'; end if;
+
+  -- Clean up manual test row before service_role balance check
+  delete from public.bond_utilizations where id = util_a_manual;
+
+  -- service_role CAN update plan and plan_expires_at, and unique indexes enforce non-null uniqueness
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('role', 'service_role')::text, true);
+  set local role service_role;
+
+  -- service_role CAN execute ledger RPCs atomically & idempotently
   select * into amend_row
     from public.record_lc_amendment(comp_a, lc_a, '{"expiry_date":{"before":"2026-12-31","after":"2027-01-15"}}'::jsonb, null, user_a);
   if amend_row.amendment_no <> 2 then
     raise exception 'Expected sequential amendment_no = 2, got %', amend_row.amendment_no;
   end if;
 
-  -- lc_amendments is append-only: Owner A cannot UPDATE or DELETE own rows
-  update public.lc_amendments set amendment_no = 99 where id = amend_a;
-  get diagnostics affected = row_count;
-  if affected <> 0 then raise exception 'SECURITY BREACH: lc_amendments must not be updatable'; end if;
-
-  delete from public.lc_amendments where id = amend_a;
-  get diagnostics affected = row_count;
-  if affected <> 0 then raise exception 'SECURITY BREACH: lc_amendments must not be deletable'; end if;
-
-  -- Cross-company RPC calls must be blocked
-  insert_blocked := false;
-  begin
-    perform * from public.record_lc_amendment(comp_b, lc_b, '{"amount":{"before":200000,"after":250000}}'::jsonb, null, user_a);
-  exception when insufficient_privilege then
-    insert_blocked := true;
-  end;
-  if not insert_blocked then raise exception 'RLS BREACH: User A called record_lc_amendment on Company B'; end if;
-
-  insert_blocked := false;
-  begin
-    perform * from public.post_auto_ud_utilization(comp_b, bond_b, ship_b, 100.000, 1000.00, 'USD', current_date, 'evil', user_a);
-  exception when insufficient_privilege then
-    insert_blocked := true;
-  end;
-  if not insert_blocked then raise exception 'RLS BREACH: User A called post_auto_ud_utilization on Company B'; end if;
-
-  -- Atomic idempotent UD utilisation + over-balance flag + reversal on own Company A
   select * into auto_util_row
     from public.post_auto_ud_utilization(comp_a, bond_a, ship_a, 1250.000, 52000.00, 'USD', current_date, 'Auto UD post', user_a);
   if not auto_util_row.created or not auto_util_row.exceeded or auto_util_row.over_by <> 250.000 then
     raise exception 'Expected atomic auto UD utilization to create row and report exceeded by 250';
   end if;
 
-  -- Second call with same (bond_a, ship_a) is idempotent (created = false, same utilization_id)
+  -- Second call with same (company_id, bond_a, ship_a) is idempotent (created = false, same utilization_id)
   select * into auto_util_row2
     from public.post_auto_ud_utilization(comp_a, bond_a, ship_a, 1250.000, 52000.00, 'USD', current_date, 'Auto UD post', user_a);
   if auto_util_row2.created or auto_util_row2.utilization_id <> auto_util_row.utilization_id then
-    raise exception 'Expected post_auto_ud_utilization to be idempotent per shipment+UD';
+    raise exception 'Expected post_auto_ud_utilization to be idempotent per company+shipment+UD';
   end if;
+
+  -- Switch briefly back to Owner A to verify authenticated cannot clear is_auto on an auto row
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', user_a::text, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+
+  update_blocked := false;
+  begin
+    update public.bond_utilizations set is_auto = false where id = auto_util_row.utilization_id;
+  exception when insufficient_privilege then
+    update_blocked := true;
+  end;
+  if not update_blocked then raise exception 'SECURITY BREACH: authenticated cleared bond_utilizations.is_auto on auto row'; end if;
+
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('role', 'service_role')::text, true);
+  set local role service_role;
 
   -- Reversal removes the auto row
   select count(*) into cnt from public.reverse_auto_ud_utilization(comp_a, ship_a);
   if cnt <> 1 then
     raise exception 'Expected reverse_auto_ud_utilization to delete 1 row, got %', cnt;
   end if;
-
-  -- service_role CAN update plan and plan_expires_at, and unique indexes enforce non-null uniqueness
-  reset role;
-  perform set_config('request.jwt.claims', json_build_object('role', 'service_role')::text, true);
-  set local role service_role;
 
   update public.companies
      set plan = 'starter',

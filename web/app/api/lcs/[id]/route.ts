@@ -32,7 +32,7 @@ export async function PATCH(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const auth = await requireCompanyAuth();
+  const auth = await requireCompanyAuth({ roles: ['owner', 'admin', 'member'] });
   if (!auth.ok) return auth.response;
 
   const { id } = await context.params;
@@ -78,19 +78,6 @@ export async function PATCH(
     return apiError(500, 'lc_update_failed', 'Could not update LC terms.');
   }
 
-  const changedFields = computeLcAmendmentDiff(
-    existing as Record<string, unknown>,
-    updated as Record<string, unknown>
-  );
-  const amendment = await recordLcAmendment({
-    supabase,
-    companyId: activeCompany.id,
-    lcId: id,
-    changedFields,
-    sourceDocumentId: null,
-    userId: user.id,
-  });
-
   await writeAuditLog({
     companyId: activeCompany.id,
     userId: user.id,
@@ -100,6 +87,30 @@ export async function PATCH(
     before: existing,
     after: updated,
   });
+
+  const changedFields = computeLcAmendmentDiff(
+    existing as Record<string, unknown>,
+    updated as Record<string, unknown>
+  );
+  let amendment = null;
+  try {
+    amendment = await recordLcAmendment({
+      supabase,
+      companyId: activeCompany.id,
+      lcId: id,
+      changedFields,
+      sourceDocumentId: null,
+      userId: user.id,
+      isDemoMode: Boolean(auth.ctx.isDemoMode),
+    });
+  } catch (amendErr) {
+    console.error('[api/lcs/[id]] recordLcAmendment failed', amendErr);
+    return apiError(
+      500,
+      'lc_amendment_failed',
+      'LC terms were updated, but recording the amendment history failed.'
+    );
+  }
 
   return NextResponse.json({ lc: updated, amendment });
 }
