@@ -19,6 +19,29 @@ export interface TitleSpan {
   readonly accent?: boolean;
 }
 
+export interface IntroRollWord {
+  readonly text: string;
+  readonly bnTag?: string;
+}
+
+export const INTRO_COPY = {
+  typewriterLine: '> 5 documents · 28 rules · 2 languages',
+  rollWords: [
+    { text: 'Invoice.' },
+    { text: 'Packing List.' },
+    { text: 'LC.' },
+    { text: 'B/L.' },
+    { text: 'UD.', bnTag: 'ইউডি' },
+  ] as readonly IntroRollWord[],
+  rollSummaryRow: 'INVOICE · PL · LC · B/L · UD',
+  wordmarkLead: 'Export',
+  wordmarkAccent: 'Ops',
+  principleLead: 'AI reads.',
+  principleSecond: 'Rules judge.',
+  principleAccent: 'You decide.',
+  bn: 'এআই পড়ে। রুল যাচাই করে। সিদ্ধান্ত আপনার।',
+} as const;
+
 export interface DeskChapter {
   readonly id: string;
   readonly scene: DeskSceneKey;
@@ -53,13 +76,13 @@ export const DESK_CHAPTERS: readonly DeskChapter[] = [
     id: 'intro',
     scene: 'intro',
     playFrames: 0,
-    holdSec: 5,
-    kicker: 'ExportOps',
+    holdSec: 10,
+    kicker: `${INTRO_COPY.wordmarkLead}${INTRO_COPY.wordmarkAccent}`,
     title: [
-      { t: 'AI reads. Rules judge. ' },
-      { t: 'You decide.', accent: true },
+      { t: `${INTRO_COPY.principleLead} ${INTRO_COPY.principleSecond} ` },
+      { t: INTRO_COPY.principleAccent, accent: true },
     ],
-    bn: 'এআই পড়ে। রুল যাচাই করে। সিদ্ধান্ত আপনার।',
+    bn: INTRO_COPY.bn,
     chapterIndex: null,
   },
   {

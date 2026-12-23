@@ -3,6 +3,7 @@ import { Easing, interpolate, useCurrentFrame } from 'remotion';
 import { easeOutProgress } from '../landing/kit';
 import { COLORS, FONTS } from '../theme';
 import { STAGE_HEIGHT, STAGE_LEFT, STAGE_TOP } from './Stage';
+import { MaskRise, SelectionSweep, Typewriter } from './text';
 import { FEATURE_CHAPTER_COUNT, TitleSpan, TRANSITION_FRAMES } from './timeline';
 
 // Left editorial column with generous outer margin and a clean 42 px breathing gutter before the stage.
@@ -31,15 +32,23 @@ export interface ChapterTextProps {
   title: readonly TitleSpan[];
   bn: string;
   totalFrames: number;
-  /** Local frame when the kicker begins blurring in (default 6 so old text clears first). */
+  /** Local frame when the kicker begins typing (default 6 so old text clears first). */
   enterDelay?: number;
   /** Set true on chapter 1 when morphing in from the intro card. */
   fromIntro?: boolean;
 }
 
-const ENTER_BLUR_FRAMES = 10;
-const WORD_STAGGER = 3;
-const SELECTION_SWEEP_FRAMES = 7;
+const LETTER_STAGGER = 1;
+const LETTER_DURATION = 9;
+const ACCENT_DELAY_FRAMES = 6;
+const ACCENT_SWEEP_DUR = 6;
+const ACCENT_SWEEP_HOLD = 2;
+const ACCENT_SWEEP_RETRACT = 6;
+const ACCENT_SWEEP_WORD_STEP = 3;
+const BN_WORD_STAGGER = 3;
+const BN_WORD_DUR = 9;
+const CARET_BLINK_HALF_PERIOD = 15;
+const EXIT_SWEEP_TOTAL = 7;
 const EXIT_BLUR_START = 7;
 const EXIT_BLUR_FRAMES = 7;
 
@@ -53,27 +62,78 @@ export const ChapterText: React.FC<ChapterTextProps> = ({
 }) => {
   const frame = useCurrentFrame();
   const words = tokenizeTitle(title);
+  const bnWords = bn.trim().split(/\s+/).filter(Boolean);
 
-  // Enter choreography: kicker -> title word by word (+4f) -> Bangla (+4f)
+  // Enter choreography:
+  // 1) Kicker types on with block cursor (blinks twice, then hides)
+  // 2) Plain title letters rise from baseline (1-frame stagger)
+  // 3) Accent words follow 6 frames later with per-letter rise + brief selection sweep
+  // 4) Bangla words blur in word by word (never split per letter)
   const kickerStart = enterDelay;
-  const titleStart = enterDelay + 4;
-  const bnStart = titleStart + Math.max(4, (words.length - 1) * WORD_STAGGER + 4);
+  const titleStart = enterDelay + 5;
 
-  const kickerIn = easeOutProgress(frame, kickerStart, ENTER_BLUR_FRAMES);
-  const bnIn = easeOutProgress(frame, bnStart, ENTER_BLUR_FRAMES);
+  let plainCharCursor = 0;
+  const plainStarts: number[] = [];
+  for (const w of words) {
+    if (!w.accent) {
+      plainStarts.push(titleStart + plainCharCursor * LETTER_STAGGER);
+      plainCharCursor += Array.from(w.text).length + 1;
+    } else {
+      plainStarts.push(0);
+    }
+  }
+
+  const lastPlainCharFrame =
+    plainCharCursor > 0 ? titleStart + Math.max(0, plainCharCursor - 2) * LETTER_STAGGER : titleStart;
+  const accentStart = lastPlainCharFrame + ACCENT_DELAY_FRAMES;
+
+  let accentCharCursor = 0;
+  let accentWordIdx = 0;
+  const wordMeta = words.map((w, idx) => {
+    if (!w.accent) {
+      return {
+        ...w,
+        riseStart: plainStarts[idx],
+        accentIdx: -1,
+      };
+    }
+    const riseStart = accentStart + accentCharCursor * LETTER_STAGGER;
+    accentCharCursor += Array.from(w.text).length + 1;
+    const currentAccentIdx = accentWordIdx++;
+    return {
+      ...w,
+      riseStart,
+      accentIdx: currentAccentIdx,
+    };
+  });
+
+  const accentRiseEnd =
+    accentCharCursor > 0
+      ? accentStart + Math.max(0, accentCharCursor - 2) * LETTER_STAGGER + LETTER_DURATION
+      : lastPlainCharFrame + LETTER_DURATION;
+
+  const accentSweepBase = Math.max(accentStart + 4, accentRiseEnd - 5);
+  const lastAccentIdx = Math.max(0, accentWordIdx - 1);
+  const accentSweepDone =
+    accentSweepBase +
+    lastAccentIdx * ACCENT_SWEEP_WORD_STEP +
+    ACCENT_SWEEP_DUR +
+    ACCENT_SWEEP_HOLD +
+    ACCENT_SWEEP_RETRACT;
+
+  const bnStart = accentStart + 6;
 
   // Optional gentle horizontal settle when morphing in from the centered intro
   const introSettle = fromIntro ? easeOutProgress(frame, 2, 14) : 1;
   const introOffsetX = fromIntro ? interpolate(introSettle, [0, 1], [30, 0]) : 0;
 
   // Exit choreography over the last TRANSITION_FRAMES (18 frames):
-  // 0..7f: brand "text-selection" highlight sweep across the title
-  // 7..16f: whole text stack blurs up and out smoothly
+  // 0..7f: brand selection sweep across all title words
+  // 7..14f: whole text stack blurs up and out smoothly
   const exitStart = totalFrames - TRANSITION_FRAMES;
   const exitFrame = frame - exitStart;
   const isExiting = exitFrame >= 0;
 
-  const sweepP = isExiting ? easeOutProgress(exitFrame, 0, SELECTION_SWEEP_FRAMES) : 0;
   const exitOutP = isExiting
     ? interpolate(exitFrame, [EXIT_BLUR_START, EXIT_BLUR_START + EXIT_BLUR_FRAMES], [0, 1], {
         extrapolateLeft: 'clamp',
@@ -85,8 +145,17 @@ export const ChapterText: React.FC<ChapterTextProps> = ({
   const exitY = -exitOutP * 22;
   const exitBlur = exitOutP * 12;
 
-  const kickerBlur = (1 - kickerIn) * 10;
-  const bnBlur = (1 - bnIn) * 10;
+  // Subtle blinking thin brand caret after the last title word during the hold
+  const caretStart = accentSweepDone + 2;
+  const showHoldCaret =
+    !isExiting &&
+    frame >= caretStart &&
+    Math.floor((frame - caretStart) / CARET_BLINK_HALF_PERIOD) % 2 === 0;
+
+  // Exit sweep timing distributed cleanly across all words over 0..EXIT_SWEEP_TOTAL
+  const exitWordDur = Math.max(2, Math.ceil(EXIT_SWEEP_TOTAL / Math.max(1, words.length)) + 1);
+  const exitWordStep =
+    words.length > 1 ? (EXIT_SWEEP_TOTAL - exitWordDur) / (words.length - 1) : 0;
 
   return (
     <div
@@ -104,124 +173,156 @@ export const ChapterText: React.FC<ChapterTextProps> = ({
         filter: exitBlur > 0.15 ? `blur(${exitBlur.toFixed(2)}px)` : undefined,
       }}
     >
-      {/* Mono kicker */}
+      {/* Mono kicker: typewriter with block cursor that blinks twice, then hides */}
       <div
         style={{
-          fontFamily: FONTS.mono,
-          fontSize: 22,
-          fontWeight: 600,
-          letterSpacing: '0.12em',
-          lineHeight: 1.2,
-          color: COLORS.sage,
-          fontVariantNumeric: 'tabular-nums',
           marginBottom: 20,
-          opacity: kickerIn,
-          transform: `translateY(${((1 - kickerIn) * 10).toFixed(2)}px)`,
-          filter: kickerBlur > 0.15 ? `blur(${kickerBlur.toFixed(2)}px)` : undefined,
+          minHeight: 28,
         }}
       >
-        {kicker}
+        <Typewriter
+          text={kicker}
+          startFrame={kickerStart}
+          charsPerFrame={2}
+          blinkFrames={6}
+          cursorHideAfterBlinks={2}
+          cursorColor={COLORS.brand}
+          style={{
+            fontFamily: FONTS.mono,
+            fontSize: 22,
+            fontWeight: 600,
+            letterSpacing: '0.12em',
+            lineHeight: 1.2,
+            color: COLORS.sage,
+          }}
+        />
       </div>
 
-      {/* Editorial title: Bricolage 800 + Instrument Serif italic 400 brand accents */}
+      {/* Editorial title: per-letter MaskRise + brief SelectionSweep on accents + hold caret */}
       <div
         style={{
           display: 'flex',
           flexWrap: 'wrap',
           alignItems: 'baseline',
           columnGap: 16,
-          rowGap: 4,
+          rowGap: 10,
           fontVariantNumeric: 'tabular-nums',
         }}
       >
-        {words.map((word, idx) => {
-          const wordStart = titleStart + idx * WORD_STAGGER;
-          const wordIn = easeOutProgress(frame, wordStart, ENTER_BLUR_FRAMES);
-          const wordBlur = (1 - wordIn) * 12;
+        {wordMeta.map((word, idx) => {
+          const isLastWord = idx === wordMeta.length - 1;
+          const baseColor = word.accent ? COLORS.brand : COLORS.textPrimary;
 
-          // Per-word left-to-right text-selection highlight sweep during exit
-          const rawSel = isExiting ? sweepP * words.length - idx : 0;
-          const wordSel = Math.max(0, Math.min(1, rawSel));
-          const isActiveCaret =
-            isExiting &&
-            ((wordSel > 0.04 && wordSel < 0.99) ||
-              (idx === words.length - 1 && wordSel >= 0.99));
+          const wordTypography: React.CSSProperties = {
+            fontFamily: word.accent ? FONTS.serif : FONTS.display,
+            fontStyle: word.accent ? 'italic' : 'normal',
+            fontWeight: word.accent ? 400 : 800,
+            fontSize: word.accent ? 90 : 86,
+            lineHeight: 1.02,
+            letterSpacing: word.accent ? '-0.015em' : '-0.035em',
+            paddingRight: word.accent ? 6 : 0,
+          };
+
+          const exitWordSweepStart = exitStart + Math.max(0, Math.round(idx * exitWordStep));
+          const accentWordSweepStart = accentSweepBase + word.accentIdx * ACCENT_SWEEP_WORD_STEP;
+
+          // Active sweep: exit sweep takes precedence once exiting; otherwise accent words run their brief enter sweep
+          const useExitSweep = isExiting;
+          const sweepStart = useExitSweep
+            ? exitWordSweepStart
+            : word.accent
+              ? accentWordSweepStart
+              : totalFrames + 100;
+          const sweepDuration = useExitSweep ? exitWordDur : ACCENT_SWEEP_DUR;
+          const sweepRetract = !useExitSweep;
 
           return (
             <span
               key={`${idx}-${word.text}`}
               style={{
-                position: 'relative',
-                display: 'inline-block',
-                fontFamily: word.accent ? FONTS.serif : FONTS.display,
-                fontStyle: word.accent ? 'italic' : 'normal',
-                fontWeight: word.accent ? 400 : 800,
-                fontSize: word.accent ? 90 : 86,
-                lineHeight: 1.02,
-                letterSpacing: word.accent ? '-0.015em' : '-0.035em',
-                color: word.accent ? COLORS.brand : COLORS.textPrimary,
-                paddingRight: word.accent ? 6 : 0,
-                opacity: wordIn,
-                transform: `translateY(${((1 - wordIn) * 14).toFixed(2)}px)`,
-                filter: wordBlur > 0.15 ? `blur(${wordBlur.toFixed(2)}px)` : undefined,
+                display: 'inline-flex',
+                alignItems: 'baseline',
               }}
             >
-              {/* Brand text-selection highlight background (bridges column gap smoothly) */}
-              {wordSel > 0.01 && (
-                <span
-                  style={{
-                    position: 'absolute',
-                    left: -8,
-                    right: -8,
-                    top: 3,
-                    bottom: 2,
-                    borderRadius: 6,
-                    backgroundColor: 'rgba(65, 183, 132, 0.28)',
-                    transformOrigin: 'left center',
-                    transform: `scaleX(${wordSel.toFixed(4)})`,
-                    pointerEvents: 'none',
-                  }}
+              <SelectionSweep
+                sweepStart={sweepStart}
+                sweepDuration={sweepDuration}
+                holdDuration={ACCENT_SWEEP_HOLD}
+                retract={sweepRetract}
+                retractDuration={ACCENT_SWEEP_RETRACT}
+                baseColor={baseColor}
+                coveredColor={COLORS.canvas}
+                highlightColor={COLORS.brand}
+                padX={6}
+                padY={2}
+                radius={6}
+              >
+                <MaskRise
+                  text={word.text}
+                  startFrame={word.riseStart}
+                  stagger={LETTER_STAGGER}
+                  letterDuration={LETTER_DURATION}
+                  style={wordTypography}
                 />
-              )}
+              </SelectionSweep>
 
-              {/* Crisp caret edge leading the selection sweep */}
-              {isActiveCaret && (
+              {/* Thin blinking brand caret after the last title word during the hold */}
+              {isLastWord && (
                 <span
+                  aria-hidden="true"
                   style={{
-                    position: 'absolute',
-                    top: 2,
-                    bottom: 1,
-                    left: `calc(${(wordSel * 100).toFixed(2)}% + ${((wordSel - 0.5) * 16).toFixed(1)}px)`,
+                    display: 'inline-block',
                     width: 3,
+                    height: 68,
+                    marginLeft: 10,
                     borderRadius: 2,
                     backgroundColor: COLORS.brand,
-                    pointerEvents: 'none',
+                    opacity: showHoldCaret ? 0.92 : 0,
+                    transform: 'translateY(8px)',
+                    flexShrink: 0,
                   }}
                 />
               )}
-
-              <span style={{ position: 'relative', zIndex: 1 }}>{word.text}</span>
             </span>
           );
         })}
       </div>
 
-      {/* Bangla subtitle */}
+      {/* Bangla subtitle: word-by-word blur-in (never split per letter) */}
       <div
         style={{
           marginTop: 26,
+          display: 'flex',
+          flexWrap: 'wrap',
+          columnGap: 10,
+          rowGap: 2,
           fontFamily: FONTS.bengali,
           fontSize: 36,
           fontWeight: 600,
           lineHeight: 1.48,
           color: COLORS.textSecondary,
           fontVariantNumeric: 'tabular-nums',
-          opacity: bnIn,
-          transform: `translateY(${((1 - bnIn) * 12).toFixed(2)}px)`,
-          filter: bnBlur > 0.15 ? `blur(${bnBlur.toFixed(2)}px)` : undefined,
         }}
       >
-        {bn}
+        {bnWords.map((word, idx) => {
+          const start = bnStart + idx * BN_WORD_STAGGER;
+          const p = easeOutProgress(frame, start, BN_WORD_DUR);
+          const blur = (1 - p) * 10;
+
+          return (
+            <span
+              key={`bn-${idx}`}
+              style={{
+                display: 'inline-block',
+                opacity: p,
+                transform: `translateY(${((1 - p) * 12).toFixed(2)}px)`,
+                filter: blur > 0.15 ? `blur(${blur.toFixed(2)}px)` : undefined,
+              }}
+            >
+              {word}
+            </span>
+          );
+        })}
       </div>
     </div>
   );

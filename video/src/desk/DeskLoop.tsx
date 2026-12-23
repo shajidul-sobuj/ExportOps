@@ -1,8 +1,7 @@
 import '../fonts';
 import React from 'react';
 import { AbsoluteFill, Freeze, interpolate, Sequence, useCurrentFrame } from 'remotion';
-import { BrandTile } from '../components/BrandMark';
-import { DrawLine, easeOutProgress } from '../landing/kit';
+import { easeOutProgress } from '../landing/kit';
 import { S2Kinetic } from '../landing/scenes/S2Kinetic';
 import { S3Reads } from '../landing/scenes/S3Reads';
 import { S4Mismatch } from '../landing/scenes/S4Mismatch';
@@ -10,7 +9,8 @@ import { S5Rules } from '../landing/scenes/S5Rules';
 import { S6Ledger } from '../landing/scenes/S6Ledger';
 import { S9Outro } from '../landing/scenes/S9Outro';
 import { COLORS, EASE_OUT, FONTS } from '../theme';
-import { ChapterText, ProgressRail, tokenizeTitle } from './ChapterText';
+import { ChapterText, ProgressRail } from './ChapterText';
+import { Intro } from './Intro';
 import { Stage } from './Stage';
 import {
   DESK_CHAPTERS,
@@ -31,219 +31,6 @@ const FEATURE_SCENES: Record<FeatureSceneKey, React.FC> = {
   S4Mismatch,
   S5Rules,
   S6Ledger,
-};
-
-const INTRO_WORD_STEP = 10;
-const INTRO_WORD_START = 6;
-const INTRO_MORPH_START = 132;
-
-const IntroCard: React.FC<{ chapter: DeskChapter; totalFrames: number }> = ({
-  chapter,
-  totalFrames,
-}) => {
-  const frame = useCurrentFrame();
-
-  // Frame 0 is strictly 100% plain COLORS.canvas for a seamless loop.
-  if (frame === 0) {
-    return <AbsoluteFill style={{ backgroundColor: COLORS.canvas }} />;
-  }
-
-  const allWords = tokenizeTitle(chapter.title);
-  const plainWords = allWords.filter((w) => !w.accent);
-  const accentWords = allWords.filter((w) => w.accent);
-
-  const kickerIn = easeOutProgress(frame, 2, 12);
-  const kickerBlur = (1 - kickerIn) * 8;
-
-  // Accent "*You decide.*" lands last (word indices 4 & 5 -> starts at 46 & 56), then DrawLine underlines it
-  const lastWordStart = INTRO_WORD_START + (allWords.length - 1) * INTRO_WORD_STEP;
-  const underlineP = easeOutProgress(frame, lastWordStart + 4, 18);
-
-  const bnIn = easeOutProgress(frame, lastWordStart + 12, 14);
-  const bnBlur = (1 - bnIn) * 10;
-
-  // Morph into Chapter 1 layout: scales down and slides cleanly into left column while fading out
-  const morphDuration = totalFrames - INTRO_MORPH_START;
-  const morphP = easeOutProgress(frame, INTRO_MORPH_START, morphDuration);
-  const morphFadeOut = easeOutProgress(frame, INTRO_MORPH_START + 4, morphDuration - 7);
-
-  const morphScale = interpolate(morphP, [0, 1], [1, 0.54]);
-  const morphTranslateX = interpolate(morphP, [0, 1], [0, -610]);
-  const morphBlur = morphFadeOut * 10;
-  const morphOpacity = 1 - morphFadeOut;
-
-  return (
-    <AbsoluteFill
-      style={{
-        backgroundColor: COLORS.canvas,
-        alignItems: 'center',
-        justifyContent: 'center',
-        overflow: 'hidden',
-      }}
-    >
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          textAlign: 'center',
-          padding: '0 120px',
-          opacity: morphOpacity,
-          transform: `translateX(${morphTranslateX.toFixed(2)}px) scale(${morphScale.toFixed(4)})`,
-          filter: morphBlur > 0.15 ? `blur(${morphBlur.toFixed(2)}px)` : undefined,
-        }}
-      >
-        {/* Brand kicker */}
-        <div
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 16,
-            marginBottom: 42,
-            opacity: kickerIn,
-            transform: `translateY(${((1 - kickerIn) * 10).toFixed(2)}px)`,
-            filter: kickerBlur > 0.15 ? `blur(${kickerBlur.toFixed(2)}px)` : undefined,
-          }}
-        >
-          <div style={{ width: 34, height: 34, borderRadius: 8, overflow: 'hidden', flexShrink: 0 }}>
-            <BrandTile size={34} />
-          </div>
-          <span
-            style={{
-              fontFamily: FONTS.mono,
-              fontSize: 24,
-              fontWeight: 600,
-              letterSpacing: '0.14em',
-              color: COLORS.sage,
-              lineHeight: 1,
-            }}
-          >
-            {chapter.kicker}
-          </span>
-        </div>
-
-        {/* Line 1: "AI reads. Rules judge." word by word (10 frames apart) */}
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            justifyContent: 'center',
-            alignItems: 'baseline',
-            columnGap: 26,
-            rowGap: 10,
-            fontVariantNumeric: 'tabular-nums',
-          }}
-        >
-          {plainWords.map((word, idx) => {
-            const start = INTRO_WORD_START + idx * INTRO_WORD_STEP;
-            const p = easeOutProgress(frame, start, 10);
-            const blur = (1 - p) * 12;
-            return (
-              <span
-                key={`p-${idx}`}
-                style={{
-                  display: 'inline-block',
-                  fontFamily: FONTS.display,
-                  fontSize: 108,
-                  fontWeight: 800,
-                  letterSpacing: '-0.035em',
-                  lineHeight: 1.05,
-                  color: COLORS.textPrimary,
-                  opacity: p,
-                  transform: `translateY(${((1 - p) * 16).toFixed(2)}px)`,
-                  filter: blur > 0.15 ? `blur(${blur.toFixed(2)}px)` : undefined,
-                }}
-              >
-                {word.text}
-              </span>
-            );
-          })}
-        </div>
-
-        {/* Line 2: "*You decide.*" italic serif brand green + DrawLine underline */}
-        <div
-          style={{
-            position: 'relative',
-            display: 'inline-flex',
-            alignItems: 'baseline',
-            columnGap: 26,
-            marginTop: 10,
-            paddingBottom: 18,
-          }}
-        >
-          {accentWords.map((word, idx) => {
-            const globalWordIdx = plainWords.length + idx;
-            const start = INTRO_WORD_START + globalWordIdx * INTRO_WORD_STEP;
-            const p = easeOutProgress(frame, start, 10);
-            const blur = (1 - p) * 12;
-            return (
-              <span
-                key={`a-${idx}`}
-                style={{
-                  display: 'inline-block',
-                  fontFamily: FONTS.serif,
-                  fontStyle: 'italic',
-                  fontWeight: 400,
-                  fontSize: 124,
-                  letterSpacing: '-0.015em',
-                  lineHeight: 1.02,
-                  color: COLORS.brand,
-                  paddingRight: 6,
-                  opacity: p,
-                  transform: `translateY(${((1 - p) * 16).toFixed(2)}px)`,
-                  filter: blur > 0.15 ? `blur(${blur.toFixed(2)}px)` : undefined,
-                }}
-              >
-                {word.text}
-              </span>
-            );
-          })}
-
-          {/* Editorial DrawLine underline hugging "*You decide.*" */}
-          <svg
-            viewBox="0 0 360 18"
-            preserveAspectRatio="none"
-            style={{
-              position: 'absolute',
-              left: 0,
-              right: 0,
-              bottom: 0,
-              width: '100%',
-              height: 18,
-              overflow: 'visible',
-              pointerEvents: 'none',
-            }}
-          >
-            <DrawLine
-              d="M 4 12 Q 180 3 356 10"
-              progress={underlineP}
-              stroke={COLORS.brand}
-              strokeWidth={4.5}
-              strokeLinecap="round"
-            />
-          </svg>
-        </div>
-
-        {/* Bangla line */}
-        <div
-          style={{
-            marginTop: 42,
-            fontFamily: FONTS.bengali,
-            fontSize: 38,
-            fontWeight: 600,
-            lineHeight: 1.5,
-            color: COLORS.textSecondary,
-            fontVariantNumeric: 'tabular-nums',
-            opacity: bnIn,
-            transform: `translateY(${((1 - bnIn) * 14).toFixed(2)}px)`,
-            filter: bnBlur > 0.15 ? `blur(${bnBlur.toFixed(2)}px)` : undefined,
-          }}
-        >
-          {chapter.bn}
-        </div>
-      </div>
-    </AbsoluteFill>
-  );
 };
 
 const FeatureChapter: React.FC<{
@@ -461,7 +248,7 @@ export const DeskLoop: React.FC = () => {
         return (
           <Sequence key={chapter.id} from={from} durationInFrames={duration} name={chapter.id}>
             {chapter.scene === 'intro' ? (
-              <IntroCard chapter={chapter} totalFrames={duration} />
+              <Intro totalFrames={duration} />
             ) : chapter.scene === 'S9Outro' ? (
               <OutroChapter chapter={chapter} totalFrames={duration} />
             ) : (

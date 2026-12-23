@@ -8,7 +8,7 @@ v1 feedback from the owner: too fast, and the bottom caption band looked like TV
 ## Output
 - Composition `DeskLoop`, 1920×1080, **30 fps**, no audio.
 - `npm run render:desk` writes `out/exportops-desk-loop.mp4` (gitignored; copy it to the booth laptop).
-- Length is about 65 s: the sum of `DESK_CHAPTERS` in `src/desk/timeline.ts`.
+- Length is about 74 s: the sum of `DESK_CHAPTERS` in `src/desk/timeline.ts`.
 
 ## Pacing: half speed for free
 Landing scenes are frame-based for 60 fps (`b()`, and `smoothSpring` uses the FPS constant).
