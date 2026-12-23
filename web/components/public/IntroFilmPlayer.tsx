@@ -164,10 +164,6 @@ export default function IntroFilmPlayer({
         />
       )}
 
-      {/* Subtle corner label */}
-      <div className="pointer-events-none absolute top-3 left-3 sm:top-4 sm:left-4 z-10 inline-flex items-center gap-2 px-3 py-1 rounded-md bg-black/65 backdrop-blur-sm border border-white/15 text-[11px] font-mono text-white/90">
-        <span>Platform Overview</span>
-      </div>
 
       {captionStrip && (
         <div className="pointer-events-none hidden sm:block absolute left-5 bottom-4 z-10 font-mono text-xs text-ink-2 px-2.5 py-1.5 rounded-lg bg-[#0A1411]/85 border border-line">

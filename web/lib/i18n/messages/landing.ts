@@ -53,7 +53,6 @@ const en = {
   'landing.film_h2_prefix': 'From five documents to',
   'landing.film_h2_accent': 'bank-ready.',
   'landing.film_meta_base': 'sound on · captions',
-  'landing.film_strip': 'Upload → AI reads → Rules judge → Bank pack',
   'landing.film_aria': 'ExportOps product film',
 
   // How it works (3 steps)
@@ -174,7 +173,6 @@ const bn = {
   'landing.film_h2_prefix': 'পাঁচটি ডকুমেন্ট থেকে',
   'landing.film_h2_accent': 'ব্যাংক-রেডি।',
   'landing.film_meta_base': 'সাউন্ড অন · ক্যাপশন',
-  'landing.film_strip': 'আপলোড → AI পড়ে → রুল যাচাই → ব্যাংক প্যাক',
   'landing.film_aria': 'ExportOps প্রোডাক্ট ফিল্ম',
 
   // How it works (3 steps)

@@ -56,9 +56,7 @@ export default function LandingFilmSection() {
       >
         <IntroFilmPlayer
           frameless
-          posterScrim
           onDurationLoaded={handleDurationLoaded}
-          captionStrip={t('landing.film_strip')}
         />
       </RevealItem>
     </RevealSection>
