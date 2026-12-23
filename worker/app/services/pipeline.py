@@ -206,6 +206,8 @@ def process_document_job(
                 document_id,
                 company_id,
             )
+            # The billable model call already happened: count it so the monthly cap holds.
+            repo.increment_docs_processed(company_id, month_iso)
             return ProcessOutcome(status="skipped")
 
         repo.update_document(

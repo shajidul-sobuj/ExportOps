@@ -364,5 +364,5 @@ def test_pipeline_returns_skipped_when_save_extraction_refuses_overwrite() -> No
 
     assert outcome.status == "skipped"
     assert repo.documents["doc-1"]["status"] == "processing"
-    assert repo.monthly_docs == 0
+    assert repo.monthly_docs == 1  # billable call still counts toward the cap
     assert repo.audit_logs == []
