@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { formatDhakaDateTime } from '@/lib/format';
 import { sanitizeCsvCell } from '@/lib/security/csv';
 import { humanizeAction } from '@/lib/audit/labels';
-import type { UiLocale } from '@/lib/i18n/translations';
+import { UI_STRINGS, type UiLocale } from '@/lib/i18n/translations';
 
 export const AUDIT_DEFAULT_LIMIT = 50;
 export const AUDIT_MAX_LIMIT = 100;
@@ -37,10 +37,13 @@ export const AUDIT_ACTION_PREFIX_OPTIONS = [
   'sample_data',
 ] as const;
 
+export type AuditActorKind = 'member' | 'former_member' | 'support' | 'system';
+
 export interface AuditActor {
   id: string | null;
   name: string | null;
   email: string | null;
+  kind?: AuditActorKind;
 }
 
 export interface AuditLogRowRaw {
@@ -227,12 +230,74 @@ export function formatCsvRow(cells: readonly unknown[]): string {
   return cells.map(sanitizeCsvCell).join(',');
 }
 
+export function mapAuditRows(
+  rows: AuditLogRowRaw[],
+  actors: Map<string, AuditActor>,
+  locale: UiLocale = 'en'
+): AuditLogItem[] {
+  return rows.map((row) => {
+    const uid = row.user_id ? String(row.user_id) : null;
+    const action = String(row.action);
+    let actor: AuditActor;
+    if (!uid) {
+      actor = { id: null, name: null, email: null, kind: 'system' };
+    } else {
+      const resolved = actors.get(uid);
+      if (resolved && resolved.kind === 'member') {
+        actor = resolved;
+      } else if (action.startsWith('admin.')) {
+        actor = {
+          id: null,
+          name: UI_STRINGS[locale]['audit.support_actor'],
+          email: null,
+          kind: 'support',
+        };
+      } else {
+        actor = {
+          id: null,
+          name: UI_STRINGS[locale]['audit.former_member_actor'],
+          email: null,
+          kind: 'former_member',
+        };
+      }
+    }
+    return {
+      id: String(row.id),
+      action,
+      entity: String(row.entity),
+      entity_id: row.entity_id ? String(row.entity_id) : null,
+      actor,
+      details_preview: formatAuditDetailsPreview(row.after),
+      created_at: String(row.created_at),
+    };
+  });
+}
+
+export function formatAuditActorLabel(item: AuditLogItem, locale: UiLocale = 'en'): string {
+  if (item.actor.kind === 'support') {
+    return UI_STRINGS[locale]['audit.support_actor'];
+  }
+  if (item.actor.kind === 'former_member') {
+    return UI_STRINGS[locale]['audit.former_member_actor'];
+  }
+  if (item.actor.kind === 'system') {
+    return UI_STRINGS[locale]['audit.system_actor'];
+  }
+  return item.actor.name ?? (item.actor.id ? '' : UI_STRINGS[locale]['audit.system_actor']);
+}
+
 export function buildAuditCsvRow(item: AuditLogItem, locale: UiLocale = 'en'): string {
-  const actorName = item.actor.name ?? (item.actor.id ? '' : 'System');
+  const actorName = formatAuditActorLabel(item, locale);
+  const actorEmail =
+    item.actor.kind === 'support' ||
+    item.actor.kind === 'former_member' ||
+    item.actor.kind === 'system'
+      ? ''
+      : (item.actor.email ?? '');
   return formatCsvRow([
     formatDhakaDateTime(item.created_at),
     actorName,
-    item.actor.email ?? '',
+    actorEmail,
     item.action,
     humanizeAction(item.action, locale),
     item.entity,

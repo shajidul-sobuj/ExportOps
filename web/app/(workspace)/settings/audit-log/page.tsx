@@ -9,8 +9,7 @@ import { resolveAuditActors } from '@/lib/audit/actors';
 import {
   AUDIT_DEFAULT_LIMIT,
   encodeAuditCursor,
-  formatAuditDetailsPreview,
-  type AuditLogItem,
+  mapAuditRows,
   type AuditLogRowRaw,
 } from '@/lib/audit/query';
 
@@ -29,7 +28,7 @@ export default async function SettingsAuditLogPage() {
   }
 
   const supabase = await createClient();
-  const { t } = await getTranslator();
+  const { t, locale } = await getTranslator();
 
   const { data } = await supabase
     .from('audit_log')
@@ -49,26 +48,13 @@ export default async function SettingsAuditLogPage() {
 
   const actors = await resolveAuditActors({
     supabase,
+    companyId: ctx.activeCompany.id,
     userIds,
     currentUser: { id: ctx.user.id, email: ctx.user.email },
     isDemoMode: ctx.isDemoMode,
   });
 
-  const initialItems: AuditLogItem[] = pageRows.map((row) => {
-    const uid = row.user_id ? String(row.user_id) : null;
-    const actor = uid
-      ? (actors.get(uid) ?? { id: uid, name: null, email: null })
-      : { id: null, name: null, email: null };
-    return {
-      id: String(row.id),
-      action: String(row.action),
-      entity: String(row.entity),
-      entity_id: row.entity_id ? String(row.entity_id) : null,
-      actor,
-      details_preview: formatAuditDetailsPreview(row.after),
-      created_at: String(row.created_at),
-    };
-  });
+  const initialItems = mapAuditRows(pageRows, actors, locale);
 
   const lastRow = pageRows[pageRows.length - 1];
   const initialNextCursor =

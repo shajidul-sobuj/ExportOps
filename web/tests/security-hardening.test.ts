@@ -98,12 +98,23 @@ describe('Day 9 Security Hardening: Rate Limiter, CSV Sanitizer & Company Delete
     });
   });
 
-  it('neutralizes CSV spreadsheet formula injection prefixes (=, +, -, @)', () => {
+  it('always double-quotes CSV cells, escapes quotes, and neutralizes formula triggers (including after leading whitespace/newlines or tab/CR)', () => {
     expect(sanitizeCsvCell('=CMD("calc")')).toBe(`"'=CMD(""calc"")"`);
-    expect(sanitizeCsvCell('+1+2')).toBe("'+1+2");
-    expect(sanitizeCsvCell('-100')).toBe("'-100");
-    expect(sanitizeCsvCell('@SUM(A1:A5)')).toBe("'@SUM(A1:A5)");
-    expect(sanitizeCsvCell('Sample Garments Ltd')).toBe('Sample Garments Ltd');
+    expect(sanitizeCsvCell('+1+2')).toBe(`"'+1+2"`);
+    expect(sanitizeCsvCell('-100')).toBe(`"'-100"`);
+    expect(sanitizeCsvCell('@SUM(A1:A5)')).toBe(`"'@SUM(A1:A5)"`);
+    expect(sanitizeCsvCell('   =SUM(A1:A5)')).toBe(`"'   =SUM(A1:A5)"`);
+    expect(sanitizeCsvCell('\n=1+1')).toBe(`"'\n=1+1"`);
+    expect(sanitizeCsvCell('\r\n+2+2')).toBe(`"'\r\n+2+2"`);
+    expect(sanitizeCsvCell(' \t\n -10')).toBe(`"' \t\n -10"`);
+    expect(sanitizeCsvCell('  @cmd')).toBe(`"'  @cmd"`);
+    expect(sanitizeCsvCell('\tplain')).toBe(`"'\tplain"`);
+    expect(sanitizeCsvCell('\rplain')).toBe(`"'\rplain"`);
+    expect(sanitizeCsvCell('Sample Garments Ltd')).toBe('"Sample Garments Ltd"');
+    expect(sanitizeCsvCell('Say "hi", ok')).toBe('"Say ""hi"", ok"');
+    expect(sanitizeCsvCell(null)).toBe('""');
+    expect(sanitizeCsvCell(undefined)).toBe('""');
+    expect(sanitizeCsvCell('')).toBe('""');
   });
 
   it('POST /api/company/delete verifies confirm_name, removes Storage prefix, and cascades delete', async () => {

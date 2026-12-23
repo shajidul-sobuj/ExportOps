@@ -170,6 +170,180 @@ describe('Super Admin Control Portal APIs', () => {
     expect(auditInsert).toHaveBeenCalledTimes(1);
   });
 
+  it('POST /api/admin/invoices/[id]/status rejects 409 when another paid invoice reuses payment_method + lower(trim(payment_reference))', async () => {
+    const OTHER_INV_ID = '33333333-3333-4333-8333-333333333333';
+    const invoiceUpdate = vi.fn();
+    const companyUpdate = vi.fn();
+    const auditInsert = vi.fn();
+    let selectCall = 0;
+
+    mocks.createAdminClient.mockReturnValue({
+      from: vi.fn((table: string) => {
+        if (table === 'billing_invoices') {
+          return {
+            select: vi.fn(() => {
+              selectCall += 1;
+              if (selectCall === 1) {
+                return {
+                  eq: vi.fn().mockReturnValue({
+                    maybeSingle: vi.fn().mockResolvedValue({
+                      data: {
+                        id: VALID_ID,
+                        company_id: COMPANY_ID,
+                        invoice_number: 'EO-INV-202612-002',
+                        plan: 'starter',
+                        status: 'pending',
+                        payment_method: 'bkash',
+                        payment_reference: '  BKS-849201  ',
+                      },
+                    }),
+                  }),
+                };
+              }
+              return {
+                eq: vi.fn().mockReturnValue({
+                  eq: vi.fn().mockReturnValue({
+                    neq: vi.fn().mockReturnValue({
+                      not: vi.fn().mockReturnValue({
+                        ilike: vi.fn().mockResolvedValue({
+                          data: [
+                            {
+                              id: OTHER_INV_ID,
+                              invoice_number: 'EO-INV-202612-001',
+                              payment_reference: 'bks-849201',
+                            },
+                          ],
+                          error: null,
+                        }),
+                      }),
+                    }),
+                  }),
+                }),
+              };
+            }),
+            update: invoiceUpdate,
+          };
+        }
+        if (table === 'companies') return { update: companyUpdate };
+        if (table === 'audit_log') return { insert: auditInsert };
+        return { insert: vi.fn().mockResolvedValue({ error: null }) };
+      }),
+    });
+
+    const res = await postInvoiceStatus(
+      new NextRequest(`http://localhost/api/admin/invoices/${VALID_ID}/status`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'paid', auto_upgrade: true, extend_days: 30 }),
+      }),
+      { params: Promise.resolve({ id: VALID_ID }) }
+    );
+    const json = await res.json();
+
+    expect(res.status).toBe(409);
+    expect(json.error?.code).toBe('duplicate_payment_reference');
+    expect(invoiceUpdate).not.toHaveBeenCalled();
+    expect(companyUpdate).not.toHaveBeenCalled();
+    expect(auditInsert).not.toHaveBeenCalled();
+  });
+
+  it('POST /api/admin/invoices/[id]/status allows marking paid when ilike returns only a non-exact reference match', async () => {
+    const OTHER_INV_ID = '33333333-3333-4333-8333-333333333333';
+    let selectCall = 0;
+
+    mocks.createAdminClient.mockReturnValue({
+      from: vi.fn((table: string) => {
+        if (table === 'billing_invoices') {
+          return {
+            select: vi.fn(() => {
+              selectCall += 1;
+              if (selectCall === 1) {
+                return {
+                  eq: vi.fn().mockReturnValue({
+                    maybeSingle: vi.fn().mockResolvedValue({
+                      data: {
+                        id: VALID_ID,
+                        company_id: COMPANY_ID,
+                        invoice_number: 'EO-INV-202612-003',
+                        plan: 'starter',
+                        status: 'pending',
+                        payment_method: 'bank_transfer',
+                        payment_reference: 'EFT-991',
+                      },
+                    }),
+                  }),
+                };
+              }
+              return {
+                eq: vi.fn().mockReturnValue({
+                  eq: vi.fn().mockReturnValue({
+                    neq: vi.fn().mockReturnValue({
+                      not: vi.fn().mockReturnValue({
+                        ilike: vi.fn().mockResolvedValue({
+                          data: [
+                            {
+                              id: OTHER_INV_ID,
+                              invoice_number: 'EO-INV-202612-001',
+                              payment_reference: 'EFT-9910',
+                            },
+                          ],
+                          error: null,
+                        }),
+                      }),
+                    }),
+                  }),
+                }),
+              };
+            }),
+            update: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                select: vi.fn().mockReturnValue({
+                  single: vi.fn().mockResolvedValue({
+                    data: { id: VALID_ID, status: 'paid', paid_at: '2026-12-10T09:30:00Z' },
+                    error: null,
+                  }),
+                }),
+              }),
+            }),
+          };
+        }
+        if (table === 'companies') {
+          return {
+            select: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                maybeSingle: vi.fn().mockResolvedValue({
+                  data: { id: COMPANY_ID, plan: 'pilot', plan_expires_at: null },
+                }),
+              }),
+            }),
+            update: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                select: vi.fn().mockReturnValue({
+                  single: vi.fn().mockResolvedValue({
+                    data: { id: COMPANY_ID, plan: 'starter', plan_expires_at: '2027-01-10T00:00:00Z' },
+                    error: null,
+                  }),
+                }),
+              }),
+            }),
+          };
+        }
+        return { insert: vi.fn().mockResolvedValue({ error: null }) };
+      }),
+    });
+
+    const res = await postInvoiceStatus(
+      new NextRequest(`http://localhost/api/admin/invoices/${VALID_ID}/status`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'paid', auto_upgrade: true, extend_days: 30 }),
+      }),
+      { params: Promise.resolve({ id: VALID_ID }) }
+    );
+
+    expect(res.status).toBe(200);
+  });
+
   it('POST /api/admin/documents/[id]/retry re-queues failed doc and triggers worker', async () => {
     mocks.triggerWorkerExtract.mockResolvedValue({ ok: true, status: 202 });
     const auditInsert = vi.fn().mockResolvedValue({ error: null });

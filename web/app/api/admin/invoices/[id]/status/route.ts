@@ -50,6 +50,48 @@ export async function POST(
     return apiError(404, 'not_found', 'Invoice not found.');
   }
 
+  if (parsed.data.status === 'paid') {
+    const normalizedRef =
+      typeof invoice.payment_reference === 'string'
+        ? invoice.payment_reference.trim().toLowerCase()
+        : '';
+    const paymentMethod =
+      typeof invoice.payment_method === 'string' ? invoice.payment_method.trim() : '';
+
+    if (normalizedRef && paymentMethod) {
+      const escapedRef = normalizedRef.replace(/[\\%_]/g, '\\$&');
+      const { data: paidMatches, error: dupErr } = await admin
+        .from('billing_invoices')
+        .select('id, invoice_number, payment_reference')
+        .eq('status', 'paid')
+        .eq('payment_method', paymentMethod)
+        .neq('id', id)
+        .not('payment_reference', 'is', null)
+        .ilike('payment_reference', `%${escapedRef}%`);
+
+      if (dupErr) {
+        return apiError(
+          500,
+          'invoice_check_failed',
+          'Could not verify payment reference uniqueness.'
+        );
+      }
+
+      const duplicate = (paidMatches ?? []).find(
+        (row) =>
+          typeof row.payment_reference === 'string' &&
+          row.payment_reference.trim().toLowerCase() === normalizedRef
+      );
+      if (duplicate) {
+        return apiError(
+          409,
+          'duplicate_payment_reference',
+          `Payment reference "${String(invoice.payment_reference).trim()}" is already used on paid invoice ${String(duplicate.invoice_number ?? duplicate.id)}.`
+        );
+      }
+    }
+  }
+
   const nowIso = new Date().toISOString();
   const invoicePatch: Record<string, unknown> = {
     status: parsed.data.status,
@@ -64,6 +106,13 @@ export async function POST(
     .single();
 
   if (invErr || !updatedInvoice) {
+    if ((invErr as { code?: string } | null)?.code === '23505') {
+      return apiError(
+        409,
+        'duplicate_payment_reference',
+        'Another paid invoice already uses this payment reference.'
+      );
+    }
     return apiError(500, 'invoice_update_failed', 'Could not update invoice status.');
   }
 

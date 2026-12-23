@@ -14,13 +14,12 @@ import {
   dhakaDayBounds,
   encodeAuditCursor,
   escapeLikePrefix,
-  formatAuditDetailsPreview,
   formatCsvRow,
+  mapAuditRows,
   normalizeCursorTimestamp,
   parseAuditLogSearchParams,
   type AuditActor,
   type AuditCursor,
-  type AuditLogItem,
   type AuditLogRowRaw,
   type ParsedAuditLogQuery,
 } from '@/lib/audit/query';
@@ -67,27 +66,6 @@ async function fetchAuditBatch(
     return { rows: [], error };
   }
   return { rows: (data ?? []) as AuditLogRowRaw[], error: null };
-}
-
-function mapAuditRows(
-  rows: AuditLogRowRaw[],
-  actors: Map<string, AuditActor>
-): AuditLogItem[] {
-  return rows.map((row) => {
-    const uid = row.user_id ? String(row.user_id) : null;
-    const actor: AuditActor = uid
-      ? (actors.get(uid) ?? { id: uid, name: null, email: null })
-      : { id: null, name: null, email: null };
-    return {
-      id: String(row.id),
-      action: String(row.action),
-      entity: String(row.entity),
-      entity_id: row.entity_id ? String(row.entity_id) : null,
-      actor,
-      details_preview: formatAuditDetailsPreview(row.after),
-      created_at: String(row.created_at),
-    };
-  });
 }
 
 export async function GET(request: NextRequest) {
@@ -140,13 +118,14 @@ export async function GET(request: NextRequest) {
 
             await resolveAuditActors({
               supabase,
+              companyId: activeCompany.id,
               userIds,
               currentUser: { id: user.id, email: user.email },
               isDemoMode,
               cache: actorCache,
             });
 
-            const items = mapAuditRows(slice, actorCache);
+            const items = mapAuditRows(slice, actorCache, locale);
             const chunk = items.map((item) => `${buildAuditCsvRow(item, locale)}\r\n`).join('');
             if (chunk) {
               controller.enqueue(encoder.encode(chunk));
@@ -216,12 +195,13 @@ export async function GET(request: NextRequest) {
 
   const actors = await resolveAuditActors({
     supabase,
+    companyId: activeCompany.id,
     userIds,
     currentUser: { id: user.id, email: user.email },
     isDemoMode,
   });
 
-  const items = mapAuditRows(pageRows, actors);
+  const items = mapAuditRows(pageRows, actors, query.locale);
   const lastItem = pageRows[pageRows.length - 1];
   const nextCursor =
     hasMore && lastItem

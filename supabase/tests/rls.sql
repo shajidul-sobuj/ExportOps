@@ -283,6 +283,28 @@ begin
   end;
   if not insert_blocked then raise exception 'RLS BREACH: User A inserted audit_log into Company B'; end if;
 
+  -- Audit log insert guard (0013_audit_insert_guard.sql): must match auth.uid() even in own company
+  insert into public.audit_log (company_id, user_id, action, entity)
+  values (comp_a, user_a, 'shipment.update', 'shipment');
+
+  insert_blocked := false;
+  begin
+    insert into public.audit_log (company_id, user_id, action, entity)
+    values (comp_a, user_b, 'forged.actor', 'shipment');
+  exception when insufficient_privilege then
+    insert_blocked := true;
+  end;
+  if not insert_blocked then raise exception 'SECURITY BREACH: User A forged audit_log.user_id = User B in Company A'; end if;
+
+  insert_blocked := false;
+  begin
+    insert into public.audit_log (company_id, user_id, action, entity)
+    values (comp_a, null, 'forged.system', 'shipment');
+  exception when insufficient_privilege then
+    insert_blocked := true;
+  end;
+  if not insert_blocked then raise exception 'SECURITY BREACH: User A inserted audit_log with NULL user_id in Company A'; end if;
+
   insert_blocked := false;
   begin
     insert into storage.objects (bucket_id, name, owner)

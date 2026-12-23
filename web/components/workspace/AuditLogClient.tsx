@@ -364,12 +364,24 @@ export default function AuditLogClient({
             </THead>
             <TBody>
               {items.map((item) => {
+                const isGenericActor =
+                  item.actor.kind === 'support' ||
+                  item.actor.kind === 'former_member' ||
+                  item.actor.kind === 'system';
                 const actorPrimary =
-                  item.actor.name ||
-                  item.actor.email ||
-                  (item.actor.id ? item.actor.id.slice(0, 8) : t('audit.system_actor'));
+                  item.actor.kind === 'support'
+                    ? t('audit.support_actor')
+                    : item.actor.kind === 'former_member'
+                      ? t('audit.former_member_actor')
+                      : item.actor.kind === 'system'
+                        ? t('audit.system_actor')
+                        : item.actor.name ||
+                          item.actor.email ||
+                          (item.actor.id ? item.actor.id.slice(0, 8) : t('audit.system_actor'));
                 const actorSecondary =
-                  item.actor.name && item.actor.email ? item.actor.email : null;
+                  !isGenericActor && item.actor.name && item.actor.email
+                    ? item.actor.email
+                    : null;
                 return (
                   <Tr key={item.id}>
                     <Td className="font-mono text-xs tabular-nums text-ink-2 whitespace-nowrap">

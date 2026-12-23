@@ -20,6 +20,7 @@ vi.mock('@/lib/auth/tenancy', () => ({
 }));
 
 import { GET as getAuditLog } from '@/app/api/audit-log/route';
+import { resolveAuditActors } from '@/lib/audit/actors';
 import {
   AUDIT_CSV_MAX_ROWS,
   decodeAuditCursor,
@@ -41,12 +42,26 @@ interface MockQueryCall {
 function buildMockSupabase(opts: {
   auditPages?: Array<{ data: unknown[] | null; error: unknown }>;
   profiles?: Array<{ id: string; full_name: string | null }>;
+  memberIds?: string[];
 }) {
   const calls: MockQueryCall[] = [];
   let pageIndex = 0;
 
   const client = {
     from: vi.fn((table: string) => {
+      if (table === 'memberships') {
+        const ids = opts.memberIds ?? [OWNER_USER.id];
+        const memChain = {
+          select: vi.fn().mockReturnThis(),
+          eq: vi.fn().mockReturnThis(),
+          in: vi.fn().mockResolvedValue({
+            data: ids.map((user_id) => ({ user_id })),
+            error: null,
+          }),
+        };
+        return memChain;
+      }
+
       if (table === 'profiles') {
         const profResult = { data: opts.profiles ?? [], error: null };
         const profChain = {
@@ -279,16 +294,159 @@ describe('Tenant Audit Log API (GET /api/audit-log)', () => {
     const csvText = new TextDecoder('utf-8').decode(rawBytes);
     expect(
       csvText.startsWith(
-        'Timestamp (Asia/Dhaka),Actor Name,Actor Email,Action,Action Label,Entity,Entity ID,Details\r\n'
+        '"Timestamp (Asia/Dhaka)","Actor Name","Actor Email","Action","Action Label","Entity","Entity ID","Details"\r\n'
       )
     ).toBe(true);
     // Formula prefixes neutralised and quotes/commas properly escaped
     expect(csvText).toContain(`"'@Admin, ""Ops"""`);
     expect(csvText).toContain(`"'=CMD(""calc"")"`);
     expect(csvText).toContain(`"'+1+2, ""quoted"""`);
-    expect(csvText).toContain('23 Dec 2026, 12:00 BST');
-    expect(csvText).toContain('System');
+    expect(csvText).toContain('"23 Dec 2026, 12:00 BST"');
+    expect(csvText).toContain('"System"');
     expect(AUDIT_CSV_MAX_ROWS).toBe(10_000);
+  });
+
+  it('scopes actor resolution to active company memberships and masks non-members and support actors with no email (en + bn)', async () => {
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'service-role-test';
+    const FORMER_UID = '66666666-6666-4666-8666-666666666666';
+    const SUPPORT_UID = '77777777-7777-4777-8777-777777777777';
+
+    const getUserById = vi.fn(async (uid: string) => ({
+      data: {
+        user: {
+          id: uid,
+          email:
+            uid === OWNER_USER.id
+              ? OWNER_USER.email
+              : uid === SUPPORT_UID
+                ? 'founder-secret@exportops.app'
+                : 'former-secret@other.bd',
+          user_metadata: {
+            full_name: uid === OWNER_USER.id ? 'Tariq Rahman' : 'Secret Person',
+          },
+        },
+      },
+    }));
+
+    const memEq = vi.fn().mockReturnValue({
+      in: vi.fn().mockResolvedValue({
+        data: [{ user_id: OWNER_USER.id }],
+        error: null,
+      }),
+    });
+
+    mocks.createAdminClient.mockReturnValue({
+      from: vi.fn((table: string) => {
+        if (table === 'memberships') {
+          return { select: vi.fn().mockReturnValue({ eq: memEq }) };
+        }
+        if (table === 'profiles') {
+          return {
+            select: vi.fn().mockReturnValue({
+              in: vi.fn().mockResolvedValue({
+                data: [{ id: OWNER_USER.id, full_name: 'Tariq Rahman' }],
+                error: null,
+              }),
+            }),
+          };
+        }
+        return {};
+      }),
+      auth: { admin: { getUserById } },
+    });
+
+    const rows = [
+      {
+        id: 303,
+        company_id: COMPANY_ID,
+        user_id: OWNER_USER.id,
+        action: 'document.confirm',
+        entity: 'document',
+        entity_id: null,
+        after: null,
+        created_at: '2026-12-23T10:00:00.000Z',
+      },
+      {
+        id: 302,
+        company_id: COMPANY_ID,
+        user_id: FORMER_UID,
+        action: 'shipment.update',
+        entity: 'shipment',
+        entity_id: null,
+        after: null,
+        created_at: '2026-12-23T09:00:00.000Z',
+      },
+      {
+        id: 301,
+        company_id: COMPANY_ID,
+        user_id: SUPPORT_UID,
+        action: 'admin.invoice_paid',
+        entity: 'billing_invoice',
+        entity_id: null,
+        after: null,
+        created_at: '2026-12-23T08:00:00.000Z',
+      },
+    ];
+
+    const { client } = buildMockSupabase({ auditPages: [{ data: rows, error: null }] });
+    mocks.createClient.mockResolvedValue(client);
+
+    // JSON response (en)
+    const jsonRes = await getAuditLog(new NextRequest('http://localhost/api/audit-log'));
+    expect(jsonRes.status).toBe(200);
+    const body = await jsonRes.json();
+    expect(memEq).toHaveBeenCalledWith('company_id', COMPANY_ID);
+    // getUserById MUST only have been called for the active member, never for FORMER_UID or SUPPORT_UID
+    expect(getUserById).toHaveBeenCalledTimes(1);
+    expect(getUserById).toHaveBeenCalledWith(OWNER_USER.id);
+
+    expect(body.items[0].actor).toMatchObject({
+      id: OWNER_USER.id,
+      name: 'Tariq Rahman',
+      email: OWNER_USER.email,
+      kind: 'member',
+    });
+    expect(body.items[1].actor).toEqual({
+      id: null,
+      name: 'Former member',
+      email: null,
+      kind: 'former_member',
+    });
+    expect(body.items[2].actor).toEqual({
+      id: null,
+      name: 'ExportOps support',
+      email: null,
+      kind: 'support',
+    });
+
+    // Bengali CSV export
+    const { client: bnClient } = buildMockSupabase({ auditPages: [{ data: rows, error: null }] });
+    mocks.createClient.mockResolvedValue(bnClient);
+    const bnCsvRes = await getAuditLog(
+      new NextRequest('http://localhost/api/audit-log?format=csv&locale=bn')
+    );
+    expect(bnCsvRes.status).toBe(200);
+    const bnCsv = await bnCsvRes.text();
+    expect(bnCsv).toContain('"প্রাক্তন সদস্য",""');
+    expect(bnCsv).toContain('"ExportOps সাপোর্ট",""');
+    expect(bnCsv).not.toContain('founder-secret@exportops.app');
+    expect(bnCsv).not.toContain('former-secret@other.bd');
+
+    // Platform scope (companyId: null) resolves all users without membership filtering
+    getUserById.mockClear();
+    const platformActors = await resolveAuditActors({
+      supabase: client as never,
+      companyId: null,
+      userIds: [SUPPORT_UID],
+      currentUser: OWNER_USER,
+    });
+    expect(getUserById).toHaveBeenCalledWith(SUPPORT_UID);
+    expect(platformActors.get(SUPPORT_UID)).toMatchObject({
+      id: SUPPORT_UID,
+      email: 'founder-secret@exportops.app',
+    });
+
+    delete process.env.SUPABASE_SERVICE_ROLE_KEY;
   });
 
   it('works end-to-end with demo mode client (filters, keyset pagination, actors, CSV)', async () => {
