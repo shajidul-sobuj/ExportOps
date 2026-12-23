@@ -283,9 +283,15 @@ begin
   end;
   if not insert_blocked then raise exception 'RLS BREACH: User A inserted audit_log into Company B'; end if;
 
-  -- Audit log insert guard (0013_audit_insert_guard.sql): must match auth.uid() even in own company
-  insert into public.audit_log (company_id, user_id, action, entity)
-  values (comp_a, user_a, 'shipment.update', 'shipment');
+  -- Audit log insert guard (0013_audit_insert_guard.sql): tenants cannot insert at all, even as themselves
+  insert_blocked := false;
+  begin
+    insert into public.audit_log (company_id, user_id, action, entity)
+    values (comp_a, user_a, 'billing.invoice_paid', 'billing_invoice');
+  exception when insufficient_privilege then
+    insert_blocked := true;
+  end;
+  if not insert_blocked then raise exception 'SECURITY BREACH: tenant inserted audit_log directly'; end if;
 
   insert_blocked := false;
   begin

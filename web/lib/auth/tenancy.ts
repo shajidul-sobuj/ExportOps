@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 import type { User } from '@supabase/supabase-js';
 import { createClient, isSupabaseServerConfigured } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { hasDemoSessionCookie } from '@/lib/auth/demo';
 import {
   ACTIVE_COMPANY_COOKIE,
@@ -155,7 +156,9 @@ export async function writeAuditLog(params: {
   before?: Record<string, unknown> | null;
   after?: Record<string, unknown> | null;
 }): Promise<void> {
-  const supabase = await createClient();
+  // Audit rows are server-written only (0013 removed the tenant INSERT policy);
+  // demo mode keeps its in-memory client.
+  const supabase = (await hasDemoSessionCookie()) ? await createClient() : createAdminClient();
   await supabase.from('audit_log').insert({
     company_id: params.companyId,
     user_id: params.userId,
