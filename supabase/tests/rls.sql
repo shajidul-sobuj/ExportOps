@@ -244,9 +244,16 @@ begin
   get diagnostics affected = row_count;
   if affected <> 0 then raise exception 'RLS BREACH: User A deleted Company B bond_entry'; end if;
 
-  delete from storage.objects
-   where bucket_id = 'documents' and name = comp_b::text || '/' || doc_b::text || '/original.pdf';
-  get diagnostics affected = row_count;
+  -- Newer Supabase blocks direct SQL deletes on storage.objects (storage.protect_delete,
+  -- 42501) for every role; that counts as blocked, as does RLS filtering to 0 rows.
+  affected := 0;
+  begin
+    delete from storage.objects
+     where bucket_id = 'documents' and name = comp_b::text || '/' || doc_b::text || '/original.pdf';
+    get diagnostics affected = row_count;
+  exception when insufficient_privilege then
+    affected := 0;
+  end;
   if affected <> 0 then raise exception 'RLS BREACH: User A deleted Company B storage object'; end if;
 
   -- INSERT isolation into Company B (must raise insufficient_privilege)
