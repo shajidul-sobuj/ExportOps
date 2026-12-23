@@ -9,6 +9,7 @@ import { readJsonBody } from '@/lib/api/read-json';
 import {
   reverseAutoUdUtilizationForShipment,
   syncAutoUdUtilizationForShipment,
+  validateShipmentUdQuantities,
 } from '@/lib/bonds/ud-utilization';
 
 const UuidSchema = z.string().uuid();
@@ -60,6 +61,23 @@ export async function PATCH(
     return apiError(404, 'not_found', 'Shipment not found.');
   }
 
+  const prevStatus = String(existing.status ?? 'draft');
+  const plannedStatus = parsed.data.status !== undefined ? String(parsed.data.status) : prevStatus;
+  if (
+    plannedStatus !== prevStatus &&
+    (plannedStatus === 'shipped' || (plannedStatus === 'closed' && prevStatus !== 'shipped'))
+  ) {
+    const udValidation = await validateShipmentUdQuantities({
+      supabase: admin,
+      companyId: String(existing.company_id),
+      shipmentId: id,
+      lcId: existing.lc_id ? String(existing.lc_id) : null,
+    });
+    if (!udValidation.ok) {
+      return apiError(400, 'invalid_ud_quantity', udValidation.reason);
+    }
+  }
+
   const { data: updated, error } = await admin
     .from('shipments')
     .update(parsed.data)
@@ -82,7 +100,6 @@ export async function PATCH(
   });
 
   if (parsed.data.status && parsed.data.status !== existing.status) {
-    const prevStatus = String(existing.status ?? 'draft');
     const nextStatus = String(parsed.data.status);
     try {
       if (
@@ -114,10 +131,19 @@ export async function PATCH(
       }
     } catch (udErr) {
       console.error('[api/admin/shipments/[id]] UD utilization sync failed', udErr);
+      try {
+        await admin
+          .from('shipments')
+          .update({ status: prevStatus })
+          .eq('company_id', existing.company_id)
+          .eq('id', id);
+      } catch (rollbackErr) {
+        console.error('[api/admin/shipments/[id]] Failed to restore previous shipment status', rollbackErr);
+      }
       return apiError(
         500,
         'ud_utilization_failed',
-        'Shipment was updated, but synchronizing automatic UD utilization failed.'
+        'Synchronizing automatic UD utilization failed; previous shipment status was restored.'
       );
     }
 

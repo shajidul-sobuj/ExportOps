@@ -292,6 +292,9 @@ class DocumentQueueWorker:
                 with contextlib.suppress(asyncio.CancelledError):
                     await heartbeat_task
 
+        if outcome.status == "skipped":
+            return await self._complete_noop(job_id, document_id, worker_id, attempts)
+
         if outcome.status in ("needs_review", "confirmed"):
             updated = await asyncio.to_thread(
                 self.repo.complete_processing_job, job_id, worker_id, attempts

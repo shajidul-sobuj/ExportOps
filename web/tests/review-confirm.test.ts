@@ -331,9 +331,9 @@ describe('Day 3 Review & Confirm API routes', () => {
     expect(delRes.status).toBe(200);
   });
 
-  it('POST /api/documents/[id]/confirm and /draft cancel queued processing_jobs via admin client', async () => {
-    const jobEqStatus = vi.fn().mockResolvedValue({ error: null });
-    const jobEqDoc = vi.fn().mockReturnValue({ eq: jobEqStatus });
+  it('POST /api/documents/[id]/confirm and /draft cancel queued and running processing_jobs via admin client', async () => {
+    const jobInStatus = vi.fn().mockResolvedValue({ error: null });
+    const jobEqDoc = vi.fn().mockReturnValue({ in: jobInStatus });
     const jobEqCompany = vi.fn().mockReturnValue({ eq: jobEqDoc });
     const jobUpdate = vi.fn().mockReturnValue({ eq: jobEqCompany });
 
@@ -435,6 +435,6 @@ describe('Day 3 Review & Confirm API routes', () => {
     });
     expect(jobEqCompany).toHaveBeenCalledWith('company_id', COMPANY.id);
     expect(jobEqDoc).toHaveBeenCalledWith('document_id', DOC_ID);
-    expect(jobEqStatus).toHaveBeenCalledWith('status', 'queued');
+    expect(jobInStatus).toHaveBeenCalledWith('status', ['queued', 'running']);
   });
 });

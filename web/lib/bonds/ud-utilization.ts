@@ -72,6 +72,12 @@ function normUnit(u: unknown): string {
     .replace(/[^a-z]/g, '');
 }
 
+export const MAX_UD_QTY = 1e15;
+
+export function isValidUdQuantity(qty: number): boolean {
+  return Number.isFinite(qty) && qty > 0 && qty < MAX_UD_QTY;
+}
+
 export function roundQty3(n: number): number {
   return Math.round(n * 1000) / 1000;
 }
@@ -438,6 +444,46 @@ async function resolveLedgerRpcClient(
 }
 
 /**
+ * Validate computed UD utilisation quantities for a shipment before committing a status
+ * transition that will post automatic UD utilisation.
+ * Rejects any computed quantity that is not strictly within (0, 1e15) (Postgres numeric(18,3)).
+ */
+export async function validateShipmentUdQuantities(params: {
+  supabase: unknown;
+  companyId: string;
+  shipmentId: string;
+  lcId: string | null;
+}): Promise<{ ok: true } | { ok: false; referenceNo: string; qtyUsed: number; reason: string }> {
+  const db = params.supabase as MinimalSupabase | null | undefined;
+  if (!db) return { ok: true };
+
+  const docs = await loadConfirmedShipmentDocs(db, params.companyId, params.shipmentId);
+  const udNumber =
+    typeof docs.utilization_declaration?.ud_number === 'string' &&
+    docs.utilization_declaration.ud_number.trim().length > 0
+      ? docs.utilization_declaration.ud_number.trim()
+      : null;
+
+  const uds = await loadMatchingUds(db, params.companyId, params.lcId, udNumber);
+  if (uds.length === 0) return { ok: true };
+
+  for (const ud of uds) {
+    const computed = computeShipmentUdQuantity(ud, docs);
+    if (computed === null) continue;
+    if (!isValidUdQuantity(computed.qtyUsed)) {
+      return {
+        ok: false,
+        referenceNo: ud.reference_no,
+        qtyUsed: computed.qtyUsed,
+        reason: `Computed UD quantity for ${ud.reference_no} must be greater than 0 and less than 1e15.`,
+      };
+    }
+  }
+
+  return { ok: true };
+}
+
+/**
  * Post automated UD utilisation entries for a shipment when its documents are confirmed
  * (`ready_to_ship`) or the shipment is marked `shipped`.
  * Calls the service_role-only `post_auto_ud_utilization` RPC via `createAdminClient()`
@@ -486,6 +532,11 @@ export async function syncAutoUdUtilizationForShipment(params: {
   const usedOn = params.usedOn ?? todayDhakaIso();
 
   for (const { ud, computed } of toPost) {
+    if (!isValidUdQuantity(computed.qtyUsed)) {
+      throw new Error(
+        `Computed UD utilization quantity (${computed.qtyUsed}) for ${ud.reference_no} must be > 0 and < 1e15.`
+      );
+    }
     const note = `Auto-posted for shipment ${params.shipmentReference}`;
     const rpcRes = await rpcClient.rpc('post_auto_ud_utilization', {
       p_company_id: params.companyId,

@@ -200,6 +200,13 @@ def process_document_job(
                 "cost_usd": gem_result.cost_usd,
             }
         )
+        if extraction_id is False or not isinstance(extraction_id, str):
+            logger.info(
+                "Skipped overwriting confirmed extraction for document_id=%s company_id=%s",
+                document_id,
+                company_id,
+            )
+            return ProcessOutcome(status="skipped")
 
         repo.update_document(
             document_id,
@@ -265,7 +272,7 @@ def process_document_job(
         logger.error("Extraction failed document_id=%s error=%s", document_id, err_code)
         if ocr_pages:
             try:
-                repo.save_extraction(
+                saved = repo.save_extraction(
                     {
                         "company_id": company_id,
                         "document_id": document_id,
@@ -279,6 +286,8 @@ def process_document_job(
                         "warnings": [err_code],
                     }
                 )
+                if saved is False:
+                    return ProcessOutcome(status="skipped")
             except Exception:
                 pass
         repo.update_document(document_id, {"status": "failed", "error_message": err_code})

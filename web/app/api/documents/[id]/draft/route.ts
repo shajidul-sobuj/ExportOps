@@ -9,7 +9,7 @@ import { readJsonBody } from '@/lib/api/read-json';
 
 const UuidSchema = z.string().uuid();
 
-async function cancelQueuedJobsForDocument(companyId: string, documentId: string): Promise<void> {
+async function cancelActiveJobsForDocument(companyId: string, documentId: string): Promise<void> {
   try {
     const admin = createAdminClient();
     await admin
@@ -17,7 +17,7 @@ async function cancelQueuedJobsForDocument(companyId: string, documentId: string
       .update({ status: 'failed', last_error: 'superseded_by_review' })
       .eq('company_id', companyId)
       .eq('document_id', documentId)
-      .eq('status', 'queued');
+      .in('status', ['queued', 'running']);
   } catch {
     // Non-fatal if service role is unconfigured (e.g. demo mode / unit tests).
   }
@@ -106,7 +106,7 @@ export async function POST(
   }
 
   if (!auth.ctx.isDemoMode) {
-    await cancelQueuedJobsForDocument(activeCompany.id, documentId);
+    await cancelActiveJobsForDocument(activeCompany.id, documentId);
   }
 
   await writeAuditLog({

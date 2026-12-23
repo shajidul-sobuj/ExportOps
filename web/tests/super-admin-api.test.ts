@@ -726,6 +726,133 @@ describe('Super Admin Control Portal APIs', () => {
     expect(auditInsert).toHaveBeenCalledTimes(1);
   });
 
+  it('PATCH /api/admin/shipments/[id] validates UD qty before updating status and restores status on UD sync failure', async () => {
+    const LC_ID = '55555555-5555-4555-8555-555555555555';
+    const BOND_ID = '66666666-6666-4666-8666-666666666666';
+
+    // 1) Rejects computed UD quantity >= 1e15 before updating status
+    const shipUpdateBlocked = vi.fn();
+    mocks.createAdminClient.mockReturnValue({
+      from: vi.fn((table: string) => {
+        if (table === 'shipments') {
+          return {
+            select: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                maybeSingle: vi.fn().mockResolvedValue({
+                  data: { id: VALID_ID, company_id: COMPANY_ID, reference: 'EXP-99', status: 'ready_to_ship', lc_id: LC_ID },
+                }),
+              }),
+            }),
+            update: shipUpdateBlocked,
+          };
+        }
+        if (table === 'documents') {
+          return {
+            select: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                eq: vi.fn().mockReturnValue({
+                  eq: vi.fn().mockReturnValue({
+                    order: vi.fn().mockResolvedValue({ data: [{ id: 'doc-pl', doc_type: 'packing_list' }] }),
+                  }),
+                }),
+              }),
+            }),
+          };
+        }
+        if (table === 'extractions') {
+          return {
+            select: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                in: vi.fn().mockReturnValue({
+                  eq: vi.fn().mockResolvedValue({
+                    data: [{ document_id: 'doc-pl', reviewed_json: { net_weight_kg: 1e15 } }],
+                  }),
+                }),
+              }),
+            }),
+          };
+        }
+        if (table === 'bond_entries') {
+          return {
+            select: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                eq: vi.fn().mockReturnValue({
+                  eq: vi.fn().mockReturnValue({
+                    eq: vi.fn().mockResolvedValue({
+                      data: [{ id: BOND_ID, reference_no: 'UD-99', unit: 'KG', allowed_qty: 1000, lc_id: LC_ID }],
+                    }),
+                  }),
+                }),
+              }),
+            }),
+          };
+        }
+        return {};
+      }),
+    });
+
+    const badQtyRes = await patchShipmentAdmin(
+      new NextRequest(`http://localhost/api/admin/shipments/${VALID_ID}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'shipped' }),
+      }),
+      { params: Promise.resolve({ id: VALID_ID }) }
+    );
+    expect(badQtyRes.status).toBe(400);
+    expect((await badQtyRes.json()).error?.code).toBe('invalid_ud_quantity');
+    expect(shipUpdateBlocked).not.toHaveBeenCalled();
+
+    // 2) Restores previous status via admin client before returning 500 when UD sync RPC fails
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const updatePayloads: Array<Record<string, unknown>> = [];
+    mocks.createAdminClient.mockReturnValue({
+      rpc: vi.fn().mockResolvedValue({ data: null, error: { message: 'rpc failed' } }),
+      from: vi.fn((table: string) => {
+        if (table === 'shipments') {
+          return {
+            select: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                maybeSingle: vi.fn().mockResolvedValue({
+                  data: { id: VALID_ID, company_id: COMPANY_ID, reference: 'EXP-99', status: 'shipped', lc_id: LC_ID },
+                }),
+              }),
+            }),
+            update: vi.fn((payload: Record<string, unknown>) => {
+              updatePayloads.push(payload);
+              return {
+                eq: vi.fn().mockReturnValue({
+                  eq: vi.fn().mockResolvedValue({ error: null }),
+                  select: vi.fn().mockReturnValue({
+                    single: vi.fn().mockResolvedValue({
+                      data: { id: VALID_ID, company_id: COMPANY_ID, reference: 'EXP-99', status: 'in_progress', lc_id: LC_ID },
+                      error: null,
+                    }),
+                  }),
+                }),
+              };
+            }),
+          };
+        }
+        if (table === 'audit_log') return { insert: vi.fn().mockResolvedValue({ error: null }) };
+        return {};
+      }),
+    });
+
+    const failRes = await patchShipmentAdmin(
+      new NextRequest(`http://localhost/api/admin/shipments/${VALID_ID}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'in_progress' }),
+      }),
+      { params: Promise.resolve({ id: VALID_ID }) }
+    );
+    expect(failRes.status).toBe(500);
+    expect((await failRes.json()).error?.code).toBe('ud_utilization_failed');
+    expect(updatePayloads).toEqual([{ status: 'in_progress' }, { status: 'shipped' }]);
+    errSpy.mockRestore();
+  });
+
   it('POST /api/admin/documents/[id]/retry reverts to failed and returns 502 if worker fails', async () => {
     mocks.triggerWorkerExtract.mockResolvedValue({ ok: false, status: 503 });
     const updateCalls: Array<Record<string, unknown>> = [];

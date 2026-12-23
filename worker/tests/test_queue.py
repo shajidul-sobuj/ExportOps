@@ -727,3 +727,114 @@ def test_confirmed_document_is_noop_before_run_and_before_requeue_or_dead() -> N
     assert repo3.jobs[0]["status"] == "succeeded"
     assert repo3.documents["doc-3"]["status"] == "confirmed"
     assert repo3.documents["doc-3"]["error_message"] is None
+
+
+def test_save_extraction_refuses_confirmed_doc_and_confirmed_extraction() -> None:
+    class _FakeResp:
+        def __init__(self, data: Any) -> None:
+            self.data = data
+
+    class _TableSpy:
+        def __init__(self, name: str, client: _ClientSpy) -> None:
+            self.name = name
+            self.client = client
+            self.op = ""
+            self.payload: dict[str, Any] | None = None
+
+        def select(self, *_args: Any) -> _TableSpy:
+            self.op = "select"
+            return self
+
+        def update(self, payload: dict[str, Any]) -> _TableSpy:
+            self.op = "update"
+            self.payload = payload
+            return self
+
+        def insert(self, payload: dict[str, Any]) -> _TableSpy:
+            self.op = "insert"
+            self.payload = payload
+            return self
+
+        def eq(self, *_args: Any) -> _TableSpy:
+            return self
+
+        def order(self, *_args: Any, **_kwargs: Any) -> _TableSpy:
+            return self
+
+        def maybe_single(self) -> _TableSpy:
+            return self
+
+        def execute(self) -> _FakeResp:
+            if self.name == "documents" and self.op == "select":
+                return _FakeResp(self.client.doc)
+            if self.name == "extractions" and self.op == "select":
+                return _FakeResp(self.client.extractions)
+            if self.name == "extractions" and self.op == "update":
+                self.client.updates.append(self.payload)
+                return _FakeResp([])
+            if self.name == "extractions" and self.op == "insert":
+                self.client.inserts.append(self.payload)
+                return _FakeResp([{"id": "ext-new"}])
+            return _FakeResp(None)
+
+    class _ClientSpy:
+        def __init__(self, doc: dict[str, Any], extractions: list[dict[str, Any]]) -> None:
+            self.doc = doc
+            self.extractions = extractions
+            self.updates: list[Any] = []
+            self.inserts: list[Any] = []
+
+        def table(self, name: str) -> _TableSpy:
+            return _TableSpy(name, self)
+
+    # 1) Refuses when document status is 'confirmed'
+    repo = SupabaseWorkerRepository.__new__(SupabaseWorkerRepository)
+    c1 = _ClientSpy({"id": "doc-1", "status": "confirmed"}, [])
+    repo.client = c1
+    assert repo.save_extraction({"document_id": "doc-1", "company_id": "comp-1"}) is False
+    assert c1.updates == []
+    assert c1.inserts == []
+
+    # 2) Refuses when existing current extraction has confirmed_at set (even if doc status != confirmed)
+    c2 = _ClientSpy(
+        {"id": "doc-2", "status": "processing"},
+        [{"version": 1, "is_current": True, "confirmed_at": "2026-12-23T12:00:00Z"}],
+    )
+    repo.client = c2
+    assert repo.save_extraction({"document_id": "doc-2", "company_id": "comp-1"}) is False
+    assert c2.updates == []
+    assert c2.inserts == []
+
+    # 3) Proceeds normally when doc is 'processing' and existing extraction has confirmed_at=None
+    c3 = _ClientSpy(
+        {"id": "doc-3", "status": "processing"},
+        [{"version": 1, "is_current": True, "confirmed_at": None}],
+    )
+    repo.client = c3
+    saved_id = repo.save_extraction({"document_id": "doc-3", "company_id": "comp-1"})
+    assert saved_id == "ext-new"
+    assert c3.updates == [{"is_current": False}]
+    assert len(c3.inserts) == 1
+    assert c3.inserts[0]["version"] == 2
+    assert c3.inserts[0]["is_current"] is True
+
+
+def test_queue_treats_skipped_extraction_as_noop_success() -> None:
+    repo = FakeQueueRepo(
+        documents={"doc-1": {"id": "doc-1", "status": "processing", "error_message": None}}
+    )
+    repo.enqueue_processing_job("doc-1", "comp-1", max_attempts=3)
+
+    def skipped_runner(doc_id: str, _c: str, _s: Settings, _r: Any) -> ProcessOutcome:
+        return ProcessOutcome(status="skipped")
+
+    worker = DocumentQueueWorker(
+        settings=_make_settings(),
+        repo=repo,
+        runner=skipped_runner,
+        clock=lambda: repo.now,
+    )
+    assert asyncio.run(worker.process_one()) is True
+    assert repo.jobs[0]["status"] == "succeeded"
+    assert repo.jobs[0]["last_error"] is None
+    assert repo.documents["doc-1"]["status"] == "processing"

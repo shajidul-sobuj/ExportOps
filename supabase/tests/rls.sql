@@ -44,6 +44,7 @@ declare
   affected int;
   insert_blocked boolean;
   update_blocked boolean;
+  delete_blocked boolean;
   unique_blocked boolean;
 begin
   -- -------------------------------------------------------------------------
@@ -519,6 +520,11 @@ begin
   end;
   if not update_blocked then raise exception 'SECURITY BREACH: authenticated mutated bond_utilizations.is_auto to true'; end if;
 
+  -- Owner A CAN update a manual bond_utilization row (is_auto remains false)
+  update public.bond_utilizations set qty_used = 55.000 where id = util_a_manual;
+  get diagnostics affected = row_count;
+  if affected <> 1 then raise exception 'Expected authenticated owner to update manual bond_utilization'; end if;
+
   -- Clean up manual test row before service_role balance check
   delete from public.bond_utilizations where id = util_a_manual;
 
@@ -547,7 +553,7 @@ begin
     raise exception 'Expected post_auto_ud_utilization to be idempotent per company+shipment+UD';
   end if;
 
-  -- Switch briefly back to Owner A to verify authenticated cannot clear is_auto on an auto row
+  -- Switch briefly back to Owner A to verify authenticated cannot mutate or delete an auto row
   reset role;
   perform set_config('request.jwt.claims', json_build_object('sub', user_a::text, 'role', 'authenticated')::text, true);
   set local role authenticated;
@@ -559,6 +565,22 @@ begin
     update_blocked := true;
   end;
   if not update_blocked then raise exception 'SECURITY BREACH: authenticated cleared bond_utilizations.is_auto on auto row'; end if;
+
+  update_blocked := false;
+  begin
+    update public.bond_utilizations set qty_used = 1.000, note = 'tampered' where id = auto_util_row.utilization_id;
+  exception when insufficient_privilege then
+    update_blocked := true;
+  end;
+  if not update_blocked then raise exception 'SECURITY BREACH: authenticated updated fields on is_auto=true bond_utilization row'; end if;
+
+  delete_blocked := false;
+  begin
+    delete from public.bond_utilizations where id = auto_util_row.utilization_id;
+  exception when insufficient_privilege then
+    delete_blocked := true;
+  end;
+  if not delete_blocked then raise exception 'SECURITY BREACH: authenticated deleted is_auto=true bond_utilization row'; end if;
 
   reset role;
   perform set_config('request.jwt.claims', json_build_object('role', 'service_role')::text, true);

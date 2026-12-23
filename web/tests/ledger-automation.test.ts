@@ -469,6 +469,133 @@ describe('M5 LC amendment API integration', () => {
       })
     );
   });
+
+  it('POST /api/documents/[id]/confirm writes lc.updated audit before recordLcAmendment and stays non-blocking when amendment RPC fails', async () => {
+    const existingLc = {
+      id: LC_ID,
+      company_id: COMPANY.id,
+      lc_number: 'LC-2026-0457',
+      currency: 'USD',
+      amount: 110000,
+      expiry_date: '2026-12-31',
+      latest_shipment_date: '2026-12-20',
+      tol_plus: 5,
+      tol_minus: 5,
+      required_documents: [],
+    };
+    const reviewedLc = {
+      ...emptyExtractionFor('letter_of_credit'),
+      lc_number: 'LC-2026-0457',
+      currency: 'USD',
+      amount: 125000,
+      expiry_date: '2027-01-31',
+      latest_shipment_date: '2027-01-15',
+      tolerance_plus_percent: 5,
+      tolerance_minus_percent: 5,
+    };
+    const upsertedLc = {
+      ...existingLc,
+      document_id: DOC_ID,
+      amount: 125000,
+      expiry_date: '2027-01-31',
+      latest_shipment_date: '2027-01-15',
+    };
+    const callOrder: string[] = [];
+    mocks.writeAuditLog.mockImplementation(async (entry: { action?: string }) => {
+      if (entry.action) callOrder.push(`audit:${entry.action}`);
+    });
+    const rpcSpy = vi.fn().mockImplementation(async () => {
+      callOrder.push('rpc:record_lc_amendment');
+      return { data: null, error: { message: 'rpc down' } };
+    });
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    mocks.createAdminClient.mockReturnValue({
+      rpc: rpcSpy,
+      from: vi.fn().mockReturnValue({
+        update: vi.fn().mockReturnValue({
+          eq: vi.fn().mockReturnValue({
+            eq: vi.fn().mockReturnValue({
+              in: vi.fn().mockResolvedValue({ error: null }),
+            }),
+          }),
+        }),
+      }),
+    });
+
+    mocks.createClient.mockResolvedValue({
+      from: vi.fn((table: string) => {
+        if (table === 'documents') {
+          return {
+            select: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                eq: vi.fn().mockReturnValue({
+                  maybeSingle: vi.fn().mockResolvedValue({
+                    data: { id: DOC_ID, company_id: COMPANY.id, shipment_id: null, doc_type: 'letter_of_credit', status: 'needs_review' },
+                    error: null,
+                  }),
+                }),
+              }),
+            }),
+            update: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                eq: vi.fn().mockReturnValue({
+                  select: vi.fn().mockReturnValue({
+                    single: vi.fn().mockResolvedValue({ data: { id: DOC_ID, status: 'confirmed' }, error: null }),
+                  }),
+                }),
+              }),
+            }),
+          };
+        }
+        if (table === 'extractions') {
+          return {
+            select: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                eq: vi.fn().mockReturnValue({
+                  eq: vi.fn().mockReturnValue({
+                    maybeSingle: vi.fn().mockResolvedValue({ data: { id: 'ext-1', raw_json: reviewedLc }, error: null }),
+                  }),
+                }),
+              }),
+            }),
+            update: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                eq: vi.fn().mockResolvedValue({ error: null }),
+              }),
+            }),
+          };
+        }
+        if (table === 'lcs') {
+          return {
+            select: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                eq: vi.fn().mockReturnValue({
+                  maybeSingle: vi.fn().mockResolvedValue({ data: existingLc, error: null }),
+                }),
+              }),
+            }),
+            upsert: vi.fn().mockReturnValue({
+              select: vi.fn().mockReturnValue({
+                single: vi.fn().mockResolvedValue({ data: upsertedLc, error: null }),
+              }),
+            }),
+          };
+        }
+        return {};
+      }),
+    });
+
+    const res = await confirmDoc(
+      makeReq(`http://localhost/api/documents/${DOC_ID}/confirm`, 'POST', { reviewed_json: reviewedLc }),
+      { params: Promise.resolve({ id: DOC_ID }) }
+    );
+
+    expect(res.status).toBe(200);
+    expect(callOrder).toEqual(['audit:document.confirm', 'audit:lc.updated', 'rpc:record_lc_amendment']);
+    expect(errSpy).toHaveBeenCalled();
+    errSpy.mockRestore();
+  });
 });
 
 describe('M5 Automatic UD utilisation on shipment transitions', () => {
@@ -784,10 +911,20 @@ describe('M5 Automatic UD utilisation on shipment transitions', () => {
     });
   });
 
-  it('PATCH /api/shipments/[id] and POST /api/documents/[id]/reopen return 500 when UD RPC fails', async () => {
+  it('PATCH /api/shipments/[id] restores previous status via admin client on UD RPC failure and POST /reopen returns 500', async () => {
     const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const rollbackEqId = vi.fn().mockResolvedValue({ error: null });
+    const rollbackEqCompany = vi.fn().mockReturnValue({ eq: rollbackEqId });
+    const rollbackUpdate = vi.fn().mockReturnValue({ eq: rollbackEqCompany });
+
     mocks.createAdminClient.mockReturnValue({
       rpc: vi.fn().mockResolvedValue({ data: null, error: { message: 'rpc failed' } }),
+      from: vi.fn((table: string) => {
+        if (table === 'shipments') {
+          return { update: rollbackUpdate };
+        }
+        return {};
+      }),
     });
 
     mocks.createClient.mockResolvedValue({
@@ -851,6 +988,9 @@ describe('M5 Automatic UD utilisation on shipment transitions', () => {
     );
     expect(shipRes.status).toBe(500);
     expect((await shipRes.json()).error?.code).toBe('ud_utilization_failed');
+    expect(rollbackUpdate).toHaveBeenCalledWith({ status: 'shipped' });
+    expect(rollbackEqCompany).toHaveBeenCalledWith('company_id', COMPANY.id);
+    expect(rollbackEqId).toHaveBeenCalledWith('id', SHIP_ID);
 
     mocks.createClient.mockResolvedValue({
       from: vi.fn((table: string) => {
@@ -902,6 +1042,86 @@ describe('M5 Automatic UD utilisation on shipment transitions', () => {
     expect((await reopenRes.json()).error?.code).toBe('ud_utilization_reversal_failed');
     expect(errSpy).toHaveBeenCalled();
     errSpy.mockRestore();
+  });
+
+  it('PATCH /api/shipments/[id] rejects computed UD quantity <= 0 or >= 1e15 before updating status', async () => {
+    for (const badWeight of [0.0001, 1e15]) {
+      const shipmentUpdateSpy = vi.fn();
+      mocks.createClient.mockResolvedValue({
+        from: vi.fn((table: string) => {
+          if (table === 'shipments') {
+            return {
+              select: vi.fn().mockReturnValue({
+                eq: vi.fn().mockReturnValue({
+                  eq: vi.fn().mockReturnValue({
+                    maybeSingle: vi.fn().mockResolvedValue({
+                      data: { id: SHIP_ID, company_id: COMPANY.id, reference: 'EXP-01', status: 'ready_to_ship', lc_id: LC_ID },
+                      error: null,
+                    }),
+                  }),
+                }),
+              }),
+              update: shipmentUpdateSpy,
+            };
+          }
+          if (table === 'documents') {
+            return {
+              select: vi.fn().mockReturnValue({
+                eq: vi.fn().mockReturnValue({
+                  eq: vi.fn().mockReturnValue({
+                    eq: vi.fn().mockReturnValue({
+                      order: vi.fn().mockResolvedValue({
+                        data: [{ id: 'doc-pl', doc_type: 'packing_list' }],
+                        error: null,
+                      }),
+                    }),
+                  }),
+                }),
+              }),
+            };
+          }
+          if (table === 'extractions') {
+            return {
+              select: vi.fn().mockReturnValue({
+                eq: vi.fn().mockReturnValue({
+                  in: vi.fn().mockReturnValue({
+                    eq: vi.fn().mockResolvedValue({
+                      data: [{ document_id: 'doc-pl', reviewed_json: { net_weight_kg: badWeight } }],
+                      error: null,
+                    }),
+                  }),
+                }),
+              }),
+            };
+          }
+          if (table === 'bond_entries') {
+            return {
+              select: vi.fn().mockReturnValue({
+                eq: vi.fn().mockReturnValue({
+                  eq: vi.fn().mockReturnValue({
+                    eq: vi.fn().mockReturnValue({
+                      eq: vi.fn().mockResolvedValue({
+                        data: [{ id: BOND_ID, reference_no: 'UD-2026-01', unit: 'KG', allowed_qty: 1000, lc_id: LC_ID }],
+                        error: null,
+                      }),
+                    }),
+                  }),
+                }),
+              }),
+            };
+          }
+          return {};
+        }),
+      });
+
+      const res = await patchShipment(
+        makeReq(`http://localhost/api/shipments/${SHIP_ID}`, 'PATCH', { status: 'shipped' }),
+        { params: Promise.resolve({ id: SHIP_ID }) }
+      );
+      expect(res.status).toBe(400);
+      expect((await res.json()).error?.code).toBe('invalid_ud_quantity');
+      expect(shipmentUpdateSpy).not.toHaveBeenCalled();
+    }
   });
 });
 

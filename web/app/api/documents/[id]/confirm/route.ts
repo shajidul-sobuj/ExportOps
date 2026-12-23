@@ -38,7 +38,7 @@ function clampTolerance(v: number | null | undefined): number {
   return Math.min(100, Math.max(0, Math.round(v * 100) / 100));
 }
 
-async function cancelQueuedJobsForDocument(companyId: string, documentId: string): Promise<void> {
+async function cancelActiveJobsForDocument(companyId: string, documentId: string): Promise<void> {
   try {
     const admin = createAdminClient();
     await admin
@@ -46,7 +46,7 @@ async function cancelQueuedJobsForDocument(companyId: string, documentId: string
       .update({ status: 'failed', last_error: 'superseded_by_review' })
       .eq('company_id', companyId)
       .eq('document_id', documentId)
-      .eq('status', 'queued');
+      .in('status', ['queued', 'running']);
   } catch {
     // Non-fatal if service role is unconfigured (e.g. demo mode / unit tests).
   }
@@ -166,7 +166,7 @@ export async function POST(
   }
 
   if (!auth.ctx.isDemoMode) {
-    await cancelQueuedJobsForDocument(activeCompany.id, documentId);
+    await cancelActiveJobsForDocument(activeCompany.id, documentId);
   }
 
   const changedFields = diffChangedFields(rawJson, reviewedData);
@@ -232,19 +232,6 @@ export async function POST(
     upsertedLcId = upsertedLc ? String(upsertedLc.id) : null;
 
     if (existingLc && upsertedLcId) {
-      const changedLcFields = computeLcAmendmentDiff(
-        existingLc as Record<string, unknown>,
-        (upsertedLc as Record<string, unknown>) ?? lcPayload
-      );
-      await recordLcAmendment({
-        supabase,
-        companyId: activeCompany.id,
-        lcId: upsertedLcId,
-        changedFields: changedLcFields,
-        sourceDocumentId: documentId,
-        userId: user.id,
-      });
-
       await writeAuditLog({
         companyId: activeCompany.id,
         userId: user.id,
@@ -254,6 +241,24 @@ export async function POST(
         before: existingLc,
         after: lcPayload,
       });
+
+      const changedLcFields = computeLcAmendmentDiff(
+        existingLc as Record<string, unknown>,
+        (upsertedLc as Record<string, unknown>) ?? lcPayload
+      );
+      try {
+        await recordLcAmendment({
+          supabase,
+          companyId: activeCompany.id,
+          lcId: upsertedLcId,
+          changedFields: changedLcFields,
+          sourceDocumentId: documentId,
+          userId: user.id,
+          isDemoMode: Boolean(auth.ctx.isDemoMode),
+        });
+      } catch (amendErr) {
+        console.error('[api/documents/[id]/confirm] recordLcAmendment failed', amendErr);
+      }
     }
 
     // If LC was uploaded inside a shipment without an LC yet, link it automatically

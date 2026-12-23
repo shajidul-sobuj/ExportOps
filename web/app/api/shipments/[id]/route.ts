@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
 import { SHIPMENT_STATUSES } from '@/lib/documents/constants';
 import { triggerWorkerValidateShipment } from '@/lib/worker/client';
@@ -11,6 +12,7 @@ import { readJsonBody } from '@/lib/api/read-json';
 import {
   reverseAutoUdUtilizationForShipment,
   syncAutoUdUtilizationForShipment,
+  validateShipmentUdQuantities,
 } from '@/lib/bonds/ud-utilization';
 
 const UuidSchema = z.string().uuid();
@@ -122,6 +124,27 @@ export async function PATCH(
     }
   }
 
+  const prevStatus = String(existing.status ?? 'draft');
+  const plannedStatus = parsed.data.status !== undefined ? String(parsed.data.status) : prevStatus;
+  if (
+    plannedStatus !== prevStatus &&
+    (plannedStatus === 'shipped' || (plannedStatus === 'closed' && prevStatus !== 'shipped'))
+  ) {
+    const nextLcId =
+      parsed.data.lc_id !== undefined
+        ? (parsed.data.lc_id ? String(parsed.data.lc_id) : null)
+        : (existing.lc_id ? String(existing.lc_id) : null);
+    const udValidation = await validateShipmentUdQuantities({
+      supabase,
+      companyId: activeCompany.id,
+      shipmentId: id,
+      lcId: nextLcId,
+    });
+    if (!udValidation.ok) {
+      return apiError(400, 'invalid_ud_quantity', udValidation.reason);
+    }
+  }
+
   const { data: updated, error: updateErr } = await supabase
     .from('shipments')
     .update(parsed.data)
@@ -148,7 +171,6 @@ export async function PATCH(
     await triggerWorkerValidateShipment(id, activeCompany.id);
   }
 
-  const prevStatus = String(existing.status ?? 'draft');
   const nextStatus = String(updated.status ?? prevStatus);
   if (nextStatus !== prevStatus) {
     try {
@@ -180,10 +202,20 @@ export async function PATCH(
       }
     } catch (udErr) {
       console.error('[api/shipments/[id]] UD utilization sync failed', udErr);
+      try {
+        const rollbackClient = auth.ctx.isDemoMode ? supabase : createAdminClient();
+        await rollbackClient
+          .from('shipments')
+          .update({ status: prevStatus })
+          .eq('company_id', activeCompany.id)
+          .eq('id', id);
+      } catch (rollbackErr) {
+        console.error('[api/shipments/[id]] Failed to restore previous shipment status', rollbackErr);
+      }
       return apiError(
         500,
         'ud_utilization_failed',
-        'Shipment was updated, but synchronizing automatic UD utilization failed.'
+        'Synchronizing automatic UD utilization failed; previous shipment status was restored.'
       );
     }
   }

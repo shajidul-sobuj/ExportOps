@@ -21,7 +21,7 @@ export default function NotFound() {
       {/* Usual site header — no breadcrumbs */}
       <PublicHeader />
 
-      <main className="flex-1 flex items-center">
+      <main id="main" className="flex-1 flex items-center">
         <div className="w-full max-w-[720px] mx-auto px-4 sm:px-6 py-20 sm:py-28">
           <div className="rounded-2xl border border-line bg-surface-1 p-6 sm:p-10 space-y-8">
             {/* Single h1, calm neutral explanation, no big "404" or red warning text */}

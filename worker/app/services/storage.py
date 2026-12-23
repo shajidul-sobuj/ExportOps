@@ -26,7 +26,7 @@ class WorkerRepository(Protocol):
     def update_document(self, document_id: str, fields: dict[str, Any]) -> Any: ...
     def download_storage_object(self, storage_path: str) -> bytes: ...
     def upload_page_image(self, storage_path: str, jpeg_bytes: bytes) -> None: ...
-    def save_extraction(self, record: dict[str, Any]) -> str: ...
+    def save_extraction(self, record: dict[str, Any]) -> str | bool: ...
     def increment_docs_processed(self, company_id: str, month_iso: str) -> None: ...
     def write_audit_log(
         self,
@@ -161,17 +161,27 @@ class SupabaseWorkerRepository:
             file_options={"content-type": "image/jpeg", "upsert": "true"},
         )
 
-    def save_extraction(self, record: dict[str, Any]) -> str:
+    def save_extraction(self, record: dict[str, Any]) -> str | bool:
         document_id = record["document_id"]
+        doc = self.get_document(document_id)
+        if doc and str(doc.get("status") or "") == "confirmed":
+            return False
+
         prev = (
             self.client.table("extractions")
-            .select("version")
+            .select("version, is_current, confirmed_at")
             .eq("document_id", document_id)
             .order("version", desc=True)
-            .limit(1)
             .execute()
         )
-        next_version = (int(prev.data[0]["version"]) + 1) if (prev and prev.data) else 1
+        rows = list(prev.data) if (prev and prev.data) else []
+        if any(
+            row.get("confirmed_at") is not None
+            and (row.get("is_current") is True or row is rows[0])
+            for row in rows
+        ):
+            return False
+        next_version = (int(rows[0]["version"]) + 1) if rows else 1
 
         # Mark any previous current extraction as non-current
         self.client.table("extractions").update({"is_current": False}).eq(

@@ -326,3 +326,43 @@ def test_safe_error_summary_flags_geoblocked_region() -> None:
     assert "FakeClientError" in summary
     assert "location is not supported" in summary.lower()
     assert "eastasia" in summary.lower()
+
+
+def test_pipeline_returns_skipped_when_save_extraction_refuses_overwrite() -> None:
+    pdf_bytes = _make_sample_pdf()
+
+    class ConfirmedMidFlightRepo(FakeRepo):
+        def save_extraction(self, record: dict[str, Any]) -> bool:
+            return False
+
+    repo = ConfirmedMidFlightRepo(
+        documents={
+            "doc-1": {
+                "id": "doc-1",
+                "company_id": "comp-1",
+                "doc_type": "invoice",
+                "status": "queued",
+                "storage_path": "comp-1/doc-1/original.pdf",
+                "mime_type": "application/pdf",
+            }
+        },
+        companies={"comp-1": {"id": "comp-1", "plan": "pilot", "plan_expires_at": "2027-01-30T00:00:00Z"}},
+        storage={"comp-1/doc-1/original.pdf": pdf_bytes},
+    )
+    fake_client = _FakeGenAIClient([_FakeResponse(json.dumps(_valid_invoice_payload()), 2000, 400)])
+    settings = _make_settings(pipeline="P1", ocr_mode="none")
+    extractor = GeminiExtractor(settings=settings, sleep_fn=lambda _: None, client=fake_client)
+
+    outcome = process_document_job(
+        document_id="doc-1",
+        company_id="comp-1",
+        settings=settings,
+        repo=repo,
+        extractor=extractor,
+        ocr_fn=lambda pages, _s: (None, []),
+    )
+
+    assert outcome.status == "skipped"
+    assert repo.documents["doc-1"]["status"] == "processing"
+    assert repo.monthly_docs == 0
+    assert repo.audit_logs == []
