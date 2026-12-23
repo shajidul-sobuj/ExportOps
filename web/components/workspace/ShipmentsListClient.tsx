@@ -12,7 +12,8 @@ import { LazyExportRouteMap as ExportRouteMap, LazyVesselTelemetryView as Vessel
 import { Badge, Button, Card, Dot, EmptyState, Input, PageHeader, Table, TBody, Td, Th, THead, Tr } from '@/components/ui';
 import { SegmentedControl } from '@/components/ui/segmented';
 import { cn } from '@/lib/utils';
-import { daysUntilDhaka, deadlineTone, formatDaysLeft, formatDhakaDate } from '@/lib/format';
+import { daysUntilDhaka, deadlineTone, formatDaysLeft, formatDhakaDate, todayDhakaIso } from '@/lib/format';
+import { hasBengali } from '@/lib/discrepancies/labels';
 import { sanitizeCsvCell } from '@/lib/security/csv';
 import {
   filterAndSortShipments,
@@ -146,7 +147,7 @@ export default function ShipmentsListClient({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `exportops-shipments-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `exportops-shipments-${todayDhakaIso()}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -279,7 +280,7 @@ export default function ShipmentsListClient({
                     <SortHeader label={t('dash.col_reference')} k="reference" sort={sort} dir={dir} onSort={onSort} />
                     <Th>{t('dash.col_buyer')}</Th>
                     <Th>{t('ships.col_lc')}</Th>
-                    <SortHeader label={t('dash.col_ship_date')} k="ship_date" sort={sort} dir={dir} onSort={onSort} />
+                    <SortHeader label={t('dash.col_ship_date')} k="ship_date" sort={sort} dir={dir} onSort={onSort} numeric />
                     <Th>{t('dash.col_status')}</Th>
                     <SortHeader label={t('dash.col_findings')} k="findings" sort={sort} dir={dir} onSort={onSort} />
                     <Th numeric>{t('ships.col_documents')}</Th>
@@ -296,12 +297,17 @@ export default function ShipmentsListClient({
                             {s.reference}
                           </Link>
                         </Td>
-                        <Td className="max-w-[240px] truncate" title={s.buyer_name ?? undefined}>{s.buyer_name ?? '—'}</Td>
+                        <Td
+                          className={cn('max-w-[240px] truncate', hasBengali(s.buyer_name) && 'font-bengali leading-relaxed')}
+                          title={s.buyer_name ?? undefined}
+                        >
+                          {s.buyer_name ?? '—'}
+                        </Td>
                         <Td className="whitespace-nowrap font-mono text-xs">{s.lc_number ?? <span className="font-sans text-ink-3">{t('ships.not_linked')}</span>}</Td>
-                        <Td className="whitespace-nowrap">
+                        <Td numeric className="whitespace-nowrap">
                           <div>{formatDhakaDate(s.planned_ship_date)}</div>
                           {live && s.planned_ship_date && (
-                            <div className="mt-0.5 inline-flex items-center gap-1.5 text-xs text-ink-3">
+                            <div className="mt-0.5 inline-flex items-center justify-end gap-1.5 text-xs text-ink-3">
                               <Dot tone={deadlineTone(days)} />
                               {formatDaysLeft(days, locale)}
                             </div>
@@ -335,7 +341,7 @@ export default function ShipmentsListClient({
                         <span className="truncate font-mono text-sm font-medium text-ink-1">{s.reference}</span>
                         <ShipmentStatusChip status={s.status} />
                       </div>
-                      <p className="truncate text-sm text-ink-2">{s.buyer_name ?? '—'}</p>
+                      <p className={cn('truncate text-sm text-ink-2', hasBengali(s.buyer_name) && 'font-bengali leading-relaxed')}>{s.buyer_name ?? '—'}</p>
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-ink-2">
                         <span className="inline-flex items-center gap-1.5">
                           {live && <Dot tone={deadlineTone(days)} />}
@@ -358,13 +364,13 @@ export default function ShipmentsListClient({
               </span>
               <div className="flex items-center gap-1">
                 <Button size="icon-sm" variant="ghost" aria-label={t('ships.prev_page')} disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-                  <ChevronLeft className="h-4 w-4" />
+                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                 </Button>
                 <span className="tabular-nums px-1">
                   {t('ships.page_of', { page, total: pageCount })}
                 </span>
                 <Button size="icon-sm" variant="ghost" aria-label={t('ships.next_page')} disabled={page >= pageCount} onClick={() => setPage((p) => p + 1)}>
-                  <ChevronRight className="h-4 w-4" />
+                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
                 </Button>
               </div>
             </div>

@@ -1,7 +1,7 @@
 'use client';
 import { useLanguage } from '@/components/domain/LanguageContext';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import Link from 'next/link';
 import { CheckCircle2, ChevronDown, ExternalLink, HelpCircle, MessageSquare, RotateCcw } from 'lucide-react';
 import { SeverityChip } from '@/components/domain/StatusChip';
@@ -50,7 +50,12 @@ function ValueBox({ label, value, docId }: { label: string; value: string | null
           </Link>
         )}
       </div>
-      <p className={cn('mt-1 break-words text-sm font-semibold tabular-nums text-ink-1', hasBengali(value) && 'font-bengali')}>
+      <p
+        className={cn(
+          'mt-1.5 break-words text-sm font-semibold tabular-nums text-ink-1',
+          hasBengali(value) && 'font-bengali leading-relaxed'
+        )}
+      >
         {value === null || value === '' ? <span className="font-normal text-ink-3">{t('finding.not_on_document')}</span> : value}
       </p>
     </div>
@@ -73,6 +78,7 @@ export default function FindingCard({
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const ackInputRef = useRef<HTMLInputElement | null>(null);
   const resolved = finding.status === 'resolved';
   const help = ruleHelpKeys(finding.rule_id);
 
@@ -125,12 +131,24 @@ export default function FindingCard({
           </Badge>
         )}
       </div>
-      <h3 className={cn('mt-2 font-sans text-[15px] font-semibold tracking-normal', resolved ? 'text-ink-2' : 'text-ink-1')}>{finding.title}</h3>
-      {finding.detail && <p className="mt-1 text-sm leading-relaxed text-ink-2">{finding.detail}</p>}
+      <h3
+        className={cn(
+          'mt-2 font-sans text-[15px] font-semibold tracking-normal',
+          resolved ? 'text-ink-2' : 'text-ink-1',
+          hasBengali(finding.title) && 'font-bengali leading-relaxed'
+        )}
+      >
+        {finding.title}
+      </h3>
+      {finding.detail && (
+        <p className={cn('mt-1 text-sm leading-relaxed text-ink-2', hasBengali(finding.detail) && 'font-bengali')}>
+          {finding.detail}
+        </p>
+      )}
 
       {help && (
         <details className="group mt-3 rounded-lg border border-line bg-surface-2/50 text-sm">
-          <summary className="flex cursor-pointer list-none items-center gap-1.5 px-3 py-2 font-medium text-brand marker:hidden [&::-webkit-details-marker]:hidden">
+          <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-lg px-3 py-2 font-medium text-brand marker:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40 [&::-webkit-details-marker]:hidden">
             <HelpCircle className="h-4 w-4" aria-hidden="true" />
             {t('rulehelp.toggle')}
             <ChevronDown className="ml-auto h-4 w-4 text-ink-3 transition-transform group-open:rotate-180" aria-hidden="true" />
@@ -152,7 +170,7 @@ export default function FindingCard({
       )}
 
       {(finding.value_a !== null || finding.value_b !== null) && (
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
           <ValueBox label={humanizeFindingField(finding.field_a, t('finding.document_a'))} value={finding.value_a} docId={finding.doc_a} />
           <ValueBox label={humanizeFindingField(finding.field_b, t('finding.document_b'))} value={finding.value_b} docId={finding.doc_b} />
         </div>
@@ -176,8 +194,8 @@ export default function FindingCard({
             {t('finding.why_acceptable')} <span className="font-normal text-ink-3">{t('finding.required')}</span>
           </label>
           <Input
+            ref={ackInputRef}
             id={`ack-${finding.id}`}
-            autoFocus
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder={t('finding.ack_placeholder')}
@@ -201,7 +219,15 @@ export default function FindingCard({
               {t('finding.mark_resolved')}
             </Button>
             {!ackOpen && (
-              <Button size="sm" variant="ghost" disabled={busy} onClick={() => setAckOpen(true)}>
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={busy}
+                onClick={() => {
+                  setAckOpen(true);
+                  requestAnimationFrame(() => ackInputRef.current?.focus());
+                }}
+              >
                 <MessageSquare className="h-4 w-4" aria-hidden="true" />
                 {t('finding.acknowledge_more')}
               </Button>

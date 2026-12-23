@@ -31,6 +31,7 @@ import { Button, Card, EmptyState, Input, PageHeader, Select } from '@/component
 import { Dot, TONE_SOFT, TONE_TEXT } from '@/components/ui/badge';
 import { FilterChips } from '@/components/ui/filter-chips';
 import { cn } from '@/lib/utils';
+import { hasBengali } from '@/lib/discrepancies/labels';
 import {
   formatDhakaDate,
   formatDhakaDateTime,
@@ -226,7 +227,7 @@ export default function NotificationsClient({
         title={t('notif.title')}
         description={t('notif.desc')}
         meta={
-          <span className="inline-flex items-center gap-1.5 text-xs text-ink-3">
+          <span aria-live="polite" className="inline-flex items-center gap-1.5 text-xs text-ink-3">
             <Dot tone={status === 'live' ? 'ok' : status === 'connecting' ? 'warn' : 'neutral'} />
             {status === 'live' ? t('notif.live_on') : status === 'polling' ? t('notif.polling') : status === 'demo' ? t('notif.demo_data') : t('notif.connecting')}
           </span>
@@ -234,7 +235,7 @@ export default function NotificationsClient({
         actions={
           <>
             <Button variant="ghost" onClick={() => void refreshNotifications()} disabled={refreshing} aria-label={t('notif.refresh')}>
-              <RefreshCw className={cn('h-4 w-4', refreshing && 'animate-spin')} aria-hidden="true" />
+              <RefreshCw className={cn('h-4 w-4', refreshing && 'animate-spin motion-reduce:animate-none')} aria-hidden="true" />
               <span className="hidden sm:inline">{t('action.refresh')}</span>
             </Button>
             {browserAlertsSupported && (
@@ -343,7 +344,11 @@ export default function NotificationsClient({
                           onClick={() => {
                             if (isUnread) void handleMarkRead(a.id);
                           }}
-                          className={cn('block text-sm after:absolute after:inset-0 hover:underline', isUnread ? 'font-semibold text-ink-1' : 'text-ink-2')}
+                          className={cn(
+                            'block text-sm after:absolute after:inset-0 hover:underline',
+                            isUnread ? 'font-semibold text-ink-1' : 'text-ink-2',
+                            hasBengali(a.message) && 'font-bengali leading-relaxed'
+                          )}
                         >
                           {a.message}
                         </Link>
@@ -384,7 +389,7 @@ export default function NotificationsClient({
                           title={isUnread ? t('notif.mark_read') : t('notif.mark_unread')}
                           onClick={() => void (isUnread ? handleMarkRead(a.id) : handleMarkUnread(a.id))}
                         >
-                          {isUnread ? <Check className="h-4 w-4" /> : <Dot tone="brand" />}
+                          {isUnread ? <Check className="h-4 w-4" aria-hidden="true" /> : <Dot tone="brand" />}
                         </Button>
                       </div>
                     </li>

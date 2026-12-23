@@ -37,6 +37,7 @@ import {
   type DocType,
 } from '@/lib/documents/constants';
 import { formatDhakaDate } from '@/lib/format';
+import { hasBengali } from '@/lib/discrepancies/labels';
 
 export interface DocumentHubRow {
   id: string;
@@ -242,7 +243,7 @@ export default function DocumentsHubClient({
           disabled={downloadingId === doc.id}
           onClick={() => void handleDownload(doc.id)}
         >
-          {downloadingId === doc.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+          {downloadingId === doc.id ? <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Download className="h-4 w-4" aria-hidden="true" />}
         </Button>
         {canDelete && (
           <Button
@@ -252,7 +253,7 @@ export default function DocumentsHubClient({
             className="hover:text-err"
             onClick={() => setConfirmDeleteId(doc.id)}
           >
-            <Trash2 className="h-4 w-4" />
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
           </Button>
         )}
       </div>
@@ -354,7 +355,25 @@ export default function DocumentsHubClient({
             }
           />
         ) : filtered.length === 0 ? (
-          <EmptyState compact icon={Search} title={t('hub.no_match')} />
+          <EmptyState
+            compact
+            icon={Search}
+            title={t('hub.no_match')}
+            action={
+              hasFilters ? (
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    setQuery('');
+                    setTypeFilter('all');
+                    changeStatus('all');
+                  }}
+                >
+                  {t('action.clear')}
+                </Button>
+              ) : undefined
+            }
+          />
         ) : (
           <>
             <div className="hidden md:block">
@@ -365,7 +384,7 @@ export default function DocumentsHubClient({
                     <Th>{t('hub.col_type')}</Th>
                     <Th>{t('hub.col_shipment')}</Th>
                     <Th>{t('dash.col_status')}</Th>
-                    <Th>{t('hub.col_uploaded')}</Th>
+                    <Th numeric>{t('hub.col_uploaded')}</Th>
                     <Th>
                       <span className="sr-only">{t('hub.col_actions')}</span>
                     </Th>
@@ -382,12 +401,15 @@ export default function DocumentsHubClient({
                             <div className="min-w-0">
                               <Link
                                 href={`/documents/${doc.id}/review`}
-                                className="block truncate font-medium text-ink-1 hover:text-brand hover:underline"
+                                className={cn(
+                                  'block truncate font-medium text-ink-1 hover:text-brand hover:underline',
+                                  hasBengali(doc.original_filename) && 'font-bengali leading-relaxed'
+                                )}
                                 title={doc.original_filename}
                               >
                                 {doc.original_filename}
                               </Link>
-                              <p className="truncate text-xs text-ink-3">
+                              <p className="truncate text-xs tabular-nums text-ink-3">
                                 {fileMeta(doc, tn)}
                                 {doc.status === 'failed' ? ` · ${t(failureGuidance(doc.error_message).messageKey)}` : ''}
                               </p>
@@ -407,7 +429,7 @@ export default function DocumentsHubClient({
                         <Td>
                           <DocStatusChip status={doc.status} />
                         </Td>
-                        <Td className="whitespace-nowrap tabular-nums">{formatDhakaDate(doc.created_at)}</Td>
+                        <Td numeric className="whitespace-nowrap tabular-nums">{formatDhakaDate(doc.created_at)}</Td>
                         <Td>{renderActions(doc)}</Td>
                       </Tr>
                     );
@@ -424,10 +446,16 @@ export default function DocumentsHubClient({
                     <div className="flex items-start gap-3">
                       <Icon className="mt-0.5 h-4 w-4 shrink-0 text-ink-3" aria-hidden="true" />
                       <div className="min-w-0 flex-1">
-                        <Link href={`/documents/${doc.id}/review`} className="block truncate font-medium text-ink-1">
+                        <Link
+                          href={`/documents/${doc.id}/review`}
+                          className={cn(
+                            'block truncate font-medium text-ink-1 hover:text-brand hover:underline',
+                            hasBengali(doc.original_filename) && 'font-bengali leading-relaxed'
+                          )}
+                        >
                           {doc.original_filename}
                         </Link>
-                        <p className="truncate text-xs text-ink-3">
+                        <p className="truncate text-xs tabular-nums text-ink-3">
                           {docTypeLabel(locale, doc.doc_type)}
                           {doc.shipment_reference ? ` · ${doc.shipment_reference}` : ''} · {formatDhakaDate(doc.created_at)}
                         </p>

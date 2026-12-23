@@ -22,6 +22,7 @@ import {
   buildSheetCsv,
   type SchedulerTaskRow,
 } from '@/lib/ocr/excel-sheet';
+import { formatDhakaDateTime } from '@/lib/format';
 
 export interface ShipmentExcelSheetProps {
   shipmentRef: string;
@@ -92,7 +93,7 @@ export default function ShipmentExcelSheet({
     const xml = buildExcelWorkbookXml({
       shipmentRef,
       buyerName,
-      generatedAt: new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC',
+      generatedAt: formatDhakaDateTime(new Date().toISOString()),
       rows,
       tasks,
     });
@@ -130,8 +131,8 @@ export default function ShipmentExcelSheet({
       {/* Excel Toolbar */}
       <div className="rounded-2xl bg-surface-1 border border-line-strong p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#165144] text-[#D2E3AA] flex items-center justify-center shrink-0">
-            <FileSpreadsheet className="w-5 h-5" />
+          <div className="w-10 h-10 rounded-xl bg-brand text-brand-fg flex items-center justify-center shrink-0">
+            <FileSpreadsheet className="w-5 h-5" aria-hidden="true" />
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
@@ -140,20 +141,20 @@ export default function ShipmentExcelSheet({
                 <span className="font-mono text-brand">{shipmentRef}</span>
               </h2>
             </div>
-            <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#41B784]/15 text-brand font-semibold">
-                <CheckCircle2 className="w-3 h-3" />
+            <div className="mt-1 flex flex-wrap items-center gap-2 text-xs tabular-nums">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-ok-solid/15 text-ok font-semibold">
+                <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
                 {t('sheet.matched', { count: counts.match })}
               </span>
               {counts.mismatch > 0 && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-err-solid/15 text-err font-semibold">
-                  <AlertOctagon className="w-3 h-3" />
+                  <AlertOctagon className="w-3 h-3" aria-hidden="true" />
                   {tn('sheet.mismatch', counts.mismatch)}
                 </span>
               )}
               {counts.missing > 0 && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#EFC352]/18 text-warn font-semibold">
-                  <Clock className="w-3 h-3" />
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-warn-solid/18 text-warn font-semibold">
+                  <Clock className="w-3 h-3" aria-hidden="true" />
                   {t('sheet.pending', { count: counts.missing })}
                 </span>
               )}
@@ -166,33 +167,33 @@ export default function ShipmentExcelSheet({
           <button
             type="button"
             onClick={handleReset}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-line-strong bg-surface-2 hover:bg-surface-1 text-xs font-semibold text-ink-2 hover:text-ink-1 transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-line-strong bg-surface-2 hover:bg-surface-1 text-xs font-semibold text-ink-2 hover:text-ink-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
+            <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{t('sheet.reset')}</span>
           </button>
           <button
             type="button"
             onClick={handleDownloadCsv}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-line-strong bg-surface-2 hover:bg-surface-1 text-xs font-semibold text-ink-1 transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-line-strong bg-surface-2 hover:bg-surface-1 text-xs font-semibold text-ink-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
           >
-            <Download className="w-3.5 h-3.5 text-brand" />
+            <Download className="w-3.5 h-3.5 text-brand" aria-hidden="true" />
             <span>CSV</span>
           </button>
           <button
             type="button"
             onClick={handleDownloadExcel}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand hover:bg-brand-hover text-brand-fg text-xs font-semibold transition-colors shadow-sm"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand hover:bg-brand-hover text-brand-fg text-xs font-semibold transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
           >
-            <FileSpreadsheet className="w-3.5 h-3.5" />
+            <FileSpreadsheet className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{t('sheet.download_xls')}</span>
           </button>
           <button
             type="button"
             onClick={handlePrint}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-brand/30 bg-[#D2E3AA]/40 dark:bg-[#41B784]/12 hover:bg-[#D2E3AA]/65 dark:hover:bg-[#41B784]/20 text-brand text-xs font-semibold transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-brand/30 bg-brand-soft/40 dark:bg-brand/12 hover:bg-brand-soft/65 dark:hover:bg-brand/20 text-brand text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
           >
-            <Printer className="w-3.5 h-3.5" />
+            <Printer className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{t('sheet.print')}</span>
           </button>
         </div>
@@ -203,48 +204,50 @@ export default function ShipmentExcelSheet({
         <div className="text-lg font-bold text-[#165144]">
           ExportOps — Pre-Shipment OCR Compliance Sheet
         </div>
-        <div className="text-xs text-ink-2 mt-1">
+        <div className="text-xs text-ink-2 mt-1 tabular-nums">
           Shipment: {shipmentRef} · Buyer: {buyerName || 'Not set'} · Planned Ship Date:{' '}
           {plannedShipDate || 'TBD'}
         </div>
       </div>
 
-      {/* Excel-Style Spreadsheet Grid */}
+      {/* Excel-Style Spreadsheet Grid (sticky field column on 390px horizontal scroll) */}
       <div className="rounded-2xl bg-surface-1 border border-line-strong overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-xs min-w-[880px]">
+          <table className="w-full border-collapse text-xs tabular-nums min-w-[880px]">
             <thead>
               {/* Excel Column Letters Row */}
               <tr className="bg-surface-2/90 border-b border-line text-[10px] font-mono text-ink-3 text-center">
-                <th className="w-9 py-1 border-r border-line">#</th>
-                <th className="py-1 border-r border-line">A</th>
-                <th className="py-1 border-r border-line">B</th>
-                <th className="py-1 border-r border-line">C</th>
-                <th className="py-1 border-r border-line">D</th>
-                <th className="py-1 border-r border-line">E</th>
-                <th className="py-1">F</th>
+                <th scope="col" className="w-9 py-1 border-r border-line">#</th>
+                <th scope="col" className="sticky left-0 z-10 bg-surface-2 py-1 border-r border-line">A</th>
+                <th scope="col" className="py-1 border-r border-line">B</th>
+                <th scope="col" className="py-1 border-r border-line">C</th>
+                <th scope="col" className="py-1 border-r border-line">D</th>
+                <th scope="col" className="py-1 border-r border-line">E</th>
+                <th scope="col" className="py-1">F</th>
               </tr>
               {/* Column Titles */}
-              <tr className="bg-[#165144] text-white text-left">
-                <th className="w-9 py-2.5 px-2 text-center font-mono text-[11px] border-r border-white/15">
-                  Row
+              <tr className="bg-brand text-brand-fg text-left">
+                <th scope="col" className="w-9 py-2.5 px-2 text-center font-mono text-[11px] border-r border-brand-fg/20">
+                  {t('sheet.col_row')}
                 </th>
-                <th className="py-2.5 px-3 font-semibold border-r border-white/15 w-[190px]">
-                  Field / Metric
+                <th scope="col" className="sticky left-0 z-10 bg-brand py-2.5 px-3 font-semibold border-r border-brand-fg/20 w-[190px]">
+                  {t('sheet.col_field')}
                 </th>
-                <th className="py-2.5 px-3 font-semibold border-r border-white/15">
-                  Commercial Invoice
+                <th scope="col" className="py-2.5 px-3 font-semibold border-r border-brand-fg/20">
+                  {t('sheet.col_invoice')}
                 </th>
-                <th className="py-2.5 px-3 font-semibold border-r border-white/15">
-                  Packing List
+                <th scope="col" className="py-2.5 px-3 font-semibold border-r border-brand-fg/20">
+                  {t('sheet.col_packing')}
                 </th>
-                <th className="py-2.5 px-3 font-semibold border-r border-white/15">
-                  Letter of Credit (L/C)
+                <th scope="col" className="py-2.5 px-3 font-semibold border-r border-brand-fg/20">
+                  {t('sheet.col_lc')}
                 </th>
-                <th className="py-2.5 px-3 font-semibold border-r border-white/15">
-                  Bill of Lading / UD
+                <th scope="col" className="py-2.5 px-3 font-semibold border-r border-brand-fg/20">
+                  {t('sheet.col_bl_ud')}
                 </th>
-                <th className="py-2.5 px-3 font-semibold w-[165px]">OCR Check</th>
+                <th scope="col" className="py-2.5 px-3 font-semibold w-[165px]">
+                  {t('sheet.col_check')}
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -262,9 +265,9 @@ export default function ShipmentExcelSheet({
                   <td className="py-2 px-2 text-center font-mono text-[11px] text-ink-3 bg-surface-2/60 border-r border-line select-none">
                     {idx + 1}
                   </td>
-                  <td className="py-2 px-3 border-r border-line">
+                  <td className="sticky left-0 z-10 bg-surface-1 py-2 px-3 border-r border-line">
                     <div className="font-semibold text-ink-1 leading-tight">{row.label}</div>
-                    <div className="text-[11px] text-ink-3 font-bengali mt-0.5">{row.labelBn}</div>
+                    <div className="text-[11px] text-ink-3 font-bengali leading-relaxed mt-0.5">{row.labelBn}</div>
                   </td>
 
                   {(['invoice', 'packingList', 'lc', 'blOrUd'] as EditableCol[]).map((col) => (
@@ -275,7 +278,7 @@ export default function ShipmentExcelSheet({
                         onChange={(e) => handleCellChange(idx, col, e.target.value)}
                         placeholder="—"
                         aria-label={`${row.label} ${col}`}
-                        className="w-full h-full px-3 py-2.5 bg-transparent text-xs text-ink-1 font-bengali placeholder:text-ink-3/40 focus:outline-none focus:bg-[#D2E3AA]/25 dark:focus:bg-[#41B784]/15 focus:ring-1 focus:ring-inset focus:ring-[#165144] dark:focus:ring-[#41B784]"
+                        className="w-full h-full px-3 py-2.5 bg-transparent text-xs text-ink-1 font-bengali leading-relaxed tabular-nums placeholder:text-ink-3/40 focus-visible:outline-none focus-visible:bg-brand-soft/25 dark:focus-visible:bg-brand/15 focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-brand"
                       />
                     </td>
                   ))}
@@ -283,27 +286,27 @@ export default function ShipmentExcelSheet({
                   <td className="py-2 px-3 align-middle">
                     <div className="flex items-center gap-1.5">
                       {row.status === 'match' && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#41B784]/15 text-brand font-bold text-[10px] uppercase tracking-wider">
-                          <CheckCircle2 className="w-3 h-3" />
-                          Pass
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-ok-solid/15 text-ok font-bold text-[10px] uppercase tracking-wider">
+                          <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
+                          {t('sheet.status_pass')}
                         </span>
                       )}
                       {row.status === 'mismatch' && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-err-solid/15 text-err font-bold text-[10px] uppercase tracking-wider">
-                          <AlertOctagon className="w-3 h-3" />
-                          Mismatch
+                          <AlertOctagon className="w-3 h-3" aria-hidden="true" />
+                          {t('sheet.status_mismatch')}
                         </span>
                       )}
                       {row.status === 'missing' && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#EFC352]/20 text-warn font-bold text-[10px] uppercase tracking-wider">
-                          <Clock className="w-3 h-3" />
-                          Pending
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-warn-solid/20 text-warn font-bold text-[10px] uppercase tracking-wider">
+                          <Clock className="w-3 h-3" aria-hidden="true" />
+                          {t('sheet.status_pending')}
                         </span>
                       )}
                       {row.status === 'info' && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-surface-2 text-ink-3 font-semibold text-[10px] uppercase tracking-wider">
-                          <Info className="w-3 h-3" />
-                          Info
+                          <Info className="w-3 h-3" aria-hidden="true" />
+                          {t('sheet.status_info')}
                         </span>
                       )}
                     </div>
@@ -322,25 +325,25 @@ export default function ShipmentExcelSheet({
           <div className="rounded-2xl bg-surface-1 border border-line p-4 space-y-2.5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-brand flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4" />
+                <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
                 {t('sheet.completed')}
               </span>
-              <span className="text-xs font-mono text-ink-3">{completedTasks.length}</span>
+              <span className="text-xs font-mono tabular-nums text-ink-3">{completedTasks.length}</span>
             </div>
             {completedTasks.length === 0 ? (
               <p className="text-xs text-ink-3">{t('sheet.none_completed')}</p>
             ) : (
               <ul className="space-y-1.5">
-                {completedTasks.map((t) => (
+                {completedTasks.map((task) => (
                   <li
-                    key={t.title}
-                    className="flex items-center justify-between gap-2 text-xs px-2.5 py-1.5 rounded-lg bg-[#41B784]/10 text-ink-1"
+                    key={task.title}
+                    className="flex items-center justify-between gap-2 text-xs px-2.5 py-1.5 rounded-lg bg-ok-solid/10 text-ink-1"
                   >
                     <span className="inline-flex items-center gap-1.5 font-medium">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-[#41B784] shrink-0" />
-                      {t.title}
+                      <CheckCircle2 className="w-3.5 h-3.5 text-ok shrink-0" aria-hidden="true" />
+                      {task.title}
                     </span>
-                    <span className="text-[11px] text-ink-3 font-mono shrink-0">{t.dueLabel}</span>
+                    <span className="text-[11px] text-ink-3 font-mono tabular-nums shrink-0">{task.dueLabel}</span>
                   </li>
                 ))}
               </ul>
@@ -350,10 +353,10 @@ export default function ShipmentExcelSheet({
           <div className="rounded-2xl bg-surface-1 border border-line p-4 space-y-2.5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-warn flex items-center gap-1.5">
-                <Clock className="w-4 h-4" />
+                <Clock className="w-4 h-4" aria-hidden="true" />
                 {t('sheet.remaining')}
               </span>
-              <span className="text-xs font-mono text-ink-3">{remainingTasks.length}</span>
+              <span className="text-xs font-mono tabular-nums text-ink-3">{remainingTasks.length}</span>
             </div>
             {remainingTasks.length === 0 ? (
               <p className="text-xs text-brand font-medium">
@@ -361,16 +364,16 @@ export default function ShipmentExcelSheet({
               </p>
             ) : (
               <ul className="space-y-1.5">
-                {remainingTasks.map((t) => (
+                {remainingTasks.map((task) => (
                   <li
-                    key={t.title}
-                    className="flex items-center justify-between gap-2 text-xs px-2.5 py-1.5 rounded-lg bg-[#EFC352]/12 text-ink-1"
+                    key={task.title}
+                    className="flex items-center justify-between gap-2 text-xs px-2.5 py-1.5 rounded-lg bg-warn-solid/12 text-ink-1"
                   >
                     <span className="inline-flex items-center gap-1.5 font-medium">
-                      <Clock className="w-3.5 h-3.5 text-warn dark:text-[#EFC352] shrink-0" />
-                      {t.title}
+                      <Clock className="w-3.5 h-3.5 text-warn shrink-0" aria-hidden="true" />
+                      {task.title}
                     </span>
-                    <span className="text-[11px] text-ink-3 font-mono shrink-0">{t.dueLabel}</span>
+                    <span className="text-[11px] text-ink-3 font-mono tabular-nums shrink-0">{task.dueLabel}</span>
                   </li>
                 ))}
               </ul>

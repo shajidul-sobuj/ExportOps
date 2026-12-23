@@ -159,6 +159,17 @@ const en = {
   'sheet.remaining': 'Remaining',
   'sheet.none_completed': 'No milestones completed yet.',
   'sheet.all_complete': 'All export compliance milestones are complete! Ready to ship.',
+  'sheet.col_row': 'Row',
+  'sheet.col_field': 'Field / Metric',
+  'sheet.col_invoice': 'Commercial Invoice',
+  'sheet.col_packing': 'Packing List',
+  'sheet.col_lc': 'Letter of Credit (L/C)',
+  'sheet.col_bl_ud': 'Bill of Lading / UD',
+  'sheet.col_check': 'OCR Check',
+  'sheet.status_pass': 'Pass',
+  'sheet.status_mismatch': 'Mismatch',
+  'sheet.status_pending': 'Pending',
+  'sheet.status_info': 'Info',
 } as const;
 
 const bn = {
@@ -321,6 +332,17 @@ const bn = {
   'sheet.remaining': 'বাকি',
   'sheet.none_completed': 'এখনও কোনো ধাপ সম্পন্ন হয়নি।',
   'sheet.all_complete': 'সব এক্সপোর্ট কমপ্লায়েন্স ধাপ সম্পন্ন। শিপমেন্টের জন্য প্রস্তুত।',
+  'sheet.col_row': 'সারি',
+  'sheet.col_field': 'ফিল্ড / তথ্য',
+  'sheet.col_invoice': 'কমার্শিয়াল ইনভয়েস',
+  'sheet.col_packing': 'প্যাকিং লিস্ট',
+  'sheet.col_lc': 'লেটার অব ক্রেডিট (L/C)',
+  'sheet.col_bl_ud': 'বিল অব লেডিং / UD',
+  'sheet.col_check': 'OCR চেক',
+  'sheet.status_pass': 'পাস',
+  'sheet.status_mismatch': 'অমিল',
+  'sheet.status_pending': 'বাকি',
+  'sheet.status_info': 'তথ্য',
 } satisfies Record<keyof typeof en, string>;
 
 export const shipmentDetailMessages = { en, bn };

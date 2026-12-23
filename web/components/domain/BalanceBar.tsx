@@ -56,7 +56,7 @@ export default function BalanceBar({
         tone={tone}
         marker={hasTolerance ? limit : undefined}
         size={size}
-        label={typeof label === 'string' ? label : 'Balance used'}
+        label={typeof label === 'string' ? label : t('bonds.col_balance')}
       />
       {detail && <div className="text-xs tabular-nums text-ink-3">{detail}</div>}
     </div>

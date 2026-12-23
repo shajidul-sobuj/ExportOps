@@ -2,6 +2,7 @@ import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { getAuthContext } from '@/lib/auth/tenancy';
 import BillingInvoiceView, { INVOICE_COLUMNS } from '@/components/workspace/BillingInvoiceView';
+import { getTranslator } from '@/lib/i18n/server';
 
 export const dynamic = 'force-dynamic';
 
@@ -40,6 +41,8 @@ export default async function BillingInvoicePage({
     notFound();
   }
 
+  const { t } = await getTranslator();
+
   return (
     <BillingInvoiceView
       invoice={invoice as Record<string, unknown>}
@@ -52,7 +55,7 @@ export default async function BillingInvoicePage({
       }}
       fallbackEmail={ctx.user.email}
       backHref="/settings"
-      backLabel="Back to Settings"
+      backLabel={t('print.back_to_settings')}
       showPaidBanner={sp.paid === '1'}
     />
   );

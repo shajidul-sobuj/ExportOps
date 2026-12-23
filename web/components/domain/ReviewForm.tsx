@@ -23,6 +23,7 @@ import {
   RotateCcw,
   Save,
   ScanSearch,
+  ShieldCheck,
   Trash2,
   Unlock,
 } from 'lucide-react';
@@ -201,7 +202,7 @@ export default function ReviewForm({
     } finally {
       setSaving(false);
     }
-  }, [documentId, formData]);
+  }, [documentId, formData, t]);
 
   const handleConfirm = useCallback(async () => {
     setError(null);
@@ -241,7 +242,7 @@ export default function ReviewForm({
     } finally {
       setConfirming(false);
     }
-  }, [docType, documentId, formData, router]);
+  }, [docType, documentId, formData, locale, router, specs, t]);
 
   // Keyboard shortcuts: Ctrl+Enter confirm, Ctrl+S save draft (Section 12.8)
   useEffect(() => {
@@ -351,7 +352,7 @@ export default function ReviewForm({
         <Textarea
           {...common}
           rows={2}
-          className={cn('min-h-[64px]', containsBengali(rawVal) && 'font-bengali')}
+          className={cn('min-h-[64px]', containsBengali(rawVal) && 'font-bengali leading-relaxed')}
           value={typeof rawVal === 'string' ? rawVal : ''}
           onChange={(e) => updateField(spec.key, e.target.value || null)}
         />
@@ -381,9 +382,9 @@ export default function ReviewForm({
         <Input
           {...common}
           type="number"
-          inputMode="decimal"
+          inputMode={spec.kind === 'integer' ? 'numeric' : 'decimal'}
           step={spec.kind === 'integer' ? '1' : 'any'}
-          className="tabular-nums"
+          className="text-right tabular-nums"
           value={typeof rawVal === 'number' ? String(rawVal) : ''}
           onChange={(e) => {
             const raw = e.target.value;
@@ -401,7 +402,7 @@ export default function ReviewForm({
       <Input
         {...common}
         type={spec.kind === 'date' ? 'date' : 'text'}
-        className={cn(spec.kind === 'date' && 'tabular-nums', containsBengali(rawVal) && 'font-bengali')}
+        className={cn(spec.kind === 'date' && 'tabular-nums', containsBengali(rawVal) && 'font-bengali leading-relaxed')}
         value={typeof rawVal === 'string' ? rawVal : ''}
         onChange={(e) => updateField(spec.key, e.target.value || null)}
       />
@@ -412,9 +413,15 @@ export default function ReviewForm({
     const rawVal = formData[spec.key];
     const hasWarn = warnings.some((w) => w.includes(spec.key));
     const isBangla = containsBengali(rawVal);
-    const hasBox = Boolean(fieldBoxes[spec.key]);
+    const box = fieldBoxes[spec.key] ?? null;
     const isActive = activeField === spec.key;
+    const labelText = fieldLabel(locale, spec.label);
     const dateHint = spec.kind === 'date' && typeof rawVal === 'string' && rawVal ? formatDhakaDate(rawVal) : null;
+    const hasValue =
+      Array.isArray(rawVal)
+        ? rawVal.length > 0
+        : rawVal !== null && rawVal !== undefined && String(rawVal).trim() !== '';
+    const roundedScore = box && Number.isFinite(box.score) && box.score > 0 ? Math.round(box.score) : null;
 
     return (
       <div
@@ -426,26 +433,53 @@ export default function ReviewForm({
         )}
         onMouseEnter={() => setActiveField(spec.key)}
       >
-        <div className="mb-1.5 flex min-h-[20px] items-center justify-between gap-2">
-          <label htmlFor={`field-${spec.key}`} className="flex items-center gap-1.5 text-sm font-medium text-ink-1">
-            {fieldLabel(locale, spec.label)}
+        <div className="mb-1.5 flex min-h-[20px] flex-wrap items-center justify-between gap-1.5">
+          <label htmlFor={`field-${spec.key}`} className="flex items-center gap-1 text-sm font-medium text-ink-1">
+            {labelText}
             {spec.requiredForConfirm && (
               <span className="text-err" aria-label={t('review.required')}>
                 *
               </span>
             )}
-            {hasBox && (
-              <Crosshair
-                aria-label={t('review.locatable')}
-                className={cn('h-3 w-3', isActive ? 'text-warn' : 'text-ink-3')}
-              />
-            )}
           </label>
-          <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-center gap-1">
+            {box ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveField(spec.key);
+                  document.getElementById(`field-${spec.key}`)?.focus({ preventScroll: true });
+                }}
+                title={t('review.locate_field', {
+                  field: labelText,
+                  page: box.page,
+                  score: roundedScore ?? 100,
+                })}
+                className={cn(
+                  'inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 font-mono text-[11px] font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40',
+                  isActive
+                    ? 'border-warn-solid/50 bg-warn-solid/15 text-warn'
+                    : roundedScore !== null && roundedScore < 90
+                      ? 'border-warn-solid/35 bg-warn-solid/10 text-warn'
+                      : 'border-line bg-surface-2/80 text-ink-2 hover:border-line-strong hover:text-ink-1'
+                )}
+              >
+                <Crosshair className="h-3 w-3 shrink-0" aria-hidden="true" />
+                <span>
+                  {roundedScore !== null
+                    ? t('review.page_match', { page: box.page, score: roundedScore })
+                    : t('review.page_short', { page: box.page })}
+                </span>
+                {/* Accessible name keeps the visible text first (WCAG 2.5.3). */}
+                <span className="sr-only">, {labelText}</span>
+              </button>
+            ) : isActive && hasValue ? (
+              <span className="text-[11px] text-ink-3">{t('review.not_located')}</span>
+            ) : null}
             {isBangla && (
               <Tooltip content={t('review.bengali_tip')}>
                 <span>
-                  <Badge tone="info" size="sm" icon={Languages} className="font-bengali">
+                  <Badge tone="info" size="sm" icon={Languages} className="font-bengali leading-relaxed">
                     বাংলা
                   </Badge>
                 </span>
@@ -507,6 +541,51 @@ export default function ReviewForm({
           </>
         }
       />
+
+      {/* 'AI reads, rules judge' 3-step verification flow */}
+      <ol
+        aria-label={t('review.flow_label')}
+        className="flex flex-wrap items-center gap-x-2 gap-y-2 rounded-xl border border-line bg-surface-1 px-4 py-2.5 text-xs"
+      >
+        <li className="inline-flex items-center gap-1.5 font-medium" aria-current={isInFlight ? 'step' : undefined}>
+          {isInFlight ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-info motion-reduce:animate-none" aria-hidden="true" />
+          ) : status === 'failed' ? (
+            <AlertTriangle className="h-3.5 w-3.5 text-err" aria-hidden="true" />
+          ) : (
+            <CheckCircle2 className="h-3.5 w-3.5 text-ok" aria-hidden="true" />
+          )}
+          <span className={cn(isInFlight ? 'text-ink-1 font-semibold' : status === 'failed' ? 'text-err' : 'text-ink-2')}>
+            {t('review.flow_step_ai')}
+          </span>
+        </li>
+        <ChevronRight className="h-3.5 w-3.5 text-ink-3" aria-hidden="true" />
+        <li className="inline-flex items-center gap-1.5 font-medium" aria-current={status === 'needs_review' ? 'step' : undefined}>
+          {isConfirmed ? (
+            <CheckCircle2 className="h-3.5 w-3.5 text-ok" aria-hidden="true" />
+          ) : (
+            <ScanSearch className={cn('h-3.5 w-3.5', status === 'needs_review' ? 'text-warn' : 'text-ink-3')} aria-hidden="true" />
+          )}
+          <span className={cn(status === 'needs_review' ? 'font-semibold text-ink-1' : isConfirmed ? 'text-ink-2' : 'text-ink-3')}>
+            {t('review.flow_step_human')}
+          </span>
+        </li>
+        <ChevronRight className="h-3.5 w-3.5 text-ink-3" aria-hidden="true" />
+        <li className="inline-flex items-center gap-1.5 font-medium" aria-current={isConfirmed ? 'step' : undefined}>
+          <ShieldCheck className={cn('h-3.5 w-3.5', isConfirmed ? 'text-brand' : 'text-ink-3')} aria-hidden="true" />
+          <span className={cn(isConfirmed ? 'font-semibold text-ink-1' : 'text-ink-3')}>
+            {t('review.flow_step_rules')}
+          </span>
+          {isConfirmed && shipmentId && (
+            <Link
+              href={`/shipments/${shipmentId}?tab=discrepancies`}
+              className="ml-1 font-semibold text-brand hover:underline"
+            >
+              {t('review.view_findings')} →
+            </Link>
+          )}
+        </li>
+      </ol>
 
       {isInFlight && (
         <Banner
@@ -662,11 +741,49 @@ export default function ReviewForm({
                         updateField('line_items', next);
                       };
                       return (
-                        <RowShell key={idx} gridClass="sm:grid-cols-[2fr_1fr_1fr_1fr_auto]" onDelete={() => updateField('line_items', lineItems.filter((_, i) => i !== idx))} deleteLabel={`Delete line ${idx + 1}`}>
-                          <Input inputSize="sm" aria-label={`Line ${idx + 1} description`} placeholder="Description" className="col-span-2 sm:col-span-1" value={String(row.description ?? '')} onChange={(e) => set({ description: e.target.value || null })} />
-                          <Input inputSize="sm" aria-label={`Line ${idx + 1} style`} placeholder="Style" value={String(row.style_number ?? '')} onChange={(e) => set({ style_number: e.target.value || null })} />
-                          <Input inputSize="sm" type="number" aria-label={`Line ${idx + 1} quantity`} placeholder="Qty" className="tabular-nums" value={numberCell(row.quantity)} onChange={(e) => set({ quantity: parseNum(e.target.value) })} />
-                          <Input inputSize="sm" type="number" step="any" aria-label={`Line ${idx + 1} amount`} placeholder="Amount" className="tabular-nums" value={numberCell(row.amount)} onChange={(e) => set({ amount: parseNum(e.target.value) })} />
+                        <RowShell
+                          key={idx}
+                          gridClass="sm:grid-cols-[2fr_1fr_1fr_1fr_auto]"
+                          onDelete={() => updateField('line_items', lineItems.filter((_, i) => i !== idx))}
+                          deleteLabel={t('review.delete_line', { index: idx + 1 })}
+                        >
+                          <Input
+                            inputSize="sm"
+                            aria-label={t('review.line_desc_label', { index: idx + 1 })}
+                            placeholder={t('review.ph_description')}
+                            className={cn('col-span-2 sm:col-span-1', containsBengali(row.description) && 'font-bengali leading-relaxed')}
+                            value={String(row.description ?? '')}
+                            onChange={(e) => set({ description: e.target.value || null })}
+                          />
+                          <Input
+                            inputSize="sm"
+                            aria-label={t('review.line_style_label', { index: idx + 1 })}
+                            placeholder={t('review.ph_style')}
+                            className="font-mono"
+                            value={String(row.style_number ?? '')}
+                            onChange={(e) => set({ style_number: e.target.value || null })}
+                          />
+                          <Input
+                            inputSize="sm"
+                            type="number"
+                            inputMode="decimal"
+                            aria-label={t('review.line_qty_label', { index: idx + 1 })}
+                            placeholder={t('review.ph_qty')}
+                            className="text-right tabular-nums"
+                            value={numberCell(row.quantity)}
+                            onChange={(e) => set({ quantity: parseNum(e.target.value) })}
+                          />
+                          <Input
+                            inputSize="sm"
+                            type="number"
+                            inputMode="decimal"
+                            step="any"
+                            aria-label={t('review.line_amount_label', { index: idx + 1 })}
+                            placeholder={t('review.ph_amount')}
+                            className="text-right tabular-nums"
+                            value={numberCell(row.amount)}
+                            onChange={(e) => set({ amount: parseNum(e.target.value) })}
+                          />
                         </RowShell>
                       );
                     })}
@@ -694,11 +811,52 @@ export default function ReviewForm({
                         updateField('carton_lines', next);
                       };
                       return (
-                        <RowShell key={idx} gridClass="sm:grid-cols-[1.5fr_1fr_1fr_1fr_auto]" onDelete={() => updateField('carton_lines', cartonLines.filter((_, i) => i !== idx))} deleteLabel={`Delete carton row ${idx + 1}`}>
-                          <Input inputSize="sm" aria-label={`Row ${idx + 1} style`} placeholder="Style" value={String(row.style_number ?? '')} onChange={(e) => set({ style_number: e.target.value || null })} />
-                          <Input inputSize="sm" type="number" aria-label={`Row ${idx + 1} quantity`} placeholder="Qty pcs" className="tabular-nums" value={numberCell(row.quantity_pcs)} onChange={(e) => set({ quantity_pcs: parseNum(e.target.value) })} />
-                          <Input inputSize="sm" type="number" step="any" aria-label={`Row ${idx + 1} gross weight`} placeholder="Gross kg" className="tabular-nums" value={numberCell(row.gross_weight_kg)} onChange={(e) => set({ gross_weight_kg: parseNum(e.target.value) })} />
-                          <Input inputSize="sm" type="number" step="any" aria-label={`Row ${idx + 1} net weight`} placeholder="Net kg" className="tabular-nums" value={numberCell(row.net_weight_kg)} onChange={(e) => set({ net_weight_kg: parseNum(e.target.value) })} />
+                        <RowShell
+                          key={idx}
+                          gridClass="sm:grid-cols-[1.5fr_1fr_1fr_1fr_auto]"
+                          onDelete={() => updateField('carton_lines', cartonLines.filter((_, i) => i !== idx))}
+                          deleteLabel={t('review.delete_carton', { index: idx + 1 })}
+                        >
+                          <Input
+                            inputSize="sm"
+                            aria-label={t('review.carton_style_label', { index: idx + 1 })}
+                            placeholder={t('review.ph_style')}
+                            className="font-mono"
+                            value={String(row.style_number ?? '')}
+                            onChange={(e) => set({ style_number: e.target.value || null })}
+                          />
+                          <Input
+                            inputSize="sm"
+                            type="number"
+                            inputMode="numeric"
+                            aria-label={t('review.carton_qty_label', { index: idx + 1 })}
+                            placeholder={t('review.ph_qty_pcs')}
+                            className="text-right tabular-nums"
+                            value={numberCell(row.quantity_pcs)}
+                            onChange={(e) => set({ quantity_pcs: parseNum(e.target.value) })}
+                          />
+                          <Input
+                            inputSize="sm"
+                            type="number"
+                            inputMode="decimal"
+                            step="any"
+                            aria-label={t('review.carton_gross_label', { index: idx + 1 })}
+                            placeholder={t('review.ph_gross_kg')}
+                            className="text-right tabular-nums"
+                            value={numberCell(row.gross_weight_kg)}
+                            onChange={(e) => set({ gross_weight_kg: parseNum(e.target.value) })}
+                          />
+                          <Input
+                            inputSize="sm"
+                            type="number"
+                            inputMode="decimal"
+                            step="any"
+                            aria-label={t('review.carton_net_label', { index: idx + 1 })}
+                            placeholder={t('review.ph_net_kg')}
+                            className="text-right tabular-nums"
+                            value={numberCell(row.net_weight_kg)}
+                            onChange={(e) => set({ net_weight_kg: parseNum(e.target.value) })}
+                          />
                         </RowShell>
                       );
                     })}
@@ -721,10 +879,40 @@ export default function ReviewForm({
                         updateField('required_documents', next);
                       };
                       return (
-                        <RowShell key={idx} gridClass="sm:grid-cols-[2fr_1fr_1fr_auto]" onDelete={() => updateField('required_documents', requiredDocs.filter((_, i) => i !== idx))} deleteLabel={`Remove required document ${idx + 1}`}>
-                          <Input inputSize="sm" aria-label={`Required document ${idx + 1} name`} placeholder="Document name" className="col-span-2 sm:col-span-1" value={String(row.document ?? '')} onChange={(e) => set({ document: e.target.value || null })} />
-                          <Input inputSize="sm" type="number" aria-label={`Required document ${idx + 1} originals`} placeholder="Originals" className="tabular-nums" value={numberCell(row.originals)} onChange={(e) => set({ originals: parseNum(e.target.value, true) })} />
-                          <Input inputSize="sm" type="number" aria-label={`Required document ${idx + 1} copies`} placeholder="Copies" className="tabular-nums" value={numberCell(row.copies)} onChange={(e) => set({ copies: parseNum(e.target.value, true) })} />
+                        <RowShell
+                          key={idx}
+                          gridClass="sm:grid-cols-[2fr_1fr_1fr_auto]"
+                          onDelete={() => updateField('required_documents', requiredDocs.filter((_, i) => i !== idx))}
+                          deleteLabel={t('review.remove_req_doc', { index: idx + 1 })}
+                        >
+                          <Input
+                            inputSize="sm"
+                            aria-label={t('review.req_doc_name_label', { index: idx + 1 })}
+                            placeholder={t('review.ph_doc_name')}
+                            className={cn('col-span-2 sm:col-span-1', containsBengali(row.document) && 'font-bengali leading-relaxed')}
+                            value={String(row.document ?? '')}
+                            onChange={(e) => set({ document: e.target.value || null })}
+                          />
+                          <Input
+                            inputSize="sm"
+                            type="number"
+                            inputMode="numeric"
+                            aria-label={t('review.req_doc_orig_label', { index: idx + 1 })}
+                            placeholder={t('review.ph_originals')}
+                            className="text-right tabular-nums"
+                            value={numberCell(row.originals)}
+                            onChange={(e) => set({ originals: parseNum(e.target.value, true) })}
+                          />
+                          <Input
+                            inputSize="sm"
+                            type="number"
+                            inputMode="numeric"
+                            aria-label={t('review.req_doc_copy_label', { index: idx + 1 })}
+                            placeholder={t('review.ph_copies')}
+                            className="text-right tabular-nums"
+                            value={numberCell(row.copies)}
+                            onChange={(e) => set({ copies: parseNum(e.target.value, true) })}
+                          />
                         </RowShell>
                       );
                     })}
@@ -764,7 +952,7 @@ export default function ReviewForm({
                         {t('review.discard')}
                       </Button>
                       <Button size="sm" variant="ghost" onClick={() => void handleRetry()} disabled={retrying}>
-                        <RefreshCw className={cn('h-4 w-4', retrying && 'animate-spin')} aria-hidden="true" />
+                        <RefreshCw className={cn('h-4 w-4', retrying && 'animate-spin motion-reduce:animate-none')} aria-hidden="true" />
                         <span className="hidden sm:inline">{t('review.retry_extraction')}</span>
                         <span className="sm:hidden">{t('action.retry')}</span>
                       </Button>
@@ -772,7 +960,7 @@ export default function ReviewForm({
                     <Button variant="primary" onClick={() => void handleConfirm()} loading={confirming}>
                       {!confirming && <CheckCircle2 className="h-4 w-4" aria-hidden="true" />}
                       {t('review.confirm')}
-                      <Kbd className="ml-1 hidden border-white/30 bg-white/10 text-current sm:inline-flex">Ctrl ↵</Kbd>
+                      <Kbd className="ml-1 hidden border-brand-fg/30 bg-brand-fg/10 text-current sm:inline-flex">Ctrl ↵</Kbd>
                     </Button>
                   </>
                 )}

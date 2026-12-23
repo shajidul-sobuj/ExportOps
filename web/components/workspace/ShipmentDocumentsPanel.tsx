@@ -305,7 +305,7 @@ export default function ShipmentDocumentsPanel({
         }}
         onDragLeave={() => setDragging(false)}
         onDrop={handleDrop}
-        className={`rounded-2xl border-2 border-dashed p-6 space-y-4 transition-all focus:outline-none focus:ring-2 focus:ring-focus/40 ${
+        className={`rounded-2xl border-2 border-dashed p-6 space-y-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40 ${
           dragging
             ? 'border-brand bg-brand/5'
             : 'border-line-strong bg-surface-1 hover:border-brand/30'
@@ -314,7 +314,7 @@ export default function ShipmentDocumentsPanel({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
             <div className="w-11 h-11 rounded-2xl bg-surface-2 flex items-center justify-center text-ink-2 shrink-0">
-              <UploadCloud className="w-5 h-5" />
+              <UploadCloud className="w-5 h-5" aria-hidden="true" />
             </div>
             <div>
               <h2 className="text-sm font-semibold text-ink-1">
@@ -334,7 +334,7 @@ export default function ShipmentDocumentsPanel({
               id="docType"
               value={docType}
               onChange={(e) => setDocType(e.target.value as DocType)}
-              className="rounded-xl bg-surface-2 border border-line-strong px-3 py-2 text-xs text-ink-1 focus:outline-none focus:ring-2 focus:ring-focus/40/40"
+              className="rounded-xl bg-surface-2 border border-line-strong px-3 py-2 text-xs text-ink-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
             >
               {DOC_TYPES.map((t) => (
                 <option key={t} value={t}>
@@ -346,8 +346,8 @@ export default function ShipmentDocumentsPanel({
         </div>
 
         <div className="flex flex-wrap items-center gap-3 pt-1">
-          <label className="cursor-pointer inline-flex items-center gap-2 rounded-xl bg-brand hover:bg-brand-hover text-brand-fg font-semibold text-xs px-4 py-2.5 transition-colors">
-            <UploadCloud className="w-4 h-4" />
+          <label className="cursor-pointer inline-flex items-center gap-2 rounded-xl bg-brand hover:bg-brand-hover text-brand-fg font-semibold text-xs px-4 py-2.5 transition-colors focus-within:ring-2 focus-within:ring-focus/40">
+            <UploadCloud className="w-4 h-4" aria-hidden="true" />
             <span>{uploading ? t('upload.uploading') : t('upload.choose_file')}</span>
             <input
               type="file"
@@ -358,12 +358,12 @@ export default function ShipmentDocumentsPanel({
                 if (file) void uploadSingleFile(file);
                 e.currentTarget.value = '';
               }}
-              className="hidden"
+              className="sr-only"
             />
           </label>
 
-          <label className="cursor-pointer inline-flex items-center gap-2 rounded-xl border border-line-strong bg-surface-2 hover:bg-surface-2 text-ink-1 font-medium text-xs px-4 py-2.5 transition-colors">
-            <Camera className="w-4 h-4 text-brand" />
+          <label className="cursor-pointer inline-flex items-center gap-2 rounded-xl border border-line-strong bg-surface-2 hover:bg-surface-1 text-ink-1 font-medium text-xs px-4 py-2.5 transition-colors focus-within:ring-2 focus-within:ring-focus/40">
+            <Camera className="w-4 h-4 text-brand" aria-hidden="true" />
             <span>{t('upload.take_photo')}</span>
             <input
               type="file"
@@ -375,7 +375,7 @@ export default function ShipmentDocumentsPanel({
                 if (file) void uploadSingleFile(file);
                 e.currentTarget.value = '';
               }}
-              className="hidden"
+              className="sr-only"
             />
           </label>
         </div>
@@ -385,7 +385,7 @@ export default function ShipmentDocumentsPanel({
             role="alert"
             className="rounded-xl border border-err-solid/30 bg-err-solid/10 px-3.5 py-2.5 text-xs text-ink-1 flex items-center gap-2"
           >
-            <AlertOctagon className="w-4 h-4 shrink-0 text-err" />
+            <AlertOctagon className="w-4 h-4 shrink-0 text-err" aria-hidden="true" />
             <span>{error}</span>
           </div>
         )}
@@ -395,7 +395,7 @@ export default function ShipmentDocumentsPanel({
             role="status"
             className="rounded-xl border border-ok-solid/30 bg-ok-solid/10 px-3.5 py-2.5 text-xs text-ink-1 flex items-center gap-2"
           >
-            <CheckCircle2 className="w-4 h-4 shrink-0 text-brand" />
+            <CheckCircle2 className="w-4 h-4 shrink-0 text-brand" aria-hidden="true" />
             <span>{notice}</span>
           </div>
         )}
@@ -404,22 +404,22 @@ export default function ShipmentDocumentsPanel({
       <div className="rounded-2xl bg-surface-1 border border-line overflow-hidden">
         <div className="px-5 py-3.5 border-b border-line bg-surface-2/40 flex items-center justify-between">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-3 flex items-center gap-2">
-            <FileText className="w-3.5 h-3.5 text-brand" />
-            <span>{t('docs.heading_count', { count: documents.length })}</span>
+            <FileText className="w-3.5 h-3.5 text-brand" aria-hidden="true" />
+            <span className="tabular-nums">{t('docs.heading_count', { count: documents.length })}</span>
           </h3>
           <button
             type="button"
             onClick={() => void refreshDocuments()}
-            className="inline-flex items-center gap-1.5 text-xs text-ink-3 hover:text-ink-1 transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-xs text-ink-3 hover:text-ink-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
           >
-            <RefreshCw className="w-3.5 h-3.5" />
+            <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{t('action.refresh')}</span>
           </button>
         </div>
 
         {documents.length === 0 ? (
           <div className="p-10 text-center space-y-2">
-            <FileText className="w-7 h-7 text-ink-3/60 mx-auto" />
+            <FileText className="w-7 h-7 text-ink-3/60 mx-auto" aria-hidden="true" />
             <p className="text-sm text-ink-3">
               {t('docs.none_for_shipment')}
             </p>
@@ -431,26 +431,26 @@ export default function ShipmentDocumentsPanel({
               return (
                 <div
                   key={doc.id}
-                  className="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-surface-2 transition-colors"
+                  className="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-surface-2/50 transition-colors"
                 >
                   <div className="flex items-start gap-3.5 min-w-0">
                     <span className="w-9 h-9 rounded-xl bg-surface-2 border border-line flex items-center justify-center text-brand shrink-0 mt-0.5">
-                      <TypeIcon className="w-4 h-4" />
+                      <TypeIcon className="w-4 h-4" aria-hidden="true" />
                     </span>
                     <div className="min-w-0">
-                      <div className="text-sm font-medium text-ink-1 truncate">
+                      <div className="text-sm font-medium text-ink-1 truncate" title={doc.original_filename}>
                         {doc.original_filename}
                       </div>
                       <div className="mt-0.5 text-xs text-ink-3 flex flex-wrap items-center gap-2">
                         <span className="font-medium text-ink-2">
                           {docTypeLabel(locale, doc.doc_type)}
                         </span>
-                        <span>&middot;</span>
-                        <span className="font-mono">{(doc.size_bytes / 1024).toFixed(0)} KB</span>
+                        <span aria-hidden="true">&middot;</span>
+                        <span className="font-mono tabular-nums">{Math.max(1, Math.round(doc.size_bytes / 1024))} KB</span>
                         {doc.page_count ? (
                           <>
-                            <span>&middot;</span>
-                            <span>{t('docs.pages', { count: doc.page_count })}</span>
+                            <span aria-hidden="true">&middot;</span>
+                            <span className="tabular-nums">{t('docs.pages', { count: doc.page_count })}</span>
                           </>
                         ) : null}
                       </div>
@@ -467,9 +467,9 @@ export default function ShipmentDocumentsPanel({
                       onClick={() => void handleDownloadOriginal(doc.id)}
                       title={t('docs.download_original')}
                       aria-label={t('docs.download_named', { name: doc.original_filename })}
-                      className="p-1.5 rounded-lg border border-line bg-surface-2 hover:bg-surface-2 text-ink-3 hover:text-ink-1 transition-colors"
+                      className="p-1.5 rounded-lg border border-line bg-surface-2 hover:bg-surface-1 text-ink-3 hover:text-ink-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
                     >
-                      <Download className="w-3.5 h-3.5" />
+                      <Download className="w-3.5 h-3.5" aria-hidden="true" />
                     </button>
 
                     {canDelete &&
@@ -478,7 +478,7 @@ export default function ShipmentDocumentsPanel({
                           type="button"
                           disabled={deletingId === doc.id}
                           onClick={() => void handleDeleteDocument(doc.id)}
-                          className="rounded-lg bg-err-solid hover:bg-err-solid/90 text-white px-2.5 py-1.5 text-xs font-semibold transition-colors"
+                          className="rounded-lg bg-err-solid hover:bg-err-solid/90 text-white px-2.5 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
                         >
                           {deletingId === doc.id ? t('docs.deleting') : t('docs.confirm_delete')}
                         </button>
@@ -488,29 +488,29 @@ export default function ShipmentDocumentsPanel({
                           onClick={() => setConfirmDeleteId(doc.id)}
                           title={t('docs.delete_document')}
                           aria-label={t('docs.delete_named', { name: doc.original_filename })}
-                          className="p-1.5 rounded-lg border border-line bg-surface-2 hover:bg-err-solid/10 text-ink-3 hover:text-err transition-colors"
+                          className="p-1.5 rounded-lg border border-line bg-surface-2 hover:bg-err-solid/10 text-ink-3 hover:text-err transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                         </button>
                       ))}
 
                     {(doc.status === 'needs_review' || doc.status === 'confirmed') && (
                       <Link
                         href={`/documents/${doc.id}/review`}
-                        className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                        className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40 ${
                           doc.status === 'needs_review'
                             ? 'bg-brand hover:bg-brand-hover text-brand-fg font-semibold'
-                            : 'border border-line-strong bg-surface-2 hover:bg-surface-2 text-ink-1'
+                            : 'border border-line-strong bg-surface-2 hover:bg-surface-1 text-ink-1'
                         }`}
                       >
                         {doc.status === 'confirmed' ? (
                           <>
-                            <Eye className="w-3.5 h-3.5" />
+                            <Eye className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>{t('action.view')}</span>
                           </>
                         ) : (
                           <>
-                            <ScanSearch className="w-3.5 h-3.5" />
+                            <ScanSearch className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>{t('action.review')}</span>
                           </>
                         )}
@@ -521,22 +521,23 @@ export default function ShipmentDocumentsPanel({
                       <>
                         <Link
                           href={`/documents/${doc.id}/review`}
-                          className="rounded-lg border border-line-strong bg-surface-2 hover:bg-surface-2 px-3 py-1.5 text-xs font-medium text-ink-1"
+                          className="rounded-lg border border-line-strong bg-surface-2 hover:bg-surface-1 px-3 py-1.5 text-xs font-medium text-ink-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
                         >
                           {t('docs.enter_manually')}
                         </Link>
-{failureGuidance(doc.error_message).retryable && (
-                        <button
-                          type="button"
-                          disabled={retryingId === doc.id}
-                          onClick={() => void handleRetry(doc.id)}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-warn-solid/15 hover:bg-warn-solid/25 border border-warn-solid/40 px-3 py-1.5 text-xs font-medium text-ink-1"
-                        >
-                          <RefreshCw
-                            className={`w-3.5 h-3.5 ${retryingId === doc.id ? 'animate-spin' : ''}`}
-                          />
-                          <span>{retryingId === doc.id ? t('docs.retrying') : t('action.retry')}</span>
-                        </button>
+                        {failureGuidance(doc.error_message).retryable && (
+                          <button
+                            type="button"
+                            disabled={retryingId === doc.id}
+                            onClick={() => void handleRetry(doc.id)}
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-warn-solid/15 hover:bg-warn-solid/25 border border-warn-solid/40 px-3 py-1.5 text-xs font-medium text-ink-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
+                          >
+                            <RefreshCw
+                              aria-hidden="true"
+                              className={`w-3.5 h-3.5 ${retryingId === doc.id ? 'animate-spin motion-reduce:animate-none' : ''}`}
+                            />
+                            <span>{retryingId === doc.id ? t('docs.retrying') : t('action.retry')}</span>
+                          </button>
                         )}
                       </>
                     )}

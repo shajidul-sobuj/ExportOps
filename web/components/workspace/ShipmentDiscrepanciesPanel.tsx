@@ -133,7 +133,7 @@ export default function ShipmentDiscrepanciesPanel({
             {counts.openErrors > 0 && <Badge tone="err" icon={AlertOctagon}>{tn('count.errors', counts.openErrors)}</Badge>}
             {counts.openWarnings > 0 && <Badge tone="warn" icon={AlertTriangle}>{tn('count.warnings', counts.openWarnings)}</Badge>}
             {openTotal === 0 && <Badge tone="ok" icon={CheckCircle2}>{t('disc.none_open')}</Badge>}
-            <span className="text-ink-3">
+            <span className="tabular-nums text-ink-3">
               {t('disc.rules_pass', { passed: passedRulesCount, total: ALL_RULE_IDS.length })}{counts.resolved > 0 ? t('disc.resolved_count', { count: counts.resolved }) : ''}
             </span>
           </div>
@@ -161,7 +161,7 @@ export default function ShipmentDiscrepanciesPanel({
         </div>
         {flaggedRules > 0 && (
           <details className="group text-xs">
-            <summary className="cursor-pointer select-none text-ink-3 hover:text-ink-1">{t('disc.show_all_rules', { count: ALL_RULE_IDS.length })}</summary>
+            <summary className="cursor-pointer select-none rounded text-ink-3 hover:text-ink-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40">{t('disc.show_all_rules', { count: ALL_RULE_IDS.length })}</summary>
             <div className="mt-2 grid grid-cols-7 gap-1 sm:grid-cols-[repeat(14,minmax(0,1fr))]">
               {ALL_RULE_IDS.map((rid) => {
                 const state = ruleStateMap.get(rid) ?? 'pass';
@@ -173,7 +173,7 @@ export default function ShipmentDiscrepanciesPanel({
                     onClick={() => setSelectedRuleId(active ? null : state === 'pass' ? null : rid)}
                     aria-pressed={active}
                     title={state === 'pass' ? t('disc.rule_passing', { rule: rid }) : `${rid}: ${t(state === 'error' ? 'severity.error' : 'severity.warning')}`}
-                    className={`h-7 rounded-md border font-mono text-[11px] tabular-nums transition-colors ${
+                    className={`h-7 rounded-md border font-mono text-[11px] tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40 ${
                       state === 'error'
                         ? 'border-err-solid/40 bg-err-solid/10 font-semibold text-err'
                         : state === 'warning'

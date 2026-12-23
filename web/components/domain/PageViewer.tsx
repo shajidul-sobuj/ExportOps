@@ -99,7 +99,7 @@ export default function PageViewer({ documentId, pageCount, activeBox, activeFie
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2 text-xs">
         <div className="flex items-center gap-1">
           <Button variant="ghost" size="icon-sm" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))} aria-label={t('viewer.prev_page')}>
-            <ChevronLeft className="h-4 w-4" />
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
           </Button>
           <span className="px-1 tabular-nums text-ink-2">
             {t('viewer.page_of', { page, total: totalPages })}
@@ -111,25 +111,30 @@ export default function PageViewer({ documentId, pageCount, activeBox, activeFie
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
             aria-label={t('viewer.next_page')}
           >
-            <ChevronRight className="h-4 w-4" />
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
           </Button>
         </div>
 
         {showHighlight && activeFieldLabel && (
-          <span className="hidden items-center gap-1.5 rounded-md bg-warn-solid/15 px-2 py-1 font-medium text-warn xl:inline-flex">
-            <Crosshair className="h-3 w-3" aria-hidden="true" />
-            {activeFieldLabel}
+          <span className="inline-flex max-w-[220px] items-center gap-1.5 rounded-md border border-warn-solid/35 bg-warn-solid/15 px-2 py-0.5 font-medium text-warn">
+            <Crosshair className="h-3 w-3 shrink-0" aria-hidden="true" />
+            <span className="truncate">{activeFieldLabel}</span>
+            {activeBox && Number.isFinite(activeBox.score) && activeBox.score > 0 && (
+              <span className="shrink-0 font-mono text-[11px] tabular-nums opacity-90">
+                {Math.round(activeBox.score)}%
+              </span>
+            )}
           </span>
         )}
 
         {isImage ? (
           <div className="flex items-center gap-0.5">
             <Button variant="ghost" size="icon-sm" onClick={() => setZoom((z) => Math.max(50, z - 25))} aria-label={t('viewer.zoom_out')}>
-              <ZoomOut className="h-4 w-4" />
+              <ZoomOut className="h-4 w-4" aria-hidden="true" />
             </Button>
             <span className="w-10 text-center tabular-nums text-ink-2">{zoom}%</span>
             <Button variant="ghost" size="icon-sm" onClick={() => setZoom((z) => Math.min(200, z + 25))} aria-label={t('viewer.zoom_in')}>
-              <ZoomIn className="h-4 w-4" />
+              <ZoomIn className="h-4 w-4" aria-hidden="true" />
             </Button>
             <Button
               variant="ghost"
@@ -140,10 +145,10 @@ export default function PageViewer({ documentId, pageCount, activeBox, activeFie
               }}
               aria-label={t('viewer.reset')}
             >
-              <Maximize2 className="h-4 w-4" />
+              <Maximize2 className="h-4 w-4" aria-hidden="true" />
             </Button>
             <Button variant="ghost" size="icon-sm" onClick={() => setRotation((r) => (r + 90) % 360)} aria-label={t('viewer.rotate')}>
-              <RotateCw className="h-4 w-4" />
+              <RotateCw className="h-4 w-4" aria-hidden="true" />
             </Button>
           </div>
         ) : preview?.kind === 'pdf' ? (
@@ -163,7 +168,7 @@ export default function PageViewer({ documentId, pageCount, activeBox, activeFie
         tabIndex={0}
         role="region"
         aria-label={t('viewer.region')}
-        className="flex flex-1 items-start justify-center overflow-auto bg-surface-2 p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus/40"
+        className="flex flex-1 items-start justify-center overflow-auto overscroll-contain bg-surface-2 p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus/40"
       >
         {preview === null ? (
           <div className="w-full max-w-md space-y-3" role="status" aria-busy="true" aria-label={t('viewer.loading')}>
@@ -201,7 +206,7 @@ export default function PageViewer({ documentId, pageCount, activeBox, activeFie
             {showHighlight && activeBox && (
               <div
                 aria-label={activeFieldLabel ? t('viewer.highlighted', { field: activeFieldLabel }) : t('viewer.highlight')}
-                className="pointer-events-none absolute rounded-sm border-2 border-warn-solid bg-warn-solid/20 transition-all"
+                className="pointer-events-none absolute rounded-sm border-2 border-warn-solid bg-warn-solid/20 transition-[left,top,width,height,opacity]"
                 style={{
                   left: `${activeBox.x * 100}%`,
                   top: `${activeBox.y * 100}%`,

@@ -19,6 +19,7 @@ import {
   Users,
 } from 'lucide-react';
 import { canChangeRole, canManageMembers, type MemberRole } from '@/lib/auth/roles';
+import { formatDhakaDate } from '@/lib/format';
 
 interface MemberItem {
   user_id: string;
@@ -236,7 +237,7 @@ export default function MembersSection({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-start gap-3">
           <span className="w-8 h-8 rounded-xl bg-surface-2 flex items-center justify-center text-ink-2 shrink-0 mt-0.5">
-            <Users className="w-4 h-4" />
+            <Users className="w-4 h-4" aria-hidden="true" />
           </span>
           <div>
             <h2 className="text-base font-semibold text-ink-1">{t('team.title')}</h2>
@@ -258,7 +259,7 @@ export default function MembersSection({
           role="alert"
           className="rounded-xl border border-err-solid/30 bg-err-solid/10 px-3.5 py-2.5 text-sm text-ink-1 flex items-center gap-2"
         >
-          <AlertOctagon className="w-4 h-4 shrink-0 text-err" />
+          <AlertOctagon className="w-4 h-4 shrink-0 text-err" aria-hidden="true" />
           <span>{error}</span>
         </div>
       )}
@@ -269,23 +270,23 @@ export default function MembersSection({
           className="rounded-xl border border-ok-solid/30 bg-ok-solid/10 px-3.5 py-2.5 text-sm text-ink-1 flex flex-wrap items-center justify-between gap-3"
         >
           <div className="flex items-center gap-2 min-w-0">
-            <CheckCircle2 className="w-4 h-4 shrink-0 text-brand" />
+            <CheckCircle2 className="w-4 h-4 shrink-0 text-brand" aria-hidden="true" />
             <span>{feedback}</span>
           </div>
           {lastInviteUrl && (
             <button
               type="button"
               onClick={() => void copyInviteLink(lastInviteUrl, 'banner')}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-brand hover:bg-brand-hover text-brand-fg font-medium text-xs px-3 py-1.5 transition-colors shrink-0"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-brand hover:bg-brand-hover text-brand-fg font-medium text-xs px-3 py-1.5 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
             >
               {copiedKey === 'banner' ? (
                 <>
-                  <Check className="w-3.5 h-3.5" />
+                  <Check className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>{t('team.copied_link')}</span>
                 </>
               ) : (
                 <>
-                  <Copy className="w-3.5 h-3.5" />
+                  <Copy className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>{t('team.copy_invite_link')}</span>
                 </>
               )}
@@ -300,7 +301,7 @@ export default function MembersSection({
           className="rounded-xl bg-surface-2/80 border border-line p-4 flex flex-col sm:flex-row gap-3"
         >
           <div className="relative flex-1">
-            <Mail className="w-4 h-4 text-ink-3 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Mail className="w-4 h-4 text-ink-3 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
             <label htmlFor="inviteEmail" className="sr-only">
               {t('team.email_label')}
             </label>
@@ -308,10 +309,12 @@ export default function MembersSection({
               id="inviteEmail"
               type="email"
               required
+              autoComplete="email"
+              spellCheck={false}
               value={inviteEmail}
               onChange={(e) => setInviteEmail(e.target.value)}
               placeholder="teammate@company.com"
-              className="w-full rounded-xl bg-surface-1 border border-line-strong pl-9 pr-3 py-2 text-sm text-ink-1 placeholder:text-ink-3/60 focus:outline-none focus:ring-2 focus:ring-focus/40"
+              className="w-full rounded-xl bg-surface-1 border border-line-strong pl-9 pr-3 py-2 text-sm text-ink-1 placeholder:text-ink-3/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
             />
           </div>
           <div>
@@ -322,7 +325,7 @@ export default function MembersSection({
               id="inviteRole"
               value={inviteRole}
               onChange={(e) => setInviteRole(e.target.value as 'member' | 'admin')}
-              className="w-full sm:w-32 rounded-xl bg-surface-1 border border-line-strong px-3 py-2 text-sm text-ink-1 focus:outline-none focus:ring-2 focus:ring-focus/40"
+              className="w-full sm:w-32 rounded-xl bg-surface-1 border border-line-strong px-3 py-2 text-sm text-ink-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
             >
               <option value="member">{t('role.member')}</option>
               <option value="admin">{t('role.admin')}</option>
@@ -331,16 +334,16 @@ export default function MembersSection({
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand hover:bg-brand-hover disabled:opacity-50 text-brand-fg font-semibold text-sm px-4 py-2 transition-colors"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand hover:bg-brand-hover disabled:opacity-50 text-brand-fg font-semibold text-sm px-4 py-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
           >
-            <MailPlus className="w-4 h-4" />
+            <MailPlus className="w-4 h-4" aria-hidden="true" />
             <span>{submitting ? t('team.sending') : t('team.send_invite')}</span>
           </button>
         </form>
       )}
 
       {loading ? (
-        <div className="space-y-2 animate-pulse">
+        <div className="space-y-2 animate-pulse motion-reduce:animate-none" role="status" aria-label={t('state.loading')}>
           <div className="h-14 rounded-xl bg-surface-2" />
           <div className="h-14 rounded-xl bg-surface-2" />
         </div>
@@ -428,9 +431,9 @@ export default function MembersSection({
                           disabled={busyId === member.user_id}
                           onClick={() => void handleRemove(member.user_id)}
                           aria-label={t('team.remove_named', { name: member.full_name || member.email || member.user_id })}
-                          className="p-1.5 rounded-lg text-ink-3 hover:text-err hover:bg-err-solid/10 transition-colors"
+                          className="p-1.5 rounded-lg text-ink-3 hover:text-err hover:bg-err-solid/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
                         >
-                          <Trash2 className="w-4 h-4" />
+                          <Trash2 className="w-4 h-4" aria-hidden="true" />
                         </button>
                       )}
                     </div>
@@ -456,40 +459,35 @@ export default function MembersSection({
                     >
                       <div className="min-w-0">
                         <div className="text-sm font-medium text-ink-1 truncate flex items-center gap-2">
-                          <Mail className="w-3.5 h-3.5 text-ink-3 shrink-0" />
+                          <Mail className="w-3.5 h-3.5 text-ink-3 shrink-0" aria-hidden="true" />
                           <span className="truncate">{invite.email}</span>
                         </div>
                         <div className="text-xs text-ink-3 mt-0.5 tabular-nums">
                           {t('team.role_expires', {
                             role: t(`role.${invite.role}`),
-                            date: new Date(invite.expires_at).toLocaleDateString('en-GB', {
-                              day: '2-digit',
-                              month: 'short',
-                              year: 'numeric',
-                              timeZone: 'Asia/Dhaka',
-                            }),
+                            date: formatDhakaDate(invite.expires_at),
                           })}
                         </div>
                       </div>
                       <div className="flex flex-wrap items-center gap-2 self-start sm:self-center">
                         <span className="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-0.5 rounded-full bg-warn-solid/15 text-warn border border-warn-solid/40">
-                          <Clock className="w-3 h-3" />
+                          <Clock className="w-3 h-3" aria-hidden="true" />
                           <span>{t('team.pending')}</span>
                         </span>
                         {invite.invite_url && (
                           <button
                             type="button"
                             onClick={() => void copyInviteLink(invite.invite_url!, invite.id)}
-                            className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-lg bg-surface-1 border border-line-strong text-ink-2 hover:text-ink-1 hover:border-brand/40 transition-colors"
+                            className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-lg bg-surface-1 border border-line-strong text-ink-2 hover:text-ink-1 hover:border-brand/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
                           >
                             {copiedKey === invite.id ? (
                               <>
-                                <Check className="w-3.5 h-3.5 text-brand" />
+                                <Check className="w-3.5 h-3.5 text-brand" aria-hidden="true" />
                                 <span>{t('team.copied')}</span>
                               </>
                             ) : (
                               <>
-                                <Link2 className="w-3.5 h-3.5" />
+                                <Link2 className="w-3.5 h-3.5" aria-hidden="true" />
                                 <span>{t('team.copy_link')}</span>
                               </>
                             )}
@@ -500,9 +498,9 @@ export default function MembersSection({
                           disabled={busyId === invite.id}
                           onClick={() => void handleRevokeInvite(invite.id, invite.email)}
                           aria-label={t('team.revoke_named', { email: invite.email })}
-                          className="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-lg text-ink-3 hover:text-err hover:bg-err-solid/10 disabled:opacity-50 transition-colors"
+                          className="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-lg text-ink-3 hover:text-err hover:bg-err-solid/10 disabled:opacity-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>{t('team.revoke')}</span>
                         </button>
                       </div>

@@ -303,14 +303,14 @@ export default function SettingsWorkspaceClient({
               <button
                 type="button"
                 onClick={() => setUpgradeOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-4 py-2 text-xs font-semibold text-brand-fg transition-colors hover:bg-brand-hover"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-4 py-2 text-xs font-semibold text-brand-fg transition-colors hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
               >
                 <span>
                   {planExpiryNotice.kind === 'pilot_ended'
                     ? t('shell.request_upgrade')
                     : t('shell.renew_plan')}
                 </span>
-                <ArrowUpRight className="h-3.5 w-3.5" />
+                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             }
           >
@@ -332,7 +332,7 @@ export default function SettingsWorkspaceClient({
           role="alert"
           className="rounded-xl border border-err-solid/30 bg-err-solid/10 px-4 py-3 text-sm text-ink-1 flex items-center gap-2.5"
         >
-          <AlertOctagon className="w-4 h-4 shrink-0 text-err" />
+          <AlertOctagon className="w-4 h-4 shrink-0 text-err" aria-hidden="true" />
           <span>{error}</span>
         </div>
       )}
@@ -341,7 +341,7 @@ export default function SettingsWorkspaceClient({
           role="status"
           className="rounded-xl border border-ok-solid/30 bg-ok-solid/10 px-4 py-3 text-sm text-ink-1 flex items-center gap-2.5"
         >
-          <CheckCircle2 className="w-4 h-4 shrink-0 text-brand" />
+          <CheckCircle2 className="w-4 h-4 shrink-0 text-brand" aria-hidden="true" />
           <span>{feedback}</span>
         </div>
       )}
@@ -354,7 +354,7 @@ export default function SettingsWorkspaceClient({
       >
         <div className="flex items-center gap-2.5">
           <span className="w-8 h-8 rounded-xl bg-surface-2 flex items-center justify-center text-ink-2">
-            <Building2 className="w-4 h-4" />
+            <Building2 className="w-4 h-4" aria-hidden="true" />
           </span>
           <h2 className="text-base font-semibold text-ink-1">{t('set.profile_company')}</h2>
         </div>
@@ -365,14 +365,15 @@ export default function SettingsWorkspaceClient({
               htmlFor="fullName"
               className="flex items-center gap-1.5 text-xs font-medium text-ink-3 mb-1.5"
             >
-              <User className="w-3.5 h-3.5" />
+              <User className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{t('set.full_name')}</span>
             </label>
             <input
               id="fullName"
+              autoComplete="name"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 focus:outline-none focus:ring-2 focus:ring-focus/40"
+              className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
             />
           </div>
           <div>
@@ -380,14 +381,16 @@ export default function SettingsWorkspaceClient({
               htmlFor="phone"
               className="flex items-center gap-1.5 text-xs font-medium text-ink-3 mb-1.5"
             >
-              <Phone className="w-3.5 h-3.5" />
+              <Phone className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{t('set.phone')}</span>
             </label>
             <input
               id="phone"
+              type="tel"
+              autoComplete="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 focus:outline-none focus:ring-2 focus:ring-focus/40"
+              className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm tabular-nums text-ink-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
             />
           </div>
           <div>
@@ -395,7 +398,7 @@ export default function SettingsWorkspaceClient({
               htmlFor="compName"
               className="flex items-center gap-1.5 text-xs font-medium text-ink-3 mb-1.5"
             >
-              <Building2 className="w-3.5 h-3.5" />
+              <Building2 className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{t('set.company_name')}</span>
             </label>
             <input
@@ -403,7 +406,7 @@ export default function SettingsWorkspaceClient({
               disabled={!canEditCompany}
               value={companyName}
               onChange={(e) => setCompanyName(e.target.value)}
-              className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-focus/40"
+              className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 font-bengali leading-relaxed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
             />
           </div>
           <div>
@@ -411,7 +414,7 @@ export default function SettingsWorkspaceClient({
               htmlFor="legalName"
               className="flex items-center gap-1.5 text-xs font-medium text-ink-3 mb-1.5"
             >
-              <Building2 className="w-3.5 h-3.5" />
+              <Building2 className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{t('set.legal_name')}</span>
             </label>
             <input
@@ -419,7 +422,7 @@ export default function SettingsWorkspaceClient({
               disabled={!canEditCompany}
               value={legalName}
               onChange={(e) => setLegalName(e.target.value)}
-              className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-focus/40"
+              className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 font-bengali leading-relaxed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
             />
           </div>
           <div>
@@ -427,16 +430,17 @@ export default function SettingsWorkspaceClient({
               htmlFor="binVat"
               className="flex items-center gap-1.5 text-xs font-medium text-ink-3 mb-1.5"
             >
-              <Receipt className="w-3.5 h-3.5" />
+              <Receipt className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{t('set.bin')}</span>
             </label>
             <input
               id="binVat"
               disabled={!canEditCompany}
+              spellCheck={false}
               placeholder="e.g. 001234567-0101"
               value={binVatNumber}
               onChange={(e) => setBinVatNumber(e.target.value)}
-              className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm font-mono text-ink-1 disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-focus/40"
+              className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm font-mono tabular-nums text-ink-1 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
             />
           </div>
           <div>
@@ -444,17 +448,19 @@ export default function SettingsWorkspaceClient({
               htmlFor="billingEmail"
               className="flex items-center gap-1.5 text-xs font-medium text-ink-3 mb-1.5"
             >
-              <Mail className="w-3.5 h-3.5" />
+              <Mail className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{t('set.billing_email')}</span>
             </label>
             <input
               id="billingEmail"
               type="email"
+              spellCheck={false}
+              autoComplete="email"
               disabled={!canEditCompany}
               placeholder="accounts@yourfactory.com"
               value={billingEmail}
               onChange={(e) => setBillingEmail(e.target.value)}
-              className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-focus/40"
+              className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
             />
           </div>
         </div>
@@ -462,7 +468,7 @@ export default function SettingsWorkspaceClient({
         {/* Multi-Channel Daily Alert Preferences */}
         <div id="alerts" className="scroll-mt-20 pt-4 border-t border-line space-y-4">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-ink-3">
-            <BellRing className="w-3.5 h-3.5 text-brand" />
+            <BellRing className="w-3.5 h-3.5 text-brand" aria-hidden="true" />
             <span>{t('set.alerts_heading')}</span>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -484,7 +490,7 @@ export default function SettingsWorkspaceClient({
                   disabled={!canEditCompany}
                   value={preferredLocale}
                   onChange={(e) => setPreferredLocale(e.target.value as 'en' | 'bn')}
-                  className="rounded-lg bg-surface-1 border border-line-strong px-2.5 py-1 text-xs text-ink-1"
+                  className="rounded-lg bg-surface-1 border border-line-strong px-2.5 py-1 text-xs text-ink-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
                 >
                   <option value="en">English</option>
                   <option value="bn">{t('set.bengali_option')}</option>
@@ -495,7 +501,7 @@ export default function SettingsWorkspaceClient({
             <div className="rounded-xl bg-surface-2/60 border border-line p-4 space-y-3">
               <label className="flex items-center justify-between gap-3 cursor-pointer">
                 <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-1">
-                  <MessageCircle className="w-3.5 h-3.5 text-brand" />
+                  <MessageCircle className="w-3.5 h-3.5 text-brand" aria-hidden="true" />
                   <span>{t('set.whatsapp_alerts')}</span>
                 </span>
                 <input
@@ -509,20 +515,21 @@ export default function SettingsWorkspaceClient({
               <div className="flex items-center gap-2">
                 <input
                   type="tel"
+                  aria-label={t('set.whatsapp_phone_label')}
                   disabled={!canEditCompany}
                   placeholder="+88017XXXXXXXX"
                   value={whatsappPhone}
                   onChange={(e) => setWhatsappPhone(e.target.value)}
-                  className="flex-1 rounded-lg bg-surface-1 border border-line-strong px-2.5 py-1.5 text-xs font-mono text-ink-1"
+                  className="flex-1 rounded-lg bg-surface-1 border border-line-strong px-2.5 py-1.5 text-xs font-mono tabular-nums text-ink-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
                 />
                 {canEditCompany && (
                   <button
                     type="button"
                     disabled={testingWa}
                     onClick={() => void handleTestWhatsApp()}
-                    className="inline-flex items-center gap-1 rounded-lg border border-line-strong bg-surface-1 hover:bg-surface-2 px-2.5 py-1.5 text-xs font-medium text-brand transition-colors"
+                    className="inline-flex items-center gap-1 rounded-lg border border-line-strong bg-surface-1 hover:bg-surface-2 px-2.5 py-1.5 text-xs font-medium text-brand transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
                   >
-                    <Send className="w-3 h-3" />
+                    <Send className="w-3 h-3" aria-hidden="true" />
                     <span>{testingWa ? t('set.testing') : t('set.test')}</span>
                   </button>
                 )}
@@ -533,13 +540,14 @@ export default function SettingsWorkspaceClient({
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-line">
           <div className="text-xs text-ink-3 inline-flex items-center gap-2 flex-wrap">
-            <Globe className="w-3.5 h-3.5 text-ink-3" />
+            <Globe className="w-3.5 h-3.5 text-ink-3" aria-hidden="true" />
             <span>{t('set.interface_language')}</span>
             <div className="inline-flex rounded-lg border border-line bg-surface-2 p-0.5">
               <button
                 type="button"
+                aria-pressed={locale === 'en'}
                 onClick={() => setLocale('en')}
-                className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
+                className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40 ${
                   locale === 'en'
                     ? 'bg-brand text-brand-fg font-semibold'
                     : 'text-ink-3 hover:text-ink-1'
@@ -549,8 +557,9 @@ export default function SettingsWorkspaceClient({
               </button>
               <button
                 type="button"
+                aria-pressed={locale === 'bn'}
                 onClick={() => setLocale('bn')}
-                className={`px-2.5 py-1 rounded-md text-xs font-medium font-bengali transition-colors ${
+                className={`px-2.5 py-1 rounded-md text-xs font-medium font-bengali leading-relaxed transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40 ${
                   locale === 'bn'
                     ? 'bg-brand text-brand-fg font-semibold'
                     : 'text-ink-3 hover:text-ink-1'
@@ -563,9 +572,9 @@ export default function SettingsWorkspaceClient({
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-brand hover:bg-brand-hover text-brand-fg font-semibold text-xs px-4 py-2.5 transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-brand hover:bg-brand-hover text-brand-fg font-semibold text-xs px-4 py-2.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
           >
-            <Save className="w-3.5 h-3.5" />
+            <Save className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{saving ? t('set.saving') : t('action.save_changes')}</span>
           </button>
         </div>
@@ -576,7 +585,7 @@ export default function SettingsWorkspaceClient({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-start gap-3">
             <span className="w-8 h-8 rounded-xl bg-surface-2 flex items-center justify-center text-ink-2 shrink-0 mt-0.5">
-              <CreditCard className="w-4 h-4" />
+              <CreditCard className="w-4 h-4" aria-hidden="true" />
             </span>
             <div>
               <div className="flex items-center gap-2">
@@ -586,7 +595,7 @@ export default function SettingsWorkspaceClient({
                 </span>
               </div>
               {company.plan_expires_at && (
-                <p className="text-xs text-ink-3 mt-0.5">
+                <p className="text-xs tabular-nums text-ink-3 mt-0.5">
                   {t('set.period_expires', { date: formatDhakaDate(company.plan_expires_at) })}
                 </p>
               )}
@@ -595,9 +604,9 @@ export default function SettingsWorkspaceClient({
           <button
             type="button"
             onClick={() => setUpgradeOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-brand hover:bg-brand-hover text-brand-fg font-semibold text-xs px-4 py-2.5 transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-brand hover:bg-brand-hover text-brand-fg font-semibold text-xs px-4 py-2.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
           >
-            <ArrowUpRight className="w-3.5 h-3.5" />
+            <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{t('shell.request_upgrade')}</span>
           </button>
         </div>
@@ -631,10 +640,10 @@ export default function SettingsWorkspaceClient({
 
         {/* Billing & Proforma Invoices */}
         <div className="pt-4 border-t border-line space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-3 flex items-center gap-1.5">
-              <FileText className="w-3.5 h-3.5 text-brand" />
-              <span>{t('set.invoices_heading', { count: invoices.length })}</span>
+              <FileText className="w-3.5 h-3.5 text-brand" aria-hidden="true" />
+              <span className="tabular-nums">{t('set.invoices_heading', { count: invoices.length })}</span>
             </h3>
             <span className="text-[11px] text-ink-3">
               {sslcommerzEnabled ? t('set.pay_online') : t('set.pay_offline')}
@@ -645,66 +654,108 @@ export default function SettingsWorkspaceClient({
               {t('set.no_invoices')}
             </p>
           ) : (
-            <div className="overflow-x-auto rounded-xl border border-line">
-              <table className="w-full text-xs">
-                <thead className="bg-surface-2 text-ink-3 border-b border-line">
-                  <tr>
-                    <th className="text-left px-3 py-2 font-medium">{t('set.col_invoice')}</th>
-                    <th className="text-left px-3 py-2 font-medium">{t('set.col_plan')}</th>
-                    <th className="text-right px-3 py-2 font-medium">{t('set.col_amount')}</th>
-                    <th className="text-left px-3 py-2 font-medium">{t('set.col_method')}</th>
-                    <th className="text-left px-3 py-2 font-medium">{t('dash.col_status')}</th>
-                    <th className="text-left px-3 py-2 font-medium">{t('set.col_issued')}</th>
-                    <th className="text-right px-3 py-2 font-medium">{t('set.col_receipt')}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-line">
-                  {invoices.map((inv) => (
-                    <tr key={inv.id} className="hover:bg-surface-2/50">
-                      <td className="px-3 py-2.5 font-mono font-semibold text-ink-1">
-                        {inv.invoice_number}
-                      </td>
-                      <td className="px-3 py-2.5 capitalize text-ink-2">{inv.plan}</td>
-                      <td className="px-3 py-2.5 text-right font-mono text-ink-1">
-                        {formatMoney(Number(inv.amount), inv.currency)}
-                      </td>
-                      <td className="px-3 py-2.5 text-ink-3 text-[11px]">
-                        {inv.payment_method === 'bank_transfer'
-                          ? t('set.method_bank')
-                          : inv.payment_method === 'bkash'
-                            ? t('set.method_bkash')
-                            : inv.payment_method.replace('_', ' ')}
-                      </td>
-                      <td className="px-3 py-2.5">
-                        <span
-                          className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium border ${
-                            inv.status === 'paid'
-                              ? 'bg-ok-solid/10 text-brand border-brand/30'
-                              : 'bg-warn-solid/15 text-warn border-warn-solid/40'
-                          }`}
-                        >
-                          {inv.status === 'paid'
-                            ? t('set.inv_paid')
-                            : inv.status === 'cancelled'
-                              ? t('set.inv_cancelled')
-                              : t('set.inv_pending')}
-                        </span>
-                      </td>
-                      <td className="px-3 py-2.5 text-ink-3">{formatDhakaDate(inv.issued_at)}</td>
-                      <td className="px-3 py-2.5 text-right">
-                        <Link
-                          href={`/settings/invoices/${inv.id}`}
-                          className="inline-flex items-center gap-1 text-brand dark:text-brand hover:underline font-medium"
-                        >
-                          <span>{t('set.print_pdf')}</span>
-                          <ArrowUpRight className="w-3 h-3" />
-                        </Link>
-                      </td>
+            <>
+              <div className="hidden md:block overflow-x-auto rounded-xl border border-line">
+                <table className="w-full text-xs tabular-nums">
+                  <thead className="bg-surface-2 text-ink-3 border-b border-line">
+                    <tr>
+                      <th scope="col" className="text-left px-3 py-2 font-medium">{t('set.col_invoice')}</th>
+                      <th scope="col" className="text-left px-3 py-2 font-medium">{t('set.col_plan')}</th>
+                      <th scope="col" className="text-right px-3 py-2 font-medium">{t('set.col_amount')}</th>
+                      <th scope="col" className="text-left px-3 py-2 font-medium">{t('set.col_method')}</th>
+                      <th scope="col" className="text-left px-3 py-2 font-medium">{t('dash.col_status')}</th>
+                      <th scope="col" className="text-right px-3 py-2 font-medium">{t('set.col_issued')}</th>
+                      <th scope="col" className="text-right px-3 py-2 font-medium">{t('set.col_receipt')}</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-line">
+                    {invoices.map((inv) => (
+                      <tr key={inv.id} className="hover:bg-surface-2/50">
+                        <td className="px-3 py-2.5 font-mono font-semibold text-ink-1 whitespace-nowrap">
+                          {inv.invoice_number}
+                        </td>
+                        <td className="px-3 py-2.5 capitalize text-ink-2">{inv.plan}</td>
+                        <td className="px-3 py-2.5 text-right font-mono tabular-nums text-ink-1 whitespace-nowrap">
+                          {formatMoney(Number(inv.amount), inv.currency)}
+                        </td>
+                        <td className="px-3 py-2.5 text-ink-3 text-[11px]">
+                          {inv.payment_method === 'bank_transfer'
+                            ? t('set.method_bank')
+                            : inv.payment_method === 'bkash'
+                              ? t('set.method_bkash')
+                              : inv.payment_method.replace('_', ' ')}
+                        </td>
+                        <td className="px-3 py-2.5">
+                          <span
+                            className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium border ${
+                              inv.status === 'paid'
+                                ? 'bg-ok-solid/10 text-brand border-brand/30'
+                                : 'bg-warn-solid/15 text-warn border-warn-solid/40'
+                            }`}
+                          >
+                            {inv.status === 'paid'
+                              ? t('set.inv_paid')
+                              : inv.status === 'cancelled'
+                                ? t('set.inv_cancelled')
+                                : t('set.inv_pending')}
+                          </span>
+                        </td>
+                        <td className="px-3 py-2.5 text-right tabular-nums text-ink-3 whitespace-nowrap">{formatDhakaDate(inv.issued_at)}</td>
+                        <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                          <Link
+                            href={`/settings/invoices/${inv.id}`}
+                            className="inline-flex items-center gap-1 text-brand hover:underline font-medium"
+                          >
+                            <span>{t('set.print_pdf')}</span>
+                            <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
+                          </Link>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <ul className="divide-y divide-line rounded-xl border border-line md:hidden">
+                {invoices.map((inv) => (
+                  <li key={inv.id} className="space-y-2 p-3.5 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono font-semibold text-ink-1">{inv.invoice_number}</span>
+                      <span
+                        className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium border ${
+                          inv.status === 'paid'
+                            ? 'bg-ok-solid/10 text-brand border-brand/30'
+                            : 'bg-warn-solid/15 text-warn border-warn-solid/40'
+                        }`}
+                      >
+                        {inv.status === 'paid'
+                          ? t('set.inv_paid')
+                          : inv.status === 'cancelled'
+                            ? t('set.inv_cancelled')
+                            : t('set.inv_pending')}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="capitalize text-ink-2">
+                        {inv.plan} · {formatDhakaDate(inv.issued_at)}
+                      </span>
+                      <span className="font-mono font-semibold tabular-nums text-ink-1">
+                        {formatMoney(Number(inv.amount), inv.currency)}
+                      </span>
+                    </div>
+                    <div className="flex justify-end">
+                      <Link
+                        href={`/settings/invoices/${inv.id}`}
+                        className="inline-flex items-center gap-1 text-brand hover:underline font-medium"
+                      >
+                        <span>{t('set.print_pdf')}</span>
+                        <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
+                      </Link>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
         </div>
       </section>
@@ -719,7 +770,7 @@ export default function SettingsWorkspaceClient({
       <section id="data" className="scroll-mt-20 rounded-xl bg-surface-1 border border-line p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-start gap-3">
           <span className="w-8 h-8 rounded-xl bg-surface-2 flex items-center justify-center text-ink-2 shrink-0 mt-0.5">
-            <Database className="w-4 h-4" />
+            <Database className="w-4 h-4" aria-hidden="true" />
           </span>
           <div className="space-y-1">
             <h2 className="text-base font-semibold text-ink-1">{t('set.sample_data')}</h2>
@@ -733,9 +784,9 @@ export default function SettingsWorkspaceClient({
             type="button"
             disabled={sampleBusy}
             onClick={() => void handleSampleData('POST')}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-surface-1 hover:bg-surface-2 px-4 py-2 text-xs font-medium text-ink-1 transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-surface-1 hover:bg-surface-2 px-4 py-2 text-xs font-medium text-ink-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
           >
-            <Database className="w-3.5 h-3.5" />
+            <Database className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{t('set.load_sample')}</span>
           </button>
           {canEditCompany && (
@@ -743,9 +794,9 @@ export default function SettingsWorkspaceClient({
               type="button"
               disabled={sampleBusy}
               onClick={() => void handleSampleData('DELETE')}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-surface-2 hover:bg-surface-2 px-4 py-2 text-xs font-medium text-ink-2 hover:text-ink-1 transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-surface-2 hover:bg-surface-1 px-4 py-2 text-xs font-medium text-ink-2 hover:text-ink-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
             >
-              <Trash2 className="w-3.5 h-3.5" />
+              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{t('set.remove_sample')}</span>
             </button>
           )}
@@ -757,7 +808,7 @@ export default function SettingsWorkspaceClient({
         <section className="rounded-xl bg-surface-1 border border-line p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-start gap-3">
             <span className="w-8 h-8 rounded-xl bg-surface-2 flex items-center justify-center text-ink-2 shrink-0 mt-0.5">
-              <Download className="w-4 h-4" />
+              <Download className="w-4 h-4" aria-hidden="true" />
             </span>
             <div className="space-y-1">
               <h2 className="text-base font-semibold text-ink-1">{t('set.export_title')}</h2>
@@ -769,9 +820,9 @@ export default function SettingsWorkspaceClient({
           <a
             href="/api/company/export"
             download
-            className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-surface-2 hover:bg-surface-2 px-4 py-2 text-xs font-medium text-ink-1 transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-surface-2 hover:bg-surface-1 px-4 py-2 text-xs font-medium text-ink-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
           >
-            <Download className="w-3.5 h-3.5 text-brand" />
+            <Download className="w-3.5 h-3.5 text-brand" aria-hidden="true" />
             <span>{t('set.export_json')}</span>
           </a>
         </section>
@@ -782,7 +833,7 @@ export default function SettingsWorkspaceClient({
         <section className="rounded-xl bg-surface-1 border border-err-solid/30 p-5 sm:p-6 space-y-4">
           <div className="flex items-start gap-3">
             <span className="w-8 h-8 rounded-xl bg-err-solid/10 border border-err-solid/30 flex items-center justify-center text-err shrink-0 mt-0.5">
-              <AlertTriangle className="w-4 h-4" />
+              <AlertTriangle className="w-4 h-4" aria-hidden="true" />
             </span>
             <div>
               <h2 className="text-base font-semibold text-err">
@@ -798,17 +849,18 @@ export default function SettingsWorkspaceClient({
             <input
               type="text"
               required
+              aria-label={t('set.delete_confirm_label')}
               value={confirmDeleteName}
               onChange={(e) => setConfirmDeleteName(e.target.value)}
               placeholder={t('set.delete_confirm_ph', { company: company.name })}
-              className="flex-1 rounded-xl bg-surface-2 border border-err-solid/30 px-3.5 py-2.5 text-sm text-ink-1 placeholder:text-ink-3/60 focus:outline-none focus:ring-2 focus:ring-err-solid/40"
+              className="flex-1 rounded-xl bg-surface-2 border border-err-solid/30 px-3.5 py-2.5 text-sm text-ink-1 placeholder:text-ink-3/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-err-solid/40"
             />
             <button
               type="submit"
               disabled={deletingCompany || confirmDeleteName.trim() !== company.name}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-err-solid hover:bg-err-solid/90 disabled:opacity-40 text-white font-semibold text-xs px-4 py-2.5 transition-colors"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-err-solid hover:bg-err-solid/90 disabled:opacity-40 text-white font-semibold text-xs px-4 py-2.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-err-solid/40"
             >
-              <Trash2 className="w-3.5 h-3.5" />
+              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{deletingCompany ? t('set.deleting') : t('set.delete_all')}</span>
             </button>
           </form>

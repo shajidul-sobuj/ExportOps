@@ -435,13 +435,13 @@ function NewShipmentFormInner() {
       {/* Header + 3-Step Flow Indicator */}
       <div className="print:hidden flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex items-start gap-3.5">
-          <div className="w-11 h-11 rounded-2xl bg-brand-soft/40 dark:bg-brand-soft/30 border border-[#165144]/20 flex items-center justify-center text-brand shrink-0">
+          <div className="w-11 h-11 rounded-2xl bg-brand-soft/40 dark:bg-brand-soft/30 border border-brand/20 flex items-center justify-center text-brand shrink-0">
             {step === 1 ? (
-              <PackagePlus className="w-5 h-5" />
+              <PackagePlus className="w-5 h-5" aria-hidden="true" />
             ) : step === 2 ? (
-              <ScanText className="w-5 h-5" />
+              <ScanText className="w-5 h-5" aria-hidden="true" />
             ) : (
-              <FileSpreadsheet className="w-5 h-5" />
+              <FileSpreadsheet className="w-5 h-5" aria-hidden="true" />
             )}
           </div>
           <div>
@@ -481,25 +481,30 @@ function NewShipmentFormInner() {
               key={item.num}
               type="button"
               disabled={!clickable}
+              aria-current={active ? 'step' : undefined}
               onClick={() => clickable && setStep(item.num)}
-              className={`flex items-center gap-3 p-3.5 rounded-2xl border text-left transition-all ${
+              className={`flex items-center gap-3 p-3.5 rounded-2xl border text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40 ${
                 active
-                  ? 'bg-[#165144] text-white dark:bg-[#41B784] dark:text-[#0b1612] border-transparent shadow-sm'
+                  ? 'bg-brand text-brand-fg border-transparent shadow-sm'
                   : completed
-                    ? 'bg-[#D2E3AA]/40 dark:bg-[#41B784]/12 border-brand/30 text-ink-1'
+                    ? 'bg-brand-soft/40 dark:bg-brand/12 border-brand/30 text-ink-1'
                     : 'bg-surface-1 border-line text-ink-3 disabled:opacity-55'
               }`}
             >
               <div
                 className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
                   active
-                    ? 'bg-white/20 dark:bg-black/15'
+                    ? 'bg-brand-fg/15'
                     : completed
-                      ? 'bg-[#41B784]/20 text-brand'
+                      ? 'bg-ok-solid/20 text-brand'
                       : 'bg-surface-2 text-ink-3'
                 }`}
               >
-                {completed && !active ? <CheckCircle2 className="w-4 h-4" /> : <Icon className="w-4 h-4" />}
+                {completed && !active ? (
+                  <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                ) : (
+                  <Icon className="w-4 h-4" aria-hidden="true" />
+                )}
               </div>
               <div className="min-w-0">
                 <div className="text-xs font-bold truncate">{item.title}</div>
@@ -520,7 +525,7 @@ function NewShipmentFormInner() {
           {/* Quick-fill Test Kit Presets */}
           <div className="rounded-2xl bg-surface-1 border border-line px-4 py-3 flex flex-wrap items-center gap-2">
             <span className="text-[11px] font-bold uppercase tracking-wider text-ink-3 inline-flex items-center gap-1.5 mr-1">
-              <FileStack className="w-3.5 h-3.5 text-brand" />
+              <FileStack className="w-3.5 h-3.5 text-brand" aria-hidden="true" />
               {t('wiz.presets')}
             </span>
             {LINKED_SAMPLE_SETS.map((preset) => (
@@ -534,7 +539,7 @@ function NewShipmentFormInner() {
                   setPortOfDischarge(preset.suggestedPod);
                   setPlannedShipDate(preset.suggestedShipDate);
                 }}
-                className="text-xs px-2.5 py-1 rounded-full bg-surface-2 hover:bg-[#D2E3AA]/45 dark:hover:bg-[#41B784]/15 border border-line text-ink-2 hover:text-ink-1 font-medium font-bengali transition-colors"
+                className="text-xs px-2.5 py-1 rounded-full bg-surface-2 hover:bg-brand-soft/45 dark:hover:bg-brand/15 border border-line text-ink-2 hover:text-ink-1 font-medium font-bengali leading-relaxed transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
               >
                 {preset.title}
               </button>
@@ -544,9 +549,9 @@ function NewShipmentFormInner() {
           {error && (
             <div
               role="alert"
-              className="rounded-xl border border-err-solid/30 bg-err-solid/10 px-4 py-3 text-sm text-err dark:text-ink-1 flex items-center gap-2.5"
+              className="rounded-xl border border-err-solid/30 bg-err-solid/10 px-4 py-3 text-sm text-ink-1 flex items-center gap-2.5"
             >
-              <AlertOctagon className="w-4 h-4 shrink-0 text-err dark:text-err" />
+              <AlertOctagon className="w-4 h-4 shrink-0 text-err" aria-hidden="true" />
               <span>{error}</span>
             </div>
           )}
@@ -561,7 +566,7 @@ function NewShipmentFormInner() {
                   htmlFor="reference"
                   className="flex items-center gap-1.5 text-xs font-medium text-ink-2 mb-1.5"
                 >
-                  <Hash className="w-3.5 h-3.5 text-brand" />
+                  <Hash className="w-3.5 h-3.5 text-brand" aria-hidden="true" />
                   <span>
                     {t('wiz.reference')} <span className="text-err">*</span>
                   </span>
@@ -570,10 +575,12 @@ function NewShipmentFormInner() {
                   id="reference"
                   type="text"
                   required
+                  spellCheck={false}
+                  autoComplete="off"
                   value={reference}
                   onChange={(e) => setReference(e.target.value)}
                   placeholder={t('wiz.reference_ph')}
-                  className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 font-mono placeholder:text-ink-3/60 focus:outline-none focus:ring-2 focus:ring-[#165144]/40"
+                  className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 font-mono placeholder:text-ink-3/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
                 />
               </div>
 
@@ -582,16 +589,17 @@ function NewShipmentFormInner() {
                   htmlFor="buyerName"
                   className="flex items-center gap-1.5 text-xs font-medium text-ink-2 mb-1.5"
                 >
-                  <Building2 className="w-3.5 h-3.5 text-ink-3" />
+                  <Building2 className="w-3.5 h-3.5 text-ink-3" aria-hidden="true" />
                   <span>{t('wiz.buyer')}</span>
                 </label>
                 <input
                   id="buyerName"
                   type="text"
+                  autoComplete="organization"
                   value={buyerName}
                   onChange={(e) => setBuyerName(e.target.value)}
                   placeholder={t('wiz.buyer_ph')}
-                  className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 placeholder:text-ink-3/60 focus:outline-none focus:ring-2 focus:ring-[#165144]/40"
+                  className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 font-bengali leading-relaxed placeholder:text-ink-3/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
                 />
               </div>
             </div>
@@ -601,13 +609,15 @@ function NewShipmentFormInner() {
                 htmlFor="poInput"
                 className="flex items-center gap-1.5 text-xs font-medium text-ink-2 mb-1.5"
               >
-                <Tag className="w-3.5 h-3.5 text-ink-3" />
+                <Tag className="w-3.5 h-3.5 text-ink-3" aria-hidden="true" />
                 <span>{t('wiz.po')}</span>
               </label>
               <div className="flex gap-2">
                 <input
                   id="poInput"
                   type="text"
+                  spellCheck={false}
+                  autoComplete="off"
                   value={poInput}
                   onChange={(e) => setPoInput(e.target.value)}
                   onKeyDown={(e) => {
@@ -617,14 +627,14 @@ function NewShipmentFormInner() {
                     }
                   }}
                   placeholder={t('wiz.po_ph')}
-                  className="flex-1 rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 font-mono placeholder:text-ink-3/60 focus:outline-none focus:ring-2 focus:ring-[#165144]/40"
+                  className="flex-1 rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 font-mono placeholder:text-ink-3/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
                 />
                 <button
                   type="button"
                   onClick={addPoNumber}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-surface-2 hover:bg-surface-1 px-3.5 py-2 text-xs font-semibold text-ink-1 transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-surface-2 hover:bg-surface-1 px-3.5 py-2 text-xs font-semibold text-ink-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
                 >
-                  <Plus className="w-3.5 h-3.5 text-brand" />
+                  <Plus className="w-3.5 h-3.5 text-brand" aria-hidden="true" />
                   <span>{t('wiz.add')}</span>
                 </button>
               </div>
@@ -633,17 +643,17 @@ function NewShipmentFormInner() {
                   {poNumbers.map((po) => (
                     <span
                       key={po}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-brand-soft/40 dark:bg-brand-soft/30 border border-[#165144]/25 text-xs font-mono text-brand"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-brand-soft/40 dark:bg-brand-soft/30 border border-brand/25 text-xs font-mono text-brand"
                     >
-                      <Tag className="w-3 h-3" />
+                      <Tag className="w-3 h-3" aria-hidden="true" />
                       <span>{po}</span>
                       <button
                         type="button"
                         aria-label={t('wiz.remove_po', { po })}
                         onClick={() => setPoNumbers((prev) => prev.filter((item) => item !== po))}
-                        className="hover:opacity-70"
+                        className="rounded hover:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
                       >
-                        <X className="w-3 h-3" />
+                        <X className="w-3 h-3" aria-hidden="true" />
                       </button>
                     </span>
                   ))}
@@ -675,7 +685,7 @@ function NewShipmentFormInner() {
                     htmlFor="plannedShipDate"
                     className="flex items-center gap-1.5 text-xs font-medium text-ink-2 mb-1.5"
                   >
-                    <Calendar className="w-3.5 h-3.5 text-ink-3" />
+                    <Calendar className="w-3.5 h-3.5 text-ink-3" aria-hidden="true" />
                     <span>{t('wiz.ship_date')}</span>
                   </label>
                   <input
@@ -683,23 +693,23 @@ function NewShipmentFormInner() {
                     type="date"
                     value={plannedShipDate}
                     onChange={(e) => setPlannedShipDate(e.target.value)}
-                    className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 focus:outline-none focus:ring-2 focus:ring-[#165144]/40"
+                    className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm tabular-nums text-ink-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
                   />
                 </div>
               </div>
 
               {seaLanePreview && (
-                <div className="rounded-xl bg-brand-soft/40 dark:bg-brand-soft/30 border border-[#165144]/20 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="rounded-xl bg-brand-soft/40 dark:bg-brand-soft/30 border border-brand/20 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
                   <div className="inline-flex items-center gap-2 text-ink-1 font-medium">
-                    <Compass className="w-4 h-4 text-brand shrink-0" />
+                    <Compass className="w-4 h-4 text-brand shrink-0" aria-hidden="true" />
                     <span className="font-mono font-bold">
                       {seaLanePreview.origin.locode} → {seaLanePreview.dest.locode}
                     </span>
-                    <span className="text-ink-3">·</span>
+                    <span className="text-ink-3" aria-hidden="true">·</span>
                     <span>{seaLanePreview.corridor.corridorName}</span>
                   </div>
-                  <div className="font-mono text-[11px] text-brand font-semibold">
-                    {seaLanePreview.corridor.seaDistanceNm.toLocaleString()} nm ·{' '}
+                  <div className="font-mono text-[11px] tabular-nums text-brand font-semibold">
+                    {new Intl.NumberFormat('en-US').format(seaLanePreview.corridor.seaDistanceNm)} nm ·{' '}
                     {seaLanePreview.dest.transitFromCgp}
                   </div>
                 </div>
@@ -711,7 +721,7 @@ function NewShipmentFormInner() {
                 htmlFor="notes"
                 className="flex items-center gap-1.5 text-xs font-medium text-ink-2 mb-1.5"
               >
-                <StickyNote className="w-3.5 h-3.5 text-ink-3" />
+                <StickyNote className="w-3.5 h-3.5 text-ink-3" aria-hidden="true" />
                 <span>{t('wiz.notes')}</span>
               </label>
               <textarea
@@ -720,32 +730,32 @@ function NewShipmentFormInner() {
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder={t('wiz.notes_ph')}
-                className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 placeholder:text-ink-3/60 focus:outline-none focus:ring-2 focus:ring-[#165144]/40"
+                className="w-full rounded-xl bg-surface-2 border border-line-strong px-3.5 py-2.5 text-sm text-ink-1 font-bengali leading-relaxed placeholder:text-ink-3/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
               />
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-line">
               <Link
                 href="/shipments"
-                className="rounded-xl border border-line-strong px-4 py-2.5 text-sm text-ink-2 hover:text-ink-1 transition-colors"
+                className="rounded-xl border border-line-strong px-4 py-2.5 text-sm text-ink-2 hover:text-ink-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
               >
                 {t('wiz.cancel')}
               </Link>
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex items-center gap-2 rounded-xl bg-brand hover:bg-brand-hover disabled:opacity-50 text-brand-fg font-semibold text-sm px-5 py-2.5 transition-colors shadow-sm"
+                className="inline-flex items-center gap-2 rounded-xl bg-brand hover:bg-brand-hover disabled:opacity-50 text-brand-fg font-semibold text-sm px-5 py-2.5 transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
               >
                 {submitting ? (
                   <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
                     <span>{t('wiz.creating')}</span>
                   </>
                 ) : (
                   <>
-                    <ScanText className="w-4 h-4" />
+                    <ScanText className="w-4 h-4" aria-hidden="true" />
                     <span>{t('wiz.create')}</span>
-                    <ArrowRight className="w-4 h-4" />
+                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
                   </>
                 )}
               </button>
@@ -774,18 +784,19 @@ function NewShipmentFormInner() {
                     <button
                       key={slot.type}
                       type="button"
+                      aria-pressed={active}
                       onClick={() => setSelectedDocType(slot.type)}
-                      className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all ${
+                      className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40 ${
                         active
-                          ? 'bg-[#D2E3AA]/45 dark:bg-[#41B784]/15 border-[#165144] dark:border-[#41B784] text-brand'
+                          ? 'bg-brand-soft/45 dark:bg-brand/15 border-brand text-brand'
                           : 'bg-surface-2/60 border-line hover:border-line-strong text-ink-2'
                       }`}
                     >
                       <span className="truncate">{t(slot.shortKey)}</span>
                       {isScanned ? (
-                        <CheckCircle2 className="w-3.5 h-3.5 text-[#41B784] shrink-0" />
+                        <CheckCircle2 className="w-3.5 h-3.5 text-ok shrink-0" aria-hidden="true" />
                       ) : (
-                        <Clock className="w-3.5 h-3.5 text-ink-3/60 shrink-0" />
+                        <Clock className="w-3.5 h-3.5 text-ink-3/60 shrink-0" aria-hidden="true" />
                       )}
                     </button>
                   );
@@ -796,7 +807,7 @@ function NewShipmentFormInner() {
             {/* OCR Language Selector */}
             <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-line">
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-2">
-                <Languages className="w-3.5 h-3.5 text-brand" />
+                <Languages className="w-3.5 h-3.5 text-brand" aria-hidden="true" />
                 {t('wiz.ocr_lang')}
               </span>
               <div className="inline-flex rounded-xl bg-surface-2 p-1 border border-line gap-1">
@@ -810,10 +821,11 @@ function NewShipmentFormInner() {
                   <button
                     key={l.id}
                     type="button"
+                    aria-pressed={ocrLang === l.id}
                     onClick={() => setOcrLang(l.id)}
-                    className={`px-3 py-1 rounded-lg text-xs font-semibold font-bengali transition-colors ${
+                    className={`px-3 py-1 rounded-lg text-xs font-semibold font-bengali leading-relaxed transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40 ${
                       ocrLang === l.id
-                        ? 'bg-[#165144] text-white dark:bg-[#41B784] dark:text-[#0b1612]'
+                        ? 'bg-brand text-brand-fg'
                         : 'text-ink-2 hover:text-ink-1'
                     }`}
                   >
@@ -829,7 +841,8 @@ function NewShipmentFormInner() {
               type="file"
               multiple
               accept="application/pdf,image/png,image/jpeg,image/webp"
-              className="hidden"
+              className="sr-only"
+              tabIndex={-1}
               onChange={(e) => {
                 if (e.target.files?.length) {
                   void scanFilesBatch(e.target.files, selectedDocType, ocrLang);
@@ -842,7 +855,8 @@ function NewShipmentFormInner() {
               type="file"
               accept="image/*"
               capture="environment"
-              className="hidden"
+              className="sr-only"
+              tabIndex={-1}
               onChange={(e) => {
                 if (e.target.files?.length) {
                   void scanFilesBatch(e.target.files, selectedDocType, ocrLang);
@@ -873,15 +887,15 @@ function NewShipmentFormInner() {
                   fileInputRef.current?.click();
                 }
               }}
-              className={`cursor-pointer rounded-2xl border-2 border-dashed p-7 text-center transition-all ${
+              className={`cursor-pointer rounded-2xl border-2 border-dashed p-7 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40 ${
                 dragActive
-                  ? 'border-[#165144] dark:border-[#41B784] bg-[#D2E3AA]/25 dark:bg-[#41B784]/10'
-                  : 'border-line-strong hover:border-[#165144]/55 dark:hover:border-[#41B784]/55 bg-surface-2/40'
+                  ? 'border-brand bg-brand-soft/25 dark:bg-brand/10'
+                  : 'border-line-strong hover:border-brand/55 bg-surface-2/40'
               }`}
             >
               {scanning ? (
-                <div className="space-y-2 py-2">
-                  <Loader2 className="w-8 h-8 mx-auto text-brand animate-spin" />
+                <div className="space-y-2 py-2" role="status" aria-live="polite">
+                  <Loader2 className="w-8 h-8 mx-auto text-brand animate-spin motion-reduce:animate-none" aria-hidden="true" />
                   <div className="text-sm font-semibold text-ink-1">
                     {t('wiz.scanning', { lang: ocrLang })}
                   </div>
@@ -891,7 +905,7 @@ function NewShipmentFormInner() {
                 </div>
               ) : (
                 <>
-                  <UploadCloud className="w-8 h-8 mx-auto text-brand mb-2" />
+                  <UploadCloud className="w-8 h-8 mx-auto text-brand mb-2" aria-hidden="true" />
                   <div className="text-sm font-bold text-ink-1">
                     {t('wiz.drop')}
                   </div>
@@ -907,9 +921,9 @@ function NewShipmentFormInner() {
                 type="button"
                 disabled={scanning}
                 onClick={() => cameraInputRef.current?.click()}
-                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-line-strong bg-surface-2 hover:bg-surface-1 text-xs font-semibold text-ink-1 transition-colors disabled:opacity-50"
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-line-strong bg-surface-2 hover:bg-surface-1 text-xs font-semibold text-ink-1 transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
               >
-                <Camera className="w-3.5 h-3.5 text-brand" />
+                <Camera className="w-3.5 h-3.5 text-brand" aria-hidden="true" />
                 <span>{t('wiz.camera')}</span>
               </button>
             </div>
@@ -918,7 +932,7 @@ function NewShipmentFormInner() {
             <div className="space-y-2 pt-3 border-t border-line">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-ink-3 inline-flex items-center gap-1.5">
-                  <FileStack className="w-3.5 h-3.5 text-brand" />
+                  <FileStack className="w-3.5 h-3.5 text-brand" aria-hidden="true" />
                   {t('wiz.sample_sets')}
                 </span>
               </div>
@@ -929,16 +943,16 @@ function NewShipmentFormInner() {
                     type="button"
                     disabled={scanning}
                     onClick={() => void handleRunSampleSet(set)}
-                    className="p-3 rounded-xl border border-line hover:border-[#165144]/45 dark:hover:border-[#41B784]/45 bg-surface-2/60 hover:bg-[#D2E3AA]/25 dark:hover:bg-[#41B784]/10 text-left transition-all disabled:opacity-50 space-y-1"
+                    className="p-3 rounded-xl border border-line hover:border-brand/45 bg-surface-2/60 hover:bg-brand-soft/25 dark:hover:bg-brand/10 text-left transition-colors disabled:opacity-50 space-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-ink-1 font-bengali">{set.title}</span>
+                      <span className="text-xs font-bold text-ink-1 font-bengali leading-relaxed">{set.title}</span>
                       <span
                         className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md ${
                           set.badgeTone === 'err'
                             ? 'bg-err-solid/15 text-err'
                             : set.badgeTone === 'ok'
-                              ? 'bg-[#41B784]/15 text-brand'
+                              ? 'bg-ok-solid/15 text-ok'
                               : set.badgeTone === 'bn'
                                 ? 'bg-brand-soft/40 dark:bg-brand-soft/30 text-brand'
                                 : 'bg-info-solid/15 text-info'
@@ -947,7 +961,7 @@ function NewShipmentFormInner() {
                         {set.badge}
                       </span>
                     </div>
-                    <div className="text-[11px] text-ink-3 font-bengali leading-snug">
+                    <div className="text-[11px] text-ink-3 font-bengali leading-relaxed">
                       {set.subtitle}
                     </div>
                   </button>
@@ -958,9 +972,9 @@ function NewShipmentFormInner() {
             {scanError && (
               <div
                 role="alert"
-                className="rounded-xl border border-[#DD5555]/40 bg-err-solid/10 px-4 py-3 text-xs text-err dark:text-ink-1 flex items-center gap-2"
+                className="rounded-xl border border-err-solid/40 bg-err-solid/10 px-4 py-3 text-xs text-ink-1 flex items-center gap-2"
               >
-                <AlertOctagon className="w-4 h-4 text-err shrink-0" />
+                <AlertOctagon className="w-4 h-4 text-err shrink-0" aria-hidden="true" />
                 <span>{scanError}</span>
               </div>
             )}
@@ -982,11 +996,11 @@ function NewShipmentFormInner() {
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-line">
               <div>
                 <h2 className="text-sm font-bold text-ink-1">{t('wiz.live_check')}</h2>
-                <p className="text-xs text-ink-3">
-                  {t('wiz.types_scanned', { count: scannedCount })} 
+                <p className="text-xs text-ink-3 tabular-nums">
+                  {t('wiz.types_scanned', { count: scannedCount })}
                 </p>
               </div>
-              <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-full bg-[#D2E3AA]/60 dark:bg-[#41B784]/15 text-brand">
+              <span className="text-xs font-mono font-bold tabular-nums px-2.5 py-1 rounded-full bg-brand-soft/60 dark:bg-brand/15 text-brand">
                 {Math.round((schedulerTasks.filter((t) => t.done).length / schedulerTasks.length) * 100)}%
               </span>
             </div>
@@ -1025,15 +1039,15 @@ function NewShipmentFormInner() {
                   key={task.title}
                   className={`flex items-start justify-between gap-2 px-3 py-2 rounded-xl text-xs border ${
                     task.done
-                      ? 'bg-[#41B784]/10 border-[#41B784]/25 text-ink-1'
+                      ? 'bg-ok-solid/10 border-ok-solid/25 text-ink-1'
                       : 'bg-surface-2/60 border-line text-ink-2'
                   }`}
                 >
                   <span className="inline-flex items-start gap-2">
                     {task.done ? (
-                      <CheckCircle2 className="w-3.5 h-3.5 text-[#41B784] shrink-0 mt-0.5" />
+                      <CheckCircle2 className="w-3.5 h-3.5 text-ok shrink-0 mt-0.5" aria-hidden="true" />
                     ) : (
-                      <Clock className="w-3.5 h-3.5 text-warn shrink-0 mt-0.5" />
+                      <Clock className="w-3.5 h-3.5 text-warn shrink-0 mt-0.5" aria-hidden="true" />
                     )}
                     <span>{task.title}</span>
                   </span>
@@ -1045,18 +1059,18 @@ function NewShipmentFormInner() {
               <button
                 type="button"
                 onClick={() => setStep(3)}
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-brand-fg font-semibold text-sm transition-colors shadow-sm"
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-brand-fg font-semibold text-sm transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
               >
-                <FileSpreadsheet className="w-4 h-4" />
+                <FileSpreadsheet className="w-4 h-4" aria-hidden="true" />
                 <span>{t('wiz.build_sheet')}</span>
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </button>
 
               <Link
                 href="/dashboard"
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl border border-line-strong bg-surface-2 hover:bg-surface-1 text-xs font-semibold text-ink-1 transition-colors"
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl border border-line-strong bg-surface-2 hover:bg-surface-1 text-xs font-semibold text-ink-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
               >
-                <LayoutDashboard className="w-3.5 h-3.5 text-brand" />
+                <LayoutDashboard className="w-3.5 h-3.5 text-brand" aria-hidden="true" />
                 <span>{t('wiz.open_dashboard')}</span>
               </Link>
             </div>
@@ -1081,26 +1095,26 @@ function NewShipmentFormInner() {
             <button
               type="button"
               onClick={() => setStep(2)}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-line-strong bg-surface-1 hover:bg-surface-2 text-sm font-medium text-ink-1 transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-line-strong bg-surface-1 hover:bg-surface-2 text-sm font-medium text-ink-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
             >
-              <ArrowLeft className="w-4 h-4" />
+              <ArrowLeft className="w-4 h-4" aria-hidden="true" />
               <span>{t('wiz.scan_more')}</span>
             </button>
 
             <div className="flex flex-wrap items-center gap-2.5">
               <Link
                 href={`/shipments/${createdShipment.id}`}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-line-strong bg-surface-1 hover:bg-surface-2 text-sm font-semibold text-ink-1 transition-colors"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-line-strong bg-surface-1 hover:bg-surface-2 text-sm font-semibold text-ink-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
               >
-                <FileText className="w-4 h-4 text-brand" />
+                <FileText className="w-4 h-4 text-brand" aria-hidden="true" />
                 <span>{t('wiz.open_workspace')}</span>
               </Link>
               <Link
                 href={createdShipment ? `/shipments/${createdShipment.id}` : '/shipments'}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-brand-fg text-sm font-semibold transition-colors shadow-sm"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-brand-fg text-sm font-semibold transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
               >
                 <span>{t('wiz.open_shipment')}</span>
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </Link>
             </div>
           </div>

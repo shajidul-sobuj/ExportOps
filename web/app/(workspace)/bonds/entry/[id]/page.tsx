@@ -10,6 +10,8 @@ import { LcBondStatusChip } from '@/components/domain/StatusChip';
 import { BondCloseButton, DeleteUtilizationButton } from '@/components/workspace/BondDetailActions';
 import { Badge, Button, Card, CardBody, CardHeader, EmptyState, PageHeader, Table, TBody, Td, Th, THead, Tr } from '@/components/ui';
 import { daysUntilDhaka, deadlineTone, formatDaysLeft, formatDhakaDate, formatMoney } from '@/lib/format';
+import { hasBengali } from '@/lib/discrepancies/labels';
+import { cn } from '@/lib/utils';
 import { getTranslator } from '@/lib/i18n/server';
 import type { MessageKey } from '@/lib/i18n/translations';
 
@@ -67,7 +69,13 @@ export default async function BondEntryDetailPage({
           </nav>
         }
         title={<span className="font-mono tracking-normal">{entry.reference_no}</span>}
-        description={entry.material_description ? String(entry.material_description) : undefined}
+        description={
+          entry.material_description ? (
+            <span className={cn(hasBengali(String(entry.material_description)) && 'font-bengali leading-relaxed')}>
+              {String(entry.material_description)}
+            </span>
+          ) : undefined
+        }
         meta={
           <>
             <LcBondStatusChip status={String(entry.status)} />
@@ -106,60 +114,113 @@ export default async function BondEntryDetailPage({
         />
         {rows.length === 0 ? (
           <CardBody className="pt-0">
-            <EmptyState compact title={t('bond.no_use')} />
+            <EmptyState
+              compact
+              title={t('bond.no_use')}
+              action={
+                isOpen ? (
+                  <Button size="sm" asChild>
+                    <Link href={`/bonds?tab=bonds&use=${entry.id}`}>{t('bonds.record_use')}</Link>
+                  </Button>
+                ) : undefined
+              }
+            />
           </CardBody>
         ) : (
-          <Table>
-            <THead>
-              <tr>
-                <Th>{t('bonds.f_date')}</Th>
-                <Th numeric>{t('bond.col_quantity')}</Th>
-                <Th>{t('hub.col_shipment')}</Th>
-                <Th>{t('bonds.f_note')}</Th>
-                {isAdmin && (
-                  <Th>
-                    <span className="sr-only">{t('hub.col_actions')}</span>
-                  </Th>
-                )}
-              </tr>
-            </THead>
-            <TBody>
+          <>
+            <div className="hidden md:block">
+              <Table>
+                <THead>
+                  <tr>
+                    <Th numeric>{t('bonds.f_date')}</Th>
+                    <Th numeric>{t('bond.col_quantity')}</Th>
+                    <Th>{t('hub.col_shipment')}</Th>
+                    <Th>{t('bonds.f_note')}</Th>
+                    {isAdmin && (
+                      <Th>
+                        <span className="sr-only">{t('hub.col_actions')}</span>
+                      </Th>
+                    )}
+                  </tr>
+                </THead>
+                <TBody>
+                  {rows.map((u) => {
+                    const shipObj = (Array.isArray(u.shipments) ? u.shipments[0] : u.shipments) as { reference?: string } | null;
+                    return (
+                      <Tr key={u.id}>
+                        <Td numeric className="whitespace-nowrap tabular-nums">{formatDhakaDate(u.used_on)}</Td>
+                        <Td numeric className="font-semibold text-ink-1">
+                          <span className="tabular-nums">{qty(Number(u.qty_used ?? 0))}</span>
+                          {u.amount_used !== null && u.amount_used !== undefined && (
+                            <span className="ml-2 font-mono text-xs font-normal tabular-nums text-ink-3">
+                              {formatMoney(Number(u.amount_used), (u.currency as string | null) ?? undefined)}
+                            </span>
+                          )}
+                        </Td>
+                        <Td>
+                          <span className="inline-flex items-center gap-1.5">
+                            {shipObj?.reference ? (
+                              <Link href={`/shipments/${u.shipment_id}`} className="font-mono text-brand hover:underline">
+                                {shipObj.reference}
+                              </Link>
+                            ) : (
+                              <span className="text-ink-3">—</span>
+                            )}
+                            {u.is_auto ? <Badge tone="info">{t('bond.auto_badge')}</Badge> : null}
+                          </span>
+                        </Td>
+                        <Td className={cn('max-w-[320px] truncate', hasBengali(u.note as string | null) && 'font-bengali leading-relaxed')}>
+                          {u.note || <span className="text-ink-3">—</span>}
+                        </Td>
+                        {isAdmin && (
+                          <Td className="text-right">
+                            <DeleteUtilizationButton bondId={String(entry.id)} utilizationId={String(u.id)} />
+                          </Td>
+                        )}
+                      </Tr>
+                    );
+                  })}
+                </TBody>
+              </Table>
+            </div>
+
+            <ul className="divide-y divide-line border-t border-line md:hidden">
               {rows.map((u) => {
                 const shipObj = (Array.isArray(u.shipments) ? u.shipments[0] : u.shipments) as { reference?: string } | null;
                 return (
-                  <Tr key={u.id}>
-                    <Td className="whitespace-nowrap">{formatDhakaDate(u.used_on)}</Td>
-                    <Td numeric className="font-semibold text-ink-1">
-                      <span className="tabular-nums">{qty(Number(u.qty_used ?? 0))}</span>
-                      {u.amount_used !== null && u.amount_used !== undefined && (
-                        <span className="ml-2 font-mono text-xs font-normal tabular-nums text-ink-3">
-                          {formatMoney(Number(u.amount_used), (u.currency as string | null) ?? undefined)}
-                        </span>
-                      )}
-                    </Td>
-                    <Td>
-                      <span className="inline-flex items-center gap-1.5">
-                        {shipObj?.reference ? (
-                          <Link href={`/shipments/${u.shipment_id}`} className="font-mono text-brand hover:underline">
-                            {shipObj.reference}
-                          </Link>
-                        ) : (
-                          <span className="text-ink-3">—</span>
+                  <li key={u.id} className="space-y-1.5 p-4 text-sm">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="font-semibold tabular-nums text-ink-1">{qty(Number(u.qty_used ?? 0))}</p>
+                        {u.amount_used !== null && u.amount_used !== undefined && (
+                          <p className="font-mono text-xs tabular-nums text-ink-3">
+                            {formatMoney(Number(u.amount_used), (u.currency as string | null) ?? undefined)}
+                          </p>
                         )}
-                        {u.is_auto ? <Badge tone="info">{t('bond.auto_badge')}</Badge> : null}
-                      </span>
-                    </Td>
-                    <Td className="max-w-[320px] truncate">{u.note || <span className="text-ink-3">—</span>}</Td>
-                    {isAdmin && (
-                      <Td className="text-right">
-                        <DeleteUtilizationButton bondId={String(entry.id)} utilizationId={String(u.id)} />
-                      </Td>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span className="text-xs tabular-nums text-ink-3">{formatDhakaDate(u.used_on)}</span>
+                        {isAdmin && <DeleteUtilizationButton bondId={String(entry.id)} utilizationId={String(u.id)} />}
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-ink-2">
+                      {shipObj?.reference && (
+                        <Link href={`/shipments/${u.shipment_id}`} className="font-mono text-brand hover:underline">
+                          {shipObj.reference}
+                        </Link>
+                      )}
+                      {u.is_auto ? <Badge tone="info" size="sm">{t('bond.auto_badge')}</Badge> : null}
+                    </div>
+                    {u.note && (
+                      <p className={cn('text-xs text-ink-3 break-words', hasBengali(String(u.note)) && 'font-bengali leading-relaxed')}>
+                        {String(u.note)}
+                      </p>
                     )}
-                  </Tr>
+                  </li>
                 );
               })}
-            </TBody>
-          </Table>
+            </ul>
+          </>
         )}
       </Card>
     </div>

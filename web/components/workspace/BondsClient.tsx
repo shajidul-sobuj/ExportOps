@@ -31,6 +31,7 @@ import {
   formatDaysLeft,
   formatDhakaDate,
   formatMoney,
+  todayDhakaIso,
 } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { MAX_UPLOAD_BYTES, isAllowedMime } from '@/lib/documents/constants';
@@ -100,7 +101,7 @@ export default function BondsClient({
     () => bonds.find((b) => b.id === initialUseId && b.status === 'open') ?? null
   );
   const [utilQty, setUtilQty] = useState('');
-  const [utilDate, setUtilDate] = useState(new Date().toISOString().slice(0, 10));
+  const [utilDate, setUtilDate] = useState(() => todayDhakaIso());
   const [utilShipmentId, setUtilShipmentId] = useState('');
   const [utilNote, setUtilNote] = useState('');
   const [overridePrompt, setOverridePrompt] = useState<{ overBy: number } | null>(null);
@@ -333,7 +334,7 @@ export default function BondsClient({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `exportops-${tab}-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `exportops-${tab}-${todayDhakaIso()}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -376,8 +377,8 @@ export default function BondsClient({
               {t('bonds.add_bond')}
             </Button>
             <Button variant="primary" asChild>
-              <label className={cn('cursor-pointer', uploadingLc && 'pointer-events-none opacity-60')}>
-                {uploadingLc ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <FileUp className="h-4 w-4" aria-hidden="true" />}
+              <label className={cn('cursor-pointer focus-within:ring-2 focus-within:ring-focus/40', uploadingLc && 'pointer-events-none opacity-60')}>
+                {uploadingLc ? <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <FileUp className="h-4 w-4" aria-hidden="true" />}
                 {uploadingLc ? t('upload.uploading') : t('bonds.upload_lc')}
                 <input
                   type="file"
@@ -435,6 +436,25 @@ export default function BondsClient({
                 icon={Landmark}
                 title={t('bonds.lcs_empty')}
                 description={t('bonds.lcs_empty_desc')}
+                action={
+                  <Button variant="primary" asChild>
+                    <label className={cn('cursor-pointer focus-within:ring-2 focus-within:ring-focus/40', uploadingLc && 'pointer-events-none opacity-60')}>
+                      <FileUp className="h-4 w-4" aria-hidden="true" />
+                      {t('bonds.upload_lc')}
+                      <input
+                        type="file"
+                        accept="application/pdf,image/jpeg,image/png,image/webp"
+                        disabled={uploadingLc}
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (f) void handleUploadLc(f);
+                          e.currentTarget.value = '';
+                        }}
+                        className="sr-only"
+                      />
+                    </label>
+                  </Button>
+                }
               />
             </Card>
           ) : (
@@ -449,8 +469,8 @@ export default function BondsClient({
                       <Th numeric>{t('bonds.col_used')}</Th>
                       <Th numeric>{t('bonds.col_remaining')}</Th>
                       <Th numeric>{t('bonds.col_incl_tol')}</Th>
-                      <Th>{t('bonds.col_expiry_days')}</Th>
-                      <Th>{t('bonds.col_latest_ship')}</Th>
+                      <Th numeric>{t('bonds.col_expiry_days')}</Th>
+                      <Th numeric>{t('bonds.col_latest_ship')}</Th>
                       <Th>{t('dash.col_status')}</Th>
                     </tr>
                   </THead>
@@ -475,7 +495,7 @@ export default function BondsClient({
                               </Link>
                             </span>
                           </Td>
-                          <Td className={cn('max-w-[150px] truncate text-ink-1', hasBengali(lc.applicant_name) && 'font-bengali')} title={lc.applicant_name ?? undefined}>
+                          <Td className={cn('max-w-[150px] truncate text-ink-1', hasBengali(lc.applicant_name) && 'font-bengali leading-relaxed')} title={lc.applicant_name ?? undefined}>
                             {lc.applicant_name || '—'}
                           </Td>
                           <Td numeric className="text-ink-1">
@@ -487,13 +507,13 @@ export default function BondsClient({
                           <Td numeric className={lc.remaining_with_tolerance < 0 ? 'font-semibold text-err' : 'text-ink-1'}>
                             {formatMoney(lc.remaining_with_tolerance)}
                           </Td>
-                          <Td className="whitespace-nowrap">
+                          <Td numeric className="whitespace-nowrap">
                             <div className="text-ink-1">{formatDhakaDate(lc.expiry_date)}</div>
                             <div className="text-xs">
                               <DaysLeft days={lc.status === 'open' ? expDays : null} />
                             </div>
                           </Td>
-                          <Td className="whitespace-nowrap">{formatDhakaDate(lc.latest_shipment_date)}</Td>
+                          <Td numeric className="whitespace-nowrap">{formatDhakaDate(lc.latest_shipment_date)}</Td>
                           <Td>
                             <LcBondStatusChip status={lc.status} />
                           </Td>
@@ -571,7 +591,7 @@ export default function BondsClient({
                       <Th numeric>{t('bonds.col_used')}</Th>
                       <Th numeric>{t('bonds.col_remaining')}</Th>
                       <Th className="w-[160px]">{t('bonds.col_balance')}</Th>
-                      <Th>{t('bonds.col_expiry')}</Th>
+                      <Th numeric>{t('bonds.col_expiry')}</Th>
                       <Th numeric>{t('dash.col_days_left')}</Th>
                       <Th>{t('dash.col_status')}</Th>
                       <Th>
@@ -598,7 +618,7 @@ export default function BondsClient({
                           <Td>
                             <BalanceBar used={b.used} limit={b.allowed_qty} size="sm" showPercent={false} />
                           </Td>
-                          <Td className="whitespace-nowrap">{formatDhakaDate(b.expiry_date)}</Td>
+                          <Td numeric className="whitespace-nowrap">{formatDhakaDate(b.expiry_date)}</Td>
                           <Td numeric>
                             <DaysLeft days={b.status === 'open' ? daysLeft : null} />
                           </Td>
@@ -721,7 +741,9 @@ export default function BondsClient({
           title={utilTarget ? t('bonds.record_use_of', { ref: utilTarget.reference_no }) : t('bonds.record_use')}
           description={
             utilTarget
-              ? `${formatQty(computeBondBalance(utilTarget.allowed_qty, utilTarget.used).remaining, utilTarget.unit)} remaining.`
+              ? t('bonds.remaining_desc', {
+                  amount: formatQty(computeBondBalance(utilTarget.allowed_qty, utilTarget.used).remaining, utilTarget.unit),
+                })
               : undefined
           }
           footer={
@@ -746,8 +768,7 @@ export default function BondsClient({
                     min="0"
                     inputMode="decimal"
                     required
-                    autoFocus
-                    className="tabular-nums"
+                    className="text-right tabular-nums"
                     value={utilQty}
                     onChange={(e) => {
                       setUtilQty(e.target.value);
@@ -801,8 +822,22 @@ const ROW_TINT: Record<'red' | 'amber' | 'neutral', string> = {
 
 function RowToneIcon({ tone }: { tone: 'red' | 'amber' | 'neutral' }) {
   const { t } = useLanguage();
-  if (tone === 'red') return <AlertOctagon className="h-3.5 w-3.5 shrink-0 text-err" aria-label={t('bonds.tone_red')} />;
-  if (tone === 'amber') return <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-warn" aria-label={t('bonds.tone_amber')} />;
+  if (tone === 'red') {
+    return (
+      <span className="inline-flex shrink-0 items-center">
+        <AlertOctagon className="h-3.5 w-3.5 text-err" aria-hidden="true" />
+        <span className="sr-only">{t('bonds.tone_red')}</span>
+      </span>
+    );
+  }
+  if (tone === 'amber') {
+    return (
+      <span className="inline-flex shrink-0 items-center">
+        <AlertTriangle className="h-3.5 w-3.5 text-warn" aria-hidden="true" />
+        <span className="sr-only">{t('bonds.tone_amber')}</span>
+      </span>
+    );
+  }
   return <span className="inline-block w-3.5" aria-hidden="true" />;
 }
 

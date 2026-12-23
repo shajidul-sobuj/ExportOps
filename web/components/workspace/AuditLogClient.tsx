@@ -352,94 +352,139 @@ export default function AuditLogClient({
         </div>
       ) : (
         <div className={cn(loading && 'opacity-65 transition-opacity')}>
-          <Table aria-label={t('audit.title')}>
-            <THead>
-              <Tr>
-                <Th>{t('audit.col_time')}</Th>
-                <Th>{t('audit.col_actor')}</Th>
-                <Th>{t('audit.col_action')}</Th>
-                <Th>{t('audit.col_entity')}</Th>
-                <Th>{t('audit.col_details')}</Th>
-              </Tr>
-            </THead>
-            <TBody>
-              {items.map((item) => {
-                const isGenericActor =
-                  item.actor.kind === 'support' ||
-                  item.actor.kind === 'former_member' ||
-                  item.actor.kind === 'system';
-                const actorPrimary =
-                  item.actor.kind === 'support'
-                    ? t('audit.support_actor')
-                    : item.actor.kind === 'former_member'
-                      ? t('audit.former_member_actor')
-                      : item.actor.kind === 'system'
-                        ? t('audit.system_actor')
-                        : item.actor.name ||
-                          item.actor.email ||
-                          (item.actor.id ? item.actor.id.slice(0, 8) : t('audit.system_actor'));
-                const actorSecondary =
-                  !isGenericActor && item.actor.name && item.actor.email
-                    ? item.actor.email
-                    : null;
-                return (
-                  <Tr key={item.id}>
-                    <Td className="font-mono text-xs tabular-nums text-ink-2 whitespace-nowrap">
-                      {formatDhakaDateTime(item.created_at)}
-                    </Td>
-                    <Td className="min-w-[160px]">
-                      <div className="font-medium text-ink-1">{actorPrimary}</div>
-                      {actorSecondary && (
-                        <div className="font-mono text-[11px] text-ink-3 truncate max-w-[220px]" title={actorSecondary}>
-                          {actorSecondary}
-                        </div>
-                      )}
-                    </Td>
-                    <Td className="min-w-[200px]">
-                      <div
-                        className={cn(
-                          'font-medium text-ink-1',
-                          locale === 'bn' && 'font-bengali leading-relaxed'
+          <div className="hidden md:block">
+            <Table aria-label={t('audit.title')}>
+              <THead>
+                <Tr>
+                  <Th>{t('audit.col_time')}</Th>
+                  <Th>{t('audit.col_actor')}</Th>
+                  <Th>{t('audit.col_action')}</Th>
+                  <Th>{t('audit.col_entity')}</Th>
+                  <Th>{t('audit.col_details')}</Th>
+                </Tr>
+              </THead>
+              <TBody>
+                {items.map((item) => {
+                  const isGenericActor =
+                    item.actor.kind === 'support' ||
+                    item.actor.kind === 'former_member' ||
+                    item.actor.kind === 'system';
+                  const actorPrimary =
+                    item.actor.kind === 'support'
+                      ? t('audit.support_actor')
+                      : item.actor.kind === 'former_member'
+                        ? t('audit.former_member_actor')
+                        : item.actor.kind === 'system'
+                          ? t('audit.system_actor')
+                          : item.actor.name ||
+                            item.actor.email ||
+                            (item.actor.id ? item.actor.id.slice(0, 8) : t('audit.system_actor'));
+                  const actorSecondary =
+                    !isGenericActor && item.actor.name && item.actor.email
+                      ? item.actor.email
+                      : null;
+                  return (
+                    <Tr key={item.id}>
+                      <Td className="font-mono text-xs tabular-nums text-ink-2 whitespace-nowrap">
+                        {formatDhakaDateTime(item.created_at)}
+                      </Td>
+                      <Td className="min-w-[160px]">
+                        <div className="font-medium text-ink-1">{actorPrimary}</div>
+                        {actorSecondary && (
+                          <div className="font-mono text-[11px] text-ink-3 truncate max-w-[220px]" title={actorSecondary}>
+                            {actorSecondary}
+                          </div>
                         )}
-                      >
-                        {humanizeAction(item.action, locale)}
-                      </div>
-                      <div className="font-mono text-[11px] text-ink-3">{item.action}</div>
-                    </Td>
-                    <Td className="whitespace-nowrap">
-                      <div className="flex flex-col items-start gap-1">
-                        <Badge tone="neutral">
-                          <span className={cn(locale === 'bn' && 'font-bengali leading-relaxed')}>
-                            {humanizeEntity(item.entity, locale)}
-                          </span>
-                        </Badge>
-                        {item.entity_id && (
-                          <span
-                            className="font-mono text-[11px] text-ink-3 tabular-nums"
-                            title={item.entity_id}
-                          >
-                            {item.entity_id.slice(0, 8)}
-                          </span>
-                        )}
-                      </div>
-                    </Td>
-                    <Td className="max-w-xs">
-                      {item.details_preview ? (
-                        <span
-                          className="block truncate font-mono text-xs text-ink-3"
-                          title={item.details_preview}
+                      </Td>
+                      <Td className="min-w-[200px]">
+                        <div
+                          className={cn(
+                            'font-medium text-ink-1',
+                            locale === 'bn' && 'font-bengali leading-relaxed'
+                          )}
                         >
-                          {item.details_preview}
-                        </span>
-                      ) : (
-                        <span className="text-ink-3">—</span>
-                      )}
-                    </Td>
-                  </Tr>
-                );
-              })}
-            </TBody>
-          </Table>
+                          {humanizeAction(item.action, locale)}
+                        </div>
+                        <div className="font-mono text-[11px] text-ink-3">{item.action}</div>
+                      </Td>
+                      <Td className="whitespace-nowrap">
+                        <div className="flex flex-col items-start gap-1">
+                          <Badge tone="neutral">
+                            <span className={cn(locale === 'bn' && 'font-bengali leading-relaxed')}>
+                              {humanizeEntity(item.entity, locale)}
+                            </span>
+                          </Badge>
+                          {item.entity_id && (
+                            <span
+                              className="font-mono text-[11px] text-ink-3 tabular-nums"
+                              title={item.entity_id}
+                            >
+                              {item.entity_id.slice(0, 8)}
+                            </span>
+                          )}
+                        </div>
+                      </Td>
+                      <Td className="max-w-xs">
+                        {item.details_preview ? (
+                          <span
+                            className="block truncate font-mono text-xs text-ink-3"
+                            title={item.details_preview}
+                          >
+                            {item.details_preview}
+                          </span>
+                        ) : (
+                          <span className="text-ink-3">—</span>
+                        )}
+                      </Td>
+                    </Tr>
+                  );
+                })}
+              </TBody>
+            </Table>
+          </div>
+
+          <ul className="divide-y divide-line border-t border-line md:hidden">
+            {items.map((item) => {
+              const actorPrimary =
+                item.actor.kind === 'support'
+                  ? t('audit.support_actor')
+                  : item.actor.kind === 'former_member'
+                    ? t('audit.former_member_actor')
+                    : item.actor.kind === 'system'
+                      ? t('audit.system_actor')
+                      : item.actor.name ||
+                        item.actor.email ||
+                        (item.actor.id ? item.actor.id.slice(0, 8) : t('audit.system_actor'));
+              return (
+                <li key={item.id} className="space-y-1.5 p-4 text-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className={cn('text-sm font-medium text-ink-1', locale === 'bn' && 'font-bengali leading-relaxed')}>
+                        {humanizeAction(item.action, locale)}
+                      </p>
+                      <p className="font-mono text-[11px] text-ink-3">{item.action}</p>
+                    </div>
+                    <Badge tone="neutral" size="sm">
+                      <span className={cn(locale === 'bn' && 'font-bengali leading-relaxed')}>
+                        {humanizeEntity(item.entity, locale)}
+                      </span>
+                    </Badge>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-ink-3">
+                    <span className="truncate font-medium text-ink-2">{actorPrimary}</span>
+                    <time dateTime={item.created_at} className="font-mono tabular-nums">
+                      {formatDhakaDateTime(item.created_at)}
+                    </time>
+                  </div>
+                  {item.details_preview && (
+                    <p className="truncate font-mono text-[11px] text-ink-3" title={item.details_preview}>
+                      {item.details_preview}
+                    </p>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
         </div>
       )}
 

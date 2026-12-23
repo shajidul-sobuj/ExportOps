@@ -101,6 +101,11 @@ const en = {
   'language.bengali_hint': 'Bengali text is kept exactly as printed.',
   'balance.used_pct': '{pct}% used',
   'balance.unlimited': 'Unlimited',
+  'print.back_to_ref': 'Back to {ref}',
+  'print.back_to_settings': 'Back to Settings',
+  'print.hint_a4': 'Use browser Print → Save as PDF (A4)',
+  'print.button': 'Print / Save as PDF',
+  'print.paid_banner': 'Payment verified. Your workspace plan has been upgraded automatically.',
 } as const;
 
 const bn = {
@@ -194,6 +199,11 @@ const bn = {
   'language.bengali_hint': 'বাংলা লেখা ঠিক যেমন ছাপা আছে তেমনই রাখা হয়েছে।',
   'balance.used_pct': '{pct}% ব্যবহৃত',
   'balance.unlimited': 'সীমাহীন',
+  'print.back_to_ref': '{ref}-এ ফিরে যান',
+  'print.back_to_settings': 'সেটিংসে ফিরে যান',
+  'print.hint_a4': 'ব্রাউজারের Print → Save as PDF (A4) ব্যবহার করুন',
+  'print.button': 'প্রিন্ট / PDF সংরক্ষণ',
+  'print.paid_banner': 'পেমেন্ট নিশ্চিত হয়েছে। আপনার ওয়ার্কস্পেস প্ল্যান স্বয়ংক্রিয়ভাবে আপগ্রেড হয়েছে।',
 } satisfies Record<keyof typeof en, string>;
 
 export const commonMessages = { en, bn };

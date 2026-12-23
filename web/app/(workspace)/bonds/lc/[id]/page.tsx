@@ -244,7 +244,7 @@ export default async function LcDetailPage({
                     <Link href={`/shipments/${s.id}`} className="flex items-center justify-between gap-3 px-5 py-3 hover:bg-surface-2/40">
                       <span className="min-w-0">
                         <span className="block font-mono text-sm font-semibold text-brand">{s.reference}</span>
-                        <span className={cn('block truncate text-xs text-ink-3', hasBengali(s.buyer_name) && 'font-bengali')}>
+                        <span className={cn('block truncate text-xs text-ink-3', hasBengali(s.buyer_name) && 'font-bengali leading-relaxed')}>
                           {s.buyer_name || t('ship.buyer_not_set')} · {t('ships.ships_on', { date: formatDhakaDate(s.planned_ship_date) })}
                         </span>
                       </span>

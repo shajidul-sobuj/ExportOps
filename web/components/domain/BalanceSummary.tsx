@@ -52,7 +52,7 @@ export function TermRow({ label, children, mono }: { label: string; children: Re
   return (
     <div className="flex items-baseline justify-between gap-4 py-2.5 text-sm">
       <dt className="shrink-0 text-ink-3">{label}</dt>
-      <dd className={cn('min-w-0 text-right font-medium text-ink-1', mono && 'font-mono')}>{children}</dd>
+      <dd className={cn('min-w-0 text-right font-medium tabular-nums text-ink-1', mono && 'font-mono')}>{children}</dd>
     </div>
   );
 }

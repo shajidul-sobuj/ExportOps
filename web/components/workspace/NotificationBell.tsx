@@ -36,6 +36,7 @@ import {
   formatRelativeDhakaTime,
 } from '@/lib/format';
 import { useRealtime, type LiveAlertItem } from '@/components/workspace/RealtimeProvider';
+import { hasBengali } from '@/lib/discrepancies/labels';
 
 type BellTab = 'all' | 'unread' | 'critical';
 
@@ -197,7 +198,7 @@ export default function NotificationBell({
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-[340px] sm:w-[420px] rounded-2xl bg-surface-1 border border-line-strong shadow-xl z-50 overflow-hidden animate-fade-in">
+        <div className="absolute right-0 mt-2 w-[min(24rem,calc(100vw-1.5rem))] sm:w-[420px] rounded-2xl bg-surface-1 border border-line-strong shadow-xl z-50 overflow-hidden animate-fade-in">
           {/* Header */}
           <div className="px-4 py-3 border-b border-line bg-surface-1 flex items-center justify-between gap-2 text-xs">
             <span className="font-semibold text-ink-1 flex items-center gap-2 min-w-0">
@@ -209,7 +210,7 @@ export default function NotificationBell({
                     : 'bg-surface-2 text-ink-3'
                 }`}
               >
-                <Radio className="w-2.5 h-2.5" />
+                <Radio className="w-2.5 h-2.5" aria-hidden="true" />
                 <span>{statusLabel}</span>
               </span>
             </span>
@@ -221,17 +222,17 @@ export default function NotificationBell({
                 disabled={refreshing}
                 title={t('notif.refresh')}
                 aria-label={t('notif.refresh')}
-                className="p-1 rounded-md text-ink-3 hover:text-ink-1 hover:bg-surface-2 transition-colors disabled:opacity-50"
+                className="p-1 rounded-md text-ink-3 hover:text-ink-1 hover:bg-surface-2 transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
               >
-                <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+                <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin motion-reduce:animate-none' : ''}`} aria-hidden="true" />
               </button>
               {unreadCount > 0 && (
                 <button
                   type="button"
                   onClick={() => void markAllRead()}
-                  className="inline-flex items-center gap-1 text-brand hover:underline font-medium"
+                  className="inline-flex items-center gap-1 rounded text-brand hover:underline font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
                 >
-                  <CheckCheck className="w-3.5 h-3.5" />
+                  <CheckCheck className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>{t('notif.mark_all')}</span>
                 </button>
               )}
@@ -241,9 +242,9 @@ export default function NotificationBell({
                   onClick={() => setOpen(false)}
                   title={t('notif.alert_settings')}
                   aria-label={t('notif.alert_settings')}
-                  className="p-1 rounded-md text-ink-3 hover:text-ink-1 hover:bg-surface-2 transition-colors"
+                  className="p-1 rounded-md text-ink-3 hover:text-ink-1 hover:bg-surface-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
                 >
-                  <Settings className="w-3.5 h-3.5" />
+                  <Settings className="w-3.5 h-3.5" aria-hidden="true" />
                 </Link>
               )}
             </div>
@@ -264,8 +265,9 @@ export default function NotificationBell({
                   <button
                     key={item.id}
                     type="button"
+                    aria-pressed={active}
                     onClick={() => setTab(item.id)}
-                    className={`px-2 py-1 rounded-md font-medium transition-colors inline-flex items-center gap-1 ${
+                    className={`px-2 py-1 rounded-md font-medium transition-colors inline-flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40 ${
                       active
                         ? 'bg-brand text-brand-fg'
                         : 'text-ink-2 hover:text-ink-1'
@@ -291,7 +293,7 @@ export default function NotificationBell({
                   }
                 }}
                 title={browserAlertsEnabled ? t('notif.pause_desktop') : t('notif.enable_desktop')}
-                className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium border transition-colors ${
+                className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40 ${
                   browserAlertsEnabled
                     ? 'border-brand/30 bg-brand/10 text-brand'
                     : 'border-line-strong bg-surface-1 text-ink-3 hover:text-ink-1'
@@ -299,12 +301,12 @@ export default function NotificationBell({
               >
                 {browserAlertsEnabled ? (
                   <>
-                    <BellRing className="w-3 h-3" />
+                    <BellRing className="w-3 h-3" aria-hidden="true" />
                     <span>{t('notif.desktop_on')}</span>
                   </>
                 ) : (
                   <>
-                    <BellOff className="w-3 h-3" />
+                    <BellOff className="w-3 h-3" aria-hidden="true" />
                     <span>{t('notif.desktop_short')}</span>
                   </>
                 )}
@@ -313,11 +315,11 @@ export default function NotificationBell({
           </div>
 
           {/* Alert stream */}
-          <div className="max-h-[24rem] overflow-y-auto divide-y divide-line">
+          <div className="max-h-[24rem] overflow-y-auto overscroll-contain divide-y divide-line">
             {visibleAlerts.length === 0 ? (
               <div className="p-8 text-center space-y-2">
                 <div className="w-9 h-9 rounded-xl bg-surface-2 border border-line flex items-center justify-center text-ink-3 mx-auto">
-                  <Bell className="w-4 h-4" />
+                  <Bell className="w-4 h-4" aria-hidden="true" />
                 </div>
                 <p className="text-xs font-medium text-ink-2">
                   {tab === 'unread'
@@ -341,19 +343,20 @@ export default function NotificationBell({
                     className={`group p-3.5 text-xs flex items-start gap-3 transition-colors border-l-2 ${
                       isUnread
                         ? isErr
-                          ? 'border-l-[#DD5555] bg-err-solid/[0.06] dark:bg-err-solid/10 hover:bg-err-solid/[0.1] dark:hover:bg-err-solid/15'
-                          : 'border-l-[#165144] dark:border-l-[#41B784] bg-brand-soft/40 dark:bg-brand-soft/30 hover:bg-[#D2E3AA]/40 dark:hover:bg-[#165144]/35'
+                          ? 'border-l-err-solid bg-err-solid/[0.06] dark:bg-err-solid/10 hover:bg-err-solid/[0.1] dark:hover:bg-err-solid/15'
+                          : 'border-l-brand bg-brand-soft/35 dark:bg-brand-soft/25 hover:bg-brand-soft/50 dark:hover:bg-brand-soft/35'
                         : 'border-l-transparent bg-surface-1 hover:bg-surface-2/60'
                     }`}
                   >
                     <div
                       className={`w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 mt-0.5 ${
                         isErr
-                          ? 'bg-err-solid/12 border-[#DD5555]/30 text-err'
+                          ? 'bg-err-solid/12 border-err-solid/30 text-err'
                           : isInfo
                             ? 'bg-brand/10 border-brand/30 text-brand'
-                            : 'bg-[#EFC352]/18 border-[#EFC352]/35 text-warn'
+                            : 'bg-warn-solid/18 border-warn-solid/35 text-warn'
                       }`}
+                      aria-hidden="true"
                     >
                       <Icon className="w-3.5 h-3.5" />
                     </div>
@@ -365,9 +368,9 @@ export default function NotificationBell({
                           if (isUnread) void markRead(a.id);
                           setOpen(false);
                         }}
-                        className={`block leading-snug transition-colors hover:text-[#165144] dark:hover:text-[#41B784] ${
+                        className={`block leading-snug transition-colors hover:text-brand ${
                           isUnread ? 'font-semibold text-ink-1' : 'font-normal text-ink-2'
-                        }`}
+                        } ${hasBengali(a.message) ? 'font-bengali leading-relaxed' : ''}`}
                       >
                         {a.message}
                       </Link>
@@ -375,15 +378,15 @@ export default function NotificationBell({
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-ink-3">
                         <span className="inline-flex items-center gap-1">
                           {isErr ? (
-                            <AlertOctagon className="w-3 h-3 text-err" />
+                            <AlertOctagon className="w-3 h-3 text-err" aria-hidden="true" />
                           ) : isInfo ? (
-                            <Info className="w-3 h-3 text-brand" />
+                            <Info className="w-3 h-3 text-brand" aria-hidden="true" />
                           ) : (
-                            <AlertTriangle className="w-3 h-3 text-warn" />
+                            <AlertTriangle className="w-3 h-3 text-warn" aria-hidden="true" />
                           )}
                           <span className="capitalize">{t(a.severity === 'error' ? 'severity.error' : a.severity === 'warning' ? 'severity.warning' : 'severity.info')}</span>
                         </span>
-                        <span>&middot;</span>
+                        <span aria-hidden="true">&middot;</span>
                         <time
                           dateTime={a.created_at}
                           title={formatDhakaDateTime(a.created_at)}
@@ -393,7 +396,7 @@ export default function NotificationBell({
                         </time>
                         {a.due_date && (
                           <>
-                            <span>&middot;</span>
+                            <span aria-hidden="true">&middot;</span>
                             <span className="font-mono tabular-nums text-warn">
                               {t('notif.due', { date: formatDhakaDate(a.due_date) })}
                             </span>
@@ -408,7 +411,7 @@ export default function NotificationBell({
                           className="ml-auto inline-flex items-center gap-0.5 font-medium text-brand hover:underline"
                         >
                           <span>{t(dest.cta)}</span>
-                          <ArrowUpRight className="w-3 h-3" />
+                          <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
                         </Link>
                       </div>
                     </div>
@@ -422,16 +425,16 @@ export default function NotificationBell({
                       }}
                       title={isUnread ? t('notif.mark_read') : t('notif.mark_unread')}
                       aria-label={isUnread ? t('notif.mark_read') : t('notif.mark_unread')}
-                      className={`p-1 rounded-md shrink-0 transition-colors ${
+                      className={`p-1 rounded-md shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40 ${
                         isUnread
                           ? 'text-brand hover:bg-surface-1'
-                          : 'text-ink-3 opacity-0 group-hover:opacity-100 focus:opacity-100 hover:text-ink-1 hover:bg-surface-2'
+                          : 'text-ink-3 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:text-ink-1 hover:bg-surface-2'
                       }`}
                     >
                       {isUnread ? (
-                        <Check className="w-3.5 h-3.5" />
+                        <Check className="w-3.5 h-3.5" aria-hidden="true" />
                       ) : (
-                        <CircleDot className="w-3.5 h-3.5" />
+                        <CircleDot className="w-3.5 h-3.5" aria-hidden="true" />
                       )}
                     </button>
                   </div>

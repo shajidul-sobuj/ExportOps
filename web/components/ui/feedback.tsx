@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 import { TONE_SOLID, TONE_TEXT, type Tone } from './badge';
 
 export function Skeleton({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div aria-hidden="true" className={cn('animate-pulse rounded-md bg-line/70', className)} {...props} />;
+  return <div aria-hidden="true" className={cn('animate-pulse motion-reduce:animate-none rounded-md bg-line/70', className)} {...props} />;
 }
 
 /** A card-shaped loading placeholder with n text lines. */

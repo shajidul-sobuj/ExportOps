@@ -44,6 +44,8 @@ import type { SchedulerTaskRow } from '@/lib/ocr/excel-sheet';
 import { daysUntilDhaka, deadlineTone, formatDaysLeft, formatDhakaDate, formatRelativeDhakaTime, formatMoney } from '@/lib/format';
 import { type DocType, type ShipmentStatus } from '@/lib/documents/constants';
 import { humanizeAction } from '@/lib/audit/labels';
+import { hasBengali } from '@/lib/discrepancies/labels';
+import { cn } from '@/lib/utils';
 
 export interface RequiredDocChecklistRow {
   label: string;
@@ -107,7 +109,17 @@ export default function ShipmentTabsClient({
   const { t, tn, locale } = useLanguage();
   const router = useRouter();
   const { notify } = useToast();
-  const [tab, setTab] = useState<TabId>(initialTab ?? (autoFocusUpload ? 'documents' : 'overview'));
+  const [tab, setTabState] = useState<TabId>(initialTab ?? (autoFocusUpload ? 'documents' : 'overview'));
+
+  function setTab(next: TabId) {
+    setTabState(next);
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      if (next === 'overview') url.searchParams.delete('tab');
+      else url.searchParams.set('tab', next);
+      window.history.replaceState(null, '', url.toString());
+    }
+  }
   const [checklist, setChecklist] = useState<Record<string, boolean>>(shipment.manual_checklist ?? {});
   const [busy, setBusy] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -273,7 +285,7 @@ export default function ShipmentTabsClient({
         }
         title={<span className="font-mono tracking-normal">{shipment.reference}</span>}
         description={
-          <span className={/[ঀ-৿]/.test(shipment.buyer_name ?? '') ? 'font-bengali' : undefined}>
+          <span className={hasBengali(shipment.buyer_name) ? 'font-bengali leading-relaxed' : undefined}>
             {shipment.buyer_name || t('ship.buyer_not_set')}
           </span>
         }
@@ -304,7 +316,7 @@ export default function ShipmentTabsClient({
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button size="icon" aria-label={t('ship.more_actions')}>
-                  <MoreHorizontal className="h-4 w-4" />
+                  <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent>
@@ -345,9 +357,9 @@ export default function ShipmentTabsClient({
       <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Card className="p-4">
           <dt className="text-xs font-medium text-ink-3">{t('ship.planned_ship_date')}</dt>
-          <dd className="mt-1 text-sm font-semibold text-ink-1">{formatDhakaDate(shipment.planned_ship_date)}</dd>
+          <dd className="mt-1 text-sm font-semibold tabular-nums text-ink-1">{formatDhakaDate(shipment.planned_ship_date)}</dd>
           {live && shipment.planned_ship_date && (
-            <dd className="mt-0.5 inline-flex items-center gap-1.5 text-xs text-ink-2">
+            <dd className="mt-0.5 inline-flex items-center gap-1.5 text-xs tabular-nums text-ink-2">
               <Dot tone={deadlineTone(daysLeft)} />
               {formatDaysLeft(daysLeft, locale)}
             </dd>
@@ -526,9 +538,15 @@ export default function ShipmentTabsClient({
                       .slice(0, 4)
                       .map((f) => (
                         <li key={f.id}>
-                          <button type="button" onClick={() => setTab('discrepancies')} className="flex w-full items-start gap-3 px-5 py-3 text-left hover:bg-surface-2/40">
+                          <button
+                            type="button"
+                            onClick={() => setTab('discrepancies')}
+                            className="flex w-full items-start gap-3 px-5 py-3 text-left transition-colors hover:bg-surface-2/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus/40"
+                          >
                             <SeverityChip severity={f.severity} prefix={f.rule_id} />
-                            <span className="min-w-0 text-sm text-ink-1">{f.title}</span>
+                            <span className={cn('min-w-0 text-sm text-ink-1', hasBengali(f.title) && 'font-bengali leading-relaxed')}>
+                              {f.title}
+                            </span>
                           </button>
                         </li>
                       ))}
@@ -562,7 +580,7 @@ export default function ShipmentTabsClient({
                     {timeline.slice(0, 6).map((ev) => (
                       <li key={ev.id} className="text-sm">
                         <p className="text-ink-1">{humanizeAction(ev.action, locale)}</p>
-                        <time dateTime={ev.created_at} className="text-xs text-ink-3">
+                        <time dateTime={ev.created_at} className="text-xs tabular-nums text-ink-3">
                           {formatRelativeDhakaTime(ev.created_at, undefined, locale)}
                         </time>
                       </li>
@@ -614,7 +632,7 @@ export default function ShipmentTabsClient({
                 {timeline.map((ev) => (
                   <li key={ev.id} className="flex flex-col gap-0.5 px-5 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
                     <span className="text-ink-1">{humanizeAction(ev.action, locale)}</span>
-                    <time dateTime={ev.created_at} className="shrink-0 text-xs text-ink-3">
+                    <time dateTime={ev.created_at} className="shrink-0 text-xs tabular-nums text-ink-3">
                       {formatRelativeDhakaTime(ev.created_at, undefined, locale)}
                     </time>
                   </li>
