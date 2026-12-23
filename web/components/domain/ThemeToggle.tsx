@@ -29,7 +29,7 @@ export default function ThemeToggle({ className = '' }: { className?: string }) 
       onClick={toggleTheme}
       aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
       title={dark ? 'Switch to light mode' : 'Switch to dark mode'}
-      className={`inline-flex items-center justify-center p-2 rounded-lg border border-line bg-surface-2 hover:bg-surface-1 text-ink-2 hover:text-ink-1 transition-colors ${className}`}
+      className={`inline-flex items-center justify-center p-2 rounded-lg border border-line bg-surface-2 hover:bg-surface-1 text-ink-2 hover:text-ink-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40 ${className}`}
     >
       {mounted && dark ? (
         <Sun className="w-4 h-4 text-warn" />

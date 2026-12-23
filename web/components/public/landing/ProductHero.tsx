@@ -46,7 +46,7 @@ export default function ProductHero() {
               <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
             </Link>
             <Link
-              href="/login"
+              href="/login?demo=1"
               className="inline-flex w-full sm:w-auto justify-center items-center rounded-xl border border-line-strong text-ink-1 hover:bg-surface-1 font-medium text-sm min-h-12 px-6 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165144] dark:focus-visible:ring-[#41B784] focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
             >
               Open demo workspace

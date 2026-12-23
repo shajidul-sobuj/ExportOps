@@ -1,6 +1,8 @@
 import Link from 'next/link';
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import {
+  Activity,
   AlertOctagon,
   ArrowRight,
   CalendarClock,
@@ -33,7 +35,11 @@ import {
   Tr,
 } from '@/components/ui';
 import SetupChecklist from '@/components/workspace/SetupChecklist';
-import { buildSetupSteps } from '@/lib/onboarding/setup-steps';
+import {
+  buildSetupSteps,
+  isSetupChecklistDismissed,
+  SETUP_DISMISSED_COOKIE,
+} from '@/lib/onboarding/setup-steps';
 import {
   daysUntilDhaka,
   deadlineTone,
@@ -94,8 +100,12 @@ export default async function DashboardPage() {
   }
 
   const supabase = await createClient();
-  const { t, tn, locale } = await getTranslator();
+  const [{ t, tn, locale }, cookieStore] = await Promise.all([getTranslator(), cookies()]);
   const companyId = ctx.activeCompany.id;
+  const setupDismissed = isSetupChecklistDismissed(
+    cookieStore.get(SETUP_DISMISSED_COOKIE)?.value,
+    companyId
+  );
 
   const [
     { data: shipments },
@@ -271,7 +281,7 @@ export default async function DashboardPage() {
         }
       />
 
-      <SetupChecklist steps={steps} companyId={companyId} />
+      <SetupChecklist steps={steps} companyId={companyId} initialDismissed={setupDismissed} />
 
       {/* 1. Attention row */}
       <section aria-label={t('dash.needs_attention')} className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -325,7 +335,7 @@ export default async function DashboardPage() {
           <ul className="divide-y divide-line border-t border-line">
             {pendingDocs.map((d) => (
               <li key={String(d.id)} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium text-ink-1" title={String(d.original_filename)}>
                     {String(d.original_filename)}
                   </p>
@@ -333,7 +343,7 @@ export default async function DashboardPage() {
                     {docTypeLabel(locale, d.doc_type as string)} · {formatRelativeDhakaTime(String(d.created_at), undefined, locale)}
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex shrink-0 items-center gap-2">
                   <DocStatusChip status={d.status as DocStatus} />
                   <Button asChild size="sm" variant={d.status === 'failed' ? 'secondary' : 'primary'}>
                     <Link href={`/documents/${d.id}/review`}>{d.status === 'failed' ? t('action.open') : t('action.review')}</Link>
@@ -386,8 +396,8 @@ export default async function DashboardPage() {
                   <tr>
                     <Th>{t('dash.col_reference')}</Th>
                     <Th>{t('dash.col_buyer')}</Th>
-                    <Th>{t('dash.col_ship_date')}</Th>
-                    <Th>{t('dash.col_days_left')}</Th>
+                    <Th numeric>{t('dash.col_ship_date')}</Th>
+                    <Th numeric>{t('dash.col_days_left')}</Th>
                     <Th>{t('dash.col_status')}</Th>
                     <Th>{t('dash.col_findings')}</Th>
                     <Th>{t('dash.col_missing')}</Th>
@@ -402,9 +412,9 @@ export default async function DashboardPage() {
                         </Link>
                       </Td>
                       <Td className="max-w-[220px] truncate" title={s.buyer ?? undefined}>{s.buyer ?? '—'}</Td>
-                      <Td className="whitespace-nowrap">{formatDhakaDate(s.shipDate)}</Td>
-                      <Td className="whitespace-nowrap">
-                        <span className="inline-flex items-center gap-1.5">
+                      <Td numeric className="font-mono">{formatDhakaDate(s.shipDate)}</Td>
+                      <Td numeric>
+                        <span className="inline-flex items-center justify-end gap-1.5 tabular-nums">
                           <Dot tone={deadlineTone(s.days)} />
                           {formatDaysLeft(s.days, locale)}
                         </span>
@@ -433,7 +443,7 @@ export default async function DashboardPage() {
                     </div>
                     <p className="truncate text-sm text-ink-2">{s.buyer ?? '—'}</p>
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-ink-2">
-                      <span className="inline-flex items-center gap-1.5">
+                      <span className="inline-flex items-center gap-1.5 tabular-nums">
                         <Dot tone={deadlineTone(s.days)} />
                         {formatDhakaDate(s.shipDate)} · {formatDaysLeft(s.days, locale)}
                       </span>
@@ -454,7 +464,17 @@ export default async function DashboardPage() {
         <Card>
           <CardHeader title={t('dash.deadlines_title')} description={t('dash.deadlines_desc')} icon={<CalendarClock className="h-4 w-4" />} />
           {deadlines.length === 0 ? (
-            <EmptyState compact title={t('dash.deadlines_empty')} />
+            <EmptyState
+              compact
+              icon={CalendarClock}
+              title={t('dash.deadlines_empty')}
+              description={t('dash.deadlines_empty_desc')}
+              action={
+                <Button asChild size="sm" variant="secondary">
+                  <Link href="/bonds">{t('dash.deadlines_cta')}</Link>
+                </Button>
+              }
+            />
           ) : (
             <ul className="divide-y divide-line border-t border-line">
               {deadlines.slice(0, 8).map((d) => (
@@ -492,15 +512,27 @@ export default async function DashboardPage() {
             }
           />
           {lowestBalances.length === 0 ? (
-            <EmptyState compact title={t('dash.balances_empty')} description={t('dash.balances_empty_desc')} />
+            <EmptyState
+              compact
+              icon={Landmark}
+              title={t('dash.balances_empty')}
+              description={t('dash.balances_empty_desc')}
+              action={
+                <Button asChild size="sm" variant="secondary">
+                  <Link href="/bonds">{t('dash.upload_lc')}</Link>
+                </Button>
+              }
+            />
           ) : (
             <ul className="divide-y divide-line border-t border-line">
               {lowestBalances.map((b) => (
                 <li key={b.id}>
                   <Link href={`/bonds/lc/${b.id}`} className="block space-y-2 px-5 py-3 hover:bg-surface-2/40">
                     <div className="flex items-baseline justify-between gap-3">
-                      <span className="font-mono text-sm font-medium text-ink-1">{b.lcNumber}</span>
-                      <span className={`text-sm tabular-nums ${b.tone === 'err' ? 'font-semibold text-err' : b.tone === 'warn' ? 'font-medium text-warn' : 'text-ink-2'}`}>
+                      <span className="min-w-0 truncate font-mono text-sm font-medium text-ink-1" title={b.lcNumber}>
+                        {b.lcNumber}
+                      </span>
+                      <span className={`shrink-0 text-sm tabular-nums ${b.tone === 'err' ? 'font-semibold text-err' : b.tone === 'warn' ? 'font-medium text-warn' : 'text-ink-2'}`}>
                         {b.remaining < 0 ? t('dash.balance_over', { amount: formatMoney(Math.abs(b.remaining), b.currency) }) : t('dash.balance_left', { amount: formatMoney(b.remaining, b.currency) })}
                       </span>
                     </div>
@@ -520,13 +552,23 @@ export default async function DashboardPage() {
       <Card>
         <CardHeader title={t('dash.activity_title')} />
         {(audits ?? []).length === 0 ? (
-          <EmptyState compact title={t('dash.activity_empty')} />
+          <EmptyState
+            compact
+            icon={Activity}
+            title={t('dash.activity_empty')}
+            description={t('dash.activity_empty_desc')}
+            action={
+              <Button asChild size="sm" variant="secondary">
+                <Link href="/documents">{t('action.upload_document')}</Link>
+              </Button>
+            }
+          />
         ) : (
           <ul className="divide-y divide-line border-t border-line">
             {(audits ?? []).map((a) => (
               <li key={String(a.id)} className="flex flex-col gap-0.5 px-5 py-2.5 text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                 <span className="min-w-0 text-ink-1">{describeAuditText(t, String(a.action), (a.after as Record<string, unknown> | null) ?? null).replace(/\s{2,}/g, ' ').trim()}</span>
-                <time dateTime={String(a.created_at)} className="shrink-0 text-xs text-ink-3">
+                <time dateTime={String(a.created_at)} className="shrink-0 text-xs tabular-nums text-ink-3">
                   {formatRelativeDhakaTime(String(a.created_at), undefined, locale)}
                 </time>
               </li>

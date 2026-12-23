@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { buildSetupSteps, type SetupShipment } from '@/lib/onboarding/setup-steps';
+import {
+  appendDismissedCompany,
+  buildSetupSteps,
+  isSetupChecklistDismissed,
+  type SetupShipment,
+} from '@/lib/onboarding/setup-steps';
 import { UI_STRINGS } from '@/lib/i18n/translations';
 
 const ship = (id: string, status: string, docs: [string, string][]): SetupShipment => ({
@@ -39,5 +44,18 @@ describe('first-run setup checklist', () => {
     const steps = buildSetupSteps({ lcCount: 1, shipments: [c], openErrorsByShipment: new Map(), memberCount: 2 });
     expect(steps.every((s) => s.done)).toBe(true);
     expect(steps.find((s) => s.key === 'setup.step_bank_pack')!.href).toBe('/shipments/c/report');
+  });
+
+  it('tracks setup checklist dismissal per company via cookie helpers', () => {
+    expect(isSetupChecklistDismissed(undefined, 'co-1')).toBe(false);
+    const cookie1 = appendDismissedCompany(undefined, 'co-1');
+    expect(isSetupChecklistDismissed(cookie1, 'co-1')).toBe(true);
+    expect(isSetupChecklistDismissed(cookie1, 'co-2')).toBe(false);
+
+    const cookie2 = appendDismissedCompany(cookie1, 'co-2');
+    expect(isSetupChecklistDismissed(cookie2, 'co-1')).toBe(true);
+    expect(isSetupChecklistDismissed(cookie2, 'co-2')).toBe(true);
+    // Idempotent append
+    expect(appendDismissedCompany(cookie2, 'co-1')).toBe(cookie2);
   });
 });

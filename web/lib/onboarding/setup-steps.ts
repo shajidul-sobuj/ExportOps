@@ -31,6 +31,31 @@ function has(docs: SetupShipment['documents'], status?: string) {
   return CORE.every((type) => docs.some((d) => d.doc_type === type && (!status || d.status === status)));
 }
 
+export const SETUP_DISMISSED_COOKIE = 'exportops-setup-dismissed';
+
+export function isSetupChecklistDismissed(
+  cookieValue: string | undefined | null,
+  companyId: string
+): boolean {
+  if (!cookieValue || !companyId) return false;
+  return cookieValue
+    .split(',')
+    .map((id) => decodeURIComponent(id.trim()))
+    .includes(companyId);
+}
+
+export function appendDismissedCompany(
+  cookieValue: string | undefined | null,
+  companyId: string
+): string {
+  const existing = (cookieValue ?? '')
+    .split(',')
+    .map((id) => decodeURIComponent(id.trim()))
+    .filter(Boolean);
+  if (!existing.includes(companyId)) existing.push(companyId);
+  return existing.map((id) => encodeURIComponent(id)).join(',');
+}
+
 export function buildSetupSteps(input: SetupInput): SetupStepDef[] {
   const { shipments, openErrorsByShipment } = input;
   const uploaded = shipments.find((s) => has(s.documents));

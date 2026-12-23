@@ -20,12 +20,12 @@ export function StatCard({ label, value, hint, icon: Icon, tone = 'neutral', hre
   const attention = tone !== 'neutral';
   const body = (
     <>
-      <div className="flex items-center justify-between gap-2">
-        <span className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-ink-2">
-          {Icon && <Icon aria-hidden="true" className={cn('h-3.5 w-3.5 shrink-0', attention ? TONE_TEXT[tone] : 'text-ink-3')} />}
-          <span className="truncate">{label}</span>
+      <div className="flex items-start justify-between gap-2">
+        <span className="flex min-w-0 items-start gap-1.5 text-xs font-medium leading-snug text-ink-2">
+          {Icon && <Icon aria-hidden="true" className={cn('mt-0.5 h-3.5 w-3.5 shrink-0', attention ? TONE_TEXT[tone] : 'text-ink-3')} />}
+          <span className="line-clamp-2 break-words">{label}</span>
         </span>
-        {href && <ChevronRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-ink-3 transition-transform group-hover:translate-x-0.5" />}
+        {href && <ChevronRight aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-3 transition-transform group-hover:translate-x-0.5" />}
       </div>
       <div className={cn('mt-2 font-display text-2xl font-bold tabular-nums leading-none', attention ? TONE_TEXT[tone] : 'text-ink-1')}>
         {value}

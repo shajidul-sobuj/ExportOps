@@ -168,6 +168,7 @@ function WorkspaceShellInner({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [isMac, setIsMac] = useState(false);
   const [switchingId, setSwitchingId] = useState<string | null>(null);
   const [signingOut, setSigningOut] = useState(false);
 
@@ -194,6 +195,10 @@ function WorkspaceShellInner({
       setCollapsed(localStorage.getItem(COLLAPSE_KEY) === '1');
     } catch {
       // ignore
+    }
+    if (typeof navigator !== 'undefined') {
+      const platform = navigator.platform || navigator.userAgent || '';
+      setIsMac(/Mac|iPhone|iPad|iPod/i.test(platform));
     }
   }, []);
 
@@ -417,14 +422,18 @@ function WorkspaceShellInner({
   }
 
   const isAdminPortal = pathname === '/admin' || pathname.startsWith('/admin/');
+  const showMobileDock = !isPlatformAdminOnly;
 
   return (
     <div lang={locale} className="flex min-h-screen bg-app text-ink-1">
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:rounded-lg focus:bg-surface-1 focus:px-3 focus:py-2 focus:text-sm focus:shadow-lg"
+        className={cn(
+          'sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:rounded-lg focus:bg-surface-1 focus:px-3 focus:py-2 focus:text-sm focus:text-ink-1 focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-focus/40',
+          bn
+        )}
       >
-        Skip to content
+        {t('shell.skip_to_content')}
       </a>
 
       {/* Desktop sidebar (hidden on /admin where AdminSideNav provides the dedicated 224px left rail) */}
@@ -462,7 +471,10 @@ function WorkspaceShellInner({
       <DialogPrimitive.Root open={mobileOpen} onOpenChange={setMobileOpen}>
         <DialogPrimitive.Portal>
           <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/50 data-[state=open]:animate-fade-in lg:hidden" />
-          <DialogPrimitive.Content className="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col border-r border-line bg-surface-1 shadow-2xl focus:outline-none data-[state=open]:animate-slide-in-left lg:hidden">
+          <DialogPrimitive.Content
+            id="workspace-mobile-nav"
+            className="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col overscroll-contain border-r border-line bg-surface-1 shadow-2xl focus:outline-none data-[state=open]:animate-slide-in-left lg:hidden"
+          >
             <DialogPrimitive.Title className="sr-only">{t('shell.navigation')}</DialogPrimitive.Title>
             <DialogPrimitive.Description className="sr-only">{t('shell.navigation_desc')}</DialogPrimitive.Description>
             <div className="flex h-14 items-center justify-between border-b border-line px-4">
@@ -482,7 +494,9 @@ function WorkspaceShellInner({
             type="button"
             onClick={() => setMobileOpen(true)}
             aria-label={t('shell.open_navigation')}
-            className="rounded-md p-2 text-ink-2 hover:bg-surface-2 hover:text-ink-1 lg:hidden"
+            aria-expanded={mobileOpen}
+            aria-controls="workspace-mobile-nav"
+            className="rounded-md p-2 text-ink-2 hover:bg-surface-2 hover:text-ink-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40 lg:hidden"
           >
             <Menu className="h-5 w-5" />
           </button>
@@ -498,7 +512,7 @@ function WorkspaceShellInner({
             <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span className={cn('sr-only flex-1 text-left sm:not-sr-only', bn)}>{t('header.search_placeholder')}</span>
             <span aria-hidden="true" className="hidden lg:inline-flex">
-              <Kbd>Ctrl K</Kbd>
+              <Kbd className="whitespace-nowrap">{isMac ? '⌘\u00A0K' : 'Ctrl\u00A0K'}</Kbd>
             </span>
           </button>
 
@@ -627,18 +641,22 @@ function WorkspaceShellInner({
 
         <main
           id="main"
-          className={
+          tabIndex={-1}
+          className={cn(
+            'focus:outline-none',
             isAdminPortal
-              ? 'w-full flex-1'
+              ? showMobileDock
+                ? 'w-full flex-1 pb-24 lg:pb-0'
+                : 'w-full flex-1'
               : 'mx-auto w-full max-w-[1440px] flex-1 p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8 lg:pb-10'
-          }
+          )}
         >
           {children}
         </main>
       </div>
 
       {/* Mobile bottom navigation: 4 core destinations + menu */}
-      {!isPlatformAdminOnly && (
+      {showMobileDock && (
         <nav
           aria-label={t('shell.quick_nav')}
           className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-surface-1/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md print:hidden lg:hidden"
@@ -664,7 +682,9 @@ function WorkspaceShellInner({
           <button
             type="button"
             onClick={() => setMobileOpen(true)}
-            className="flex h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-ink-3 hover:text-ink-1"
+            aria-expanded={mobileOpen}
+            aria-controls="workspace-mobile-nav"
+            className="flex h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-ink-3 hover:text-ink-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus/40"
           >
             <Menu className="h-5 w-5" aria-hidden="true" />
             <span className={bn}>{t('nav.more')}</span>

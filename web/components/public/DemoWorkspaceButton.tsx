@@ -46,7 +46,7 @@ export default function DemoWorkspaceButton({
       }
 
       if (res.status === 403 || json.error?.code === 'demo_disabled') {
-        router.push('/login?next=%2Fdashboard');
+        router.push('/login?next=%2Fdashboard&demo=1');
         return;
       }
 
