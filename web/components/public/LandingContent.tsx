@@ -222,7 +222,7 @@ export default function LandingContent() {
       <LandingPricing />
 
       {/* 7. Final CTA Card */}
-      <RevealSection className="scroll-mt-[84px] max-w-[1200px] mx-auto px-5 sm:px-10 pt-20 sm:pt-24 pb-24 sm:pb-[120px] border-t border-[#1A2A24]">
+      <RevealSection className="scroll-mt-[84px] max-w-[1200px] mx-auto px-5 sm:px-10 pt-20 sm:pt-24 pb-16 sm:pb-20 border-t border-[#1A2A24]">
         <RevealItem
           index={0}
           className="border border-line-strong rounded-[24px] bg-surface-1 px-[clamp(20px,5vw,64px)] py-[clamp(40px,7vw,80px)] text-center flex flex-col items-center gap-6 landing-card-shadow"

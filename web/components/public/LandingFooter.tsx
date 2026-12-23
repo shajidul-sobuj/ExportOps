@@ -31,9 +31,9 @@ export default function LandingFooter({
 
   return (
     <footer className="border-t border-[#1A2A24] bg-app">
-      <div className="max-w-[1200px] mx-auto px-5 sm:px-10 pt-16 pb-10 grid grid-cols-1 md:grid-cols-4 gap-10">
+      <div className="max-w-[1200px] mx-auto px-5 sm:px-10 pt-16 pb-12 grid grid-cols-2 md:grid-cols-4 xl:grid-cols-12 gap-x-8 gap-y-12">
         {/* Brand column + compact newsletter signup */}
-        <div className="md:col-span-2 min-w-0 flex flex-col gap-[18px] max-w-[440px]">
+        <div className="col-span-2 xl:col-span-4 min-w-0 flex flex-col gap-[18px] max-w-[440px]">
           <a
             href="/#top"
             className="inline-flex items-center gap-2.5 text-ink-1 font-grotesk font-bold text-[22px] tracking-[-0.5px]"
@@ -81,13 +81,10 @@ export default function LandingFooter({
             </div>
           )}
 
-          <div className="border-t border-[#1A2A24] pt-5 mt-1">
-            <FooterNewsletter senderInfo={senderInfo} />
-          </div>
         </div>
 
         {/* Product nav */}
-        <nav aria-label="Product" className={`flex flex-col gap-3.5 text-sm ${bn}`}>
+        <nav aria-label="Product" className={`col-span-1 xl:col-span-2 flex flex-col gap-3 text-sm leading-6 ${bn}`}>
           <div className="font-mono text-xs tracking-[2px] text-sage uppercase">
             {t('landing.footer_col_product')}
           </div>
@@ -98,7 +95,7 @@ export default function LandingFooter({
             {t('landing.footer_link_sample')}
           </a>
           <a href="/#bangla" className="landing-link text-ink-2">
-            <span lang="bn" className="font-bengali">
+            <span lang="bn" className="font-bengali leading-none">
               বাংলা
             </span>{' '}
             {t('landing.nav_bangla_suffix')}
@@ -115,7 +112,7 @@ export default function LandingFooter({
         </nav>
 
         {/* Get started nav */}
-        <nav aria-label="Get started" className={`flex flex-col gap-3.5 text-sm ${bn}`}>
+        <nav aria-label="Get started" className={`col-span-1 xl:col-span-2 flex flex-col gap-3 text-sm leading-6 ${bn}`}>
           <div className="font-mono text-xs tracking-[2px] text-sage uppercase">
             {t('landing.footer_col_start')}
           </div>
@@ -135,6 +132,11 @@ export default function LandingFooter({
             {t('landing.footer_link_talk')}
           </a>
         </nav>
+
+        {/* Newsletter */}
+        <div className="col-span-2 md:col-span-4 xl:col-span-4 min-w-0 rounded-2xl border border-[#1A2A24] bg-surface-1 p-6">
+          <FooterNewsletter senderInfo={senderInfo} />
+        </div>
       </div>
 
       {/* Legal row */}
@@ -165,7 +167,7 @@ export default function LandingFooter({
       {/* Oversized EXPORTOPS wordmark */}
       <div
         aria-hidden="true"
-        className="max-w-[1200px] mx-auto px-5 sm:px-10 pt-4 pb-7 overflow-hidden"
+        className="max-w-[1200px] mx-auto px-5 sm:px-10 pt-2 pb-6 overflow-hidden"
       >
         <svg viewBox="0 0 1000 150" className="w-full h-auto select-none" focusable="false">
           <text
