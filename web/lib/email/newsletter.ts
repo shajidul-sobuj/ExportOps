@@ -1,16 +1,26 @@
 import crypto from 'crypto';
+import { hasDemoSessionCookie } from '@/lib/auth/demo';
 import { escapeHtml, renderEmailLayout } from '@/lib/email/layout';
 import { isValidEmailAddress, normalizeEmail } from '@/lib/email/newsletter-validation';
 import type { EmailSendResult } from '@/lib/email/resend';
 import { SITE_CONFIG } from '@/lib/site-config';
+import { createAdminClient } from '@/lib/supabase/admin';
 
 export type NewsletterTokenPurpose = 'confirm' | 'unsubscribe';
 
 const CONFIRM_TTL_MS = 48 * 60 * 60 * 1000; // 48 hours
 
 function getSigningSecret(): string {
+  const configured =
+    process.env.NEWSLETTER_SECRET?.trim() ||
+    process.env.NEWSLETTER_TOKEN_SECRET?.trim();
+  if (configured) return configured;
+
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('NEWSLETTER_SECRET must be set in production.');
+  }
+
   return (
-    process.env.NEWSLETTER_TOKEN_SECRET?.trim() ||
     process.env.CRON_SECRET?.trim() ||
     process.env.WORKER_SECRET?.trim() ||
     process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
@@ -152,5 +162,120 @@ export async function sendNewsletterConfirmEmail(params: { to: string }): Promis
     return { sent: true };
   } catch {
     return { sent: false, error: 'resend_network_error' };
+  }
+}
+
+export interface NewsletterPersistResult {
+  ok: boolean;
+  persisted: boolean;
+  error?: string;
+}
+
+async function canPersistSubscribers(): Promise<boolean> {
+  if (
+    !process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() ||
+    !process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()
+  ) {
+    return false;
+  }
+  if (await hasDemoSessionCookie()) {
+    return false;
+  }
+  return true;
+}
+
+export async function upsertPendingSubscriber(
+  email: string,
+  locale?: string | null,
+): Promise<NewsletterPersistResult> {
+  if (!(await canPersistSubscribers())) {
+    return { ok: true, persisted: false };
+  }
+  const normalized = normalizeEmail(email);
+  const payload: Record<string, unknown> = {
+    email: normalized,
+    status: 'pending',
+    confirmed_at: null,
+    unsubscribed_at: null,
+  };
+  if (locale) payload.locale = locale;
+
+  try {
+    const { error } = await createAdminClient()
+      .from('newsletter_subscribers')
+      .upsert(payload, { onConflict: 'email' });
+    if (error) {
+      return { ok: false, persisted: false, error: error.message };
+    }
+    return { ok: true, persisted: true };
+  } catch (err) {
+    return {
+      ok: false,
+      persisted: false,
+      error: err instanceof Error ? err.message : 'db_error',
+    };
+  }
+}
+
+export async function confirmNewsletterSubscriber(
+  email: string,
+): Promise<NewsletterPersistResult> {
+  if (!(await canPersistSubscribers())) {
+    return { ok: true, persisted: false };
+  }
+  const normalized = normalizeEmail(email);
+  try {
+    const { error } = await createAdminClient()
+      .from('newsletter_subscribers')
+      .upsert(
+        {
+          email: normalized,
+          status: 'confirmed',
+          confirmed_at: new Date().toISOString(),
+          unsubscribed_at: null,
+        },
+        { onConflict: 'email' },
+      );
+    if (error) {
+      return { ok: false, persisted: false, error: error.message };
+    }
+    return { ok: true, persisted: true };
+  } catch (err) {
+    return {
+      ok: false,
+      persisted: false,
+      error: err instanceof Error ? err.message : 'db_error',
+    };
+  }
+}
+
+export async function unsubscribeNewsletterSubscriber(
+  email: string,
+): Promise<NewsletterPersistResult> {
+  if (!(await canPersistSubscribers())) {
+    return { ok: true, persisted: false };
+  }
+  const normalized = normalizeEmail(email);
+  try {
+    const { error } = await createAdminClient()
+      .from('newsletter_subscribers')
+      .upsert(
+        {
+          email: normalized,
+          status: 'unsubscribed',
+          unsubscribed_at: new Date().toISOString(),
+        },
+        { onConflict: 'email' },
+      );
+    if (error) {
+      return { ok: false, persisted: false, error: error.message };
+    }
+    return { ok: true, persisted: true };
+  } catch (err) {
+    return {
+      ok: false,
+      persisted: false,
+      error: err instanceof Error ? err.message : 'db_error',
+    };
   }
 }

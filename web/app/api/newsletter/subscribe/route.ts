@@ -6,7 +6,7 @@ import {
   isValidEmailAddress,
   normalizeEmail,
 } from '@/lib/email/newsletter-validation';
-import { sendNewsletterConfirmEmail } from '@/lib/email/newsletter';
+import { sendNewsletterConfirmEmail, upsertPendingSubscriber } from '@/lib/email/newsletter';
 import { checkSharedRateLimit } from '@/lib/security/rate-limit';
 
 function getClientIp(req: NextRequest): string {
@@ -29,6 +29,10 @@ export async function POST(req: NextRequest) {
       : '';
   const consent =
     typeof body === 'object' && body !== null && 'consent' in body && (body as { consent?: unknown }).consent === true;
+  const locale =
+    typeof body === 'object' && body !== null && 'locale' in body && typeof (body as { locale?: unknown }).locale === 'string'
+      ? (body as { locale: string }).locale.trim().slice(0, 16) || null
+      : null;
 
   if (!isValidEmailAddress(rawEmail)) {
     return apiError(400, 'invalid_email', EMAIL_FORMAT_ERROR);
@@ -43,7 +47,16 @@ export async function POST(req: NextRequest) {
   }
 
   const email = normalizeEmail(rawEmail);
-  const result = await sendNewsletterConfirmEmail({ to: email });
+  let result;
+  try {
+    result = await sendNewsletterConfirmEmail({ to: email });
+  } catch {
+    return apiError(
+      500,
+      'newsletter_misconfigured',
+      'Newsletter signing is not configured on this server.',
+    );
+  }
 
   if (!result.sent) {
     if (result.skipped) {
@@ -57,6 +70,15 @@ export async function POST(req: NextRequest) {
       502,
       'send_failed',
       'We could not send the confirmation email right now. Please try sending again.',
+    );
+  }
+
+  const saved = await upsertPendingSubscriber(email, locale);
+  if (!saved.ok) {
+    return apiError(
+      500,
+      'subscribe_failed',
+      'Could not save your subscription right now. Please try again.',
     );
   }
 

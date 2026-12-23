@@ -5,7 +5,7 @@ import {
   isValidEmailAddress,
   normalizeEmail,
 } from '@/lib/email/newsletter-validation';
-import { verifyNewsletterToken } from '@/lib/email/newsletter';
+import { unsubscribeNewsletterSubscriber, verifyNewsletterToken } from '@/lib/email/newsletter';
 import { checkSharedRateLimit } from '@/lib/security/rate-limit';
 
 function getClientIp(req: NextRequest): string {
@@ -37,9 +37,18 @@ export async function POST(req: NextRequest) {
   }
 
   if (token) {
-    const verified = verifyNewsletterToken(token, 'unsubscribe');
+    let verified;
+    try {
+      verified = verifyNewsletterToken(token, 'unsubscribe');
+    } catch {
+      return apiError(500, 'newsletter_misconfigured', 'Newsletter signing is not configured on this server.');
+    }
     if (!verified.valid) {
       return apiError(400, 'invalid_token', 'This unsubscribe link is invalid. Enter your email address below instead.');
+    }
+    const saved = await unsubscribeNewsletterSubscriber(verified.email);
+    if (!saved.ok) {
+      return apiError(500, 'unsubscribe_failed', 'Could not process unsubscribe right now. Please try again.');
     }
     return NextResponse.json({ ok: true, unsubscribed: true, email: verified.email });
   }
@@ -48,9 +57,15 @@ export async function POST(req: NextRequest) {
     return apiError(400, 'invalid_email', EMAIL_FORMAT_ERROR);
   }
 
+  const email = normalizeEmail(rawEmail);
+  const saved = await unsubscribeNewsletterSubscriber(email);
+  if (!saved.ok) {
+    return apiError(500, 'unsubscribe_failed', 'Could not process unsubscribe right now. Please try again.');
+  }
+
   return NextResponse.json({
     ok: true,
     unsubscribed: true,
-    email: normalizeEmail(rawEmail),
+    email,
   });
 }

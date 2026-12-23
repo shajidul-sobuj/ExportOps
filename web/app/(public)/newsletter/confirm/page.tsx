@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { AlertCircle, ArrowLeft, CheckCircle2 } from 'lucide-react';
-import { verifyNewsletterToken } from '@/lib/email/newsletter';
+import { confirmNewsletterSubscriber, verifyNewsletterToken } from '@/lib/email/newsletter';
 
 export const metadata: Metadata = {
   title: 'Confirm email subscription',
@@ -16,11 +16,14 @@ export default async function NewsletterConfirmPage({
 }) {
   const { token } = await searchParams;
   const result = token ? verifyNewsletterToken(token, 'confirm') : { valid: false as const, reason: 'invalid' as const };
+  const saveResult = result.valid ? await confirmNewsletterSubscriber(result.email) : null;
+  const confirmed = result.valid && saveResult?.ok === true;
+  const saveFailed = result.valid && !confirmed;
 
   return (
     <div className="max-w-xl mx-auto px-4 sm:px-6 py-20">
       <div className="rounded-2xl border border-line bg-surface-1 p-6 sm:p-8 space-y-5">
-        {result.valid ? (
+        {confirmed && result.valid ? (
           <>
             <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#165144]/10 dark:bg-[#41B784]/15 text-[#165144] dark:text-[#41B784]">
               <CheckCircle2 className="w-6 h-6" aria-hidden="true" />
@@ -50,14 +53,18 @@ export default async function NewsletterConfirmPage({
             </div>
             <div className="space-y-2">
               <h1 className="text-2xl font-bold font-display text-ink-1">
-                {result.reason === 'expired'
-                  ? 'Confirmation link expired'
-                  : 'Confirmation link not recognized'}
+                {saveFailed
+                  ? 'Could not save confirmation'
+                  : !result.valid && result.reason === 'expired'
+                    ? 'Confirmation link expired'
+                    : 'Confirmation link not recognized'}
               </h1>
               <p className="text-sm text-ink-2 leading-relaxed">
-                {result.reason === 'expired'
-                  ? 'Double opt-in confirmation links expire after 48 hours. Enter your email in the footer on the home page to request a fresh confirmation email.'
-                  : 'This link is missing or invalid, so no address was subscribed. You can sign up again from the footer on the home page.'}
+                {saveFailed
+                  ? 'We could not save your confirmation right now. Please refresh this page in a moment to try again.'
+                  : !result.valid && result.reason === 'expired'
+                    ? 'Double opt-in confirmation links expire after 48 hours. Enter your email in the footer on the home page to request a fresh confirmation email.'
+                    : 'This link is missing or invalid, so no address was subscribed. You can sign up again from the footer on the home page.'}
               </p>
             </div>
           </>

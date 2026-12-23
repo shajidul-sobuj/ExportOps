@@ -1,5 +1,21 @@
+import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
+
+(globalThis as { React?: typeof React }).React = React;
+
+const mocks = vi.hoisted(() => ({
+  createAdminClient: vi.fn(),
+  hasDemoSessionCookie: vi.fn(),
+}));
+
+vi.mock('@/lib/supabase/admin', () => ({
+  createAdminClient: mocks.createAdminClient,
+}));
+vi.mock('@/lib/auth/demo', () => ({
+  hasDemoSessionCookie: mocks.hasDemoSessionCookie,
+}));
+
 import {
   buildNewsletterConfirmEmail,
   createNewsletterToken,
@@ -8,6 +24,8 @@ import {
 import { isValidEmailAddress } from '@/lib/email/newsletter-validation';
 import { POST as subscribePost } from '@/app/api/newsletter/subscribe/route';
 import { POST as unsubscribePost } from '@/app/api/newsletter/unsubscribe/route';
+import NewsletterConfirmPage from '@/app/(public)/newsletter/confirm/page';
+import NewsletterUnsubscribePage from '@/app/(public)/newsletter/unsubscribe/page';
 import { resetRateLimiterForTests } from '@/lib/security/rate-limit';
 
 describe('Newsletter validation, double opt-in tokens & API routes', () => {
@@ -15,10 +33,14 @@ describe('Newsletter validation, double opt-in tokens & API routes', () => {
   const originalFetch = global.fetch;
 
   beforeEach(() => {
+    vi.clearAllMocks();
     resetRateLimiterForTests();
+    mocks.hasDemoSessionCookie.mockResolvedValue(false);
     process.env = { ...originalEnv };
     delete process.env.NEXT_PUBLIC_SUPABASE_URL;
     delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    delete process.env.NEWSLETTER_SECRET;
+    delete process.env.NEWSLETTER_TOKEN_SECRET;
   });
 
   afterEach(() => {
@@ -141,5 +163,189 @@ describe('Newsletter validation, double opt-in tokens & API routes', () => {
       }),
     );
     expect(invalidRes.status).toBe(400);
+    expect(mocks.createAdminClient).not.toHaveBeenCalled();
+  });
+
+  it('persists subscribe (pending), confirm (confirmed), and unsubscribe (unsubscribed) via admin client', async () => {
+    process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://example.supabase.co';
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'service-role-test';
+    process.env.RESEND_API_KEY = 're_test_key';
+    global.fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ id: 'msg_2' }), { status: 200 })) as unknown as typeof fetch;
+
+    const upsert = vi.fn().mockResolvedValue({ error: null });
+    const from = vi.fn().mockReturnValue({ upsert });
+    const rpc = vi.fn().mockResolvedValue({ data: [{ allowed: true, remaining: 5 }], error: null });
+    mocks.createAdminClient.mockReturnValue({ from, rpc });
+
+    // 1. Subscribe -> upsert pending
+    const subRes = await subscribePost(
+      new NextRequest('http://localhost:3000/api/newsletter/subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-forwarded-for': '203.0.113.20' },
+        body: JSON.stringify({ email: 'Ops@DhakaRMG.com', consent: true, locale: 'bn' }),
+      }),
+    );
+    expect(subRes.status).toBe(200);
+    expect(from).toHaveBeenCalledWith('newsletter_subscribers');
+    expect(upsert).toHaveBeenCalledWith(
+      {
+        email: 'ops@dhakarmg.com',
+        status: 'pending',
+        locale: 'bn',
+        confirmed_at: null,
+        unsubscribed_at: null,
+      },
+      { onConflict: 'email' },
+    );
+
+    // 2. Confirm page -> upsert confirmed
+    upsert.mockClear();
+    const confirmToken = createNewsletterToken('Ops@DhakaRMG.com', 'confirm');
+    await expect(
+      NewsletterConfirmPage({ searchParams: Promise.resolve({ token: confirmToken }) }),
+    ).resolves.toBeTruthy();
+    expect(upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        email: 'ops@dhakarmg.com',
+        status: 'confirmed',
+        confirmed_at: expect.any(String),
+        unsubscribed_at: null,
+      }),
+      { onConflict: 'email' },
+    );
+
+    // 3. Unsubscribe route (token + email) -> upsert unsubscribed
+    upsert.mockClear();
+    const unsubToken = createNewsletterToken('Ops@DhakaRMG.com', 'unsubscribe');
+    const unsubTokenRes = await unsubscribePost(
+      new NextRequest('http://localhost:3000/api/newsletter/unsubscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-forwarded-for': '203.0.113.21' },
+        body: JSON.stringify({ token: unsubToken }),
+      }),
+    );
+    expect(unsubTokenRes.status).toBe(200);
+    expect(upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        email: 'ops@dhakarmg.com',
+        status: 'unsubscribed',
+        unsubscribed_at: expect.any(String),
+      }),
+      { onConflict: 'email' },
+    );
+
+    upsert.mockClear();
+    const unsubEmailRes = await unsubscribePost(
+      new NextRequest('http://localhost:3000/api/newsletter/unsubscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-forwarded-for': '203.0.113.22' },
+        body: JSON.stringify({ email: 'Second@DhakaRMG.com' }),
+      }),
+    );
+    expect(unsubEmailRes.status).toBe(200);
+    expect(upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        email: 'second@dhakarmg.com',
+        status: 'unsubscribed',
+        unsubscribed_at: expect.any(String),
+      }),
+      { onConflict: 'email' },
+    );
+
+    // 4. Unsubscribe page with valid token -> upsert unsubscribed
+    upsert.mockClear();
+    await expect(
+      NewsletterUnsubscribePage({ searchParams: Promise.resolve({ token: unsubToken }) }),
+    ).resolves.toBeTruthy();
+    expect(upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        email: 'ops@dhakarmg.com',
+        status: 'unsubscribed',
+        unsubscribed_at: expect.any(String),
+      }),
+      { onConflict: 'email' },
+    );
+
+    // 5. DB failure surfaces 500 on subscribe and unsubscribe routes
+    upsert.mockResolvedValueOnce({ error: { message: 'db_down' } });
+    const subErrRes = await subscribePost(
+      new NextRequest('http://localhost:3000/api/newsletter/subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-forwarded-for': '203.0.113.23' },
+        body: JSON.stringify({ email: 'ops@dhakarmg.com', consent: true }),
+      }),
+    );
+    expect(subErrRes.status).toBe(500);
+
+    upsert.mockResolvedValueOnce({ error: { message: 'db_down' } });
+    const unsubErrRes = await unsubscribePost(
+      new NextRequest('http://localhost:3000/api/newsletter/unsubscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-forwarded-for': '203.0.113.24' },
+        body: JSON.stringify({ email: 'ops@dhakarmg.com' }),
+      }),
+    );
+    expect(unsubErrRes.status).toBe(500);
+  });
+
+  it('no-ops subscriber persistence in demo mode even when Supabase env is present', async () => {
+    process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://example.supabase.co';
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'service-role-test';
+    process.env.RESEND_API_KEY = 're_test_key';
+    mocks.hasDemoSessionCookie.mockResolvedValue(true);
+    global.fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ id: 'msg_3' }), { status: 200 })) as unknown as typeof fetch;
+
+    const from = vi.fn();
+    const rpc = vi.fn().mockResolvedValue({ data: [{ allowed: true, remaining: 5 }], error: null });
+    mocks.createAdminClient.mockReturnValue({ from, rpc });
+
+    const subRes = await subscribePost(
+      new NextRequest('http://localhost:3000/api/newsletter/subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-forwarded-for': '203.0.113.30' },
+        body: JSON.stringify({ email: 'demo@example.com', consent: true }),
+      }),
+    );
+    expect(subRes.status).toBe(200);
+    expect(from).not.toHaveBeenCalled();
+
+    const confirmToken = createNewsletterToken('demo@example.com', 'confirm');
+    await NewsletterConfirmPage({ searchParams: Promise.resolve({ token: confirmToken }) });
+    expect(from).not.toHaveBeenCalled();
+  });
+
+  it('refuses hardcoded fallback secret in production when NEWSLETTER_SECRET is missing', async () => {
+    (process.env as Record<string, string | undefined>).NODE_ENV = 'production';
+    process.env.RESEND_API_KEY = 're_test_key';
+    delete process.env.NEWSLETTER_SECRET;
+    delete process.env.NEWSLETTER_TOKEN_SECRET;
+    // Even if other unrelated secrets exist, production must not fall back silently.
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'service-role-test';
+
+    expect(() => createNewsletterToken('ops@example.com', 'confirm')).toThrow(/NEWSLETTER_SECRET/);
+    expect(() => verifyNewsletterToken('abc.def', 'confirm')).toThrow(/NEWSLETTER_SECRET/);
+
+    const subRes = await subscribePost(
+      new NextRequest('http://localhost:3000/api/newsletter/subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-forwarded-for': '203.0.113.40' },
+        body: JSON.stringify({ email: 'ops@example.com', consent: true }),
+      }),
+    );
+    expect(subRes.status).toBe(500);
+
+    const unsubRes = await unsubscribePost(
+      new NextRequest('http://localhost:3000/api/newsletter/unsubscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-forwarded-for': '203.0.113.41' },
+        body: JSON.stringify({ token: 'abc.def' }),
+      }),
+    );
+    expect(unsubRes.status).toBe(500);
+
+    // Setting NEWSLETTER_SECRET restores production signing/verification.
+    process.env.NEWSLETTER_SECRET = 'prod-strong-newsletter-secret';
+    const tok = createNewsletterToken('ops@example.com', 'confirm');
+    expect(verifyNewsletterToken(tok, 'confirm')).toEqual({ valid: true, email: 'ops@example.com' });
   });
 });

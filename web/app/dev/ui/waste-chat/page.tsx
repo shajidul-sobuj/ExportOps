@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 import ThemeToggle from '@/components/domain/ThemeToggle';
 import WasteChatWidget from '@/components/ui/WasteChatWidget';
 import { SAMPLE_STAFF_CONTACT } from '@/lib/waste-chat-sample';
@@ -21,6 +22,7 @@ const COLLECTION_DAYS = [
  * body copy or form controls.
  */
 export default function WasteDisposalChatPage() {
+  if (process.env.NODE_ENV === 'production' && process.env.ENABLE_DEV_UI !== 'true') notFound();
   return (
     <div className="min-h-screen bg-canvas text-ink-1">
       {/* Lightly drawn municipal header */}
