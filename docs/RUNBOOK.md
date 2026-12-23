@@ -16,6 +16,7 @@ How to deploy, monitor and recover the production stack. Security and privacy in
 2. Merge to `main`. Vercel deploys the web app; the worker workflow publishes a new image if `worker/` changed. Then restart the Container App revision to pick up `latest`.
 3. **Database migrations are not automatic.** Apply new files in `supabase/migrations/` in order (Supabase SQL editor or `supabase db push`) *before* deploying code that needs them.
    - Pending as of 2026-12-15: **`0010_rate_limits.sql`** (shared rate limiter). Until it is applied, the app logs one warning and falls back to the per-instance limiter.
+   - **`0014_processing_jobs.sql`** (durable DB-leased document-processing queue) must be applied before deploying the M4 web + worker queue release.
 4. After deploying: `cd web && npx tsx ../scripts/preflight.ts` (with production env vars loaded) and open `/api/health`.
 
 ### Auth email templates (once per Supabase project)
@@ -42,11 +43,45 @@ They are generated from `web/lib/email/auth-templates.ts`. After editing that fi
 
 | Symptom | Check | Fix |
 |---|---|---|
-| Documents stuck in "Reading" | `/api/health` → `worker:false`? Container App logs | Restart the revision. Stuck jobs are re-queued by the daily reaper (migration 0008); retry single documents from `/admin` → OCR jobs. |
+| Documents stuck in "Reading" | `/api/health` → `worker:false`? Container App logs; `processing_jobs` table | Restart the revision. Expired leases (`lease_expires_at < now()`) are reclaimed automatically by `claim_processing_job`; retry dead jobs via SQL below or `/admin` → OCR jobs. |
 | Gemini `400 FAILED_PRECONDITION` | Worker region | Must be `koreacentral` (or another Gemini-supported region). |
 | Many 429 responses | `rate_limit_buckets` in Supabase | Limits are 60/min for mutations and 30/min for uploads per user. Clear a key with `delete from rate_limit_buckets where key = '<scope>:<user_id>'`. |
 | Sign-in loop or 401s everywhere | Supabase status page; `NEXT_PUBLIC_SUPABASE_*` env vars on Vercel | Re-deploy after fixing env; never paste keys into issues or chat. |
 | Daily alerts not sent | Vercel cron logs for `/api/cron/daily` | Check `CRON_SECRET`, Resend and WhatsApp keys; trigger manually from `/admin` → Overview. |
+
+### Inspecting and retrying dead processing jobs (`processing_jobs`)
+
+Documents that fail `max_attempts` (default 3) move to `status = 'dead'` in `processing_jobs` and mark `documents.status = 'failed'` with `last_error`.
+
+Inspect recent failed/dead jobs in Supabase SQL Editor (service role):
+```sql
+select id, company_id, document_id, status, attempts, max_attempts,
+       leased_by, lease_expires_at, run_after, last_error, updated_at
+  from public.processing_jobs
+ where status in ('dead', 'failed', 'running')
+ order by updated_at desc
+ limit 50;
+```
+
+Retry a dead job (once the underlying issue such as quota/network/config is fixed) by resetting it back to `queued` (or re-enqueuing via `/admin` → OCR jobs):
+```sql
+-- Reset a single dead job and its document back to queued:
+update public.processing_jobs
+   set status = 'queued',
+       attempts = 0,
+       run_after = now(),
+       leased_by = null,
+       lease_expires_at = null,
+       last_error = null
+ where id = '<job_uuid>'
+   and status = 'dead';
+
+update public.documents
+   set status = 'queued',
+       error_message = null,
+       queued_at = now()
+ where id = '<document_uuid>';
+```
 
 ## 5. Backups and restore
 

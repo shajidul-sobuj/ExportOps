@@ -35,7 +35,7 @@ test('pitch path: LC → findings → notice → review → resolve → bank pac
 
   await test.step('rule engine findings show side-by-side values', async () => {
     await page.goto(`${SHIPMENT}?tab=discrepancies`);
-    await expect(page.getByText('Invoice quantity differs from Packing List')).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText('Invoice quantity differs from Packing List').first()).toBeVisible({ timeout: 20_000 });
     await expect(page.getByText('6000 PCS').first()).toBeVisible();
     await expect(page.getByText('5940 PCS').first()).toBeVisible();
   });

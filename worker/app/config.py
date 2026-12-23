@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import socket
 from dataclasses import dataclass
 from typing import Literal
 
@@ -26,6 +27,17 @@ def _env_float(name: str, default: float = 0.0) -> float:
     return float(raw)
 
 
+def _env_int(name: str, default: int) -> int:
+    raw = os.environ.get(name)
+    if raw is None or raw.strip() == "":
+        return default
+    return int(raw)
+
+
+def _default_worker_id() -> str:
+    return f"{socket.gethostname()}-{os.getpid()}"
+
+
 @dataclass(frozen=True)
 class Settings:
     version: str
@@ -43,6 +55,10 @@ class Settings:
     tess_lang: str
     sentry_dsn: str
     paid_tier: bool
+    worker_id: str = "worker-local"
+    queue_poll_seconds: float = 2.0
+    queue_lease_seconds: int = 300
+    queue_concurrency: int = 2
 
     def requires_tesseract(self) -> bool:
         """Return True when Tesseract (including Bengali data) is required."""
@@ -81,4 +97,8 @@ def load_settings() -> Settings:
         tess_lang=(os.environ.get("TESS_LANG") or "eng+ben").strip(),
         sentry_dsn=(os.environ.get("SENTRY_DSN") or "").strip(),
         paid_tier=_env_bool("PAID_TIER", False),
+        worker_id=(os.environ.get("WORKER_ID") or "").strip() or _default_worker_id(),
+        queue_poll_seconds=max(0.1, _env_float("QUEUE_POLL_SECONDS", 2.0)),
+        queue_lease_seconds=max(1, _env_int("QUEUE_LEASE_SECONDS", 300)),
+        queue_concurrency=max(1, _env_int("QUEUE_CONCURRENCY", 2)),
     )

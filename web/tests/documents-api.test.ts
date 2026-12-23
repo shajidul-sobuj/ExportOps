@@ -4,6 +4,7 @@ import { detectMimeFromMagicBytes, MAX_UPLOAD_BYTES } from '@/lib/documents/cons
 
 const mocks = vi.hoisted(() => ({
   createClient: vi.fn(),
+  createAdminClient: vi.fn(),
   requireCompanyAuth: vi.fn(),
   writeAuditLog: vi.fn(),
   getMonthlyUsage: vi.fn(),
@@ -11,6 +12,10 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@/lib/supabase/server', () => ({
   createClient: mocks.createClient,
+}));
+
+vi.mock('@/lib/supabase/admin', () => ({
+  createAdminClient: mocks.createAdminClient,
 }));
 
 vi.mock('@/lib/auth/tenancy', () => ({
@@ -206,10 +211,20 @@ describe('Day 2 Document upload-url and process API routes', () => {
     expect(updateFn).toHaveBeenCalledWith(expect.objectContaining({ status: 'failed' }));
   });
 
-  it('POST /api/documents/[id]/process validates magic bytes, queues doc, and calls worker with secret', async () => {
+  it('POST /api/documents/[id]/process validates magic bytes, enqueues job via service role, and kicks worker', async () => {
     const updateEq2 = vi.fn().mockResolvedValue({ error: null });
     const updateEq1 = vi.fn().mockReturnValue({ eq: updateEq2 });
     const updateFn = vi.fn().mockReturnValue({ eq: updateEq1 });
+    const jobInsert = vi.fn().mockResolvedValue({ error: null });
+
+    mocks.createAdminClient.mockReturnValue({
+      from: vi.fn((table: string) => {
+        if (table === 'processing_jobs') {
+          return { insert: jobInsert };
+        }
+        return { insert: vi.fn().mockResolvedValue({ error: null }) };
+      }),
+    });
 
     mocks.createClient.mockResolvedValue({
       from: vi.fn().mockReturnValue({
@@ -252,6 +267,11 @@ describe('Day 2 Document upload-url and process API routes', () => {
 
     expect(res.status).toBe(202);
     expect(json).toEqual({ accepted: true, status: 'queued' });
+    expect(jobInsert).toHaveBeenCalledWith({
+      company_id: COMPANY.id,
+      document_id: DOC_ID,
+      status: 'queued',
+    });
     expect(fetchSpy).toHaveBeenCalledWith(
       'https://worker.exportops.test/v1/process',
       expect.objectContaining({
@@ -262,6 +282,60 @@ describe('Day 2 Document upload-url and process API routes', () => {
     expect(mocks.writeAuditLog).toHaveBeenCalledWith(
       expect.objectContaining({ action: 'document.queued', entityId: DOC_ID })
     );
+  });
+
+  it('POST /api/documents/[id]/process treats duplicate active job (23505) as idempotent and survives kick failure', async () => {
+    const updateEq2 = vi.fn().mockResolvedValue({ error: null });
+    const updateEq1 = vi.fn().mockReturnValue({ eq: updateEq2 });
+    const updateFn = vi.fn().mockReturnValue({ eq: updateEq1 });
+    const jobInsert = vi
+      .fn()
+      .mockResolvedValue({ error: { code: '23505', message: 'duplicate key value' } });
+
+    mocks.createAdminClient.mockReturnValue({
+      from: vi.fn().mockReturnValue({ insert: jobInsert }),
+    });
+
+    mocks.createClient.mockResolvedValue({
+      from: vi.fn().mockReturnValue({
+        select: vi.fn().mockReturnValue({
+          eq: vi.fn().mockReturnValue({
+            eq: vi.fn().mockReturnValue({
+              maybeSingle: vi.fn().mockResolvedValue({
+                data: {
+                  id: DOC_ID,
+                  company_id: COMPANY.id,
+                  status: 'queued',
+                  storage_path: `${COMPANY.id}/${DOC_ID}/original.pdf`,
+                  doc_type: 'invoice',
+                },
+                error: null,
+              }),
+            }),
+          }),
+        }),
+        update: updateFn,
+      }),
+      storage: {
+        from: vi.fn().mockReturnValue({
+          download: vi.fn().mockResolvedValue({
+            data: new Blob([new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x37])]),
+            error: null,
+          }),
+        }),
+      },
+    });
+
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('worker restarting'));
+
+    const res = await processDocPost(makeReq(`http://localhost/api/documents/${DOC_ID}/process`), {
+      params: Promise.resolve({ id: DOC_ID }),
+    });
+    const json = await res.json();
+
+    expect(res.status).toBe(202);
+    expect(json).toEqual({ accepted: true, status: 'queued' });
+    expect(jobInsert).toHaveBeenCalledTimes(1);
   });
 
   it('blocks upload-url and process with 403 plan_expired when paid tier is past 7-day grace', async () => {

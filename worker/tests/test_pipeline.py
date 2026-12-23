@@ -292,8 +292,10 @@ def test_process_endpoint_requires_worker_secret_and_returns_202(monkeypatch: py
     called: list[tuple[str, str]] = []
     monkeypatch.setattr(
         process_router,
-        "_run_background_job",
-        lambda doc_id, comp_id, _settings: called.append((doc_id, comp_id)),
+        "_enqueue_and_kick",
+        lambda document_id, company_id, settings, queue_worker: called.append(
+            (document_id, company_id)
+        ),
     )
 
     app = create_app()

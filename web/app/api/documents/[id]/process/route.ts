@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
 import { enforceRateLimit, RATE_LIMIT_UPLOAD_PROCESS } from '@/lib/security/rate-limit';
 import { detectMimeFromMagicBytes } from '@/lib/documents/constants';
@@ -139,35 +140,60 @@ export async function POST(
     );
   }
 
-  const workerUrl = normalizeWorkerUrl(process.env.WORKER_URL);
-  const workerSecret = process.env.WORKER_SECRET?.trim();
-  if (!workerUrl || !workerSecret) {
-    const missingDetail = !workerUrl
-      ? 'WORKER_URL is not configured on the web server.'
-      : 'WORKER_SECRET is not configured on the web server (Vercel env).';
+  let admin;
+  try {
+    admin = createAdminClient();
+  } catch {
     await supabase
       .from('documents')
       .update({
         status: 'failed',
-        error_message: missingDetail,
+        error_message: 'SUPABASE_SERVICE_ROLE_KEY is not configured on the web server.',
       })
       .eq('id', documentId)
       .eq('company_id', activeCompany.id);
     return apiError(
       503,
-      'worker_not_configured',
+      'queue_not_configured',
       "We couldn't read this document. You can retry, or enter the details manually."
     );
   }
 
+  // Mark queued before enqueuing so a fast-polling worker claiming the job won't race back to 'queued'.
   await supabase
     .from('documents')
     .update({ status: 'queued', error_message: null, queued_at: new Date().toISOString() })
     .eq('id', documentId)
     .eq('company_id', activeCompany.id);
 
-  try {
-    const workerRes = await fetch(`${workerUrl}/v1/process`, {
+  // Enqueue durably in processing_jobs via service role; ignore 23505 (already active job) for idempotency.
+  const { error: enqueueErr } = await admin.from('processing_jobs').insert({
+    company_id: activeCompany.id,
+    document_id: documentId,
+    status: 'queued',
+  });
+
+  if (enqueueErr && enqueueErr.code !== '23505') {
+    await supabase
+      .from('documents')
+      .update({
+        status: 'failed',
+        error_message: 'Could not enqueue document processing job.',
+      })
+      .eq('id', documentId)
+      .eq('company_id', activeCompany.id);
+    return apiError(
+      500,
+      'enqueue_failed',
+      "We couldn't read this document. You can retry, or enter the details manually."
+    );
+  }
+
+  // Fire-and-forget kick so the worker wakes immediately without failing the enqueue if restarting.
+  const workerUrl = normalizeWorkerUrl(process.env.WORKER_URL);
+  const workerSecret = process.env.WORKER_SECRET?.trim();
+  if (workerUrl && workerSecret) {
+    void fetch(`${workerUrl}/v1/process`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -177,34 +203,8 @@ export async function POST(
         document_id: documentId,
         company_id: activeCompany.id,
       }),
-      signal: AbortSignal.timeout(30_000),
-    });
-
-    if (workerRes.status === 401 || workerRes.status === 403) {
-      throw new Error('secret_mismatch');
-    }
-    if (!workerRes.ok) {
-      throw new Error(`worker_http_${workerRes.status}`);
-    }
-  } catch (err) {
-    const msg =
-      err instanceof Error && err.message === 'secret_mismatch'
-        ? 'OCR worker rejected WORKER_SECRET (HTTP 401 — check Vercel vs Azure secret).'
-        : 'Extraction worker unreachable. Please retry.';
-    await supabase
-      .from('documents')
-      .update({
-        status: 'failed',
-        error_message: msg,
-      })
-      .eq('id', documentId)
-      .eq('company_id', activeCompany.id);
-
-    return apiError(
-      502,
-      'worker_unreachable',
-      "We couldn't read this document. You can retry, or enter the details manually."
-    );
+      signal: AbortSignal.timeout(5_000),
+    }).catch(() => undefined);
   }
 
   await writeAuditLog({

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Protocol
 
 from app.config import Settings
@@ -30,6 +30,38 @@ class WorkerRepository(Protocol):
         entity_id: str | None = None,
         after: dict[str, Any] | None = None,
     ) -> None: ...
+
+
+class JobQueueRepository(Protocol):
+    """Persistence contract for the durable DB-leased processing_jobs queue."""
+
+    def enqueue_processing_job(
+        self, document_id: str, company_id: str, max_attempts: int = 3
+    ) -> dict[str, Any]: ...
+    def claim_processing_job(
+        self, worker_id: str, lease_seconds: int
+    ) -> dict[str, Any] | None: ...
+    def extend_job_lease(
+        self, job_id: str, worker_id: str, lease_seconds: int
+    ) -> bool: ...
+    def complete_processing_job(self, job_id: str, worker_id: str) -> None: ...
+    def fail_processing_job(
+        self,
+        job_id: str,
+        worker_id: str,
+        status: str,
+        last_error: str,
+        run_after_iso: str | None = None,
+    ) -> None: ...
+    def update_document(self, document_id: str, fields: dict[str, Any]) -> None: ...
+
+
+def _is_unique_violation(exc: Exception) -> bool:
+    code = getattr(exc, "code", None)
+    if str(code or "") == "23505":
+        return True
+    text = str(exc).lower()
+    return "23505" in text or "duplicate key" in text
 
 
 class SupabaseWorkerRepository:
@@ -190,6 +222,105 @@ class SupabaseWorkerRepository:
         except Exception:
             # Non-fatal: never block document extraction on alert insertion
             pass
+
+    def enqueue_processing_job(
+        self, document_id: str, company_id: str, max_attempts: int = 3
+    ) -> dict[str, Any]:
+        payload = {
+            "company_id": company_id,
+            "document_id": document_id,
+            "status": "queued",
+            "max_attempts": max_attempts,
+        }
+        try:
+            res = self.client.table("processing_jobs").insert(payload).execute()
+            if res and res.data:
+                return dict(res.data[0])
+            return payload
+        except Exception as exc:
+            if not _is_unique_violation(exc):
+                raise
+            existing = (
+                self.client.table("processing_jobs")
+                .select("*")
+                .eq("document_id", document_id)
+                .in_("status", ["queued", "running"])
+                .limit(1)
+                .execute()
+            )
+            if existing and existing.data:
+                return dict(existing.data[0])
+            return {**payload, "duplicate": True}
+
+    def claim_processing_job(
+        self, worker_id: str, lease_seconds: int
+    ) -> dict[str, Any] | None:
+        res = self.client.rpc(
+            "claim_processing_job",
+            {"p_worker": worker_id, "p_lease_seconds": int(lease_seconds)},
+        ).execute()
+        data = res.data if res else None
+        if isinstance(data, list):
+            return dict(data[0]) if data else None
+        if isinstance(data, dict) and data.get("id"):
+            return dict(data)
+        return None
+
+    def extend_job_lease(
+        self, job_id: str, worker_id: str, lease_seconds: int
+    ) -> bool:
+        new_expiry = (
+            datetime.now(timezone.utc) + timedelta(seconds=max(1, int(lease_seconds)))
+        ).isoformat()
+        res = (
+            self.client.table("processing_jobs")
+            .update({"lease_expires_at": new_expiry})
+            .eq("id", job_id)
+            .eq("status", "running")
+            .eq("leased_by", worker_id)
+            .execute()
+        )
+        return bool(res and res.data)
+
+    def complete_processing_job(self, job_id: str, worker_id: str) -> None:
+        (
+            self.client.table("processing_jobs")
+            .update(
+                {
+                    "status": "succeeded",
+                    "leased_by": None,
+                    "lease_expires_at": None,
+                    "last_error": None,
+                }
+            )
+            .eq("id", job_id)
+            .eq("leased_by", worker_id)
+            .execute()
+        )
+
+    def fail_processing_job(
+        self,
+        job_id: str,
+        worker_id: str,
+        status: str,
+        last_error: str,
+        run_after_iso: str | None = None,
+    ) -> None:
+        fields: dict[str, Any] = {
+            "status": status,
+            "leased_by": None,
+            "lease_expires_at": None,
+            "last_error": last_error,
+        }
+        if run_after_iso is not None:
+            fields["run_after"] = run_after_iso
+        (
+            self.client.table("processing_jobs")
+            .update(fields)
+            .eq("id", job_id)
+            .eq("leased_by", worker_id)
+            .execute()
+        )
 
 
 def current_month_iso() -> str:

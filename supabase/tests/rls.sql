@@ -30,6 +30,9 @@ declare
   plan_req_b uuid := 'bbbb0010-0000-0000-0000-000000000010';
   inv_a uuid := 'aaaa0011-0000-0000-0000-000000000011';
   inv_b uuid := 'bbbb0011-0000-0000-0000-000000000011';
+  job_a uuid := 'aaaa0012-0000-0000-0000-000000000012';
+  job_b uuid := 'bbbb0012-0000-0000-0000-000000000012';
+  claimed_job public.processing_jobs%rowtype;
   cnt int;
   affected int;
   insert_blocked boolean;
@@ -112,6 +115,11 @@ begin
   values
     (inv_a, comp_a, 'EO-INV-TEST-A001', 'starter', 'BDT', 6000.00, 'sslcommerz', 'EO_TRAN_A001', 'VAL_REF_A001', 'pending', user_a),
     (inv_b, comp_b, 'EO-INV-TEST-B001', 'growth', 'BDT', 15500.00, 'sslcommerz', 'EO_TRAN_B001', 'VAL_REF_B001', 'pending', user_b);
+
+  insert into public.processing_jobs (id, company_id, document_id, status)
+  values
+    (job_a, comp_a, doc_a, 'queued'),
+    (job_b, comp_b, doc_b, 'queued');
 
   insert into public.audit_log (company_id, user_id, action, entity, entity_id)
   values
@@ -196,6 +204,12 @@ begin
 
   select count(*) into cnt from public.billing_invoices where company_id = comp_b;
   if cnt <> 0 then raise exception 'RLS BREACH: User A selected Company B billing_invoices'; end if;
+
+  select count(*) into cnt from public.processing_jobs where company_id = comp_a;
+  if cnt <> 1 then raise exception 'Expected User A to see own Company A processing_jobs'; end if;
+
+  select count(*) into cnt from public.processing_jobs where company_id = comp_b;
+  if cnt <> 0 then raise exception 'RLS BREACH: User A selected Company B processing_jobs'; end if;
 
   select count(*) into cnt from storage.objects
    where bucket_id = 'documents' and name = comp_b::text || '/' || doc_b::text || '/original.pdf';
@@ -370,6 +384,36 @@ begin
   get diagnostics affected = row_count;
   if affected <> 0 then raise exception 'SECURITY BREACH: Owner A deleted billing_invoices'; end if;
 
+  -- -------------------------------------------------------------------------
+  -- 3b. Processing jobs lockdown checks (0014_processing_jobs.sql)
+  -- -------------------------------------------------------------------------
+  -- Owner A CANNOT insert, update, or delete processing_jobs (even for own company)
+  insert_blocked := false;
+  begin
+    insert into public.processing_jobs (company_id, document_id, status)
+    values (comp_a, doc_a, 'queued');
+  exception when insufficient_privilege then
+    insert_blocked := true;
+  end;
+  if not insert_blocked then raise exception 'SECURITY BREACH: Owner A inserted into processing_jobs'; end if;
+
+  update public.processing_jobs set status = 'succeeded', last_error = 'tampered' where id = job_a;
+  get diagnostics affected = row_count;
+  if affected <> 0 then raise exception 'SECURITY BREACH: Owner A updated processing_jobs'; end if;
+
+  delete from public.processing_jobs where id = job_a;
+  get diagnostics affected = row_count;
+  if affected <> 0 then raise exception 'SECURITY BREACH: Owner A deleted processing_jobs'; end if;
+
+  -- Owner A CANNOT execute claim_processing_job (service_role only)
+  update_blocked := false;
+  begin
+    perform * from public.claim_processing_job('evil-worker', 60);
+  exception when insufficient_privilege then
+    update_blocked := true;
+  end;
+  if not update_blocked then raise exception 'SECURITY BREACH: Owner A executed claim_processing_job'; end if;
+
   -- service_role CAN update plan and plan_expires_at, and unique indexes enforce non-null uniqueness
   reset role;
   perform set_config('request.jwt.claims', json_build_object('role', 'service_role')::text, true);
@@ -407,6 +451,21 @@ begin
   values
     (comp_a, 'EO-INV-NULL-001', 'starter', 'BDT', 6000.00, 'bank_transfer', null, null, 'pending'),
     (comp_a, 'EO-INV-NULL-002', 'starter', 'BDT', 6000.00, 'bank_transfer', null, null, 'pending');
+
+  -- service_role CAN claim a processing job and partial unique index blocks a second active job
+  unique_blocked := false;
+  begin
+    insert into public.processing_jobs (company_id, document_id, status)
+    values (comp_a, doc_a, 'queued');
+  exception when unique_violation then
+    unique_blocked := true;
+  end;
+  if not unique_blocked then raise exception 'SECURITY BREACH: duplicate active processing_job was allowed'; end if;
+
+  select * into claimed_job from public.claim_processing_job('worker-rls-test', 120);
+  if claimed_job.id is null or claimed_job.status <> 'running' or claimed_job.attempts <> 1 or claimed_job.leased_by <> 'worker-rls-test' then
+    raise exception 'Expected service_role claim_processing_job to lease a queued job';
+  end if;
 
   -- -------------------------------------------------------------------------
   -- 4. Role enforcement check: Company A 'member' cannot delete or invite
