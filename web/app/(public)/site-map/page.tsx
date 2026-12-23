@@ -53,12 +53,12 @@ export default async function SiteMapPage({
               type="search"
               defaultValue={query}
               placeholder="Search rules (e.g. R13), pricing, Bengali OCR, or privacy"
-              className="w-full h-11 pl-10 pr-4 rounded-xl bg-surface-2 border border-line-strong text-sm text-ink-1 placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-[#165144]/30 dark:focus:ring-[#41B784]/35 focus:border-[#165144] dark:focus:border-[#41B784]"
+              className="w-full h-11 pl-10 pr-4 rounded-xl bg-surface-2 border border-line-strong text-sm text-ink-1 placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-focus/40 focus:border-brand"
             />
           </div>
           <button
             type="submit"
-            className="inline-flex items-center justify-center h-11 px-5 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0B1612] text-sm font-semibold transition-colors shrink-0"
+            className="inline-flex items-center justify-center h-11 px-5 rounded-xl bg-brand hover:bg-brand-hover text-brand-fg text-sm font-semibold transition-colors shrink-0"
           >
             Search
           </button>
@@ -74,7 +74,7 @@ export default async function SiteMapPage({
             </h2>
             <Link
               href="/site-map"
-              className="text-xs font-semibold text-[#165144] dark:text-[#41B784] hover:underline underline-offset-4"
+              className="text-xs font-semibold text-brand hover:underline underline-offset-4"
             >
               Clear search
             </Link>
@@ -86,13 +86,13 @@ export default async function SiteMapPage({
                 <li key={`${item.kind}-${item.href}`} className="p-4 sm:p-5">
                   <Link
                     href={item.href}
-                    className="group block space-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165144]/40 dark:focus-visible:ring-[#41B784]/45 rounded-lg"
+                    className="group block space-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/45 rounded-lg"
                   >
                     <div className="flex items-center gap-2">
                       <span className="rounded-md bg-surface-2 border border-line px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-ink-2">
                         {item.kind}
                       </span>
-                      <span className="text-sm font-semibold text-[#165144] dark:text-[#41B784] group-hover:underline underline-offset-4">
+                      <span className="text-sm font-semibold text-brand group-hover:underline underline-offset-4">
                         {item.title}
                       </span>
                     </div>
@@ -135,7 +135,7 @@ export default async function SiteMapPage({
                   <li key={item.href} className="space-y-0.5">
                     <Link
                       href={item.href}
-                      className="inline-flex items-center gap-1 text-sm font-semibold text-[#165144] dark:text-[#41B784] hover:underline underline-offset-4"
+                      className="inline-flex items-center gap-1 text-sm font-semibold text-brand hover:underline underline-offset-4"
                     >
                       <span>{item.title}</span>
                       <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />

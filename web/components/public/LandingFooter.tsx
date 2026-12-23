@@ -34,7 +34,7 @@ export default function LandingFooter({
         {/* Brand column + compact newsletter signup */}
         <div className="md:col-span-2 min-w-0 flex flex-col gap-[18px] max-w-[440px]">
           <a
-            href="#top"
+            href="/#top"
             className="inline-flex items-center gap-2.5 text-ink-1 font-grotesk font-bold text-[22px] tracking-[-0.5px]"
           >
             <span className="w-8 h-8 rounded-[8px] bg-brand inline-flex items-center justify-center shrink-0">
@@ -100,21 +100,27 @@ export default function LandingFooter({
           <div className="font-mono text-xs tracking-[2px] text-sage uppercase">
             {t('landing.footer_col_product')}
           </div>
-          <a href="#how" className="text-ink-2 hover:text-ink-1 transition-colors">
+          <a href="/#how" className="text-ink-2 hover:text-ink-1 transition-colors">
             {t('landing.nav_how')}
           </a>
-          <a href="#demo" className="text-ink-2 hover:text-ink-1 transition-colors">
+          <a href="/#demo" className="text-ink-2 hover:text-ink-1 transition-colors">
             {t('landing.footer_link_sample')}
           </a>
-          <a href="#bangla" className="text-ink-2 hover:text-ink-1 transition-colors">
-            <span lang="bn" className="font-bengali leading-relaxed">
+          <a href="/#bangla" className="text-ink-2 hover:text-ink-1 transition-colors">
+            <span lang="bn" className="font-bengali">
               বাংলা
             </span>{' '}
             {t('landing.nav_bangla_suffix')}
           </a>
-          <a href="#pricing" className="text-ink-2 hover:text-ink-1 transition-colors">
+          <a href="/#pricing" className="text-ink-2 hover:text-ink-1 transition-colors">
             {t('landing.nav_pricing')}
           </a>
+          <Link href="/help" className="text-ink-2 hover:text-ink-1 transition-colors">
+            {t('landing.footer_link_help')}
+          </Link>
+          <Link href="/site-map" className="text-ink-2 hover:text-ink-1 transition-colors">
+            {t('landing.footer_link_sitemap')}
+          </Link>
         </nav>
 
         {/* Get started nav */}
@@ -170,9 +176,21 @@ export default function LandingFooter({
         aria-hidden="true"
         className="max-w-[1200px] mx-auto px-5 sm:px-10 pt-4 pb-7 overflow-hidden"
       >
-        <div className="font-grotesk font-bold text-[clamp(56px,14.5vw,196px)] leading-[0.9] tracking-[-0.04em] text-[#3D7A5E] text-center whitespace-nowrap select-none">
-          EXPORTOPS
-        </div>
+        <svg viewBox="0 0 1000 150" className="w-full h-auto select-none" focusable="false">
+          <text
+            x="500"
+            y="128"
+            textAnchor="middle"
+            textLength="1000"
+            lengthAdjust="spacingAndGlyphs"
+            className="font-grotesk font-bold"
+            fontSize="168"
+            letterSpacing="-6"
+            fill="#21453A"
+          >
+            EXPORTOPS
+          </text>
+        </svg>
       </div>
     </footer>
   );

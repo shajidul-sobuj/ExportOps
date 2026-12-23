@@ -110,10 +110,10 @@ export default function LandingContent() {
         className="scroll-mt-[84px] max-w-[1200px] mx-auto px-5 sm:px-10 py-20 sm:py-24 border-t border-[#1A2A24] landing-reveal"
       >
         <h2
-          className={`m-0 mb-12 font-grotesk font-bold text-[32px] sm:text-[48px] leading-[1.1] tracking-[-1.5px] text-ink-1 max-w-[720px] ${bn}`}
+          className={`m-0 mb-12 font-grotesk font-bold text-[32px] sm:text-[48px] leading-[1.1] tracking-[-1.5px] text-ink-1 max-w-[880px] text-balance ${bn}`}
         >
           {t('landing.how_h2_main')}{' '}
-          <span className="text-ink-3">{t('landing.how_h2_muted')}</span>
+          <span className="text-ink-3 whitespace-nowrap">{t('landing.how_h2_muted')}</span>
         </h2>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">

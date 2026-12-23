@@ -25,7 +25,7 @@ export default async function NewsletterConfirmPage({
           <NewsletterConfirmForm token={token} email={result.email} />
         ) : (
           <>
-            <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#B83232]/10 dark:bg-[#DD5555]/15 text-[#B83232] dark:text-rose-300">
+            <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-err/10 text-err">
               <AlertCircle className="w-6 h-6" aria-hidden="true" />
             </div>
             <div className="space-y-2">
@@ -46,7 +46,7 @@ export default async function NewsletterConfirmPage({
         <div className="pt-2">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#165144] dark:text-[#41B784] hover:underline underline-offset-4"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand hover:underline underline-offset-4"
           >
             <ArrowLeft className="w-4 h-4" aria-hidden="true" />
             <span>Back to ExportOps home</span>

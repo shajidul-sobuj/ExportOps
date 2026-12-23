@@ -60,7 +60,7 @@ export default function LandingHeader({
       >
         <header className="max-w-[1200px] mx-auto px-5 sm:px-10 py-5 sm:py-6 flex items-center justify-between gap-4">
           <a
-            href="#top"
+            href="/#top"
             className="inline-flex items-center gap-2.5 text-ink-1 font-grotesk font-bold text-[18px] tracking-tight shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
           >
             <span className="w-[30px] h-[30px] rounded-[8px] bg-brand inline-flex items-center justify-center shrink-0">
@@ -81,25 +81,25 @@ export default function LandingHeader({
 
           <nav
             aria-label={t('landing.nav_aria')}
-            className={`hidden md:flex items-center gap-7 text-sm ${bn}`}
+            className={`hidden md:flex items-baseline gap-7 text-sm ${bn}`}
           >
             <a
-              href="#how"
+              href="/#how"
               className="text-ink-2 hover:text-ink-1 transition-colors duration-150 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
             >
               {t('landing.nav_how')}
             </a>
             <a
-              href="#bangla"
+              href="/#bangla"
               className="text-ink-2 hover:text-ink-1 transition-colors duration-150 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
             >
-              <span lang="bn" className="font-bengali leading-relaxed">
+              <span lang="bn" className="font-bengali">
                 বাংলা
               </span>{' '}
               {t('landing.nav_bangla_suffix')}
             </a>
             <a
-              href="#pricing"
+              href="/#pricing"
               className="text-ink-2 hover:text-ink-1 transition-colors duration-150 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
             >
               {t('landing.nav_pricing')}
@@ -173,14 +173,14 @@ export default function LandingHeader({
               className={`relative z-40 md:hidden border-t border-line bg-app px-5 py-4 space-y-1.5 shadow-xl max-h-[calc(100dvh-4.75rem)] overflow-y-auto overscroll-contain ${bn}`}
             >
               <a
-                href="#how"
+                href="/#how"
                 onClick={() => setMobileOpen(false)}
                 className="block px-3 py-2.5 rounded-xl text-sm font-medium text-ink-2 hover:text-ink-1 hover:bg-surface-2"
               >
                 {t('landing.nav_how')}
               </a>
               <a
-                href="#bangla"
+                href="/#bangla"
                 onClick={() => setMobileOpen(false)}
                 className="block px-3 py-2.5 rounded-xl text-sm font-medium text-ink-2 hover:text-ink-1 hover:bg-surface-2"
               >
@@ -190,7 +190,7 @@ export default function LandingHeader({
                 {t('landing.nav_bangla_suffix')}
               </a>
               <a
-                href="#pricing"
+                href="/#pricing"
                 onClick={() => setMobileOpen(false)}
                 className="block px-3 py-2.5 rounded-xl text-sm font-medium text-ink-2 hover:text-ink-1 hover:bg-surface-2"
               >
