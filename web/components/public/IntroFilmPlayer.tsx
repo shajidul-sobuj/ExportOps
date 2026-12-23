@@ -4,13 +4,29 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Pause, Play, Volume2, VolumeX } from 'lucide-react';
 import { useHydratedReducedMotion } from '@/lib/hooks/use-hydrated-reduced-motion';
 
+export interface IntroFilmPlayerProps {
+  /** Optional callback invoked once the video metadata reports a valid finite duration in seconds. */
+  onDurationLoaded?: (seconds: number) => void;
+  /** Optional bottom-left process strip caption (e.g. "Upload → AI reads → Rules judge → Bank pack"). */
+  captionStrip?: string;
+  /** When true, omits outer border/radius/shadow so a parent frame controls the card chrome. */
+  frameless?: boolean;
+  /** When true, applies a dark gradient overlay so bright poster skies do not glare on dark stages. */
+  posterScrim?: boolean;
+}
+
 /**
  * Product intro film player:
  * - Auto-plays muted by default unless prefers-reduced-motion is active.
  * - Under reduced motion, stays static on the poster image until the visitor presses Play.
  * - Exposes Pause/Play and Sound On/Mute controls plus WebVTT captions.
  */
-export default function IntroFilmPlayer() {
+export default function IntroFilmPlayer({
+  onDurationLoaded,
+  captionStrip,
+  frameless = false,
+  posterScrim = false,
+}: IntroFilmPlayerProps = {}) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const prefersReduced = useHydratedReducedMotion();
   const [muted, setMuted] = useState(true);
@@ -68,10 +84,30 @@ export default function IntroFilmPlayer() {
     setMuted(nextMuted);
   }
 
+  const handleLoadedMetadata = () => {
+    const v = videoRef.current;
+    if (v && Number.isFinite(v.duration) && v.duration > 0) {
+      onDurationLoaded?.(v.duration);
+    }
+  };
+
+  useEffect(() => {
+    const v = videoRef.current;
+    if (v && Number.isFinite(v.duration) && v.duration > 0) {
+      onDurationLoaded?.(v.duration);
+    }
+  }, [onDurationLoaded]);
+
   const showStaticPoster = prefersReduced && !hasUserStarted && !playing;
 
   return (
-    <div className="dark-stage relative rounded-2xl overflow-hidden border border-line-strong bg-[#050808] shadow-2xl aspect-video select-none">
+    <div
+      className={
+        frameless
+          ? 'dark-stage relative overflow-hidden bg-app aspect-video select-none w-full'
+          : 'dark-stage relative rounded-2xl overflow-hidden border border-line-strong bg-[#050808] shadow-2xl aspect-video select-none'
+      }
+    >
       <video
         ref={videoRef}
         src="/videos/exportops-intro.mp4"
@@ -80,10 +116,11 @@ export default function IntroFilmPlayer() {
         loop
         muted={muted}
         playsInline
-        preload={prefersReduced ? 'metadata' : 'auto'}
+        preload="metadata"
         controls={false}
         disablePictureInPicture
         controlsList="nodownload noplaybackrate nofullscreen"
+        onLoadedMetadata={handleLoadedMetadata}
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
         aria-label="ExportOps animated product features showcase"
@@ -113,10 +150,30 @@ export default function IntroFilmPlayer() {
         />
       )}
 
+      {posterScrim && (
+        <div
+          aria-hidden="true"
+          data-poster-scrim="true"
+          className={`pointer-events-none absolute inset-0 z-[5] transition-opacity duration-300 ${
+            playing ? 'opacity-45' : 'opacity-100'
+          }`}
+          style={{
+            background:
+              'linear-gradient(180deg, rgba(10, 20, 17, 0.58) 0%, rgba(10, 20, 17, 0.24) 38%, rgba(10, 20, 17, 0.14) 64%, rgba(10, 20, 17, 0.64) 100%)',
+          }}
+        />
+      )}
+
       {/* Subtle corner label */}
-      <div className="pointer-events-none absolute top-3 left-3 sm:top-4 sm:left-4 inline-flex items-center gap-2 px-3 py-1 rounded-md bg-black/65 backdrop-blur-sm border border-white/15 text-[11px] font-mono text-white/90">
+      <div className="pointer-events-none absolute top-3 left-3 sm:top-4 sm:left-4 z-10 inline-flex items-center gap-2 px-3 py-1 rounded-md bg-black/65 backdrop-blur-sm border border-white/15 text-[11px] font-mono text-white/90">
         <span>Platform Overview</span>
       </div>
+
+      {captionStrip && (
+        <div className="pointer-events-none hidden sm:block absolute left-5 bottom-4 z-10 font-mono text-xs text-ink-2 px-2.5 py-1.5 rounded-lg bg-[#0A1411]/85 border border-line">
+          {captionStrip}
+        </div>
+      )}
 
       {/* Accessible Pause/Play + Sound controls */}
       <div className="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 z-20 flex items-center gap-2">

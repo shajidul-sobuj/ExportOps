@@ -10,7 +10,7 @@ test.describe('Public site & security headers smoke checks', () => {
     await page.goto('/');
     await expect(
       page.getByRole('heading', {
-        name: /Catch LC & document errors\s*before the bank does\./i,
+        name: /Catch LC errors\s*before the bank does\./i,
       })
     ).toBeVisible();
 

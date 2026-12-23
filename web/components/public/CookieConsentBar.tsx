@@ -18,7 +18,13 @@ const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffec
 /**
  * Footer button that lets visitors reopen the cookie bar and change their choice at any time.
  */
-export function CookieSettingsButton({ className }: { className?: string }) {
+export function CookieSettingsButton({
+  className,
+  label = 'Cookie settings',
+}: {
+  className?: string;
+  label?: string;
+}) {
   const handleOpen = () => {
     window.dispatchEvent(new CustomEvent(COOKIE_CONSENT_OPEN_EVENT));
   };
@@ -29,10 +35,10 @@ export function CookieSettingsButton({ className }: { className?: string }) {
       onClick={handleOpen}
       className={
         className ??
-        'text-left text-sm text-ink-2 hover:text-ink-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165144] dark:focus-visible:ring-[#41B784] rounded-sm'
+        'text-left text-sm text-ink-2 hover:text-ink-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus rounded-sm'
       }
     >
-      Cookie settings
+      {label}
     </button>
   );
 }
@@ -258,7 +264,7 @@ export default function CookieConsentBar() {
                       starts off and is only used if you turn it on.{' '}
                       <Link
                         href="/privacy#cookies"
-                        className="font-semibold text-[#165144] dark:text-[#41B784] underline underline-offset-4"
+                        className="font-semibold text-brand underline underline-offset-4"
                       >
                         Learn more
                       </Link>
@@ -357,7 +363,7 @@ export default function CookieConsentBar() {
                   <button
                     type="button"
                     onClick={handleSaveCustom}
-                    className="inline-flex items-center justify-center h-11 px-5 rounded-xl bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0B1612] text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165144] dark:focus-visible:ring-[#41B784] focus-visible:ring-offset-2 focus-visible:ring-offset-surface-1"
+                    className="inline-flex items-center justify-center h-11 px-5 rounded-xl bg-brand hover:bg-brand-hover text-brand-fg text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface-1"
                   >
                     Save preferences
                   </button>

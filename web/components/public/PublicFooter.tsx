@@ -20,11 +20,11 @@ export default function PublicFooter({
     {
       label: 'Product',
       links: [
-        { href: '/#how-it-works', label: 'How it works' },
-        { href: '/#platform', label: 'Workspace' },
-        { href: '/#security', label: 'Security' },
+        { href: '/#how', label: 'How it works' },
+        { href: '/#demo', label: 'Sample check' },
+        { href: '/#bangla', label: 'বাংলা support' },
         { href: '/pricing', label: 'Pricing & Plans' },
-        { href: '/#faq', label: 'FAQ' },
+        { href: '/help', label: 'Help Center' },
       ],
     },
     {

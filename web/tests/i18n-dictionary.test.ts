@@ -14,11 +14,12 @@ import { researchMessages } from '@/lib/i18n/messages/research';
 import { portsMessages } from '@/lib/i18n/messages/ports';
 import { rulesMessages } from '@/lib/i18n/messages/rules';
 import { authMessages } from '@/lib/i18n/messages/auth';
+import { landingMessages } from '@/lib/i18n/messages/landing';
 import { createTranslator, parseLocale, translate, translateCount, UI_STRINGS } from '@/lib/i18n/translations';
 import { docStatusLabel, docTypeLabel, DOC_TYPE_KEYS, shipmentStatusLabel } from '@/lib/i18n/labels';
 import { DOC_STATUSES, SHIPMENT_STATUSES } from '@/lib/documents/constants';
 
-const MODULES = { shell: shellMessages, common: commonMessages, dashboard: dashboardMessages, shipments: shipmentsMessages, 'shipment-detail': shipmentDetailMessages, 'documents': documentsMessages, 'review': reviewMessages, 'bonds': bondsMessages, 'notifications': notificationsMessages, 'settings': settingsMessages, 'wizard': wizardMessages, 'research': researchMessages, 'ports': portsMessages, 'rules': rulesMessages, auth: authMessages };
+const MODULES = { shell: shellMessages, common: commonMessages, dashboard: dashboardMessages, shipments: shipmentsMessages, 'shipment-detail': shipmentDetailMessages, 'documents': documentsMessages, 'review': reviewMessages, 'bonds': bondsMessages, 'notifications': notificationsMessages, 'settings': settingsMessages, 'wizard': wizardMessages, 'research': researchMessages, 'ports': portsMessages, 'rules': rulesMessages, auth: authMessages, landing: landingMessages };
 
 function placeholders(s: string): string[] {
   return [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();

@@ -13,6 +13,13 @@ export const SITE_CONFIG = {
       | string
       | null,
   /** Facts about where data is processed (used by the privacy page). */
+  /** Optional social profiles; an icon shows in the landing footer only when its URL is set. */
+  social: {
+    linkedin: process.env.NEXT_PUBLIC_SOCIAL_LINKEDIN?.trim() || null,
+    facebook: process.env.NEXT_PUBLIC_SOCIAL_FACEBOOK?.trim() || null,
+    youtube: process.env.NEXT_PUBLIC_SOCIAL_YOUTUBE?.trim() || null,
+    x: process.env.NEXT_PUBLIC_SOCIAL_X?.trim() || null,
+  } as Record<'linkedin' | 'facebook' | 'youtube' | 'x', string | null>,
   hosting: {
     web: 'Vercel (web application and scheduled alert triggers)',
     database: 'Supabase (Postgres database, file storage and sign-in), Tokyo region (ap-northeast-1)',

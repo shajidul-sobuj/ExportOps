@@ -82,6 +82,21 @@ export default {
           "Segoe UI",
           "sans-serif",
         ],
+        grotesk: [
+          "var(--font-grotesk)",
+          "var(--font-display)",
+          "var(--font-bengali)",
+          "-apple-system",
+          "BlinkMacSystemFont",
+          "Segoe UI",
+          "sans-serif",
+        ],
+        "serif-accent": [
+          "var(--font-serif-accent)",
+          "Georgia",
+          "Times New Roman",
+          "serif",
+        ],
         sans: [
           "var(--font-sans)",
           "var(--font-bengali)",

@@ -19,9 +19,9 @@ import BrandLogo from '@/components/domain/BrandLogo';
 import ThemeToggle from '@/components/domain/ThemeToggle';
 
 const NAV_LINKS = [
-  { href: '/#how-it-works', label: 'How it works', icon: Workflow },
-  { href: '/#platform', label: 'Platform', icon: MonitorPlay },
-  { href: '/#security', label: 'Security', icon: ShieldCheck },
+  { href: '/#how', label: 'How it works', icon: Workflow },
+  { href: '/#demo', label: 'Sample check', icon: MonitorPlay },
+  { href: '/#bangla', label: 'বাংলা support', icon: ShieldCheck },
   { href: '/pricing', label: 'Pricing', icon: CreditCard },
   { href: '/help', label: 'Help', icon: BookOpen },
 ];

@@ -24,6 +24,7 @@ import { researchMessages } from './messages/research';
 import { portsMessages } from './messages/ports';
 import { rulesMessages } from './messages/rules';
 import { authMessages } from './messages/auth';
+import { landingMessages } from './messages/landing';
 
 export type UiLocale = 'en' | 'bn';
 
@@ -45,6 +46,7 @@ const en = {
   ...portsMessages.en,
   ...rulesMessages.en,
   ...authMessages.en,
+  ...landingMessages.en,
 };
 
 const bn: Record<keyof typeof en, string> = {
@@ -63,6 +65,7 @@ const bn: Record<keyof typeof en, string> = {
   ...portsMessages.bn,
   ...rulesMessages.bn,
   ...authMessages.bn,
+  ...landingMessages.bn,
 };
 
 export type MessageKey = keyof typeof en;

@@ -41,6 +41,8 @@
   --c-focus: 22 81 68;
 
   --font-display: 'Plus Jakarta Sans Variable', 'Noto Sans Bengali Variable', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-grotesk: 'Bricolage Grotesque Variable', 'Plus Jakarta Sans Variable', 'Noto Sans Bengali Variable', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-serif-accent: 'Instrument Serif', Georgia, 'Times New Roman', serif;
   --font-sans: 'Inter Variable', 'Noto Sans Bengali Variable', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: 'JetBrains Mono Variable', 'Noto Sans Bengali Variable', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --font-bengali: 'Noto Sans Bengali Variable', 'Inter Variable', sans-serif;
@@ -149,7 +151,12 @@
   .dark a:focus-visible,
   .dark input:focus-visible,
   .dark select:focus-visible,
-  .dark textarea:focus-visible {
+  .dark textarea:focus-visible,
+  .dark-stage button:focus-visible,
+  .dark-stage a:focus-visible,
+  .dark-stage input:focus-visible,
+  .dark-stage select:focus-visible,
+  .dark-stage textarea:focus-visible {
     outline-color: rgba(65, 183, 132, 0.55);
   }
 }
@@ -188,10 +195,44 @@ html:not(.dark) .bg-dot-grid {
   background-image: radial-gradient(rgba(20, 26, 23, 0.09) 1px, transparent 1px);
 }
 
-/* Preserve dark stages (Map, PageViewer, Maritime Hero) cleanly in Light Mode */
+/* Preserve dark stages (Landing, Map, PageViewer) with dark semantic tokens in both themes */
+.dark-stage {
+  color-scheme: dark;
+  --background: #0a1411;
+  --foreground: #e8efea;
+
+  --bg-canvas: #0a1411;
+  --bg-app: #0c1814;
+  --surface-1: #0f1d18;
+  --surface-2: #17261f;
+  --border: #22332c;
+  --border-strong: #2a3d35;
+  --text-1: #ffffff;
+  --text-2: #9db0a6;
+  --text-3: #7f948a;
+
+  --c-brand: 65 183 132;
+  --c-brand-hover: 82 198 147;
+  --c-brand-fg: 6 17 13;
+  --c-brand-soft: 16 38 29;
+  --c-ok: 65 183 132;
+  --c-ok-solid: 65 183 132;
+  --c-warn: 242 196 107;
+  --c-warn-solid: 239 195 82;
+  --c-err: 242 139 125;
+  --c-err-solid: 221 85 85;
+  --c-info: 125 196 234;
+  --c-info-solid: 56 152 204;
+  --c-focus: 65 183 132;
+}
+
 html:not(.dark) .dark-stage,
 html:not(.dark) .dark-stage .text-ink-1 {
-  color: #f2f6f4;
+  color: #ffffff;
+}
+
+html:not(.dark) .dark-stage .bg-surface-1:not([data-testid='cookie-consent-bar']) {
+  box-shadow: none;
 }
 
 /* Clean Minimal Transitions */
@@ -241,8 +282,147 @@ html:not(.dark) .dark-stage .text-ink-1 {
   animation: scaleUp 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* Landing page motion (components/public/landing). Content is always visible without the
-   animation: scroll reveals are a progressive enhancement and everything stops under reduced motion. */
+/* Landing page motion. Content is always visible in SSR/no-JS (keyframes animate from
+   starting state to natural final state) and everything disables cleanly under prefers-reduced-motion. */
+.landing-nav {
+  background-color: rgba(10, 20, 17, 0);
+  border-bottom-color: transparent;
+  backdrop-filter: blur(0px) saturate(100%);
+  -webkit-backdrop-filter: blur(0px) saturate(100%);
+  transition:
+    background-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    backdrop-filter 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    -webkit-backdrop-filter 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.landing-nav[data-scrolled="true"] {
+  background-color: rgba(10, 20, 17, 0.8);
+  border-bottom-color: #1a2a24;
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  box-shadow: 0 12px 36px -20px rgba(0, 0, 0, 0.8);
+}
+
+@keyframes landingRise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes landingWordReveal {
+  from {
+    opacity: 0;
+    transform: translateY(105%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes landingDemoRise {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes landingFindingIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes landingPillPulse {
+  0% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  45% {
+    transform: scale(1.035);
+    opacity: 0.92;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.landing-rise {
+  animation: landingRise 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.landing-word-reveal {
+  animation: landingWordReveal 0.62s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.landing-demo-rise {
+  animation: landingDemoRise 0.68s cubic-bezier(0.22, 1, 0.36, 1) 0.38s backwards;
+}
+
+.landing-finding-in {
+  animation: landingFindingIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.landing-pill-pulse {
+  animation: landingPillPulse 0.52s cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+
+.landing-d1 {
+  animation-delay: 0.08s;
+}
+
+.landing-d2 {
+  animation-delay: 0.38s;
+}
+
+.landing-d3 {
+  animation-delay: 0.48s;
+}
+
+.landing-d4 {
+  animation-delay: 0.4s;
+}
+
+.landing-hero-glow {
+  background: radial-gradient(
+    ellipse 64% 52% at 50% 22%,
+    rgba(65, 183, 132, 0.12) 0%,
+    rgba(22, 81, 68, 0.06) 44%,
+    rgba(10, 20, 17, 0) 74%
+  );
+}
+
+.landing-ocr-sweep {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(65, 183, 132, 0.22) 45%,
+    rgba(210, 227, 170, 0.34) 55%,
+    transparent 100%
+  );
+}
+
+.landing-card-shadow {
+  box-shadow: 0 40px 120px -40px rgba(65, 183, 132, 0.28), 0 0 0 6px rgba(15, 29, 24, 0.6);
+}
+
 @keyframes scanSweep {
   0% { transform: translateY(-100%); opacity: 0; }
   20% { opacity: 1; }
@@ -283,8 +463,33 @@ html:not(.dark) .dark-stage .text-ink-1 {
   .animate-slide-in-left,
   .animate-scan-sweep,
   .animate-pulse,
-  .animate-spin {
+  .animate-spin,
+  .landing-rise,
+  .landing-word-reveal,
+  .landing-demo-rise,
+  .landing-finding-in,
+  .landing-pill-pulse,
+  .landing-reveal,
+  .landing-nav {
     animation: none !important;
+  }
+
+  .landing-rise,
+  .landing-word-reveal,
+  .landing-demo-rise,
+  .landing-finding-in,
+  .landing-pill-pulse,
+  .landing-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .landing-nav[data-scrolled="true"] {
+    background-color: rgba(10, 20, 17, 0.8);
+    border-bottom-color: #1a2a24;
+    backdrop-filter: blur(16px) saturate(140%);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+    box-shadow: 0 12px 36px -20px rgba(0, 0, 0, 0.8);
   }
 
   *,

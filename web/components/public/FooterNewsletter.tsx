@@ -59,7 +59,7 @@ export default function FooterNewsletter({
         <h2 className="text-sm font-bold font-display text-ink-1">Email updates</h2>
         <p className="text-xs text-ink-2 leading-relaxed">
           Manage your monthly compliance digest above or return to the{' '}
-          <Link href="/" className="text-[#165144] dark:text-[#41B784] underline underline-offset-4">
+          <Link href="/" className="text-brand underline underline-offset-4">
             home page
           </Link>
           .
@@ -190,18 +190,18 @@ export default function FooterNewsletter({
     return (
       <div
         data-testid="footer-newsletter-pending"
-        className="rounded-xl border border-[#165144]/40 dark:border-[#41B784]/45 bg-canvas p-4 space-y-3"
+        className="rounded-xl border border-brand/45 bg-canvas p-4 space-y-3"
       >
         <div className="flex items-start gap-2.5">
           <MailCheck
-            className="w-5 h-5 text-[#165144] dark:text-[#41B784] shrink-0 mt-0.5"
+            className="w-5 h-5 text-brand shrink-0 mt-0.5"
             aria-hidden="true"
           />
           <div className="space-y-1.5 min-w-0">
             <h2
               ref={pendingHeadingRef}
               tabIndex={-1}
-              className="text-sm font-bold font-display text-ink-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#165144]/40 dark:focus-visible:ring-[#41B784]/45 rounded"
+              className="text-sm font-bold font-display text-ink-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus/45 rounded"
             >
               We have sent a confirmation email
             </h2>
@@ -222,7 +222,7 @@ export default function FooterNewsletter({
             type="button"
             onClick={handleResend}
             disabled={resending}
-            className="inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-lg bg-[#165144] hover:bg-[#103d33] dark:bg-[#41B784] dark:hover:bg-[#52c693] text-white dark:text-[#0B1612] text-xs font-semibold transition-colors disabled:opacity-60"
+            className="inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-lg bg-brand hover:bg-brand-hover text-brand-fg text-xs font-semibold transition-colors disabled:opacity-60"
           >
             <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{resending ? 'Sending…' : 'Resend email'}</span>
@@ -240,7 +240,7 @@ export default function FooterNewsletter({
         {resendNotice && (
           <p aria-live="polite" className="text-xs text-ink-2 flex items-center gap-1.5">
             <CheckCircle2
-              className="w-3.5 h-3.5 text-[#165144] dark:text-[#41B784] shrink-0"
+              className="w-3.5 h-3.5 text-brand shrink-0"
               aria-hidden="true"
             />
             <span>{resendNotice}</span>
@@ -362,7 +362,7 @@ export default function FooterNewsletter({
           A confirmation email will follow to complete your sign-up (double opt-in). Read our{' '}
           <Link
             href="/privacy"
-            className="font-medium text-[#165144] dark:text-[#41B784] hover:underline underline-offset-4"
+            className="font-medium text-brand hover:underline underline-offset-4"
           >
             Privacy Policy
           </Link>

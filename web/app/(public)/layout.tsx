@@ -1,13 +1,15 @@
-import CookieConsentBar from '@/components/public/CookieConsentBar';
-import PublicFooter from '@/components/public/PublicFooter';
-import PublicHeader from '@/components/public/PublicHeader';
+import { LanguageProvider } from '@/components/domain/LanguageContext';
+import PublicLayoutShell from '@/components/public/PublicLayoutShell';
 import { getAuthContext } from '@/lib/auth/tenancy';
+import { getLocale } from '@/lib/i18n/server';
 
 export default async function PublicLayout({ children }: { children: React.ReactNode }) {
   let isAuthenticated = false;
   let dashboardHref = '/dashboard';
   let isPlatformAdmin = false;
   let userEmail: string | undefined;
+
+  const locale = await getLocale();
 
   try {
     const ctx = await getAuthContext();
@@ -26,18 +28,15 @@ export default async function PublicLayout({ children }: { children: React.React
   }
 
   return (
-    <div className="min-h-screen bg-canvas text-ink-1 flex flex-col">
-      <PublicHeader
+    <LanguageProvider initialLocale={locale}>
+      <PublicLayoutShell
         isAuthenticated={isAuthenticated}
         dashboardHref={dashboardHref}
         isPlatformAdmin={isPlatformAdmin}
         userEmail={userEmail}
-      />
-
-      <main id="main" className="flex-1">{children}</main>
-
-      <PublicFooter isAuthenticated={isAuthenticated} dashboardHref={dashboardHref} />
-      <CookieConsentBar />
-    </div>
+      >
+        {children}
+      </PublicLayoutShell>
+    </LanguageProvider>
   );
 }

@@ -1,0 +1,226 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { LayoutDashboard, LogIn, Menu, ShieldCheck, X } from 'lucide-react';
+import { useLanguage } from '@/components/domain/LanguageContext';
+
+export interface LandingHeaderProps {
+  isAuthenticated?: boolean;
+  dashboardHref?: string;
+  isPlatformAdmin?: boolean;
+  userEmail?: string;
+}
+
+export default function LandingHeader({
+  isAuthenticated = false,
+  dashboardHref = '/dashboard',
+  isPlatformAdmin = false,
+  userEmail,
+}: LandingHeaderProps) {
+  const { t, locale } = useLanguage();
+  const bn = locale === 'bn' ? 'font-bengali leading-relaxed' : '';
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => {
+      setScrolled(window.scrollY > 24);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [mobileOpen]);
+
+  const primaryLabel =
+    dashboardHref === '/admin' ? t('landing.nav_admin') : t('landing.nav_dashboard');
+  const PrimaryIcon = dashboardHref === '/admin' ? ShieldCheck : LayoutDashboard;
+
+  return (
+    <>
+      <a
+        href="#main"
+        className={`sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-lg focus:bg-brand focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-brand-fg focus:shadow-lg ${bn}`}
+      >
+        {t('landing.nav_skip')}
+      </a>
+
+      <div
+        className="landing-nav sticky top-0 z-50 border-b border-transparent"
+        data-scrolled={scrolled ? 'true' : undefined}
+      >
+        <header className="max-w-[1200px] mx-auto px-5 sm:px-10 py-5 sm:py-6 flex items-center justify-between gap-4">
+          <a
+            href="#top"
+            className="inline-flex items-center gap-2.5 text-ink-1 font-grotesk font-bold text-[18px] tracking-tight shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+          >
+            <span className="w-[30px] h-[30px] rounded-[8px] bg-brand inline-flex items-center justify-center shrink-0">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#0A1411"
+                strokeWidth="2.4"
+                aria-hidden="true"
+              >
+                <path d="M5 12l4 4 10-10" />
+              </svg>
+            </span>
+            <span>ExportOps</span>
+          </a>
+
+          <nav
+            aria-label={t('landing.nav_aria')}
+            className={`hidden md:flex items-center gap-7 text-sm ${bn}`}
+          >
+            <a
+              href="#how"
+              className="text-ink-2 hover:text-ink-1 transition-colors duration-150 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+            >
+              {t('landing.nav_how')}
+            </a>
+            <a
+              href="#bangla"
+              className="text-ink-2 hover:text-ink-1 transition-colors duration-150 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+            >
+              <span lang="bn" className="font-bengali leading-relaxed">
+                বাংলা
+              </span>{' '}
+              {t('landing.nav_bangla_suffix')}
+            </a>
+            <a
+              href="#pricing"
+              className="text-ink-2 hover:text-ink-1 transition-colors duration-150 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+            >
+              {t('landing.nav_pricing')}
+            </a>
+          </nav>
+
+          <div className="flex items-center gap-2.5 shrink-0">
+            {isAuthenticated ? (
+              <>
+                {isPlatformAdmin && dashboardHref !== '/admin' && (
+                  <Link
+                    href="/admin"
+                    className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-2.5 text-sm text-[#C9D6CF] hover:text-ink-1 transition-colors duration-150 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${bn}`}
+                  >
+                    <ShieldCheck className="w-4 h-4 text-brand shrink-0" aria-hidden="true" />
+                    <span>{t('landing.nav_admin')}</span>
+                  </Link>
+                )}
+                <Link
+                  href={dashboardHref}
+                  title={userEmail ? `Signed in as ${userEmail}` : undefined}
+                  className={`inline-flex items-center gap-2 bg-brand hover:bg-brand-hover text-brand-fg font-semibold text-sm px-[18px] py-2.5 sm:py-3 rounded-[10px] transition-[color,background-color,box-shadow] duration-200 hover:shadow-[0_6px_18px_-6px_rgba(65,183,132,0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas whitespace-nowrap ${bn}`}
+                >
+                  <PrimaryIcon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>{primaryLabel}</span>
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link
+                  href="/login"
+                  className={`hidden sm:inline-flex items-center text-[#C9D6CF] hover:text-ink-1 text-sm px-3.5 py-2.5 rounded-lg transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus whitespace-nowrap ${bn}`}
+                >
+                  {t('landing.nav_sign_in')}
+                </Link>
+                <Link
+                  href="/signup"
+                  className={`inline-flex items-center bg-brand hover:bg-brand-hover text-brand-fg font-semibold text-sm px-4 sm:px-[18px] py-2.5 sm:py-3 rounded-[10px] transition-[color,background-color,box-shadow] duration-200 hover:shadow-[0_6px_18px_-6px_rgba(65,183,132,0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas whitespace-nowrap ${bn}`}
+                >
+                  {t('landing.nav_start_pilot')}
+                </Link>
+              </>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setMobileOpen((o) => !o)}
+              aria-label={mobileOpen ? t('landing.nav_close_menu') : t('landing.nav_open_menu')}
+              aria-expanded={mobileOpen}
+              aria-controls="public-mobile-menu"
+              className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg text-ink-2 hover:text-ink-1 hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+            >
+              {mobileOpen ? (
+                <X className="w-5 h-5" aria-hidden="true" />
+              ) : (
+                <Menu className="w-5 h-5" aria-hidden="true" />
+              )}
+            </button>
+          </div>
+        </header>
+
+        {mobileOpen && (
+          <>
+            <div
+              aria-hidden="true"
+              onClick={() => setMobileOpen(false)}
+              className="fixed inset-0 top-[76px] z-30 bg-black/60 md:hidden"
+            />
+            <div
+              id="public-mobile-menu"
+              className={`relative z-40 md:hidden border-t border-line bg-app px-5 py-4 space-y-1.5 shadow-xl max-h-[calc(100dvh-4.75rem)] overflow-y-auto overscroll-contain ${bn}`}
+            >
+              <a
+                href="#how"
+                onClick={() => setMobileOpen(false)}
+                className="block px-3 py-2.5 rounded-xl text-sm font-medium text-ink-2 hover:text-ink-1 hover:bg-surface-2"
+              >
+                {t('landing.nav_how')}
+              </a>
+              <a
+                href="#bangla"
+                onClick={() => setMobileOpen(false)}
+                className="block px-3 py-2.5 rounded-xl text-sm font-medium text-ink-2 hover:text-ink-1 hover:bg-surface-2"
+              >
+                <span lang="bn" className="font-bengali leading-relaxed">
+                  বাংলা
+                </span>{' '}
+                {t('landing.nav_bangla_suffix')}
+              </a>
+              <a
+                href="#pricing"
+                onClick={() => setMobileOpen(false)}
+                className="block px-3 py-2.5 rounded-xl text-sm font-medium text-ink-2 hover:text-ink-1 hover:bg-surface-2"
+              >
+                {t('landing.nav_pricing')}
+              </a>
+              <div className="pt-2 border-t border-line space-y-1">
+                {isAuthenticated ? (
+                  <Link
+                    href={dashboardHref}
+                    onClick={() => setMobileOpen(false)}
+                    className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-semibold text-brand bg-brand-soft"
+                  >
+                    <PrimaryIcon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>{primaryLabel}</span>
+                  </Link>
+                ) : (
+                  <Link
+                    href="/login"
+                    onClick={() => setMobileOpen(false)}
+                    className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-semibold text-ink-1 hover:bg-surface-2"
+                  >
+                    <LogIn className="w-4 h-4 text-brand shrink-0" aria-hidden="true" />
+                    <span>{t('landing.nav_sign_in_demo')}</span>
+                  </Link>
+                )}
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+    </>
+  );
+}

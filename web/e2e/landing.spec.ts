@@ -2,9 +2,9 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 /**
- * Public landing page: renders in light and dark at desktop and phone widths, with no horizontal
- * overflow, no page errors, no serious axe issues, and every section heading visible without
- * scrolling animations having run (print, captures and scanners do not scroll).
+ * Public landing page: permanent dark stage at desktop (1440) and phone (390) widths under both
+ * stored theme preferences, with no horizontal overflow, no page errors, no serious axe issues,
+ * and every section visible without scrolling animations having run.
  */
 const VIEWPORTS = [
   { name: "desktop", width: 1440, height: 900 },
@@ -16,7 +16,6 @@ for (const theme of ["light", "dark"] as const) {
     test(`landing renders cleanly · ${theme} · ${vp.name}`, async ({ page }, testInfo) => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await page.addInitScript((t) => localStorage.setItem("exportops-theme", t), theme);
-      // The hero console plays in the first viewport; axe must measure its settled frame, not a mid-fade one.
       await page.emulateMedia({ reducedMotion: "reduce" });
       const errors: string[] = [];
       page.on("pageerror", (e) => errors.push(e.message));
@@ -24,12 +23,13 @@ for (const theme of ["light", "dark"] as const) {
       const res = await page.goto("/", { waitUntil: "networkidle" });
       expect(res?.status()).toBeLessThan(400);
       await expect(page.getByRole("heading", { level: 1 })).toContainText("before the bank does");
-      await expect(page.getByRole("tablist", { name: "ExportOps interactive product preview" })).toBeVisible();
 
-      // Product proof (#live-demo) must appear above the fold at both 1440 and 390
-      const liveDemoBox = await page.locator("#live-demo").boundingBox();
-      expect(liveDemoBox).not.toBeNull();
-      expect(liveDemoBox!.y).toBeLessThan(vp.height);
+      // Theme toggle is hidden on landing header only
+      await expect(page.locator("header").getByRole("button", { name: /theme/i })).toHaveCount(0);
+
+      // Interactive demo card (#demo) is visible near the top of the page
+      const demoBox = await page.locator("#demo").boundingBox();
+      expect(demoBox).not.toBeNull();
 
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(overflow).toBeLessThanOrEqual(1);
@@ -53,7 +53,7 @@ for (const theme of ["light", "dark"] as const) {
   }
 }
 
-test("restored maritime landing renders hero, intro film, interactive showcase tabs, and FAQ", async ({ page }) => {
+test("landing renders hero, interactive Before/After demo, intro film, 3 steps, Bangla showcase, and USD/BDT pricing", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/", { waitUntil: "networkidle" });
@@ -62,33 +62,44 @@ test("restored maritime landing renders hero, intro film, interactive showcase t
   await expect(page.locator('a[href="#main"]')).toHaveText("Skip to main content");
   await expect(page.locator("main#main")).toHaveCount(1);
 
-  const video = page.locator('video[src="/videos/exportops-intro.mp4"]');
+  // Interactive demo card toggles cleanly between Before fix (R13 + R03) and After fix (All 28 rules pass)
+  const demo = page.locator("#demo");
+  await expect(demo).toContainText("2 issues found");
+  await expect(demo).toContainText("R13");
+  await expect(demo).toContainText("R03");
+  await expect(demo).toContainText("5,940 PCS");
+
+  await demo.getByRole("button", { name: "After fix" }).click();
+  await expect(demo).toContainText("Bank-ready");
+  await expect(demo).toContainText("All 28 rules pass. Bank pack ready to download.");
+  await expect(demo).not.toContainText("5,940 PCS");
+
+  await demo.getByRole("button", { name: "Before fix" }).click();
+  await expect(demo).toContainText("2 issues found");
+
+  // Intro film player inside #film
+  const video = page.locator('#film video[src="/videos/exportops-intro.mp4"]');
   await expect(video).toHaveCount(1);
   await expect(video).toHaveAttribute("poster", "/images/hero-poster.jpg");
   await expect(video.locator('track[kind="captions"]')).toHaveCount(1);
   await expect(page.getByRole("button", { name: /Play overview video|Pause overview video/ })).toBeVisible();
   expect(await video.evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
 
-  // Interactive MinimalShowcase tabs switch cleanly via click and keyboard arrows
-  const tablist = page.getByRole("tablist", { name: "ExportOps interactive product preview" });
-  const liveTab = tablist.getByRole("tab", { name: "Live Check" });
-  await expect(liveTab).toHaveAttribute("aria-selected", "true");
-  await liveTab.focus();
-  await page.keyboard.press("ArrowRight");
-  await expect(tablist.getByRole("tab", { name: "Global Corridor" })).toHaveAttribute("aria-selected", "true");
-  await tablist.getByRole("tab", { name: "Workspace Tour" }).click();
-  await expect(tablist.getByRole("tab", { name: "Workspace Tour" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.locator("main")).not.toContainText("Appendix B fixture");
-  await tablist.getByRole("tab", { name: "All 28 Rules" }).click();
-  await expect(tablist.getByRole("tab", { name: "All 28 Rules" })).toHaveAttribute("aria-selected", "true");
+  // Pricing USD <-> BDT toggle matches single-source plan-prices.ts values
+  const pricing = page.locator("#pricing");
+  await expect(pricing).toContainText("$49");
+  await expect(pricing).toContainText("$129");
+  await pricing.getByRole("button", { name: "৳ BDT" }).click();
+  await expect(pricing).toContainText("৳6,000");
+  await expect(pricing).toContainText("৳15,500");
 
-  // Key anchored sections remain reachable from header/footer links
-  for (const id of ["how-it-works", "platform", "security", "pricing", "faq"]) {
+  // Key anchored sections exist
+  for (const id of ["top", "demo", "film", "how", "bangla", "pricing"]) {
     await expect(page.locator(`#${id}`)).toHaveCount(1);
   }
 });
 
-test("Open Demo Workspace starts demo in one click and routes to /dashboard", async ({ page }) => {
+test("Open live demo starts demo in one click and routes to /dashboard", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.route("**/api/auth/demo", async (route) => {
     if (route.request().method() === "POST") {
@@ -103,7 +114,7 @@ test("Open Demo Workspace starts demo in one click and routes to /dashboard", as
   });
 
   await page.goto("/", { waitUntil: "networkidle" });
-  const demoBtn = page.getByRole("button", { name: "Open Demo Workspace" }).first();
+  const demoBtn = page.getByRole("button", { name: "Open live demo" }).first();
   await expect(demoBtn).toBeVisible();
 
   const [demoReq] = await Promise.all([

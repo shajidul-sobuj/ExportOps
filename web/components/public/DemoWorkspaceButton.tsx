@@ -8,10 +8,11 @@ const DEMO_EMAIL = 'demo@exportops.app';
 const DEMO_PASSWORD = 'ExportOps2026!';
 
 export interface DemoWorkspaceButtonProps {
-  variant?: 'hero' | 'dark-stage';
+  variant?: 'hero' | 'dark-stage' | 'landing';
   label?: string;
   showIcon?: boolean;
   className?: string;
+  wrapperClassName?: string;
 }
 
 export default function DemoWorkspaceButton({
@@ -19,6 +20,7 @@ export default function DemoWorkspaceButton({
   label = 'Open Demo Workspace',
   showIcon = true,
   className,
+  wrapperClassName = 'inline-flex flex-col items-center gap-1.5',
 }: DemoWorkspaceButtonProps) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
@@ -59,12 +61,14 @@ export default function DemoWorkspaceButton({
   }
 
   const baseClass =
-    variant === 'dark-stage'
-      ? 'inline-flex items-center justify-center gap-2 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/25 text-white font-medium text-sm px-6 py-3 transition-colors disabled:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#051d20]'
-      : 'inline-flex items-center justify-center gap-2 rounded-full bg-surface-1 hover:bg-surface-2 border border-line-strong text-ink-1 font-medium text-sm px-6 py-3 transition-colors disabled:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/45 focus-visible:ring-offset-2 focus-visible:ring-offset-surface-1';
+    variant === 'landing'
+      ? 'inline-flex items-center justify-center gap-2.5 rounded-xl border border-line-strong hover:border-brand bg-transparent text-ink-1 font-medium text-base px-[26px] py-4 transition-colors disabled:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/60 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas'
+      : variant === 'dark-stage'
+        ? 'inline-flex items-center justify-center gap-2 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/25 text-white font-medium text-sm px-6 py-3 transition-colors disabled:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#051d20]'
+        : 'inline-flex items-center justify-center gap-2 rounded-full bg-surface-1 hover:bg-surface-2 border border-line-strong text-ink-1 font-medium text-sm px-6 py-3 transition-colors disabled:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/45 focus-visible:ring-offset-2 focus-visible:ring-offset-surface-1';
 
   return (
-    <div className="inline-flex flex-col items-center gap-1.5">
+    <div className={wrapperClassName}>
       <button
         type="button"
         onClick={handleStartDemo}
