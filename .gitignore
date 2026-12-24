@@ -96,3 +96,16 @@ public/video-assets/
 /.claude/skills/style-sampling
 /.claude/skills/text-to-speech
 # skills:end
+
+# Local development tooling and working notes (kept on disk, not published)
+/.claude/
+/.agents/
+/skills-lock.json
+/CLAUDE.md
+/AGENTS.md
+/web/AGENTS.md
+/video/
+/docs/DEMO_DAY.md
+/docs/PRODUCTION_PLAN.md
+/docs/UI_UX_PLAN.md
+/docs/HACKATHON_PROJECT_BRIEF.md

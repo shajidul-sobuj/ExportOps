@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 /**
- * The 2-minute showcase demo (docs/HACKATHON_PROJECT_BRIEF.md §3), run end to end in demo mode so
+ * The 2-minute showcase demo, run end to end in demo mode so
  * the live pitch cannot silently break: LC balance → shipment findings with side-by-side values →
  * drafted notice → review studio → resolve findings → Bank Submission Pack.
  */

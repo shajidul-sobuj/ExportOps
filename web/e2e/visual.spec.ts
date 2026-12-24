@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * UI smoke for the redesigned workspace (docs/UI_UX_PLAN.md, Phase 5):
+ * UI smoke for the redesigned workspace:
  * every main screen renders in light and dark at desktop and phone widths, without horizontal
  * overflow, and passes an axe scan for serious/critical WCAG A/AA issues.
  * Screenshots are attached to the report for human review rather than pixel-diffed.

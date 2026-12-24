@@ -1,7 +1,7 @@
 import type { MessageKey } from '@/lib/i18n/translations';
 
 /**
- * First-run checklist (PRODUCTION_PLAN Phase C): the path a new company walks
+ * First-run checklist: the path a new company walks
  * to its first bank-ready shipment. Derived from data the dashboard already
  * loads, so progress is per company and needs no extra storage.
  */

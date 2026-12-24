@@ -1,6 +1,6 @@
 # ExportOps — Operations Runbook
 
-How to deploy, monitor and recover the production stack. Security and privacy incidents follow `docs/INCIDENT.md`. Showcase specifics are in `docs/DEMO_DAY.md`.
+How to deploy, monitor and recover the production stack. Security and privacy incidents follow `docs/INCIDENT.md`.
 
 ## 1. Stack at a glance
 
