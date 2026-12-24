@@ -700,7 +700,7 @@ CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8080"]
 - **R03 Cumulative LC use above limit** — error / warning. Sum of confirmed invoice totals on all shipments linked to the LC (same currency) vs `lc.amount × (1 + tol_plus/100)` (error) or vs `lc.amount` (warning). Reports the remaining balance.
 - **R04 Invoice after LC expiry** — error. `invoice_date > lc.expiry_date`.
 - **R05 Shipment after latest shipment date** — error. `max(invoice_date, shipment.planned_ship_date) > lc.latest_shipment_date`. The detail states which date triggered it.
-- **R06 Invoice before LC issue** — error. `invoice_date < lc.issue_date`.
+- **R06 Invoice before LC issue** — info (UCP 600 14(i) allows earlier-dated documents unless the LC forbids it). `invoice_date < lc.issue_date`.
 - **R07 Beneficiary vs seller** — error if `name_score < 80`, warning if 80–89. Compares `lc.beneficiary_name` and `invoice.seller_name`.
 - **R08 Applicant vs buyer** — same thresholds. `lc.applicant_name` vs `invoice.buyer_name`.
 - **R09 LC number mismatch** — error if `invoice.lc_number` is present and differs from `lc.lc_number` after removing spaces, dashes and slashes and casefolding; **warning** "Invoice does not quote the LC number" if null.

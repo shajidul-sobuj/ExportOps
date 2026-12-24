@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date, datetime, timezone
 from typing import Any, Callable
 
-from app.rules.helpers import Finding, RuleContext
+from app.rules.helpers import Finding, RuleContext, dhaka_today
 from app.rules.rules_completeness import (
     r21_missing_required_documents,
     r22_date_sanity,
@@ -252,7 +252,7 @@ def sync_discrepancies_for_shipment(
         other_invoices_on_lc=other_invoices,
         ud_balances=ud_balances,
         confirmed_doc_types=set(latest_by_type.keys()),
-        today=today or date.today(),
+        today=today or dhaka_today(),
     )
 
     findings = evaluate_shipment(ctx)

@@ -8,6 +8,8 @@ from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
+import pytest
+
 from app.rules.engine import compute_shipment_status, evaluate_shipment
 from app.rules.helpers import RuleContext, money_close, name_score, norm_name, norm_port, ports_match, qty_to_pcs
 from app.rules.rules_completeness import r21_missing_required_documents, r22_date_sanity
@@ -70,6 +72,12 @@ def test_helpers() -> None:
     assert name_score("Northwind Retail GmbH", "Northwind Retail Ltd.") >= 90
     assert ports_match("Port of Chattogram, Bangladesh", "Chattogram") is True
     assert norm_port("Port of Hamburg, Germany") == "hamburg"
+    # P1: old, new and UN/LOCODE names resolve to one port
+    assert ports_match("Chittagong", "Chattogram") is True
+    assert ports_match("Chittagong Port, Bangladesh", "BDCGP") is True
+    assert ports_match("Any port in Bangladesh", "Mongla") is True
+    assert ports_match("Any port in Bangladesh", "Hamburg") is False
+    assert ports_match("Chattogram", "Mongla") is False
     assert qty_to_pcs(500, "DOZ") == Decimal("6000")
     assert qty_to_pcs(6000, "PCS") == Decimal("6000")
     assert qty_to_pcs(10, "CTN") is None
@@ -134,7 +142,7 @@ def test_r06_invoice_before_lc_issue() -> None:
     ctx = _base_ctx()
     assert r06_invoice_before_lc_issue(ctx) == []
     ctx.invoice["invoice_date"] = "2026-10-01"
-    assert r06_invoice_before_lc_issue(ctx)[0].severity == "error"
+    assert r06_invoice_before_lc_issue(ctx)[0].severity == "info"  # UCP 600 14(i)
     ctx.lc["issue_date"] = None
     assert r06_invoice_before_lc_issue(ctx) == []
 
@@ -363,3 +371,18 @@ def test_e2e_scenario_c_bengali_party_names_match() -> None:
 
     findings = evaluate_shipment(ctx)
     assert findings == []
+
+
+def test_rule_context_today_uses_dhaka_date(monkeypatch: pytest.MonkeyPatch) -> None:
+    """P10: 20:30 UTC on 31 Dec is already 1 Jan in Dhaka (UTC+6)."""
+    from datetime import datetime as real_datetime, timezone
+
+    import app.rules.helpers as helpers
+
+    class FrozenDatetime(real_datetime):
+        @classmethod
+        def now(cls, tz=None):  # type: ignore[override]
+            return real_datetime(2026, 12, 31, 20, 30, tzinfo=timezone.utc).astimezone(tz)
+
+    monkeypatch.setattr(helpers, "datetime", FrozenDatetime)
+    assert helpers.dhaka_today().isoformat() == "2027-01-01"

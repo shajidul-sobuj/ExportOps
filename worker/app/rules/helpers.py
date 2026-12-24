@@ -6,11 +6,19 @@ import hashlib
 import re
 import unicodedata
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Any, Literal
+from zoneinfo import ZoneInfo
 
 from rapidfuzz import fuzz
+
+DHAKA_TZ = ZoneInfo("Asia/Dhaka")
+
+
+def dhaka_today() -> date:
+    """Today's date in Asia/Dhaka, so deadline rules do not drift around UTC midnight (P10)."""
+    return datetime.now(DHAKA_TZ).date()
 
 Severity = Literal["error", "warning", "info"]
 
@@ -104,12 +112,56 @@ def norm_port(value: str | None) -> str:
     return " ".join(tokens)
 
 
+# Old, new and UN/LOCODE names for the same port, mapped to one canonical key (P1).
+# Applied before fuzzy matching so "Chittagong" and "Chattogram" are not a mismatch.
+PORT_ALIASES: dict[str, str] = {
+    "chattogram": "chattogram",
+    "chittagong": "chattogram",
+    "ctg": "chattogram",
+    "bdcgp": "chattogram",
+    "mongla": "mongla",
+    "bdmgl": "mongla",
+    "dhaka": "dhaka",
+    "bddac": "dhaka",
+    "hazrat shahjalal international airport": "dhaka",
+    "dhaka airport": "dhaka",
+    "dhaka icd": "dhaka icd",
+    "kamalapur icd": "dhaka icd",
+    "icd kamalapur": "dhaka icd",
+    "pangaon": "pangaon",
+    "benapole": "benapole",
+    "bdbnp": "benapole",
+    "payra": "payra",
+    "bdpyr": "payra",
+}
+BANGLADESH_PORTS: frozenset[str] = frozenset(PORT_ALIASES.values())
+_ANY_BD_PORT = re.compile(r"\bany\s+(?:sea\s*|air\s*)?port\s+(?:in|of)\s+bangladesh\b")
+
+
+def canonical_port(value: str | None) -> str:
+    """Return the alias-resolved, normalised port name ('' when blank)."""
+    n = norm_port(value)
+    if not n:
+        return ""
+    if n in PORT_ALIASES:
+        return PORT_ALIASES[n]
+    compact = n.replace(" ", "")
+    if compact in PORT_ALIASES:
+        return PORT_ALIASES[compact]
+    return " ".join(PORT_ALIASES.get(tok, tok) for tok in n.split())
+
+
 def ports_match(a: str | None, b: str | None) -> bool:
-    na = norm_port(a)
-    nb = norm_port(b)
-    if not na or not nb:
+    if not norm_port(a) or not norm_port(b):
         return True
-    return float(fuzz.ratio(na, nb)) >= 85.0
+    for x, y in ((a, b), (b, a)):
+        if x and _ANY_BD_PORT.search(x.casefold()) and canonical_port(y) in BANGLADESH_PORTS:
+            return True
+    ca = canonical_port(a)
+    cb = canonical_port(b)
+    if ca == cb:
+        return True
+    return float(fuzz.ratio(ca, cb)) >= 85.0
 
 
 def norm_id(value: str | None) -> str:
@@ -236,4 +288,4 @@ class RuleContext:
     other_invoices_on_lc: list[dict[str, Any]] = field(default_factory=list)
     ud_balances: list[dict[str, Any]] = field(default_factory=list)
     confirmed_doc_types: set[str] = field(default_factory=set)
-    today: date = field(default_factory=date.today)
+    today: date = field(default_factory=dhaka_today)

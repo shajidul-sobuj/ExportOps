@@ -235,12 +235,17 @@ def r06_invoice_before_lc_issue(ctx: RuleContext) -> list[Finding]:
     if not inv_date or not issue_date:
         return []
     if inv_date < issue_date:
+        # UCP 600 Art. 14(i): a document may be dated before the LC issue date, so this is
+        # information only (P2). Banks refuse it only when the LC terms forbid it.
         return [
             Finding(
                 rule_id="R06",
-                severity="error",
+                severity="info",
                 title="Invoice date is before LC issue date",
-                detail=f"Invoice date {inv_date.isoformat()} predates LC issue date {issue_date.isoformat()}.",
+                detail=(
+                    f"Invoice date {inv_date.isoformat()} predates LC issue date {issue_date.isoformat()}. "
+                    "UCP 600 Art. 14(i) allows this unless the LC terms forbid it; check the LC conditions."
+                ),
                 doc_a=ctx.invoice_doc_id,
                 field_a="invoice_date",
                 value_a=inv_date.isoformat(),
