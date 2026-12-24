@@ -72,17 +72,17 @@ export default function LandingHeader({
 
           <nav
             aria-label={t('landing.nav_aria')}
-            className={`hidden md:flex items-baseline gap-7 text-sm ${bn}`}
+            className={`hidden md:flex items-baseline gap-5 lg:gap-7 text-sm ${bn}`}
           >
             <a
               href="/#how"
-              className="landing-link text-ink-2 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+              className="landing-link whitespace-nowrap text-ink-2 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
             >
               {t('landing.nav_how')}
             </a>
             <a
               href="/#bangla"
-              className="landing-link text-ink-2 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+              className="landing-link whitespace-nowrap text-ink-2 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
             >
               <span lang="bn" className="font-bengali">
                 বাংলা
@@ -91,10 +91,16 @@ export default function LandingHeader({
             </a>
             <a
               href="/#pricing"
-              className="landing-link text-ink-2 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+              className="landing-link whitespace-nowrap text-ink-2 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
             >
               {t('landing.nav_pricing')}
             </a>
+            <Link
+              href="/faq"
+              className="hidden lg:inline landing-link whitespace-nowrap text-ink-2 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+            >
+              {t('landing.nav_faq')}
+            </Link>
           </nav>
 
           <div className="flex items-center gap-2.5 shrink-0">
@@ -187,6 +193,13 @@ export default function LandingHeader({
               >
                 {t('landing.nav_pricing')}
               </a>
+              <Link
+                href="/faq"
+                onClick={() => setMobileOpen(false)}
+                className="landing-btn landing-btn-subtle block px-3 py-2.5 rounded-xl text-sm font-medium text-ink-2"
+              >
+                {t('landing.nav_faq')}
+              </Link>
               <Link
                 href="/help"
                 onClick={() => setMobileOpen(false)}

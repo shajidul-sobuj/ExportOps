@@ -26,6 +26,7 @@ import {
 } from '@/components/public/LandingMotion';
 import { LanguageProvider } from '@/components/domain/LanguageContext';
 import { getPlanAmount } from '@/lib/billing/plan-prices';
+import { LANDING_FAQS } from '@/lib/faq-data';
 import { PLANS } from '@/lib/plans';
 import { siteValue } from '@/lib/site-config';
 
@@ -36,13 +37,22 @@ describe('Task L1 landing redesign & public component polish', () => {
     // Permanent dark stage wrapper
     expect(html).toContain('dark-stage');
 
-    // Sections in exact design order: #top -> #demo -> #film -> #how -> #bangla -> #pricing
-    const ids = ['id="top"', 'id="demo"', 'id="film"', 'id="how"', 'id="bangla"', 'id="pricing"'];
+    // Sections in exact design order: #top -> #demo -> #film -> #how -> #bangla -> #pricing -> #faq
+    const ids = ['id="top"', 'id="demo"', 'id="film"', 'id="how"', 'id="bangla"', 'id="pricing"', 'id="faq"'];
     const positions = ids.map((id) => html.indexOf(id));
     positions.forEach((pos, idx) => {
       expect(pos, `${ids[idx]} missing`).toBeGreaterThan(-1);
       if (idx > 0) expect(pos).toBeGreaterThan(positions[idx - 1]);
     });
+
+    // Landing FAQ preview: first 5 questions, link to /faq, and no FAQPage JSON-LD on landing
+    for (const item of LANDING_FAQS.slice(0, 5)) {
+      expect(html).toContain(`id="${item.id}"`);
+    }
+    expect(html).not.toContain(`id="${LANDING_FAQS[5].id}"`);
+    expect(html).toContain('href="/faq"');
+    expect(html).toContain('See all questions');
+    expect(html).not.toContain('"@type":"FAQPage"');
 
     // Typography: Space Grotesk display + Instrument Serif italic accent + tabular-nums + Bengali
     expect(html).toContain('font-grotesk');
@@ -163,6 +173,7 @@ describe('Task L1 landing redesign & public component polish', () => {
     expect(html).toContain('href="#main"');
     expect(html).toContain('Skip to main content');
     expect(html).toContain('landing-nav');
+    expect(html).toContain('href="/faq"');
     expect(html).toContain('href="/login"');
     expect(html).toContain('href="/signup"');
     expect(html).not.toContain('Switch to dark theme');
@@ -173,6 +184,7 @@ describe('Task L1 landing redesign & public component polish', () => {
     const html = renderToStaticMarkup(React.createElement(LandingFooter));
 
     expect(html).toContain('aria-label="Product"');
+    expect(html).toContain('href="/faq"');
     expect(html).toContain('aria-label="Get started"');
     expect(html).toContain('footer-newsletter-email');
     expect(html).toContain('href="/privacy"');

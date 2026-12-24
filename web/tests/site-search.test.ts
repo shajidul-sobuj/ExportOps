@@ -6,6 +6,7 @@ describe('Public site directory & search (404 + Sitemap)', () => {
     const hrefs = SITE_DIRECTORY.map((entry) => entry.href);
     expect(hrefs).toContain('/');
     expect(hrefs).toContain('/pricing');
+    expect(hrefs).toContain('/faq');
     expect(hrefs).toContain('/help');
     expect(hrefs).toContain('/privacy');
     expect(hrefs).toContain('/terms');
@@ -23,6 +24,9 @@ describe('Public site directory & search (404 + Sitemap)', () => {
 
     const bengaliMatches = searchPublicSite('বাংলা');
     expect(bengaliMatches.length).toBeGreaterThan(0);
+
+    const faqMatches = searchPublicSite('BondIQ');
+    expect(faqMatches.some((r) => r.href === '/faq#bondiq-tracking' && r.kind === 'FAQ')).toBe(true);
 
     const missing = searchPublicSite('nonexistent-xyz-9999');
     expect(missing).toEqual([]);

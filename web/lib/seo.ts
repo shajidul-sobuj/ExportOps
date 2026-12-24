@@ -5,6 +5,7 @@
 export const PUBLIC_PAGES = [
   { path: '/', changeFrequency: 'weekly', priority: 1 },
   { path: '/pricing', changeFrequency: 'monthly', priority: 0.8 },
+  { path: '/faq', changeFrequency: 'monthly', priority: 0.7 },
   { path: '/help', changeFrequency: 'monthly', priority: 0.6 },
   { path: '/site-map', changeFrequency: 'monthly', priority: 0.5 },
   { path: '/signup', changeFrequency: 'yearly', priority: 0.5 },

@@ -68,11 +68,12 @@ export const SITE_DIRECTORY: readonly SiteDirectoryEntry[] = [
     keywords: ['rules', 'r01', 'r28', 'discrepancy', 'lc', 'invoice', 'packing list', 'bill of lading', 'ud'],
   },
   {
-    href: '/#faq',
+    href: '/faq',
     title: 'Frequently asked questions (FAQ)',
-    description: 'Direct answers on bank filing, OCR accuracy, AI privacy, Demo Workspace, and pilot billing.',
+    description:
+      'Direct answers on bank filing, stamped scans and Bengali OCR, 28 compliance rules, team access, BondIQ tracking, privacy, and pilot billing.',
     category: 'Help & Compliance',
-    keywords: ['faq', 'questions', 'answers', 'customs', 'bank', 'training', 'pilot'],
+    keywords: ['faq', 'questions', 'answers', 'customs', 'bank', 'training', 'pilot', 'bondiq', 'roles'],
   },
   {
     href: '/signup',
@@ -148,7 +149,7 @@ export function searchPublicSite(rawQuery: string, limit = 12): SiteSearchResult
     scored.push({
       score: faq.question.toLowerCase().includes(q) ? 18 : 8,
       result: {
-        href: `/#${faq.id}`,
+        href: `/faq#${faq.id}`,
         title: faq.question,
         description: faq.answer,
         kind: 'FAQ',

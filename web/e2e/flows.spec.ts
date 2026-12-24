@@ -25,6 +25,9 @@ test.describe('Public site & security headers smoke checks', () => {
 
     await page.goto('/help');
     await expect(page.getByRole('heading', { name: /Help & Guides/i })).toBeVisible();
+
+    await page.goto('/faq');
+    await expect(page.getByRole('heading', { level: 1, name: /Frequently asked questions/i })).toBeVisible();
   });
 
   test('security headers are present on responses', async ({ request }) => {

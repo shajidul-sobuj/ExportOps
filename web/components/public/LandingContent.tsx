@@ -2,7 +2,9 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { ArrowRight } from 'lucide-react';
 import DemoWorkspaceButton from '@/components/public/DemoWorkspaceButton';
+import FaqAccordion from '@/components/public/FaqAccordion';
 import LandingDemoCard from '@/components/public/LandingDemoCard';
 import LandingFilmSection from '@/components/public/LandingFilmSection';
 import LandingPricing from '@/components/public/LandingPricing';
@@ -15,11 +17,13 @@ import {
   useHeroFirstVisit,
 } from '@/components/public/LandingMotion';
 import { useLanguage } from '@/components/domain/LanguageContext';
+import { getFaqs } from '@/lib/faq-data';
 
 export default function LandingContent() {
   const { t, locale } = useLanguage();
   const bn = locale === 'bn' ? 'font-bengali leading-relaxed' : '';
   const animateHero = useHeroFirstVisit();
+  const landingFaqs = getFaqs(locale).slice(0, 5);
 
   const howSteps = [
     {
@@ -221,7 +225,36 @@ export default function LandingContent() {
       {/* 6. Pricing */}
       <LandingPricing />
 
-      {/* 7. Final CTA Card */}
+      {/* 7. FAQ preview (first 5 questions + link to /faq) */}
+      <RevealSection
+        id="faq"
+        staggerSec={GRID_STAGGER_SEC}
+        className="scroll-mt-[84px] max-w-[1200px] mx-auto px-5 sm:px-10 py-20 sm:py-24 border-t border-line"
+      >
+        <RevealItem index={0}>
+          <FaqAccordion
+            items={landingFaqs}
+            kicker={t('landing.faq_kicker')}
+            heading={t('landing.faq_h2_prefix')}
+            accent={t('landing.faq_h2_accent')}
+            lead={t('landing.faq_lead')}
+            showFooter={false}
+            maxWidthClass="max-w-none"
+          />
+        </RevealItem>
+
+        <RevealItem index={1} className="mt-7 flex justify-start sm:justify-end">
+          <Link
+            href="/faq"
+            className={`landing-btn landing-btn-secondary inline-flex items-center gap-2 rounded-xl border border-line-strong bg-surface-1 px-5 py-3 text-sm font-semibold text-ink-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${bn}`}
+          >
+            <span>{t('landing.faq_see_all')}</span>
+            <ArrowRight className="h-4 w-4 text-brand shrink-0" aria-hidden="true" />
+          </Link>
+        </RevealItem>
+      </RevealSection>
+
+      {/* 8. Final CTA Card */}
       <RevealSection className="scroll-mt-[84px] max-w-[1200px] mx-auto px-5 sm:px-10 pt-20 sm:pt-24 pb-16 sm:pb-20 border-t border-[#1A2A24]">
         <RevealItem
           index={0}

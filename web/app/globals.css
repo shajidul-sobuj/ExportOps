@@ -368,6 +368,61 @@ html:not(.dark) .dark-stage .bg-surface-1:not([data-testid='cookie-consent-bar']
     border-color: rgb(var(--c-brand));
     color: var(--text-1);
   }
+
+  .faq-row-trigger:hover {
+    background-color: color-mix(in srgb, var(--surface-2) 45%, transparent);
+  }
+}
+
+/* FAQ accordion: height-free CSS grid-rows + opacity/transform reveal (220ms strong ease-out). */
+.faq-row-trigger {
+  transition: background-color 150ms ease;
+}
+
+.faq-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-rows 220ms var(--ease-out),
+    opacity 200ms var(--ease-out),
+    visibility 0ms linear 220ms;
+}
+
+.faq-panel[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    grid-template-rows 220ms var(--ease-out),
+    opacity 200ms var(--ease-out),
+    visibility 0ms linear 0ms;
+}
+
+.faq-panel-inner {
+  overflow: hidden;
+}
+
+.faq-panel-body {
+  transform: translateY(-4px);
+  transition: transform 220ms var(--ease-out);
+}
+
+.faq-panel[data-open="true"] .faq-panel-body {
+  transform: translateY(0);
+}
+
+.faq-plus-v {
+  transform-origin: center;
+  transition:
+    transform 220ms var(--ease-out),
+    opacity 180ms var(--ease-out);
+}
+
+.faq-row-trigger[aria-expanded="true"] .faq-plus-v {
+  transform: rotate(90deg);
+  opacity: 0;
 }
 
 @keyframes landingMaskRise {
@@ -530,6 +585,10 @@ html:not(.dark) .dark-stage .bg-surface-1:not([data-testid='cookie-consent-bar']
 
   .landing-btn:active:not(:disabled),
   .landing-icon-btn:active:not(:disabled) {
+    transform: none !important;
+  }
+
+  .faq-panel-body {
     transform: none !important;
   }
 

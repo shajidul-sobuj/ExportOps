@@ -103,6 +103,9 @@ export default function LandingFooter({
           <a href="/#pricing" className="landing-link text-ink-2">
             {t('landing.nav_pricing')}
           </a>
+          <Link href="/faq" className="landing-link text-ink-2">
+            {t('landing.nav_faq')}
+          </Link>
           <Link href="/help" className="landing-link text-ink-2">
             {t('landing.footer_link_help')}
           </Link>

@@ -94,9 +94,14 @@ test("landing renders hero, interactive Before/After demo, intro film, 3 steps, 
   await expect(pricing).toContainText("৳15,500");
 
   // Key anchored sections exist
-  for (const id of ["top", "demo", "film", "how", "bangla", "pricing"]) {
+  for (const id of ["top", "demo", "film", "how", "bangla", "pricing", "faq"]) {
     await expect(page.locator(`#${id}`)).toHaveCount(1);
   }
+
+  // FAQ preview shows first 5 questions and links to /faq
+  const faq = page.locator("#faq");
+  await expect(faq.locator('button[aria-controls^="faq-panel-"]')).toHaveCount(5);
+  await expect(faq.getByRole("link", { name: /See all questions/i })).toHaveAttribute("href", "/faq");
 });
 
 test("Open live demo starts demo in one click and routes to /dashboard", async ({ page }) => {
