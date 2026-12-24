@@ -31,6 +31,10 @@ declare
   used_amt numeric;
   raised boolean;
   inv_token text;
+  sub_a uuid;
+  order_a uuid;
+  t text;
+  sub_row public.submissions%rowtype;
   comp_a uuid;
   comp_b uuid;
   lc_a uuid := 'aaaa0001-0000-0000-0000-000000000001';
@@ -793,6 +797,104 @@ begin
   values (comp_a, doc_a2, 'P3', 'm', '{"total_amount":60000,"currency":"USD"}'::jsonb, now());
   select used into used_amt from public.lc_balances where lc_id = lc_a;
   if used_amt <> 60000 then raise exception 'P8: lc_balances expected used 60000, got %', used_amt; end if;
+
+  -- -------------------------------------------------------------------------
+  -- 6. Order to payment (0021_order_to_payment.sql), still as service_role
+  -- -------------------------------------------------------------------------
+  insert into public.shipment_requirements (company_id, shipment_id, kind, label) values (comp_a, ship_a, 'document', 'Certificate of Origin');
+  insert into public.lc_verdicts (company_id, shipment_id, stage, result, inputs_hash) values (comp_a, ship_a, 'bank', 'pass', 'h');
+  insert into public.submissions (company_id, shipment_id, currency, invoice_amount)
+    values (comp_a, ship_a, 'USD', 1000) returning id into sub_a;
+
+  foreach t in array array[
+    format($q$update public.submissions set status = 'accepted', accepted_on = current_date, payment_due = current_date where id = %L$q$, sub_a),
+    format($q$update public.submissions set status = 'paid' where id = %L$q$, sub_a),
+    format($q$update public.submissions set status = 'sent_to_bank' where id = %L$q$, sub_a),
+    format($q$select public.record_payment(%L, %L, current_date, 10, 0, null, null)$q$, comp_a, sub_a),
+    format($q$insert into public.submissions (company_id, shipment_id, currency, invoice_amount, status) values (%L, %L, 'USD', 1, 'paid')$q$, comp_a, ship_a)
+  ] loop
+    raised := false;
+    begin execute t; exception when check_violation then raised := true; end;
+    if not raised then raise exception 'TRACKER BREACH: allowed %', t; end if;
+  end loop;
+
+  update public.submissions set status = 'sent_to_bank', sent_on = current_date, bank_reference = 'BR-1' where id = sub_a;
+  update public.submissions set status = 'accepted', accepted_on = current_date, payment_due = current_date + 30 where id = sub_a;
+  sub_row := public.record_payment(comp_a, sub_a, current_date, 400, 0, null, user_a);
+  if sub_row.status <> 'part_paid' then raise exception 'TRACKER: expected part_paid, got %', sub_row.status; end if;
+  raised := false;
+  begin
+    perform public.record_payment(comp_a, sub_a, current_date, 700, 0, null, user_a);
+  exception when check_violation then raised := true;
+  end;
+  if not raised then raise exception 'TRACKER BREACH: receipts above the invoice amount'; end if;
+  sub_row := public.record_payment(comp_a, sub_a, current_date, 575, 25, 'final', user_a);
+  if sub_row.status <> 'paid' then raise exception 'TRACKER: expected paid, got %', sub_row.status; end if;
+
+  raised := false;
+  begin
+    perform public.record_payment(comp_b, sub_a, current_date, 1, 0, null, user_b);
+  exception when no_data_found then raised := true;
+  end;
+  if not raised then raise exception 'TRACKER BREACH: payment through another company'; end if;
+
+  order_a := public.save_order(comp_a, null,
+    jsonb_build_object('shipment_id', ship_a, 'lc_id', lc_a, 'po_number', 'PO-1', 'buyer_name', 'Buyer',
+                       'goods_description', 'Knit tops', 'currency', 'USD', 'unit_of_measure', 'PCS'),
+    '[{"position":0,"style_number":"S1","quantity":100,"unit_price":2.5,"pcs_per_carton":50}]');
+  raised := false;
+  begin
+    perform public.save_order(comp_a, null,
+      jsonb_build_object('shipment_id', ship_b, 'po_number', 'PO-2', 'buyer_name', 'x', 'goods_description', 'x',
+                         'currency', 'USD', 'unit_of_measure', 'PCS'), '[]');
+  exception when foreign_key_violation then raised := true;
+  end;
+  if not raised then raise exception 'ORDER BREACH: order linked to another company shipment'; end if;
+
+  perform public.issue_order_documents(comp_a, order_a, user_a, 'INV-1', current_date, '{"total_amount":250}', '{"total_quantity":100}');
+  perform public.issue_order_documents(comp_a, order_a, user_a, 'INV-1', current_date, '{"total_amount":250}', '{"total_quantity":100}');
+  select count(*) into cnt from public.issued_documents i join public.documents d on d.id = i.document_id
+   where i.order_id = order_a and d.status = 'confirmed' and i.version in (1, 2);
+  if cnt <> 4 then raise exception 'ORDER: expected 2 versions of 2 documents, got %', cnt; end if;
+  raised := false;
+  begin
+    update public.issued_documents set frozen_values = '{}' where order_id = order_a;
+  exception when insufficient_privilege then raised := true;
+  end;
+  if not raised then raise exception 'ORDER BREACH: issued document was edited'; end if;
+
+  -- An owner can read these rows but not write any of them or call the write functions
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', user_a::text, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  foreach t in array array['shipment_requirements','lc_verdicts','submissions','payments','orders','order_lines','issued_documents'] loop
+    execute format('select count(*) from public.%I', t) into cnt;
+    if cnt = 0 then raise exception 'Owner A cannot read %', t; end if;
+    if not pg_temp.blocked(format('update public.%I set company_id = company_id', t)) then raise exception 'BREACH: owner updated %', t; end if;
+    if not pg_temp.blocked(format('delete from public.%I', t)) then raise exception 'BREACH: owner deleted from %', t; end if;
+  end loop;
+  if not pg_temp.blocked(format($q$insert into public.lc_verdicts (company_id, shipment_id, stage, result, inputs_hash) values (%L, %L, 'ship', 'pass', 'x')$q$, comp_a, ship_a)) then
+    raise exception 'BREACH: owner forged a verdict'; end if;
+  if not pg_temp.blocked(format($q$select public.record_payment(%L, %L, current_date, 1, 0, null, null)$q$, comp_a, sub_a)) then
+    raise exception 'BREACH: owner called record_payment'; end if;
+  perform set_config('request.jwt.claims', json_build_object('sub', user_b::text, 'role', 'authenticated')::text, true);
+  foreach t in array array['shipment_requirements','lc_verdicts','submissions','payments','orders','order_lines','issued_documents'] loop
+    execute format('select count(*) from public.%I', t) into cnt;
+    if cnt <> 0 then raise exception 'BREACH: Owner B reads Company A %', t; end if;
+  end loop;
+  reset role;
+
+  -- A shipment with a submission cannot be deleted, but the whole company still can
+  raised := false;
+  begin
+    delete from public.shipments where id = ship_a;
+    set constraints all immediate;
+  exception when foreign_key_violation then raised := true;
+  end;
+  if not raised then raise exception 'TRACKER BREACH: shipment with a submission was deleted'; end if;
+  set constraints all deferred;
+  delete from public.companies where id = comp_a;
+  set constraints all immediate;
 
   reset role;
   raise notice 'ALL RLS ISOLATION & ROLE CHECKS PASSED';
