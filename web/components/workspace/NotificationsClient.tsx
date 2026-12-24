@@ -61,6 +61,7 @@ const BUCKET_KEYS: Record<TimeBucket, MessageKey> = {
 
 const KIND_META: Record<string, { label: MessageKey; icon: LucideIcon }> = {
   lc_expiry: { label: 'notif.kind.lc_expiry', icon: Landmark },
+  presentation_due: { label: 'notif.kind.presentation_due', icon: Ship },
   latest_shipment: { label: 'notif.kind.latest_shipment', icon: Ship },
   shipment_created: { label: 'notif.kind.shipment_created', icon: Ship },
   shipment_updated: { label: 'notif.kind.shipment_updated', icon: Ship },

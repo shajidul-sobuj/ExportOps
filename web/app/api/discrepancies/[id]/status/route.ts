@@ -6,6 +6,7 @@ import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
 import { apiError } from '@/lib/api/response';
 import { exportDemoOverlay } from '@/lib/auth/demo-client';
 import { attachDemoOverlayCookie } from '@/lib/auth/demo-state';
+import { triggerWorkerValidateShipment } from '@/lib/worker/client';
 import { readJsonBody } from '@/lib/api/read-json';
 
 const UuidSchema = z.string().uuid();
@@ -39,11 +40,11 @@ export async function POST(
     return apiError(400, 'validation_error', parsed.error.issues[0]?.message ?? 'Invalid input.');
   }
 
-  if (parsed.data.status === 'acknowledged' && (!parsed.data.note || parsed.data.note.length < 3)) {
+  if (parsed.data.status !== 'open' && (!parsed.data.note || parsed.data.note.length < 3)) {
     return apiError(
       400,
       'note_required',
-      'Please add a short note explaining why this discrepancy is acknowledged.'
+      'Please add a short note (at least 3 characters) explaining this decision.'
     );
   }
 
@@ -94,6 +95,12 @@ export async function POST(
       note: parsed.data.note ?? null,
     },
   });
+
+  // Acknowledging or re-opening changes whether the shipment is ready. "Resolved" waits for the next
+  // check, which re-opens the finding if the documents still disagree.
+  if (!auth.ctx.isDemoMode && parsed.data.status !== 'resolved') {
+    await triggerWorkerValidateShipment(String(existing.shipment_id), activeCompany.id);
+  }
 
   const response = NextResponse.json({ discrepancy: updated });
   return attachDemoOverlayCookie(response, exportDemoOverlay(supabase));

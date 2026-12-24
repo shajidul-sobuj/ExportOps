@@ -118,6 +118,24 @@ export function computeLcAmendmentDiff(
   return diff;
 }
 
+/**
+ * An amendment document states only the terms it changes, so blank fields keep their current value.
+ * Clearing a term on purpose is done by editing the LC itself.
+ */
+export function mergeAmendedLcTerms<T extends Record<string, unknown>>(
+  existing: Record<string, unknown>,
+  incoming: T
+): T {
+  const merged: Record<string, unknown> = { ...incoming };
+  for (const field of LC_AMENDMENT_FIELDS) {
+    const value = merged[field];
+    const blank =
+      value === null || value === undefined || value === '' || (Array.isArray(value) && value.length === 0);
+    if (blank && existing[field] !== undefined) merged[field] = existing[field];
+  }
+  return merged as T;
+}
+
 type DbLike = {
   rpc?: (
     fn: string,

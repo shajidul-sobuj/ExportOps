@@ -5,7 +5,11 @@ import { createWriteClient } from '@/lib/supabase/write';
 import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
 import { apiError } from '@/lib/api/response';
 import { readJsonBody } from '@/lib/api/read-json';
+import { revalidateShipmentsForLc } from '@/lib/shipments/revalidate';
 import { computeLcAmendmentDiff, recordLcAmendment } from '@/lib/bonds/lc-amendments';
+
+// Every linked shipment is re-checked when LC terms change.
+export const maxDuration = 60;
 
 const UuidSchema = z.string().uuid();
 
@@ -94,6 +98,10 @@ export async function PATCH(
     existing as Record<string, unknown>,
     updated as Record<string, unknown>
   );
+  if (!auth.ctx.isDemoMode && Object.keys(changedFields).length > 0) {
+    await revalidateShipmentsForLc(supabase, activeCompany.id, id);
+  }
+
   let amendment = null;
   try {
     amendment = await recordLcAmendment({

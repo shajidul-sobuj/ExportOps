@@ -65,6 +65,8 @@ test('pitch path: LC → findings → notice → review → resolve → bank pac
     for (const title of ['Invoice quantity differs from Packing List', 'Cumulative LC utilization exceeds limit (+5% tolerance)']) {
       const card = page.locator('article, li, div').filter({ has: page.getByText(title, { exact: true }) }).last();
       await card.getByRole('button', { name: /Mark resolved/i }).click();
+      await card.getByRole('textbox').fill('Corrected document reissued');
+      await card.getByRole('button', { name: /Mark resolved/i }).click();
       await expect(page.getByText(title, { exact: true })).toBeHidden({ timeout: 15_000 });
     }
     await page.reload();

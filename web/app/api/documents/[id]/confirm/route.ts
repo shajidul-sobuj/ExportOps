@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { revalidateShipmentsForLc } from '@/lib/shipments/revalidate';
 import { createWriteClient } from '@/lib/supabase/write';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
@@ -18,8 +19,11 @@ import { triggerWorkerValidateShipment } from '@/lib/worker/client';
 import { apiError } from '@/lib/api/response';
 import { emitWorkspaceNotification } from '@/lib/alerts/emit';
 import { readJsonBody } from '@/lib/api/read-json';
-import { computeLcAmendmentDiff, recordLcAmendment } from '@/lib/bonds/lc-amendments';
+import { computeLcAmendmentDiff, mergeAmendedLcTerms, recordLcAmendment } from '@/lib/bonds/lc-amendments';
 import { syncAutoUdUtilizationForShipment } from '@/lib/bonds/ud-utilization';
+
+// Every linked shipment is re-checked when LC terms change.
+export const maxDuration = 60;
 
 const UuidSchema = z.string().uuid();
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -197,7 +201,7 @@ export async function POST(
       .eq('lc_number', lcNumber)
       .maybeSingle();
 
-    const lcPayload = {
+    const statedTerms = {
       company_id: activeCompany.id,
       document_id: documentId,
       lc_number: lcNumber,
@@ -211,8 +215,8 @@ export async function POST(
       advising_bank: lc.advising_bank,
       currency: lc.currency,
       amount: lc.amount,
-      tol_plus: clampTolerance(lc.tolerance_plus_percent),
-      tol_minus: clampTolerance(lc.tolerance_minus_percent),
+      tol_plus: lc.tolerance_plus_percent === null ? null : clampTolerance(lc.tolerance_plus_percent),
+      tol_minus: lc.tolerance_minus_percent === null ? null : clampTolerance(lc.tolerance_minus_percent),
       partial_allowed: lc.partial_shipments_allowed,
       transhipment_allowed: lc.transhipment_allowed,
       incoterm: lc.incoterm,
@@ -220,6 +224,13 @@ export async function POST(
       port_of_discharge: lc.port_of_discharge,
       required_documents: lc.required_documents,
     };
+    // Another document for a known LC is an amendment: keep the terms it does not mention.
+    // Re-confirming the same document is a correction and replaces everything.
+    const isAmendment = Boolean(existingLc && existingLc.document_id && String(existingLc.document_id) !== documentId);
+    const terms = isAmendment
+      ? mergeAmendedLcTerms(existingLc as Record<string, unknown>, statedTerms)
+      : statedTerms;
+    const lcPayload = { ...terms, tol_plus: terms.tol_plus ?? 0, tol_minus: terms.tol_minus ?? 0 };
 
     const { data: upsertedLc, error: lcUpsertErr } = await db
       .from('lcs')
@@ -261,6 +272,11 @@ export async function POST(
       } catch (amendErr) {
         console.error('[api/documents/[id]/confirm] recordLcAmendment failed', amendErr);
       }
+    }
+
+    // Verdicts reached on the old terms must not survive (this document's own shipment is checked below).
+    if (existingLc && upsertedLcId && !auth.ctx.isDemoMode) {
+      await revalidateShipmentsForLc(supabase, activeCompany.id, upsertedLcId, doc.shipment_id ? String(doc.shipment_id) : null);
     }
 
     // If LC was uploaded inside a shipment without an LC yet, link it automatically

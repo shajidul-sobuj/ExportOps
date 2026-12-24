@@ -1,0 +1,13 @@
+[
+  { "label": "Commercial Invoice", "types": ["invoice"] },
+  { "label": "SIGNED COMMERCIAL INVOICES IN TRIPLICATE", "types": ["invoice"] },
+  { "label": "Signed commercial invoice certifying goods are of Bangladesh origin", "types": ["invoice"] },
+  { "label": "Invoice and packing list", "types": ["invoice", "packing_list"] },
+  { "label": "Full set of clean on board ocean Bills of Lading", "types": ["bill_of_lading"] },
+  { "label": "Air Waybill", "types": ["bill_of_lading"] },
+  { "label": "Utilization Declaration (UD)", "types": ["utilization_declaration"] },
+  { "label": "Insurance policy for 110% of invoice value", "types": [] },
+  { "label": "Certificate of Origin", "types": [] },
+  { "label": "Beneficiary's certificate that one set of invoice and B/L was sent to applicant", "types": [] },
+  { "label": "GSP Form A", "types": [] }
+]

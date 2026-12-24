@@ -128,6 +128,15 @@ export async function PATCH(
 
   const prevStatus = String(existing.status ?? 'draft');
   const plannedStatus = parsed.data.status !== undefined ? String(parsed.data.status) : prevStatus;
+  // "Ready" is computed by the rule engine, and only a ready shipment can be shipped.
+  if (!auth.ctx.isDemoMode && plannedStatus !== prevStatus) {
+    if (plannedStatus === 'ready_to_ship') {
+      return apiError(409, 'status_is_computed', 'Ready to ship is set by the checks. Re-run the checks instead.');
+    }
+    if (plannedStatus === 'shipped' && prevStatus !== 'ready_to_ship' && prevStatus !== 'closed') {
+      return apiError(409, 'not_ready', 'Clear or acknowledge every open finding before marking this shipment shipped.');
+    }
+  }
   if (
     plannedStatus !== prevStatus &&
     (plannedStatus === 'shipped' || (plannedStatus === 'closed' && prevStatus !== 'shipped'))
@@ -169,7 +178,12 @@ export async function PATCH(
     after: updated,
   });
 
-  if (parsed.data.lc_id !== undefined && parsed.data.lc_id !== existing.lc_id) {
+  // The LC, the ship date and the ticked documents are all rule inputs.
+  if (
+    (parsed.data.lc_id !== undefined && parsed.data.lc_id !== existing.lc_id) ||
+    (parsed.data.planned_ship_date !== undefined && parsed.data.planned_ship_date !== existing.planned_ship_date) ||
+    parsed.data.manual_checklist !== undefined
+  ) {
     await triggerWorkerValidateShipment(id, activeCompany.id);
   }
 

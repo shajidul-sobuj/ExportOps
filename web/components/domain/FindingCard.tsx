@@ -74,7 +74,8 @@ export default function FindingCard({
   onStatusUpdated: (updated: DiscrepancyItem) => void;
 }) {
   const { t } = useLanguage();
-  const [ackOpen, setAckOpen] = useState(false);
+  // Which decision the note form is open for; every dismissal needs a reason.
+  const [noteFor, setNoteFor] = useState<'acknowledged' | 'resolved' | null>(null);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -82,9 +83,15 @@ export default function FindingCard({
   const resolved = finding.status === 'resolved';
   const help = ruleHelpKeys(finding.rule_id);
 
+  function openNote(next: 'acknowledged' | 'resolved') {
+    setErr(null);
+    setNoteFor(next);
+    requestAnimationFrame(() => ackInputRef.current?.focus());
+  }
+
   async function changeStatus(nextStatus: 'open' | 'acknowledged' | 'resolved') {
     setErr(null);
-    if (nextStatus === 'acknowledged' && note.trim().length < 3) {
+    if (nextStatus !== 'open' && note.trim().length < 3) {
       setErr(t('finding.note_required'));
       return;
     }
@@ -93,14 +100,14 @@ export default function FindingCard({
       const res = await fetch(`/api/discrepancies/${encodeURIComponent(finding.id)}/status`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: nextStatus, note: nextStatus === 'acknowledged' ? note.trim() : undefined }),
+        body: JSON.stringify({ status: nextStatus, note: nextStatus !== 'open' ? note.trim() : undefined }),
       });
       const json = (await res.json()) as { discrepancy?: DiscrepancyItem; error?: { message?: string } };
       if (!res.ok || !json.discrepancy) {
         setErr(json.error?.message ?? t('finding.update_failed'));
         return;
       }
-      setAckOpen(false);
+      setNoteFor(null);
       setNote('');
       onStatusUpdated(json.discrepancy);
     } catch {
@@ -182,29 +189,29 @@ export default function FindingCard({
         </Banner>
       )}
 
-      {ackOpen && (
+      {noteFor && (
         <form
           className="mt-4 space-y-2 rounded-lg border border-line bg-surface-2/50 p-3"
           onSubmit={(e) => {
             e.preventDefault();
-            void changeStatus('acknowledged');
+            void changeStatus(noteFor);
           }}
         >
           <label htmlFor={`ack-${finding.id}`} className="block text-sm font-medium text-ink-1">
-            {t('finding.why_acceptable')} <span className="font-normal text-ink-3">{t('finding.required')}</span>
+            {t(noteFor === 'resolved' ? 'finding.what_fixed' : 'finding.why_acceptable')} <span className="font-normal text-ink-3">{t('finding.required')}</span>
           </label>
           <Input
             ref={ackInputRef}
             id={`ack-${finding.id}`}
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder={t('finding.ack_placeholder')}
+            placeholder={t(noteFor === 'resolved' ? 'finding.fixed_placeholder' : 'finding.ack_placeholder')}
           />
           <div className="flex gap-2">
             <Button type="submit" size="sm" variant="primary" loading={busy}>
-              {t('finding.acknowledge')}
+              {t(noteFor === 'resolved' ? 'finding.mark_resolved' : 'finding.acknowledge')}
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => setAckOpen(false)}>
+            <Button size="sm" variant="ghost" onClick={() => setNoteFor(null)}>
               {t('action.cancel')}
             </Button>
           </div>
@@ -214,19 +221,18 @@ export default function FindingCard({
       <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-3">
         {finding.status === 'open' ? (
           <>
-            <Button size="sm" disabled={busy} onClick={() => void changeStatus('resolved')}>
-              <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-              {t('finding.mark_resolved')}
-            </Button>
-            {!ackOpen && (
+            {noteFor !== 'resolved' && (
+              <Button size="sm" disabled={busy} onClick={() => openNote('resolved')}>
+                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                {t('finding.mark_resolved')}
+              </Button>
+            )}
+            {noteFor !== 'acknowledged' && (
               <Button
                 size="sm"
                 variant="ghost"
                 disabled={busy}
-                onClick={() => {
-                  setAckOpen(true);
-                  requestAnimationFrame(() => ackInputRef.current?.focus());
-                }}
+                onClick={() => openNote('acknowledged')}
               >
                 <MessageSquare className="h-4 w-4" aria-hidden="true" />
                 {t('finding.acknowledge_more')}

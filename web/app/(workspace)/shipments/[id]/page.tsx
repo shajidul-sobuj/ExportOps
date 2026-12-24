@@ -1,11 +1,11 @@
 import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
+import { buildRequiredDocChecklist } from '@/lib/shipments/required-docs';
 import { createWriteClient } from '@/lib/supabase/write';
 import { getAuthContext } from '@/lib/auth/tenancy';
 import { canDeleteData } from '@/lib/auth/roles';
 import { reapStuckDocuments } from '@/lib/alerts/reaper';
 import ShipmentTabsClient, {
-  type RequiredDocChecklistRow,
   type TimelineEntry,
 } from '@/components/workspace/ShipmentTabsClient';
 import type { ShipmentDocumentItem } from '@/components/workspace/ShipmentDocumentsPanel';
@@ -53,42 +53,6 @@ function extractionToParsedDoc(
     totalAmountUsd: str(data.total_amount) || str(data.amount),
     hsCodes,
   };
-}
-
-function buildChecklist(
-  lcRequiredDocs: unknown
-): RequiredDocChecklistRow[] {
-  if (!Array.isArray(lcRequiredDocs) || lcRequiredDocs.length === 0) {
-    return [
-      { label: 'Commercial Invoice', extractableType: 'invoice' },
-      { label: 'Packing List', extractableType: 'packing_list' },
-    ];
-  }
-  const rows: RequiredDocChecklistRow[] = [];
-  for (const item of lcRequiredDocs) {
-    const label =
-      typeof item === 'object' && item !== null && 'document' in item
-        ? String((item as { document?: unknown }).document ?? '').trim()
-        : String(item ?? '').trim();
-    if (!label) continue;
-    const lower = label.toLowerCase();
-    const extractableType: RequiredDocChecklistRow['extractableType'] = lower.includes('invoice')
-      ? 'invoice'
-      : lower.includes('packing')
-        ? 'packing_list'
-        : lower.includes('lading') || lower.includes('b/l') || lower.includes('air waybill')
-          ? 'bill_of_lading'
-          : lower.includes('utilization declaration') || /\bud\b/.test(lower)
-            ? 'utilization_declaration'
-            : null;
-    rows.push({ label, extractableType });
-  }
-  return rows.length > 0
-    ? rows
-    : [
-        { label: 'Commercial Invoice', extractableType: 'invoice' },
-        { label: 'Packing List', extractableType: 'packing_list' },
-      ];
 }
 
 export default async function ShipmentDetailPage({
@@ -235,7 +199,7 @@ export default async function ShipmentDetailPage({
         documents={(docs ?? []) as ShipmentDocumentItem[]}
         discrepancies={(discrepancies ?? []) as DiscrepancyItem[]}
         timeline={(audits ?? []) as TimelineEntry[]}
-        requiredChecklist={buildChecklist(
+        requiredChecklist={buildRequiredDocChecklist(
           lcObj ? (lcObj as { required_documents?: unknown }).required_documents : null
         )}
         autoFocusUpload={sp.focus === 'upload'}

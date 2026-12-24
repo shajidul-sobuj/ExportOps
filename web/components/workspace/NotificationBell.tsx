@@ -62,6 +62,7 @@ function kindIcon(kind: string): LucideIcon {
     case 'lc_expiry':
       return Landmark;
     case 'latest_shipment':
+    case 'presentation_due':
     case 'shipment_created':
     case 'shipment_updated':
       return Ship;

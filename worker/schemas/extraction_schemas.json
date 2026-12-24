@@ -555,14 +555,14 @@
           "number",
           "null"
         ],
-        "description": "Upper amount/quantity tolerance in percent"
+        "description": "Upper amount/quantity tolerance in percent. Use 10 when the LC amount says about or approximately (UCP 600 Art. 30(a)) and prints no percentage"
       },
       "tolerance_minus_percent": {
         "type": [
           "number",
           "null"
         ],
-        "description": "Lower amount/quantity tolerance in percent"
+        "description": "Lower amount/quantity tolerance in percent. Use 10 when the LC amount says about or approximately (UCP 600 Art. 30(a)) and prints no percentage"
       },
       "partial_shipments_allowed": {
         "type": [

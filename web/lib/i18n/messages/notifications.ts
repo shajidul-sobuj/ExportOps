@@ -2,6 +2,7 @@
 const en = {
   'notif.kind.lc_expiry': 'LC expiry',
   'notif.kind.latest_shipment': 'Latest shipment',
+  'notif.kind.presentation_due': 'Presentation deadline',
   'notif.kind.shipment_created': 'New shipment',
   'notif.kind.shipment_updated': 'Shipment update',
   'notif.kind.bond_expiry': 'Bond expiry',
@@ -75,6 +76,7 @@ const en = {
 const bn = {
   'notif.kind.lc_expiry': 'এলসির মেয়াদ',
   'notif.kind.latest_shipment': 'সর্বশেষ শিপমেন্ট',
+  'notif.kind.presentation_due': 'ডকুমেন্ট জমার শেষ দিন',
   'notif.kind.shipment_created': 'নতুন শিপমেন্ট',
   'notif.kind.shipment_updated': 'শিপমেন্ট হালনাগাদ',
   'notif.kind.bond_expiry': 'বন্ডের মেয়াদ',

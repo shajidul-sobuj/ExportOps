@@ -14,6 +14,7 @@ export type LiveAlertKind =
   | 'team_update'
   | 'lc_expiry'
   | 'latest_shipment'
+  | 'presentation_due'
   | 'bond_expiry'
   | 'bond_low'
   | 'doc_missing'

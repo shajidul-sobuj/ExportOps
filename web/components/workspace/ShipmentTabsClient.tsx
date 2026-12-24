@@ -23,6 +23,7 @@ import {
   SquareCheck,
   UploadCloud,
 } from 'lucide-react';
+import type { ReadableDocType } from '@/lib/shipments/required-docs';
 import { DocStatusChip, SeverityChip, ShipmentStatusChip } from '@/components/domain/StatusChip';
 import ShipmentDocumentsPanel, { type ShipmentDocumentItem } from '@/components/workspace/ShipmentDocumentsPanel';
 import ShipmentDiscrepanciesPanel from '@/components/workspace/ShipmentDiscrepanciesPanel';
@@ -49,7 +50,7 @@ import { cn } from '@/lib/utils';
 
 export interface RequiredDocChecklistRow {
   label: string;
-  extractableType: 'invoice' | 'packing_list' | 'bill_of_lading' | 'utilization_declaration' | null;
+  extractableType: ReadableDocType | null;
 }
 
 export interface TimelineEntry {
@@ -136,6 +137,8 @@ export default function ShipmentTabsClient({
   const open = discrepancies.filter((d) => d.status === 'open');
   const openErrors = open.filter((d) => d.severity === 'error').length;
   const openWarnings = open.filter((d) => d.severity === 'warning').length;
+  // Findings a person accepted with a note: "ready" must not hide them.
+  const exceptions = discrepancies.filter((d) => d.status === 'acknowledged' && d.severity !== 'info').length;
   const daysLeft = daysUntilDhaka(shipment.planned_ship_date);
   const live = shipment.status !== 'shipped' && shipment.status !== 'closed';
 
@@ -226,7 +229,7 @@ export default function ShipmentTabsClient({
         {tn('ship.fix_errors', openErrors)}
       </Button>
     );
-  } else if (live && missingExtractable.length > 0) {
+  } else if (live && shipment.status !== 'ready_to_ship' && missingExtractable.length > 0) {
     primary = (
       <Button variant="primary" onClick={() => setTab('documents')}>
         <UploadCloud className="h-4 w-4" aria-hidden="true" />
@@ -292,6 +295,11 @@ export default function ShipmentTabsClient({
         meta={
           <>
             <ShipmentStatusChip status={shipment.status} />
+            {exceptions > 0 && shipment.status !== 'draft' && (
+              <button type="button" onClick={() => setTab('discrepancies')} className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40">
+                <Badge tone="warn" icon={AlertTriangle}>{t('ship.with_exceptions', { count: exceptions })}</Badge>
+              </button>
+            )}
             {openErrors > 0 && (
               <button type="button" onClick={() => setTab('discrepancies')} className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40">
                 <Badge tone="err" icon={AlertOctagon}>{tn('count.errors', openErrors)}</Badge>

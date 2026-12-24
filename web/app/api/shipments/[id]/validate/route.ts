@@ -49,7 +49,7 @@ export async function POST(
     const errors = rows.filter((f) => f.severity === 'error').length;
     const warnings = rows.filter((f) => f.severity === 'warning').length;
     const infos = rows.filter((f) => f.severity === 'info').length;
-    const nextStatus = errors === 0 ? 'ready_to_ship' : 'in_progress';
+    const nextStatus = errors === 0 && warnings === 0 ? 'ready_to_ship' : 'in_progress';
 
     await db
       .from('shipments')

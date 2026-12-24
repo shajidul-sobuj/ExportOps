@@ -250,3 +250,10 @@ This pass supersedes the visual choices in the "Signature Brand System" section 
 - **Data promises (S7):** the worker refuses non-`other` documents unless `PAID_TIER=true` (local dev with dummy data sets `ALLOW_FREE_TIER_AI=true`); company deletion pages through and removes every stored object, and aborts if storage cleanup fails.
 - **Release gate (S8):** the review's attacks are assertions in `supabase/tests/rls.sql`; the CI `rls` job no longer has `continue-on-error`.
 - **Precision:** `lc_balances` counts the latest confirmed invoice once per shipment, in the LC currency (P8); ports resolve old/new/UN/LOCODE aliases and "any port in Bangladesh" before fuzzy matching (P1); R06 is `info` per UCP 600 14(i) (P2); the rule engine's "today" is the Asia/Dhaka date (P10, partial).
+
+## Security review phase 2, first part (2026-12-24)
+- **Required documents (P4):** R21 now covers every document in the LC, not just invoice and packing list. Documents the AI cannot read are satisfied by the existing `shipments.manual_checklist` tick; a missing document can be waived by acknowledging with a note. Consequence: a B/L is issued after sailing, so an LC that demands one needs that waiver before the shipment is "ready". The wording classifier exists in Python and TypeScript, both tested against `worker/tests/fixtures/required_docs_cases.json`.
+- **Honest status (P10):** "ready" needs zero open errors *and* warnings. Clients can no longer set `ready_to_ship`, nor mark a shipment shipped unless it is ready. Resolve and acknowledge both need a note; accepted findings show as "With exceptions: n".
+- **Presentation deadline (P3):** added to R22 (no new rule ID) plus a `presentation_due` alert in the daily cron.
+- **Tolerance (P6, partial):** extraction maps "about/approximately" to 10% (Art. 30(a)). The 5% quantity allowance (Art. 30(b)) is not applied: it excludes goods counted in pieces, and we do not store an LC quantity.
+- **Amendments (P7):** a different document for a known LC keeps the terms it leaves blank; re-confirming the same document replaces all terms. Any change re-checks every linked shipment that is not closed.

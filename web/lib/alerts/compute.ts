@@ -3,6 +3,7 @@ import { daysUntilDhaka, formatDhakaDate } from '@/lib/format';
 export type AlertKind =
   | 'lc_expiry'
   | 'latest_shipment'
+  | 'presentation_due'
   | 'bond_expiry'
   | 'bond_low'
   | 'doc_missing'
@@ -48,7 +49,33 @@ export interface AlertComputeInput {
     missing_required_docs: string[];
     open_error_count: number;
   }[];
+  /** Shipments with a confirmed B/L that are not closed yet, i.e. documents may still need presenting. */
+  presentations?: {
+    shipment_id: string;
+    reference: string;
+    lc_id: string;
+    lc_number: string;
+    shipped_on: string;
+    presentation_days: number | null;
+    lc_expiry_date: string | null;
+  }[];
   now?: Date;
+}
+
+/** UCP 600 14(c) default when the LC does not state a period. Mirrors the worker's R22. */
+export const DEFAULT_PRESENTATION_DAYS = 21;
+
+export function presentationDeadline(
+  shippedOn: string,
+  presentationDays: number | null,
+  lcExpiry: string | null
+): string | null {
+  const shipped = Date.parse(`${shippedOn.slice(0, 10)}T00:00:00Z`);
+  if (Number.isNaN(shipped)) return null;
+  const last = new Date(shipped + (presentationDays ?? DEFAULT_PRESENTATION_DAYS) * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+  return lcExpiry && lcExpiry < last ? lcExpiry : last;
 }
 
 export function thresholdBucket(daysLeft: number | null): 14 | 7 | 3 | 1 | 0 | null {
@@ -159,6 +186,31 @@ export function computeCompanyAlerts(input: AlertComputeInput): ComputedAlert[] 
         });
       }
     }
+  }
+
+  // presentation_due: last day to present documents to the bank
+  for (const p of input.presentations ?? []) {
+    const deadline = presentationDeadline(p.shipped_on, p.presentation_days, p.lc_expiry_date);
+    if (!deadline) continue;
+    const days = daysUntilDhaka(deadline, now);
+    if (days === null) continue;
+    // The deadline day itself is still in time, so only a negative count is "passed".
+    const bucket = days < 0 ? 0 : thresholdBucket(Math.max(days, 1));
+    if (bucket === null) continue;
+    alerts.push({
+      company_id: input.companyId,
+      kind: 'presentation_due',
+      severity: severityForBucket(bucket),
+      shipment_id: p.shipment_id,
+      lc_id: p.lc_id,
+      bond_entry_id: null,
+      due_date: deadline,
+      message:
+        bucket === 0
+          ? `The last day to present documents for ${p.reference} under LC ${p.lc_number} was ${formatDhakaDate(deadline)}.`
+          : `Present documents for ${p.reference} under LC ${p.lc_number} by ${formatDhakaDate(deadline)} (${days} day(s) left).`,
+      dedupe_key: `presentation_due:${p.shipment_id}:${deadline}:${bucket}`,
+    });
   }
 
   // 3. bond_expiry & bond_low

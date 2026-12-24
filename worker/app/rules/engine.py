@@ -98,14 +98,18 @@ def compute_shipment_status(
     confirmed_doc_types: set[str],
     lc: dict[str, Any] | None,
     open_error_count: int,
+    open_warning_count: int = 0,
 ) -> str:
-    """Compute shipment status per Section 7.5 (preserving manual shipped/closed)."""
+    """Compute shipment status per Section 7.5 (preserving manual shipped/closed).
+
+    Every open error AND warning needs a decision (fix, or acknowledge with a note) before "ready".
+    """
     if current_status in ("shipped", "closed"):
         return current_status
     if not confirmed_doc_types:
         return "draft"
     required = set(required_extractable_doc_types(lc))
-    if required.issubset(confirmed_doc_types) and open_error_count == 0:
+    if required.issubset(confirmed_doc_types) and open_error_count == 0 and open_warning_count == 0:
         return "ready_to_ship"
     return "in_progress"
 
@@ -312,6 +316,7 @@ def sync_discrepancies_for_shipment(
         confirmed_doc_types=ctx.confirmed_doc_types,
         lc=lc,
         open_error_count=open_errors,
+        open_warning_count=open_warnings,
     )
     if new_ship_status != shipment.get("status"):
         supabase_client.table("shipments").update({"status": new_ship_status}).eq("id", shipment_id).eq(

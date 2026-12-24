@@ -665,8 +665,8 @@ CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8080"]
 
 - `draft`: no confirmed documents.
 - `in_progress`: at least one confirmed document.
-- `ready_to_ship`: all required documents confirmed **and** zero open error-severity findings.
-- `shipped` and `closed`: set manually by the user.
+- `ready_to_ship`: all required documents confirmed **and** zero open error- or warning-severity findings (acknowledged ones count as decided). Computed only; clients cannot set it.
+- `shipped` and `closed`: set manually by the user; `shipped` only from `ready_to_ship`.
 - **Required documents:** if an LC is linked, derive from `required_documents` (names containing "invoice" → invoice, "packing" → packing list; any others become manual checklist items such as bill of lading, certificate of origin). If no LC is linked, required = invoice + packing list.
 - Add column `manual_checklist jsonb not null default '{}'` to `shipments` (migration `0005_checklist.sql`) to store ticks for non-extracted documents (`{ "Bill of Lading": true }`).
 - Several documents of the same type may exist on a shipment; the rule engine uses the **latest confirmed** of each type, and the UI marks older ones "older version".
@@ -725,8 +725,8 @@ CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8080"]
 
 **Completeness and dates**
 
-- **R21 Missing required document** — warning when the shipment is `in_progress`; error when `planned_ship_date` is within 7 days of `today`. One finding per missing document type. Only types we extract (invoice, packing list) are checked here; other required documents appear in the checklist, not as findings.
-- **R22 Date sanity** — warning: `invoice_date` more than 7 days in the future or more than 365 days in the past; **error**: the linked LC's `expiry_date < today` while the shipment is not `shipped` or `closed` ("LC has expired").
+- **R21 Missing required document** — warning when the shipment is `in_progress`; error when `planned_ship_date` is within 7 days of `today`. One finding per LC required document. Readable types (invoice, packing list, B/L, UD) need a confirmed document; any other document needs its checklist tick. Acknowledging with a note is the waiver (invoice and packing list cannot be waived). Warning when the LC records no required documents.
+- **R22 Date sanity** — warning: `invoice_date` more than 7 days in the future or more than 365 days in the past; **error**: the linked LC's `expiry_date < today` while the shipment is not `shipped` or `closed` ("LC has expired"). Also the presentation deadline: B/L on-board date + LC period (21 days by default), capped by LC expiry; warning within 5 days, error once passed, until the shipment is closed.
 
 ### 8.4 Tests (mandatory)
 

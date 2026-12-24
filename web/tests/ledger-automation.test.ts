@@ -14,6 +14,7 @@ import { emptyExtractionFor } from '@/lib/schemas/extraction';
 const mocks = vi.hoisted(() => ({
   createClient: vi.fn(),
   createAdminClient: vi.fn(),
+  revalidateShipmentsForLc: vi.fn(),
   requireCompanyAuth: vi.fn(),
   writeAuditLog: vi.fn(),
   triggerWorkerValidateShipment: vi.fn(),
@@ -24,6 +25,7 @@ vi.mock('@/lib/supabase/server', () => ({
   createClient: mocks.createClient,
   isSupabaseServerConfigured: () => true,
 }));
+vi.mock('@/lib/shipments/revalidate', () => ({ revalidateShipmentsForLc: mocks.revalidateShipmentsForLc }));
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: mocks.createAdminClient }));
 vi.mock('@/lib/auth/tenancy', () => ({
   requireCompanyAuth: mocks.requireCompanyAuth,
@@ -228,6 +230,8 @@ describe('M5 LC amendment API integration', () => {
     expect(res.status).toBe(200);
     expect(json.amendment?.amendment_no).toBe(1);
     expect(tenantRpcSpy).not.toHaveBeenCalled();
+    // P7: linked shipments are re-checked on the new terms
+    expect(mocks.revalidateShipmentsForLc).toHaveBeenCalledTimes(1);
     expect(adminRpcSpy).toHaveBeenCalledWith('record_lc_amendment', {
       p_company_id: COMPANY.id,
       p_lc_id: LC_ID,
