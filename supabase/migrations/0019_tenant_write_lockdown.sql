@@ -210,6 +210,16 @@ create trigger documents_guard_storage_path
   before update on public.documents
   for each row execute function public.guard_document_storage_path();
 
+-- Tenant uploads must use the {company_id}/{document_id}/original.{ext} layout
+-- (web/lib/documents/constants.ts buildOriginalStoragePath); no deeper folders.
+drop policy if exists docs_write on storage.objects;
+create policy docs_write on storage.objects for insert to authenticated
+  with check (
+    bucket_id = 'documents'
+    and name ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}/original\.(pdf|jpg|png|webp)$'
+    and is_member((split_part(name, '/', 1))::uuid)
+  );
+
 -- 10 MB matches web/lib/documents/constants.ts; image/jpeg also covers worker page renders.
 update storage.buckets
    set file_size_limit = 10485760,

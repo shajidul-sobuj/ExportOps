@@ -1,5 +1,6 @@
 const PAGE_SIZE = 1000;
-const MAX_DEPTH = 4;
+// Generous ceiling on listed entries so a pathological bucket cannot loop forever.
+const MAX_ENTRIES = 1_000_000;
 
 interface StorageEntry {
   name: string;
@@ -14,34 +15,38 @@ export interface StorageBucketLike {
   remove(paths: string[]): Promise<{ error: unknown }>;
 }
 
-async function collectFiles(bucket: StorageBucketLike, prefix: string, depth: number, out: string[]) {
-  for (let offset = 0; ; offset += PAGE_SIZE) {
-    const { data, error } = await bucket.list(prefix, { limit: PAGE_SIZE, offset });
-    if (error) throw new Error(`storage list failed for ${prefix}`, { cause: error });
-    const entries = data ?? [];
-    for (const entry of entries) {
-      const path = `${prefix}/${entry.name}`;
-      // Supabase lists folders with id === null.
-      if (entry.id === null) {
-        // Fail closed: a deeper layout than expected must not leave files behind.
-        if (depth >= MAX_DEPTH) throw new Error(`storage folder deeper than ${MAX_DEPTH} levels: ${path}`);
-        await collectFiles(bucket, path, depth + 1, out);
-      } else {
-        out.push(path);
+async function collectFiles(bucket: StorageBucketLike, root: string): Promise<string[]> {
+  const files: string[] = [];
+  const queue: string[] = [root];
+  let seen = 0;
+  // Breadth-first walk with no depth limit: any layout a client managed to create is removed.
+  while (queue.length > 0) {
+    const prefix = queue.shift() as string;
+    for (let offset = 0; ; offset += PAGE_SIZE) {
+      const { data, error } = await bucket.list(prefix, { limit: PAGE_SIZE, offset });
+      if (error) throw new Error(`storage list failed for ${prefix}`, { cause: error });
+      const entries = data ?? [];
+      seen += entries.length;
+      if (seen > MAX_ENTRIES) throw new Error('storage purge exceeded entry budget');
+      for (const entry of entries) {
+        const path = `${prefix}/${entry.name}`;
+        // Supabase lists folders with id === null.
+        if (entry.id === null) queue.push(path);
+        else files.push(path);
       }
+      if (entries.length < PAGE_SIZE) break;
     }
-    if (entries.length < PAGE_SIZE) return;
   }
+  return files;
 }
 
 /**
  * Deletes every object under `{companyId}/` in the documents bucket, paging past the
- * 1000-entry list limit and recursing into document folders (originals and page images).
+ * 1000-entry list limit and walking folders at any depth (originals and page images).
  * Returns the number of objects removed.
  */
 export async function purgeCompanyStorage(bucket: StorageBucketLike, companyId: string): Promise<number> {
-  const files: string[] = [];
-  await collectFiles(bucket, companyId, 1, files);
+  const files = await collectFiles(bucket, companyId);
   for (let i = 0; i < files.length; i += PAGE_SIZE) {
     const { error } = await bucket.remove(files.slice(i, i + PAGE_SIZE));
     if (error) throw new Error('storage remove failed', { cause: error });

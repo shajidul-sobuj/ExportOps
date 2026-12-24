@@ -43,9 +43,9 @@ describe('purgeCompanyStorage (S7)', () => {
     expect(removed.every((batch) => batch.length <= 1000)).toBe(true);
   });
 
-  it('fails closed when folders are nested deeper than expected', async () => {
-    const { bucket, store } = fakeBucket(['comp-a/a/b/c/d/e.pdf']);
-    await expect(purgeCompanyStorage(bucket, 'comp-a')).rejects.toThrow(/deeper/);
-    expect(store.size).toBe(1);
+  it('removes files nested at any depth', async () => {
+    const { bucket, store } = fakeBucket(['comp-a/a/b/c/d/e/f.pdf', 'comp-a/doc/original.pdf']);
+    expect(await purgeCompanyStorage(bucket, 'comp-a')).toBe(2);
+    expect(store.size).toBe(0);
   });
 });

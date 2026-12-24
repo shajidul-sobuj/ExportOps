@@ -732,6 +732,16 @@ begin
   select count(*) into cnt from public.memberships where company_id = comp_a and user_id = user_a_owner2;
   if cnt <> 1 then raise exception 'S5: invited email could not accept its invite'; end if;
 
+  -- S3: tenant uploads only in the {company}/{document}/original.{ext} layout
+  perform set_config('request.jwt.claims', json_build_object('sub', user_a::text, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  if not pg_temp.blocked(format($q$insert into storage.objects (bucket_id, name) values ('documents', %L)$q$,
+       comp_a::text || '/a/b/c/d/e/deep.pdf')) then
+    raise exception 'S3 BREACH: tenant uploaded outside the document layout'; end if;
+  insert into storage.objects (bucket_id, name)
+    values ('documents', comp_a::text || '/' || doc_a2::text || '/original.pdf');
+  reset role;
+
   -- S1 / S3 / S4 / P8 as trusted server code
   perform set_config('request.jwt.claims', json_build_object('role', 'service_role')::text, true);
   set local role service_role;
