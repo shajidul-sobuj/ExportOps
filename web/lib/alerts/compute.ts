@@ -1,9 +1,11 @@
-import { daysUntilDhaka, formatDhakaDate } from '@/lib/format';
+import { daysUntilDhaka, formatDhakaDate, formatMoney } from '@/lib/format';
 
 export type AlertKind =
   | 'lc_expiry'
   | 'latest_shipment'
   | 'presentation_due'
+  | 'bank_silent'
+  | 'payment_overdue'
   | 'bond_expiry'
   | 'bond_low'
   | 'doc_missing'
@@ -49,15 +51,17 @@ export interface AlertComputeInput {
     missing_required_docs: string[];
     open_error_count: number;
   }[];
-  /** Shipments with a confirmed B/L that are not closed yet, i.e. documents may still need presenting. */
-  presentations?: {
+  /** Shipments whose papers may still have to reach the bank, with the deadline from the last bank verdict. */
+  presentations?: { shipment_id: string; reference: string; lc_id: string | null; present_by: string }[];
+  /** Presentations already with the bank. */
+  submissions?: {
     shipment_id: string;
     reference: string;
-    lc_id: string;
-    lc_number: string;
-    shipped_on: string;
-    presentation_days: number | null;
-    lc_expiry_date: string | null;
+    status: string;
+    sent_on: string | null;
+    payment_due: string | null;
+    currency: string;
+    outstanding: number;
   }[];
   now?: Date;
 }
@@ -66,20 +70,8 @@ export interface AlertComputeInput {
 export const DEFAULT_PRESENTATION_DAYS = 21;
 export const MAX_PRESENTATION_DAYS = 365;
 
-export function presentationDeadline(
-  shippedOn: string,
-  presentationDays: number | null,
-  lcExpiry: string | null
-): string | null {
-  const shipped = Date.parse(`${shippedOn.slice(0, 10)}T00:00:00Z`);
-  if (Number.isNaN(shipped)) return null;
-  const inRange =
-    presentationDays !== null && presentationDays >= 0 && presentationDays <= MAX_PRESENTATION_DAYS;
-  const lastDate = new Date(shipped + (inRange ? presentationDays : DEFAULT_PRESENTATION_DAYS) * 86_400_000);
-  if (Number.isNaN(lastDate.getTime()) || lastDate.getUTCFullYear() > 9999) return null;
-  const last = lastDate.toISOString().slice(0, 10);
-  return lcExpiry && lcExpiry < last ? lcExpiry : last;
-}
+/** Days without an answer from the bank before we ask about it. */
+export const BANK_ANSWER_DAYS = 7;
 
 export function thresholdBucket(daysLeft: number | null): 14 | 7 | 3 | 1 | 0 | null {
   if (daysLeft === null || daysLeft > 14) return null;
@@ -193,9 +185,7 @@ export function computeCompanyAlerts(input: AlertComputeInput): ComputedAlert[] 
 
   // presentation_due: last day to present documents to the bank
   for (const p of input.presentations ?? []) {
-    const deadline = presentationDeadline(p.shipped_on, p.presentation_days, p.lc_expiry_date);
-    if (!deadline) continue;
-    const days = daysUntilDhaka(deadline, now);
+    const days = daysUntilDhaka(p.present_by, now);
     if (days === null) continue;
     // The deadline day itself is still in time, so only a negative count is "passed".
     const bucket = days < 0 ? 0 : thresholdBucket(Math.max(days, 1));
@@ -207,13 +197,40 @@ export function computeCompanyAlerts(input: AlertComputeInput): ComputedAlert[] 
       shipment_id: p.shipment_id,
       lc_id: p.lc_id,
       bond_entry_id: null,
-      due_date: deadline,
+      due_date: p.present_by,
       message:
         bucket === 0
-          ? `The last day to present documents for ${p.reference} under LC ${p.lc_number} was ${formatDhakaDate(deadline)}.`
-          : `Present documents for ${p.reference} under LC ${p.lc_number} by ${formatDhakaDate(deadline)} (${days} day(s) left).`,
-      dedupe_key: `presentation_due:${p.shipment_id}:${deadline}:${bucket}`,
+          ? `${p.reference}: the last day to present documents was ${formatDhakaDate(p.present_by)}.`
+          : `${p.reference}: ${days} day(s) left to present to the bank (${formatDhakaDate(p.present_by)}).`,
+      dedupe_key: `presentation_due:${p.shipment_id}:${p.present_by}:${bucket}`,
     });
+  }
+
+  // bank_silent & payment_overdue: money that should be moving but is not
+  for (const s of input.submissions ?? []) {
+    const base = { company_id: input.companyId, shipment_id: s.shipment_id, lc_id: null, bond_entry_id: null };
+    const sentDays = daysUntilDhaka(s.sent_on, now);
+    if (s.status === 'sent_to_bank' && sentDays !== null && sentDays <= -BANK_ANSWER_DAYS) {
+      alerts.push({
+        ...base,
+        kind: 'bank_silent',
+        severity: 'warning',
+        due_date: null,
+        message: `${s.reference}: sent to the bank ${-sentDays} days ago with no answer recorded.`,
+        dedupe_key: `bank_silent:${s.shipment_id}:${weekKey}`,
+      });
+    }
+    const dueDays = daysUntilDhaka(s.payment_due, now);
+    if ((s.status === 'accepted' || s.status === 'part_paid') && dueDays !== null && dueDays < 0) {
+      alerts.push({
+        ...base,
+        kind: 'payment_overdue',
+        severity: 'error',
+        due_date: s.payment_due,
+        message: `${s.reference}: ${formatMoney(s.outstanding, s.currency)} was due on ${formatDhakaDate(s.payment_due)} and is not fully paid.`,
+        dedupe_key: `payment_overdue:${s.shipment_id}:${weekKey}`,
+      });
+    }
   }
 
   // 3. bond_expiry & bond_low

@@ -1,12 +1,23 @@
 export type ReadableDocType = 'invoice' | 'packing_list' | 'bill_of_lading' | 'utilization_declaration';
 
-export interface RequiredDocRow {
+export interface RequirementRow {
+  id: string;
+  kind: 'document' | 'condition';
   label: string;
-  /** null = we cannot read this document type; a person ticks it in the checklist. */
-  extractableType: ReadableDocType | null;
+  stage: 'ship' | 'bank';
+  source: 'lc' | 'manual';
+  /** null = we cannot read this document; a person attaches the file or ticks the condition. */
+  doc_type: ReadableDocType | null;
+  originals: number | null;
+  copies: number | null;
+  document_id: string | null;
+  done_at: string | null;
+  waived_reason: string | null;
 }
 
-// Mirrors worker/app/rules/rules_completeness.py (R21). Both sides are tested against
+export type WantedRequirement = Pick<RequirementRow, 'kind' | 'label' | 'stage' | 'doc_type' | 'originals' | 'copies'>;
+
+// Mirrors worker/app/rules/requirements.py. Both sides are tested against
 // worker/tests/fixtures/required_docs_cases.json; change them together.
 const DOC_PATTERNS: [ReadableDocType, RegExp][] = [
   ['invoice', /\binvoices?\b/],
@@ -16,11 +27,6 @@ const DOC_PATTERNS: [ReadableDocType, RegExp][] = [
 ];
 const UNREADABLE =
   /\bcertificates?\b|\binsurance\b|\bpolicy\b|\bstatement\b|\bdrafts?\b|\bbills? of exchange\b|\bshipping advice\b|\bcourier\b/;
-
-const DEFAULT_ROWS: RequiredDocRow[] = [
-  { label: 'Commercial Invoice', extractableType: 'invoice' },
-  { label: 'Packing List', extractableType: 'packing_list' },
-];
 
 /** Readable doc types named by one LC required-document line ([] = a person must confirm it). */
 export function classifyRequiredDocument(label: string): ReadableDocType[] {
@@ -34,23 +40,37 @@ export function classifyRequiredDocument(label: string): ReadableDocType[] {
   return hits.map((hit) => hit.type);
 }
 
-/** Checklist rows for a shipment, one per readable type plus one per document a person must tick. */
-export function buildRequiredDocChecklist(lcRequiredDocs: unknown): RequiredDocRow[] {
-  if (!Array.isArray(lcRequiredDocs)) return DEFAULT_ROWS;
-  const rows: RequiredDocRow[] = [];
-  for (const item of lcRequiredDocs) {
-    const raw = typeof item === 'object' && item !== null ? (item as { document?: unknown }).document : item;
-    const label = String(raw ?? '').trim();
+/** Checklist rows the LC asks for (46A documents, 47A conditions), unique by kind and label. */
+export function requirementRows(lc: { required_documents?: unknown; additional_conditions?: unknown } | null): WantedRequirement[] {
+  const rows = new Map<string, WantedRequirement>();
+  const add = (row: WantedRequirement) => {
+    const key = `${row.kind}:${row.label}`;
+    if (!rows.has(key)) rows.set(key, row);
+  };
+  for (const entry of Array.isArray(lc?.required_documents) ? lc.required_documents : []) {
+    const item = (typeof entry === 'object' && entry !== null ? entry : { document: entry }) as {
+      document?: unknown;
+      originals?: number | null;
+      copies?: number | null;
+    };
+    const label = String(item.document ?? '').trim();
     if (!label) continue;
-    const types = classifyRequiredDocument(label);
-    if (types.length === 0) {
-      if (!rows.some((r) => r.label === label)) rows.push({ label, extractableType: null });
-      continue;
-    }
+    const found = classifyRequiredDocument(label);
+    const types: (ReadableDocType | null)[] = found.length > 0 ? found : [null];
     for (const type of types) {
-      if (rows.some((r) => r.extractableType === type)) continue;
-      rows.push({ label: types.length === 1 ? label : `${label} (${type})`, extractableType: type });
+      add({
+        kind: 'document',
+        label: types.length === 1 ? label : `${label} (${String(type).replaceAll('_', ' ')})`,
+        stage: type === 'invoice' || type === 'packing_list' ? 'ship' : 'bank',
+        doc_type: type,
+        originals: item.originals ?? null,
+        copies: item.copies ?? null,
+      });
     }
   }
-  return rows.length > 0 ? rows : DEFAULT_ROWS;
+  for (const entry of Array.isArray(lc?.additional_conditions) ? lc.additional_conditions : []) {
+    const label = String(entry ?? '').trim();
+    if (label) add({ kind: 'condition', label, stage: 'bank', doc_type: null, originals: null, copies: null });
+  }
+  return [...rows.values()];
 }

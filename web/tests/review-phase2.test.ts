@@ -18,9 +18,10 @@ vi.mock('@/lib/worker/client', () => ({ triggerWorkerValidateShipment: mocks.val
 
 import { PATCH as patchShipment } from '@/app/api/shipments/[id]/route';
 import { POST as postFindingStatus } from '@/app/api/discrepancies/[id]/status/route';
-import { computeCompanyAlerts, presentationDeadline } from '@/lib/alerts/compute';
+import { toPresentations, toSubmissionAlerts } from '@/lib/alerts/bank-inputs';
+import { computeCompanyAlerts } from '@/lib/alerts/compute';
 import { mergeAmendedLcTerms } from '@/lib/bonds/lc-amendments';
-import { buildRequiredDocChecklist, classifyRequiredDocument } from '@/lib/shipments/required-docs';
+import { classifyRequiredDocument, requirementRows } from '@/lib/shipments/required-docs';
 import { revalidateShipmentsForLc } from '@/lib/shipments/revalidate';
 
 const ID = '22222222-2222-4222-8222-222222222222';
@@ -31,6 +32,7 @@ function clientFor(row: Record<string, unknown>) {
   const update = vi.fn();
   const chain: Record<string, unknown> = {};
   for (const m of ['select', 'eq', 'neq', 'order']) chain[m] = vi.fn(() => chain);
+  chain.insert = async () => ({ error: null });
   chain.update = (patch: Record<string, unknown>) => {
     update(patch);
     return chain;
@@ -64,9 +66,16 @@ describe('P4 required documents', () => {
     for (const c of cases) expect(classifyRequiredDocument(c.label), c.label).toEqual(c.types);
   });
 
-  it('gives unreadable documents a tick box under the LC label the worker looks up', () => {
-    expect(buildRequiredDocChecklist([{ document: ' Insurance policy for 110% of invoice value ' }])).toEqual([
-      { label: 'Insurance policy for 110% of invoice value', extractableType: null },
+  it('splits combined lines and stages rows like the worker', () => {
+    const rows = requirementRows({
+      required_documents: [{ document: 'Invoice and packing list', originals: 3, copies: 1 }, { document: ' Certificate of Origin ' }, { document: ' ' }],
+      additional_conditions: ['All documents must quote the LC number', ''],
+    });
+    expect(rows.map((r) => [r.label, r.stage, r.doc_type, r.kind])).toEqual([
+      ['Invoice and packing list (invoice)', 'ship', 'invoice', 'document'],
+      ['Invoice and packing list (packing list)', 'ship', 'packing_list', 'document'],
+      ['Certificate of Origin', 'bank', null, 'document'],
+      ['All documents must quote the LC number', 'bank', null, 'condition'],
     ]);
   });
 
@@ -134,7 +143,7 @@ describe('P7 LC amendments', () => {
   it('re-checks linked shipments and reports the ones it could not reach', async () => {
     const held = vi.fn();
     const holdChain = { eq: (col: string, val: string) => { held(col, val); return holdChain; } };
-    const chain = { update: () => holdChain, select: () => chain, eq: () => chain, neq: async () => ({ data: [{ id: 'a' }, { id: 'b' }, { id: 'c' }], error: null }) };
+    const chain = { insert: async () => ({ error: null }), update: () => holdChain, select: () => chain, eq: () => chain, neq: async () => ({ data: [{ id: 'a' }, { id: 'b' }, { id: 'c' }], error: null }) };
     mocks.validate.mockImplementation(async (id: string) => (id === 'b' ? null : { ok: true }));
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(await revalidateShipmentsForLc({ from: () => chain } as never, COMPANY.id, 'lc-1', 'c')).toEqual({ checked: 1, failed: 1 });
@@ -144,28 +153,51 @@ describe('P7 LC amendments', () => {
   });
 });
 
-describe('P3 presentation deadline', () => {
-  it('uses the LC period, defaults to 21 days, and is capped by LC expiry', () => {
-    expect(presentationDeadline('2026-12-01', 15, null)).toBe('2026-12-16');
-    expect(presentationDeadline('2026-12-01', null, null)).toBe('2026-12-22');
-    expect(presentationDeadline('2026-12-01', null, '2026-12-10')).toBe('2026-12-10');
-    // out-of-range periods fall back to the default instead of silencing the alert
-    expect(presentationDeadline('2026-12-01', 1e15, null)).toBe('2026-12-22');
-    expect(presentationDeadline('9999-12-30', null, null)).toBeNull();
-  });
+describe('bank deadlines and payment alerts', () => {
+  const ship = (extra = {}) => ({ reference: 'EXP-1', lc_id: 'l', ...extra });
 
   it.each([
     ['2026-12-19T03:00:00Z', 'error', ':3'],
     ['2026-12-22T03:00:00Z', 'error', ':1'],
     ['2026-12-23T03:00:00Z', 'error', ':0'],
     ['2026-12-10T03:00:00Z', 'warning', ':14'],
-  ])('alerts at %s', (now, severity, suffix) => {
+  ])('presentation alert at %s', (now, severity, suffix) => {
     const [alert] = computeCompanyAlerts({
       companyId: 'c', lcs: [], bonds: [], shipments: [], now: new Date(now),
-      presentations: [{ shipment_id: 's', reference: 'EXP-1', lc_id: 'l', lc_number: 'LC-1', shipped_on: '2026-12-01', presentation_days: null, lc_expiry_date: null }],
+      presentations: [{ shipment_id: 's', reference: 'EXP-1', lc_id: 'l', present_by: '2026-12-22' }],
     });
     expect(alert).toMatchObject({ kind: 'presentation_due', severity, due_date: '2026-12-22' });
     expect(alert.dedupe_key.endsWith(suffix)).toBe(true);
     expect(alert.message.includes(' was ')).toBe(suffix === ':0');
+  });
+
+  it('uses only the newest verdict and stops once the papers are with the bank', () => {
+    const verdicts = [
+      { shipment_id: 'a', present_by: '2026-12-20', shipments: ship() },
+      { shipment_id: 'a', present_by: '2026-12-31', shipments: ship() },
+      { shipment_id: 'paid', present_by: '2026-12-20', shipments: ship({ submissions: { status: 'paid' } }) },
+      { shipment_id: 'withdrawn', present_by: null, shipments: ship() },
+      { shipment_id: 'withdrawn', present_by: '2026-12-20', shipments: ship() },
+    ];
+    const open = { shipment_id: 'open-account', status: 'preparing', present_by: '2026-12-24', invoice_amount: 1, shipments: ship({ lc_id: null }), payments: [] };
+    expect(toPresentations(verdicts, [open]).map((p) => [p.shipment_id, p.present_by])).toEqual([
+      ['a', '2026-12-20'],
+      ['open-account', '2026-12-24'],
+    ]);
+  });
+
+  it('asks about a silent bank after seven days and about late payments', () => {
+    const row = { shipment_id: 's', present_by: null, currency: 'USD', invoice_amount: '1000.00', shipments: ship() };
+    const run = (sub: object) =>
+      computeCompanyAlerts({
+        companyId: 'c', lcs: [], bonds: [], shipments: [], now: new Date('2026-12-20T03:00:00Z'),
+        submissions: toSubmissionAlerts([{ ...row, payment_due: null, sent_on: null, payments: [], ...sub }]),
+      });
+    expect(run({ status: 'sent_to_bank', sent_on: '2026-12-14' })).toEqual([]);
+    expect(run({ status: 'sent_to_bank', sent_on: '2026-12-13' })[0].kind).toBe('bank_silent');
+    expect(run({ status: 'accepted', payment_due: '2026-12-20' })).toEqual([]);
+    const [late] = run({ status: 'part_paid', payment_due: '2026-12-19', payments: [{ amount: '400.00', bank_charges: '25.00' }] });
+    expect(late.kind).toBe('payment_overdue');
+    expect(late.message).toContain('USD 575.00');
   });
 });

@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import { NextResponse, type NextRequest } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { computeCompanyAlerts } from '@/lib/alerts/compute';
+import { toPresentations, toSubmissionAlerts } from '@/lib/alerts/bank-inputs';
 import { reapStuckDocuments } from '@/lib/alerts/reaper';
 import { buildWhatsAppDigestText, sendWhatsAppAlert } from '@/lib/alerts/whatsapp';
 import { sendDigestEmail, type DigestAlertItem } from '@/lib/email/resend';
@@ -19,41 +20,6 @@ function isAuthorizedCron(request: NextRequest): boolean {
   if (a.length !== b.length) return false;
   return crypto.timingSafeEqual(a, b);
 }
-
-type PresentationInput = NonNullable<Parameters<typeof computeCompanyAlerts>[0]['presentations']>;
-
-/** Latest confirmed B/L per shipment, reduced to what the presentation deadline needs. */
-function toPresentations(rows: unknown[]): PresentationInput {
-  const result: PresentationInput = [];
-  for (const raw of rows) {
-    const row = raw as {
-      id: string;
-      reference: string;
-      lcs: LcTerms | LcTerms[] | null;
-      documents: {
-        created_at: string;
-        extractions: { reviewed_json: Record<string, unknown> | null; is_current: boolean }[];
-      }[];
-    };
-    const lc = Array.isArray(row.lcs) ? row.lcs[0] : row.lcs;
-    const bl = [...(row.documents ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
-    const fields = bl?.extractions?.find((e) => e.is_current)?.reviewed_json;
-    const shippedOn = fields?.on_board_date || fields?.bl_date;
-    if (!lc || typeof shippedOn !== 'string') continue;
-    result.push({
-      shipment_id: row.id,
-      reference: row.reference,
-      lc_id: lc.id,
-      lc_number: lc.lc_number,
-      shipped_on: shippedOn,
-      presentation_days: lc.presentation_days,
-      lc_expiry_date: lc.expiry_date,
-    });
-  }
-  return result;
-}
-
-type LcTerms = { id: string; lc_number: string; presentation_days: number | null; expiry_date: string | null };
 
 export async function GET(request: NextRequest) {
   if (!isAuthorizedCron(request)) {
@@ -101,7 +67,7 @@ export async function GET(request: NextRequest) {
     const waPhone = (company.whatsapp_phone as string | null) ?? null;
 
     try {
-      const [{ data: lcs }, { data: bondEntries }, { data: bondBalances }, { data: shipments }, { data: openErrs }, { data: withBl, error: blErr }] =
+      const [{ data: lcs }, { data: bondEntries }, { data: bondBalances }, { data: shipments }, { data: openErrs }, { data: verdicts, error: verdictErr }, { data: tracked, error: trackedErr }] =
         await Promise.all([
           admin
             .from('lcs')
@@ -129,16 +95,21 @@ export async function GET(request: NextRequest) {
             .eq('status', 'open')
             .eq('severity', 'error'),
           admin
-            .from('shipments')
-            .select(
-              'id, reference, lcs!inner ( id, lc_number, presentation_days, expiry_date ), documents!inner ( doc_type, status, created_at, extractions ( reviewed_json, is_current ) )'
-            )
+            .from('lc_verdicts')
+            .select('shipment_id, present_by, shipments!inner ( reference, lc_id, status, submissions ( status ) )')
             .eq('company_id', companyId)
-            .neq('status', 'closed')
-            .eq('documents.doc_type', 'bill_of_lading')
-            .eq('documents.status', 'confirmed'),
+            .eq('stage', 'bank')
+            .neq('shipments.status', 'closed')
+            .order('id', { ascending: false }),
+          admin
+            .from('submissions')
+            .select('id, shipment_id, status, sent_on, present_by, payment_due, currency, invoice_amount, shipments ( reference, lc_id ), payments ( amount, bank_charges )')
+            .eq('company_id', companyId)
+            .neq('status', 'paid'),
         ]);
-      if (blErr) console.error('[cron/daily] presentation deadlines not computed', { companyId, error: blErr });
+      if (verdictErr || trackedErr) {
+        console.error('[cron/daily] bank deadlines or payments not computed', { companyId, verdictErr, trackedErr });
+      }
 
       const errCountMap = new Map<string, number>();
       for (const e of openErrs ?? []) {
@@ -189,7 +160,8 @@ export async function GET(request: NextRequest) {
             open_error_count: errCountMap.get(String(s.id)) ?? 0,
           };
         }),
-        presentations: toPresentations(withBl ?? []),
+        presentations: toPresentations(verdicts ?? [], tracked ?? []),
+        submissions: toSubmissionAlerts(tracked ?? []),
         now,
       });
 

@@ -35,7 +35,7 @@ export default async function ShipmentsPage({
     supabase
       .from('shipments')
       .select(
-        'id, reference, buyer_name, po_numbers, status, port_of_loading, port_of_discharge, planned_ship_date, manual_checklist, created_at, lcs ( lc_number ), documents ( id, doc_type, status )'
+        'id, reference, buyer_name, po_numbers, status, port_of_loading, port_of_discharge, planned_ship_date, created_at, lcs ( lc_number ), documents ( id, doc_type, status )'
       )
       .eq('company_id', companyId)
       .order('created_at', { ascending: false })
@@ -54,11 +54,10 @@ export default async function ShipmentsPage({
   const rows: ShipmentListRow[] = (data ?? []).map((row) => {
     const lcObj = Array.isArray(row.lcs) ? row.lcs[0] : row.lcs;
     const docs = (Array.isArray(row.documents) ? row.documents : []) as { doc_type?: string; status?: string }[];
-    const manual = (row.manual_checklist as Record<string, boolean> | null) ?? {};
     const confirmed = new Set(docs.filter((d) => d.status === 'confirmed').map((d) => String(d.doc_type)));
     const missing: string[] = [];
-    if (!confirmed.has('invoice') && !manual['Commercial Invoice']) missing.push(t('dash.missing_invoice'));
-    if (!confirmed.has('packing_list') && !manual['Packing List']) missing.push(t('dash.missing_packing_list'));
+    if (!confirmed.has('invoice')) missing.push(t('dash.missing_invoice'));
+    if (!confirmed.has('packing_list')) missing.push(t('dash.missing_packing_list'));
     const sid = String(row.id);
     return {
       id: sid,

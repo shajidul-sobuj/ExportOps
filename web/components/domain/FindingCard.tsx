@@ -200,6 +200,9 @@ export default function FindingCard({
           <label htmlFor={`ack-${finding.id}`} className="block text-sm font-medium text-ink-1">
             {t(noteFor === 'resolved' ? 'finding.what_fixed' : 'finding.why_acceptable')} <span className="font-normal text-ink-3">{t('finding.required')}</span>
           </label>
+          {noteFor === 'acknowledged' && finding.severity === 'error' && (
+            <p className="text-xs leading-relaxed text-ink-2">{t('gate.error_hint')}</p>
+          )}
           <Input
             ref={ackInputRef}
             id={`ack-${finding.id}`}

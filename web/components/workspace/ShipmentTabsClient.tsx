@@ -3,28 +3,27 @@
 import { useLanguage } from '@/components/domain/LanguageContext';
 import { docTypeLabel } from '@/lib/i18n/labels';
 
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   AlertOctagon,
   AlertTriangle,
   Archive,
-  CheckCircle2,
   ChevronRight,
-  Circle,
   FileSpreadsheet,
   MoreHorizontal,
   Pencil,
   Printer,
+  Banknote,
   RefreshCw,
   Ship,
-  Square,
-  SquareCheck,
   UploadCloud,
 } from 'lucide-react';
-import type { ReadableDocType } from '@/lib/shipments/required-docs';
-import { DocStatusChip, SeverityChip, ShipmentStatusChip } from '@/components/domain/StatusChip';
+import LcChecklistCard from '@/components/workspace/LcChecklistCard';
+import LcGatesCard, { type GateVerdict } from '@/components/workspace/LcGatesCard';
+import type { RequirementRow } from '@/lib/shipments/required-docs';
+import { SeverityChip, ShipmentStatusChip } from '@/components/domain/StatusChip';
 import ShipmentDocumentsPanel, { type ShipmentDocumentItem } from '@/components/workspace/ShipmentDocumentsPanel';
 import ShipmentDiscrepanciesPanel from '@/components/workspace/ShipmentDiscrepanciesPanel';
 import ShipmentExcelSheet from '@/components/workspace/ShipmentExcelSheet';
@@ -48,11 +47,6 @@ import { humanizeAction } from '@/lib/audit/labels';
 import { hasBengali } from '@/lib/discrepancies/labels';
 import { cn } from '@/lib/utils';
 
-export interface RequiredDocChecklistRow {
-  label: string;
-  extractableType: ReadableDocType | null;
-}
-
 export interface TimelineEntry {
   id: number | string;
   action: string;
@@ -74,7 +68,9 @@ export default function ShipmentTabsClient({
   documents,
   discrepancies,
   timeline,
-  requiredChecklist,
+  requirements,
+  verdicts,
+  isTracked,
   autoFocusUpload = false,
   initialTab,
   initialSheetRows = [],
@@ -101,7 +97,9 @@ export default function ShipmentTabsClient({
   documents: ShipmentDocumentItem[];
   discrepancies: DiscrepancyItem[];
   timeline: TimelineEntry[];
-  requiredChecklist: RequiredDocChecklistRow[];
+  requirements: RequirementRow[];
+  verdicts: GateVerdict[];
+  isTracked: boolean;
   autoFocusUpload?: boolean;
   initialTab?: TabId;
   initialSheetRows?: ComplianceSheetRow[];
@@ -121,7 +119,6 @@ export default function ShipmentTabsClient({
       window.history.replaceState(null, '', url.toString());
     }
   }
-  const [checklist, setChecklist] = useState<Record<string, boolean>>(shipment.manual_checklist ?? {});
   const [busy, setBusy] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [edit, setEdit] = useState({
@@ -142,18 +139,17 @@ export default function ShipmentTabsClient({
   const daysLeft = daysUntilDhaka(shipment.planned_ship_date);
   const live = shipment.status !== 'shipped' && shipment.status !== 'closed';
 
-  const checklistRows = useMemo(
-    () =>
-      requiredChecklist.map((item) => {
-        const doc = item.extractableType ? latestOfType(documents, item.extractableType) : undefined;
-        const done = item.extractableType ? doc?.status === 'confirmed' : Boolean(checklist[item.label]);
-        return { ...item, doc, done };
-      }),
-    [requiredChecklist, documents, checklist]
-  );
+  // Invoice and packing list are always needed, with or without an LC.
+  const checklistRows = [
+    ...(['invoice', 'packing_list'] as const)
+      .filter((type) => !requirements.some((r) => r.doc_type === type))
+      .map((type) => ({ label: type as string, extractableType: type, done: latestOfType(documents, type)?.status === 'confirmed' })),
+    ...requirements.map((r) => ({ label: r.label, extractableType: r.doc_type, done: Boolean(r.done_at || r.waived_reason) })),
+  ];
   const doneCount = checklistRows.filter((r) => r.done).length;
   const reviewDoc = documents.find((d) => d.status === 'needs_review');
-  const missingExtractable = checklistRows.filter((r) => r.extractableType && !r.doc);
+  // A B/L only exists after sailing, so only these two block progress before loading.
+  const missingExtractable = (['invoice', 'packing_list'] as const).filter((type) => !latestOfType(documents, type));
 
   async function patchShipment(payload: Record<string, unknown>, successMsg?: string): Promise<boolean> {
     setBusy(true);
@@ -189,13 +185,6 @@ export default function ShipmentTabsClient({
     } finally {
       setBusy(false);
     }
-  }
-
-  async function toggleManualItem(label: string) {
-    const next = { ...checklist, [label]: !checklist[label] };
-    setChecklist(next);
-    const ok = await patchShipment({ manual_checklist: next });
-    if (!ok) setChecklist(checklist);
   }
 
   async function handleSaveEdit(e: React.FormEvent<HTMLFormElement>) {
@@ -340,9 +329,23 @@ export default function ShipmentTabsClient({
                   <FileSpreadsheet />
                   {t('ship.excel_sheet')}
                 </DropdownMenuItem>
+                {isTracked && (
+                  <DropdownMenuItem asChild>
+                    <Link href="/payments">
+                      <Banknote />
+                      {t('pay.view_tracker')}
+                    </Link>
+                  </DropdownMenuItem>
+                )}
                 {shipment.status !== 'closed' && shipment.status !== 'shipped' && (
                   <>
                     <DropdownMenuSeparator />
+                    {!shipment.lc_id && shipment.status === 'in_progress' && (
+                      <DropdownMenuItem disabled={busy} onSelect={() => void patchShipment({ status: 'shipped' }, t('ship.marked_shipped'))}>
+                        <Ship />
+                        {t('ship.mark_shipped')}
+                      </DropdownMenuItem>
+                    )}
                     <DropdownMenuItem disabled={busy} onSelect={() => void patchShipment({ status: 'closed' }, t('ship.closed'))}>
                       <Archive />
                       {t('ship.close')}
@@ -445,72 +448,16 @@ export default function ShipmentTabsClient({
         <TabsContent value="overview">
           <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
             <div className="min-w-0 space-y-6">
-              <Card>
-                <CardHeader
-                  title={t('ship.required_documents')}
-                  description={shipment.lc_number ? t('ship.from_lc', { lc: shipment.lc_number }) : t('ship.no_lc_required')}
-                  action={
-                    <Button size="sm" variant="ghost" onClick={() => setTab('documents')}>
-                      <UploadCloud className="h-4 w-4" aria-hidden="true" />
-                      {t('action.upload')}
-                    </Button>
-                  }
-                />
-                <ul className="divide-y divide-line border-t border-line">
-                  {checklistRows.map((r) => (
-                    <li key={r.label} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
-                      {r.extractableType ? (
-                        <span className="flex min-w-0 items-center gap-2.5 text-sm">
-                          {r.done ? (
-                            <CheckCircle2 className="h-4 w-4 shrink-0 text-ok" aria-label={t('ship.ready')} />
-                          ) : (
-                            <Circle className="h-4 w-4 shrink-0 text-ink-3" aria-label={t('ship.not_ready')} />
-                          )}
-                          <span className="font-medium text-ink-1">{docTypeLabel(locale, r.extractableType)}</span>
-                        </span>
-                      ) : (
-                        <button
-                          type="button"
-                          role="checkbox"
-                          aria-checked={Boolean(checklist[r.label])}
-                          disabled={busy}
-                          onClick={() => void toggleManualItem(r.label)}
-                          className="flex min-w-0 items-center gap-2.5 rounded text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
-                        >
-                          {checklist[r.label] ? (
-                            <SquareCheck className="h-4 w-4 shrink-0 text-ok" aria-hidden="true" />
-                          ) : (
-                            <Square className="h-4 w-4 shrink-0 text-ink-3" aria-hidden="true" />
-                          )}
-                          <span className="font-medium text-ink-1">{r.label}</span>
-                          <span className="text-xs text-ink-3">{t('ship.tick_when_received')}</span>
-                        </button>
-                      )}
-                      <span className="flex items-center gap-2">
-                        {r.extractableType ? (
-                          r.doc ? (
-                            <>
-                              <DocStatusChip status={r.doc.status} />
-                              <Button asChild size="sm" variant={r.doc.status === 'needs_review' ? 'primary' : 'secondary'}>
-                                <Link href={`/documents/${r.doc.id}/review`}>{r.doc.status === 'needs_review' ? t('action.review') : t('action.open')}</Link>
-                              </Button>
-                            </>
-                          ) : (
-                            <>
-                              <Badge tone={live ? 'warn' : 'neutral'}>{t('ship.missing')}</Badge>
-                              <Button size="sm" onClick={() => setTab('documents')}>
-                                {t('action.upload')}
-                              </Button>
-                            </>
-                          )
-                        ) : (
-                          <Badge tone={checklist[r.label] ? 'ok' : 'neutral'}>{checklist[r.label] ? t('ship.received') : t('ship.manual_check')}</Badge>
-                        )}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </Card>
+              <LcGatesCard verdicts={verdicts} />
+              <LcChecklistCard
+                shipmentId={shipment.id}
+                hasLc={Boolean(shipment.lc_id)}
+                rows={requirements}
+                otherFiles={documents
+                  .filter((d) => d.doc_type === 'other' && d.status === 'confirmed')
+                  .map((d) => ({ id: d.id, name: d.original_filename }))}
+                canWaive={canDeleteDocs}
+              />
 
               <Card>
                 <CardHeader

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { createWriteClient } from '@/lib/supabase/write';
 import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
+import { recheckShipment } from '@/lib/shipments/revalidate';
 import { apiError } from '@/lib/api/response';
 import { reverseAutoUdUtilizationForShipment } from '@/lib/bonds/ud-utilization';
 
@@ -58,6 +59,8 @@ export async function POST(
   });
 
   if (doc.shipment_id) {
+    // A document under review no longer supports a verdict.
+    await recheckShipment(supabase, auth.ctx, String(doc.shipment_id));
     const { data: shipRow } = await supabase
       .from('shipments')
       .select('id, status')

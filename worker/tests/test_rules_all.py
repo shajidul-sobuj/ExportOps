@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import copy
 import json
-from datetime import date, timedelta
+from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
@@ -12,7 +12,7 @@ import pytest
 
 from app.rules.engine import compute_shipment_status, evaluate_shipment
 from app.rules.helpers import RuleContext, money_close, name_score, norm_name, norm_port, ports_match, qty_to_pcs
-from app.rules.rules_completeness import classify_required_document, r21_missing_required_documents, r22_date_sanity
+from app.rules.rules_completeness import r21_missing_required_documents, r22_date_sanity
 from app.rules.rules_cross import (
     r12_invoice_number_mismatch,
     r13_quantity_mismatch,
@@ -303,7 +303,7 @@ def test_r21_missing_required_documents() -> None:
     ctx = _base_ctx()
     assert r21_missing_required_documents(ctx) == []
     ctx.confirmed_doc_types = {"invoice"}
-    assert [f.value_a for f in r21_missing_required_documents(ctx)] == ["packing_list", "bill_of_lading"]
+    assert [f.value_a for f in r21_missing_required_documents(ctx)] == ["packing_list"]
     assert r21_missing_required_documents(ctx)[0].severity == "warning"
     ctx.shipment["planned_ship_date"] = "2026-12-06"  # within 7 days
     assert r21_missing_required_documents(ctx)[0].severity == "error"
@@ -329,7 +329,7 @@ def test_e2e_scenario_a_clean_shipment_zero_findings() -> None:
     ctx = _base_ctx()
     findings = evaluate_shipment(ctx)
     assert findings == []
-    assert compute_shipment_status("in_progress", ctx.confirmed_doc_types, ctx.lc, 0) == "ready_to_ship"
+    assert compute_shipment_status("in_progress", ctx.confirmed_doc_types, "pass") == "ready_to_ship"
 
 
 def test_e2e_scenario_b_appendix_b_demo_exact_two_errors_one_warning() -> None:
@@ -358,7 +358,7 @@ def test_e2e_scenario_b_appendix_b_demo_exact_two_errors_one_warning() -> None:
     assert {f.rule_id for f in warnings} == {"R09"}
     assert len(errors) == 2
     assert len(warnings) == 1
-    assert compute_shipment_status("in_progress", ctx.confirmed_doc_types, ctx.lc, len(errors)) == "in_progress"
+    assert compute_shipment_status("in_progress", ctx.confirmed_doc_types, "fail") == "in_progress"
 
 
 def test_e2e_scenario_c_bengali_party_names_match() -> None:
@@ -387,61 +387,3 @@ def test_rule_context_today_uses_dhaka_date(monkeypatch: pytest.MonkeyPatch) -> 
 
     monkeypatch.setattr(helpers, "datetime", FrozenDatetime)
     assert helpers.dhaka_today().isoformat() == "2027-01-01"
-
-
-# ------------------------------------------------------------------ Security review P3 / P4 / P10
-def test_classify_required_document_shared_cases() -> None:
-    cases = json.loads((Path(__file__).parent / "fixtures" / "required_docs_cases.json").read_text("utf-8"))
-    for case in cases:
-        assert classify_required_document(case["label"]) == case["types"], case["label"]
-
-
-def test_r21_covers_every_lc_document() -> None:
-    ctx = _base_ctx()
-    ctx.lc["required_documents"] = [{"document": "Commercial Invoice"}, {"document": "Certificate of Origin"}]
-    found = r21_missing_required_documents(ctx)
-    assert [f.value_a for f in found] == ["Certificate of Origin"]
-    # The waiver (acknowledgement) must survive other documents being confirmed later
-    ctx.confirmed_doc_types = {"invoice", "packing_list", "utilization_declaration"}
-    assert r21_missing_required_documents(ctx)[0].fingerprint == found[0].fingerprint
-    ctx.shipment["manual_checklist"] = {"Certificate of Origin": True}
-    assert r21_missing_required_documents(ctx) == []
-
-
-def test_r21_warns_when_lc_documents_were_not_recorded() -> None:
-    ctx = _base_ctx()
-    ctx.lc["required_documents"] = []
-    assert [f.title for f in r21_missing_required_documents(ctx)] == ["LC required documents are not recorded"]
-
-
-def test_r22_presentation_deadline() -> None:
-    ctx = _base_ctx()
-    ctx.shipment["status"] = "shipped"
-    ctx.lc["expiry_date"] = "2027-12-31"
-    ctx.lc["presentation_days"] = None  # UCP default: 21 days
-    ctx.bill_of_lading = {"on_board_date": (TODAY - timedelta(days=10)).isoformat()}
-    assert r22_date_sanity(ctx) == []
-    ctx.bill_of_lading["on_board_date"] = (TODAY - timedelta(days=21)).isoformat()
-    due = r22_date_sanity(ctx)
-    assert [f.severity for f in due] == ["warning"]  # last day is still in time
-    ctx.bill_of_lading["on_board_date"] = (TODAY - timedelta(days=22)).isoformat()
-    assert [f.severity for f in r22_date_sanity(ctx)] == ["error"]
-    # LC expiry caps the period
-    ctx.bill_of_lading["on_board_date"] = (TODAY - timedelta(days=2)).isoformat()
-    ctx.lc["expiry_date"] = (TODAY - timedelta(days=1)).isoformat()
-    assert [f.severity for f in r22_date_sanity(ctx)] == ["error"]
-    ctx.shipment["status"] = "closed"
-    assert r22_date_sanity(ctx) == []
-
-
-def test_status_not_ready_while_a_warning_is_open() -> None:
-    ctx = _base_ctx()
-    assert compute_shipment_status("in_progress", ctx.confirmed_doc_types, ctx.lc, 0, 1) == "in_progress"
-
-
-@pytest.mark.parametrize(("days", "shipped"), [(-5, "2026-12-01"), (10**12, "2026-12-01"), (21, "9999-12-30")])
-def test_r22_unusable_presentation_values_are_reported_not_skipped(days: int, shipped: str) -> None:
-    ctx = _base_ctx()
-    ctx.lc["presentation_days"] = days
-    ctx.bill_of_lading = {"on_board_date": shipped}
-    assert [f.title for f in r22_date_sanity(ctx)] == ["Presentation deadline cannot be calculated"]

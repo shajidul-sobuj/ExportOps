@@ -1,0 +1,35 @@
+{
+  "today": "2026-12-10",
+  "base": {
+    "lc": { "lc_number": "LC-1", "amount": 1000, "currency": "USD", "expiry_date": "2027-03-01", "latest_shipment_date": "2026-12-15", "presentation_days": null },
+    "docs": {
+      "invoice": { "invoice_date": "2026-12-01", "total_amount": 1000, "currency": "USD", "lc_number": "LC-1" },
+      "packing_list": { "total_quantity": 100 },
+      "bill_of_lading": { "on_board_date": "2026-12-05", "port_of_loading": "Chattogram", "port_of_discharge": "Hamburg" }
+    },
+    "requirements": [
+      { "label": "Invoice", "kind": "document", "stage": "ship", "done": true, "waived_reason": null },
+      { "label": "Bill of Lading", "kind": "document", "stage": "bank", "done": true, "waived_reason": null }
+    ],
+    "findings": []
+  },
+  "cases": [
+    { "name": "clean shipment", "ship": "pass", "bank": "pass", "present_by": "2026-12-26" },
+    { "name": "no LC", "set": { "lc": null }, "ship": "cannot_tell", "bank": "cannot_tell", "present_by": null },
+    { "name": "blank field", "set": { "docs.invoice.lc_number": "" }, "ship": "cannot_tell", "bank": "cannot_tell" },
+    { "name": "zero is a value, not a blank", "set": { "docs.packing_list.total_quantity": 0 }, "ship": "pass", "bank": "pass" },
+    { "name": "empty checklist", "set": { "requirements": [] }, "ship": "cannot_tell", "bank": "cannot_tell" },
+    { "name": "conditions only is still an empty document checklist", "set": { "requirements": [{ "label": "All documents in English", "kind": "condition", "stage": "bank", "done": true, "waived_reason": null }] }, "ship": "cannot_tell", "bank": "cannot_tell" },
+    { "name": "bill of lading not yet issued", "set": { "docs.bill_of_lading": null, "requirements.1.done": false }, "ship": "pass", "bank": "fail", "present_by": "2027-03-01" },
+    { "name": "waived row", "set": { "requirements.1.done": false, "requirements.1.waived_reason": "Read twice from the scan" }, "ship": "pass", "bank": "pass" },
+    { "name": "acknowledged error", "set": { "findings": [{ "title": "Amount above LC", "severity": "error", "status": "acknowledged", "reason": "buyer agreed" }] }, "ship": "fail", "bank": "fail" },
+    { "name": "open warning", "set": { "findings": [{ "title": "Uses tolerance", "severity": "warning", "status": "open", "reason": null }] }, "ship": "needs_person", "bank": "needs_person" },
+    { "name": "warning accepted with a reason", "set": { "findings": [{ "title": "Uses tolerance", "severity": "warning", "status": "acknowledged", "reason": "within 5%" }] }, "ship": "pass", "bank": "pass" },
+    { "name": "warning acknowledged without a reason", "set": { "findings": [{ "title": "Uses tolerance", "severity": "warning", "status": "acknowledged", "reason": null }] }, "ship": "needs_person", "bank": "needs_person" },
+    { "name": "resolved and info findings do not count", "set": { "findings": [{ "title": "a", "severity": "error", "status": "resolved", "reason": null }, { "title": "b", "severity": "info", "status": "open", "reason": null }] }, "ship": "pass", "bank": "pass" },
+    { "name": "last presentation day", "set": { "docs.bill_of_lading.on_board_date": "2026-11-19" }, "ship": "pass", "bank": "pass", "present_by": "2026-12-10" },
+    { "name": "day after the last presentation date", "set": { "docs.bill_of_lading.on_board_date": "2026-11-18" }, "ship": "fail", "bank": "fail", "present_by": "2026-12-09" },
+    { "name": "LC expiry caps the period", "set": { "lc.expiry_date": "2026-12-09" }, "ship": "fail", "bank": "fail", "present_by": "2026-12-09" },
+    { "name": "unusable presentation period", "set": { "lc.presentation_days": 1000000000000 }, "ship": "cannot_tell", "bank": "cannot_tell" }
+  ]
+}

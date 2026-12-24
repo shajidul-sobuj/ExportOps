@@ -1,12 +1,11 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
-import { revalidateOrHold } from '@/lib/shipments/revalidate';
+import { recheckShipment, revalidateOrHold } from '@/lib/shipments/revalidate';
 import { createWriteClient } from '@/lib/supabase/write';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
 import { SHIPMENT_STATUSES } from '@/lib/documents/constants';
-import { triggerWorkerValidateShipment } from '@/lib/worker/client';
 import { apiError } from '@/lib/api/response';
 import { exportDemoOverlay } from '@/lib/auth/demo-client';
 import { attachDemoOverlayCookie } from '@/lib/auth/demo-state';
@@ -142,7 +141,8 @@ export async function PATCH(
       return apiError(400, 'separate_status_change', 'Save shipment details first, then change the status.');
     }
     // A closed shipment may have been closed without ever being ready, so it is reopened via in_progress.
-    if (plannedStatus === 'shipped' && prevStatus !== 'ready_to_ship') {
+    // Open-account shipments have no LC to pass, so they are held to "no open findings" below instead.
+    if (plannedStatus === 'shipped' && existing.lc_id && prevStatus !== 'ready_to_ship') {
       return apiError(409, 'not_ready', 'Clear or acknowledge every open finding before marking this shipment shipped.');
     }
   }
@@ -172,13 +172,20 @@ export async function PATCH(
     if (!check) {
       return apiError(502, 'worker_unreachable', 'Could not re-run the checks, so the shipment was not marked shipped. Please try again.');
     }
-    if (check.shipment_status !== 'ready_to_ship') {
+    const clear = existing.lc_id
+      ? check.shipment_status === 'ready_to_ship'
+      : check.shipment_status === 'in_progress' && check.errors === 0 && check.warnings === 0;
+    if (!clear) {
       return apiError(409, 'not_ready', 'The latest checks found open items. Clear or acknowledge them before marking this shipment shipped.');
     }
   }
 
   let updateQuery = db.from('shipments').update(parsed.data).eq('company_id', activeCompany.id).eq('id', id);
-  if (shipping) updateQuery = updateQuery.eq('status', 'ready_to_ship');
+  if (shipping) {
+    updateQuery = existing.lc_id
+      ? updateQuery.eq('status', 'ready_to_ship')
+      : updateQuery.is('lc_id', null).eq('status', 'in_progress');
+  }
   const { data: updated, error: updateErr } = await updateQuery.select('*').single();
 
   if (shipping && (updateErr?.code === 'PGRST116' || (!updateErr && !updated))) {
@@ -204,8 +211,7 @@ export async function PATCH(
     (parsed.data.planned_ship_date !== undefined && parsed.data.planned_ship_date !== existing.planned_ship_date) ||
     parsed.data.manual_checklist !== undefined
   ) {
-    if (auth.ctx.isDemoMode) await triggerWorkerValidateShipment(id, activeCompany.id);
-    else await revalidateOrHold(supabase, activeCompany.id, id);
+    await recheckShipment(supabase, auth.ctx, id);
   }
 
   const nextStatus = String(updated.status ?? prevStatus);

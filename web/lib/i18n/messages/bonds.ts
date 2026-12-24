@@ -137,6 +137,7 @@ const en = {
   'lc.f_tol_plus': 'Tolerance (+)',
   'lc.f_tol_minus': 'Tolerance (−)',
   'lc.f_required_docs': 'Required documents',
+  'lc.f_conditions': 'Additional conditions',
   'bond.auto_badge': 'Auto',
 } as const;
 
@@ -278,6 +279,7 @@ const bn = {
   'lc.f_tol_plus': 'টলারেন্স (+)',
   'lc.f_tol_minus': 'টলারেন্স (−)',
   'lc.f_required_docs': 'প্রয়োজনীয় ডকুমেন্ট',
+  'lc.f_conditions': 'অতিরিক্ত শর্ত',
   'bond.auto_badge': 'স্বয়ংক্রিয়',
 } satisfies Record<keyof typeof en, string>;
 

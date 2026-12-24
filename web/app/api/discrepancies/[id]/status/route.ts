@@ -6,7 +6,7 @@ import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
 import { apiError } from '@/lib/api/response';
 import { exportDemoOverlay } from '@/lib/auth/demo-client';
 import { attachDemoOverlayCookie } from '@/lib/auth/demo-state';
-import { revalidateOrHold } from '@/lib/shipments/revalidate';
+import { recheckShipment } from '@/lib/shipments/revalidate';
 import { readJsonBody } from '@/lib/api/read-json';
 
 const UuidSchema = z.string().uuid();
@@ -66,8 +66,13 @@ export async function POST(
   const nowIso = new Date().toISOString();
   const patch =
     parsed.data.status === 'open'
-      ? { status: 'open', resolved_by: null, resolved_at: null }
-      : { status: parsed.data.status, resolved_by: user.id, resolved_at: nowIso };
+      ? { status: 'open', resolved_by: null, resolved_at: null, ack_reason: null }
+      : {
+          status: parsed.data.status,
+          resolved_by: user.id,
+          resolved_at: nowIso,
+          ack_reason: parsed.data.status === 'acknowledged' ? parsed.data.note : null,
+        };
 
   const { data: updated, error } = await db
     .from('discrepancies')
@@ -98,8 +103,8 @@ export async function POST(
 
   // Acknowledging or re-opening changes whether the shipment is ready. "Resolved" waits for the next
   // check, which re-opens the finding if the documents still disagree.
-  if (!auth.ctx.isDemoMode && parsed.data.status !== 'resolved') {
-    await revalidateOrHold(supabase, activeCompany.id, String(existing.shipment_id));
+  if (auth.ctx.isDemoMode || parsed.data.status !== 'resolved') {
+    await recheckShipment(supabase, auth.ctx, String(existing.shipment_id));
   }
 
   const response = NextResponse.json({ discrepancy: updated });

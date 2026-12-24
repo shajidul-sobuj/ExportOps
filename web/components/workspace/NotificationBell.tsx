@@ -63,6 +63,10 @@ function kindIcon(kind: string): LucideIcon {
       return Landmark;
     case 'latest_shipment':
     case 'presentation_due':
+    case 'bank_silent':
+    case 'payment_overdue':
+    case 'ship_gate_pass':
+    case 'bank_gate_pass':
     case 'shipment_created':
     case 'shipment_updated':
       return Ship;

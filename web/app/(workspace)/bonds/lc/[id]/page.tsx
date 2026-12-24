@@ -403,6 +403,7 @@ const AMENDMENT_FIELD_LABEL_KEYS: Record<string, MessageKey> = {
   port_of_loading: 'ship.f_pol',
   port_of_discharge: 'ship.f_pod',
   required_documents: 'lc.f_required_docs',
+  additional_conditions: 'lc.f_conditions',
 };
 
 function amendmentFieldLabel(field: string, t: Translator['t']): string {
@@ -435,7 +436,7 @@ function formatAmendmentValue(
   if (field === 'partial_allowed' || field === 'transhipment_allowed') {
     return yesNo(t, value);
   }
-  if (field === 'required_documents' && Array.isArray(value)) {
+  if ((field === 'required_documents' || field === 'additional_conditions') && Array.isArray(value)) {
     return String(value.length);
   }
   return String(value);

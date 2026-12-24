@@ -43,6 +43,7 @@ export const LC_AMENDMENT_FIELDS = [
   'port_of_loading',
   'port_of_discharge',
   'required_documents',
+  'additional_conditions',
 ] as const;
 
 export type LcAmendmentField = (typeof LC_AMENDMENT_FIELDS)[number];
@@ -50,7 +51,7 @@ export type LcAmendmentField = (typeof LC_AMENDMENT_FIELDS)[number];
 const MONEY_FIELDS = new Set<string>(['amount']);
 const NUMERIC_FIELDS = new Set<string>(['tol_plus', 'tol_minus', 'presentation_days']);
 const BOOLEAN_FIELDS = new Set<string>(['partial_allowed', 'transhipment_allowed']);
-const JSON_FIELDS = new Set<string>(['required_documents']);
+const JSON_FIELDS = new Set<string>(['required_documents', 'additional_conditions']);
 
 function roundMoney2(n: number): number {
   return Math.round(n * 100) / 100;

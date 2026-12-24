@@ -1,6 +1,8 @@
 import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
-import { buildRequiredDocChecklist } from '@/lib/shipments/required-docs';
+import { runDemoChecks } from '@/lib/shipments/demo-checks';
+import type { RequirementRow } from '@/lib/shipments/required-docs';
+import type { GateVerdict } from '@/components/workspace/LcGatesCard';
 import { createWriteClient } from '@/lib/supabase/write';
 import { getAuthContext } from '@/lib/auth/tenancy';
 import { canDeleteData } from '@/lib/auth/roles';
@@ -72,6 +74,8 @@ export default async function ShipmentDetailPage({
 
   // Section 15.3: reap stuck jobs (>10 min in queued/processing) whenever a shipment loads
   await reapStuckDocuments(await createWriteClient(supabase), companyId);
+  // Demo mode has no worker to keep the verdicts current.
+  if (ctx.isDemoMode) await runDemoChecks(supabase, companyId, id);
 
   const [{ data: shipment }, { data: docs }, { data: discrepancies }, { data: openLcs }, { data: audits }] =
     await Promise.all([
@@ -111,6 +115,27 @@ export default async function ShipmentDetailPage({
     ]);
 
   if (!shipment) notFound();
+
+  const [{ data: requirementRows }, { data: verdictRows }, { data: submission }] = await Promise.all([
+    supabase
+      .from('shipment_requirements')
+      .select('id, kind, label, stage, source, doc_type, originals, copies, document_id, done_at, waived_reason')
+      .eq('company_id', companyId)
+      .eq('shipment_id', id)
+      .order('created_at', { ascending: true }),
+    supabase
+      .from('lc_verdicts')
+      .select('stage, result, reasons, present_by')
+      .eq('company_id', companyId)
+      .eq('shipment_id', id)
+      .order('id', { ascending: false })
+      .limit(20),
+    supabase.from('submissions').select('id').eq('company_id', companyId).eq('shipment_id', id).maybeSingle(),
+  ]);
+  const latestVerdicts = (['ship', 'bank'] as const).flatMap((stage) => {
+    const row = (verdictRows ?? []).find((v) => v.stage === stage);
+    return row ? [row as GateVerdict] : [];
+  });
 
   const lcObj = Array.isArray(shipment.lcs) ? shipment.lcs[0] : shipment.lcs;
   let lcRemaining: number | null = null;
@@ -199,9 +224,9 @@ export default async function ShipmentDetailPage({
         documents={(docs ?? []) as ShipmentDocumentItem[]}
         discrepancies={(discrepancies ?? []) as DiscrepancyItem[]}
         timeline={(audits ?? []) as TimelineEntry[]}
-        requiredChecklist={buildRequiredDocChecklist(
-          lcObj ? (lcObj as { required_documents?: unknown }).required_documents : null
-        )}
+        requirements={(requirementRows ?? []) as RequirementRow[]}
+        verdicts={latestVerdicts}
+        isTracked={Boolean(submission)}
         autoFocusUpload={sp.focus === 'upload'}
         initialTab={(['overview', 'documents', 'discrepancies', 'sheet', 'activity'] as const).find((t) => t === sp.tab)}
         initialSheetRows={initialSheetRows}

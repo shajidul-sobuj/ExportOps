@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
-import { revalidateOrHold, revalidateShipmentsForLc } from '@/lib/shipments/revalidate';
+import { recheckShipment, revalidateShipmentsForLc } from '@/lib/shipments/revalidate';
 import { MAX_PRESENTATION_DAYS } from '@/lib/alerts/compute';
 import { createWriteClient } from '@/lib/supabase/write';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -16,7 +16,6 @@ import {
   type PackingListExtraction,
   type UtilizationDeclarationExtraction,
 } from '@/lib/schemas/extraction';
-import { triggerWorkerValidateShipment } from '@/lib/worker/client';
 import { apiError } from '@/lib/api/response';
 import { emitWorkspaceNotification } from '@/lib/alerts/emit';
 import { readJsonBody } from '@/lib/api/read-json';
@@ -228,6 +227,7 @@ export async function POST(
       port_of_loading: lc.port_of_loading,
       port_of_discharge: lc.port_of_discharge,
       required_documents: lc.required_documents,
+      additional_conditions: lc.additional_conditions,
     };
     // Another document for a known LC is an amendment: keep the terms it does not mention.
     // Re-confirming the same document is a correction and replaces everything.
@@ -417,9 +417,7 @@ export async function POST(
 
   let shipmentStatus: string | null = null;
   if (doc.shipment_id) {
-    const validation = auth.ctx.isDemoMode
-      ? await triggerWorkerValidateShipment(String(doc.shipment_id), activeCompany.id)
-      : await revalidateOrHold(supabase, activeCompany.id, String(doc.shipment_id));
+    const validation = await recheckShipment(supabase, auth.ctx, String(doc.shipment_id));
     const { data: shipRow } = await supabase
       .from('shipments')
       .select('id, reference, lc_id, status')

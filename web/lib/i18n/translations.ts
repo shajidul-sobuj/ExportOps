@@ -23,6 +23,7 @@ import { wizardMessages } from './messages/wizard';
 import { researchMessages } from './messages/research';
 import { portsMessages } from './messages/ports';
 import { rulesMessages } from './messages/rules';
+import { tradeMessages } from './messages/trade';
 import { authMessages } from './messages/auth';
 import { landingMessages } from './messages/landing';
 import { publicChromeMessages } from './messages/public-chrome';
@@ -46,6 +47,7 @@ const en = {
   ...researchMessages.en,
   ...portsMessages.en,
   ...rulesMessages.en,
+  ...tradeMessages.en,
   ...authMessages.en,
   ...landingMessages.en,
   ...publicChromeMessages.en,
@@ -66,6 +68,7 @@ const bn: Record<keyof typeof en, string> = {
   ...researchMessages.bn,
   ...portsMessages.bn,
   ...rulesMessages.bn,
+  ...tradeMessages.bn,
   ...authMessages.bn,
   ...landingMessages.bn,
   ...publicChromeMessages.bn,

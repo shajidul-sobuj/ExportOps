@@ -1,4 +1,5 @@
 import type { createClient } from '@/lib/supabase/server';
+import { runDemoChecks } from '@/lib/shipments/demo-checks';
 import { createWriteClient } from '@/lib/supabase/write';
 import { triggerWorkerValidateShipment, type ValidateShipmentResult } from '@/lib/worker/client';
 
@@ -25,8 +26,31 @@ export async function revalidateOrHold(
       .eq('id', shipmentId)
       .eq('status', 'ready_to_ship');
     if (error) console.error('[revalidate] could not hold shipment', { companyId, shipmentId, error });
+    // The stored verdicts no longer describe the current inputs, so say so instead of showing them.
+    const { error: verdictErr } = await db.from('lc_verdicts').insert(
+      ['ship', 'bank'].map((stage) => ({
+        company_id: companyId,
+        shipment_id: shipmentId,
+        stage,
+        result: 'cannot_tell',
+        reasons: ['The checks could not be re-run after the last change. Run them again.'],
+        inputs_hash: 'unverified',
+      }))
+    );
+    if (verdictErr) console.error('[revalidate] could not withdraw verdicts', { companyId, shipmentId, error: verdictErr });
   }
   return result;
+}
+
+/** Re-check one shipment after any change to its inputs, in live or demo mode. */
+export function recheckShipment(
+  supabase: SessionClient,
+  auth: { activeCompany: { id: string }; isDemoMode?: boolean },
+  shipmentId: string
+): Promise<ValidateShipmentResult | null> {
+  return auth.isDemoMode
+    ? runDemoChecks(supabase, auth.activeCompany.id, shipmentId)
+    : revalidateOrHold(supabase, auth.activeCompany.id, shipmentId);
 }
 
 /**

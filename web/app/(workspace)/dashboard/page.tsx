@@ -120,7 +120,7 @@ export default async function DashboardPage() {
     supabase
       .from('shipments')
       .select(
-        'id, reference, buyer_name, status, planned_ship_date, lc_id, manual_checklist, documents ( doc_type, status )'
+        'id, reference, buyer_name, status, planned_ship_date, lc_id, documents ( doc_type, status )'
       )
       .eq('company_id', companyId)
       .order('planned_ship_date', { ascending: true })
@@ -171,11 +171,10 @@ export default async function DashboardPage() {
     .map((s) => {
       const sid = String(s.id);
       const docs = Array.isArray(s.documents) ? (s.documents as { doc_type?: string; status?: string }[]) : [];
-      const manual = (s.manual_checklist as Record<string, boolean> | null) ?? {};
       const confirmed = new Set(docs.filter((d) => d.status === 'confirmed').map((d) => String(d.doc_type)));
       const missing: string[] = [];
-      if (!confirmed.has('invoice') && !manual['Commercial Invoice']) missing.push(t('dash.missing_invoice'));
-      if (!confirmed.has('packing_list') && !manual['Packing List']) missing.push(t('dash.missing_packing_list'));
+      if (!confirmed.has('invoice')) missing.push(t('dash.missing_invoice'));
+      if (!confirmed.has('packing_list')) missing.push(t('dash.missing_packing_list'));
       return {
         id: sid,
         reference: String(s.reference),

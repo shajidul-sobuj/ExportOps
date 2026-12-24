@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { runDemoTradeRpc } from '@/lib/auth/demo-rpc';
 import { DEMO_COMPANY_ID, DEMO_EMAIL, DEMO_USER_ID } from '@/lib/auth/demo';
 import type {
   DemoOverlayDocument,
@@ -271,6 +272,52 @@ function buildDemoTables(): TableMap {
   ];
 
   const extractions: Record<string, unknown>[] = [
+    {
+      id: '00000000-0000-4000-8000-000000000713',
+      company_id: DEMO_COMPANY_ID,
+      document_id: DEMO_DOC_INV1_ID,
+      is_current: true,
+      raw_json: null,
+      reviewed_json: {
+        invoice_number: 'INV-2026/041',
+        invoice_date: isoDateOffset(-3),
+        currency: 'USD',
+        total_amount: 78000,
+        lc_number: 'LC-2026-0457',
+        seller_name: 'Sample Garments Ltd',
+        buyer_name: 'Northwind Retail GmbH',
+        po_numbers: ['4468', '4469'],
+        total_quantity: 9000,
+        quantity_unit: 'PCS',
+        incoterm: 'FOB Chattogram',
+        port_of_loading: 'Chattogram',
+        port_of_discharge: 'Hamburg',
+        country_of_origin: 'Bangladesh',
+        line_items: [],
+        extraction_warnings: [],
+      },
+    },
+    {
+      id: '00000000-0000-4000-8000-000000000714',
+      company_id: DEMO_COMPANY_ID,
+      document_id: DEMO_DOC_PL1_ID,
+      is_current: true,
+      raw_json: null,
+      reviewed_json: {
+        packing_list_number: 'PL-2026/041',
+        packing_list_date: isoDateOffset(-3),
+        invoice_number: 'INV-2026/041',
+        exporter_name: 'Sample Garments Ltd',
+        consignee_name: 'Northwind Retail GmbH',
+        po_numbers: ['4468', '4469'],
+        total_quantity: 9000,
+        quantity_unit: 'PCS',
+        port_of_loading: 'Chattogram',
+        port_of_discharge: 'Hamburg',
+        carton_lines: [],
+        extraction_warnings: [],
+      },
+    },
     {
       id: '00000000-0000-4000-8000-000000000701',
       company_id: DEMO_COMPANY_ID,
@@ -1151,6 +1198,8 @@ export function createDemoSupabaseClient(overlay?: DemoOverlayState | null, sess
       return new DemoQueryBuilder(store, table);
     },
     async rpc(fn: string, params: Record<string, unknown> = {}) {
+      const trade = runDemoTradeRpc(store, fn, params);
+      if (trade) return trade;
       const nowIso = new Date().toISOString();
       if (fn === 'record_lc_amendment') {
         const companyId = String(params.p_company_id ?? '');

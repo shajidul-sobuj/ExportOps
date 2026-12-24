@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { createWriteClient } from '@/lib/supabase/write';
 import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
-import { triggerWorkerValidateShipment } from '@/lib/worker/client';
+import { recheckShipment } from '@/lib/shipments/revalidate';
 import { apiError } from '@/lib/api/response';
 
 const UuidSchema = z.string().uuid();
@@ -63,7 +63,7 @@ export async function DELETE(
   });
 
   if (doc.shipment_id) {
-    await triggerWorkerValidateShipment(String(doc.shipment_id), activeCompany.id);
+    await recheckShipment(supabase, auth.ctx, String(doc.shipment_id));
   }
 
   return NextResponse.json({ deleted: true, id: documentId });
