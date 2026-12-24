@@ -85,6 +85,27 @@ describe('P10 honest status', () => {
     expect(update).not.toHaveBeenCalled();
   });
 
+  it('does not accept closed as proof of readiness, or a status change bundled with rule inputs', async () => {
+    let update = clientFor({ id: ID, status: 'closed', lc_id: null });
+    expect((await patchShipment(req({ status: 'shipped' }), ctx)).status).toBe(409);
+    expect(update).not.toHaveBeenCalled();
+    update = clientFor({ id: ID, status: 'ready_to_ship', lc_id: null });
+    expect((await patchShipment(req({ status: 'shipped', lc_id: null }), ctx)).status).toBe(400);
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('re-checks at the moment of shipping and fails closed', async () => {
+    let update = clientFor({ id: ID, status: 'ready_to_ship', lc_id: null });
+    mocks.validate.mockResolvedValue({ ok: true, shipment_status: 'in_progress' });
+    expect((await patchShipment(req({ status: 'shipped' }), ctx)).status).toBe(409);
+    expect(update).not.toHaveBeenCalled();
+
+    update = clientFor({ id: ID, status: 'ready_to_ship', lc_id: null });
+    mocks.validate.mockResolvedValue(null);
+    expect((await patchShipment(req({ status: 'shipped' }), ctx)).status).toBe(502);
+    expect(update.mock.calls).toEqual([[{ status: 'in_progress' }]]); // held, never shipped
+  });
+
   it('needs a note to resolve, and re-checks the shipment after an acknowledgement', async () => {
     const update = clientFor({ id: ID, shipment_id: 'ship-1', status: 'open', rule_id: 'R21' });
     expect((await postFindingStatus(req({ status: 'resolved' }), ctx)).status).toBe(400);
@@ -111,10 +132,14 @@ describe('P7 LC amendments', () => {
   });
 
   it('re-checks linked shipments and reports the ones it could not reach', async () => {
-    const chain = { select: () => chain, eq: () => chain, neq: async () => ({ data: [{ id: 'a' }, { id: 'b' }, { id: 'c' }], error: null }) };
+    const held = vi.fn();
+    const holdChain = { eq: (col: string, val: string) => { held(col, val); return holdChain; } };
+    const chain = { update: () => holdChain, select: () => chain, eq: () => chain, neq: async () => ({ data: [{ id: 'a' }, { id: 'b' }, { id: 'c' }], error: null }) };
     mocks.validate.mockImplementation(async (id: string) => (id === 'b' ? null : { ok: true }));
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(await revalidateShipmentsForLc({ from: () => chain } as never, COMPANY.id, 'lc-1', 'c')).toEqual({ checked: 1, failed: 1 });
+    expect(held).toHaveBeenCalledWith('id', 'b');
+    expect(held).not.toHaveBeenCalledWith('id', 'a');
     log.mockRestore();
   });
 });
@@ -124,6 +149,9 @@ describe('P3 presentation deadline', () => {
     expect(presentationDeadline('2026-12-01', 15, null)).toBe('2026-12-16');
     expect(presentationDeadline('2026-12-01', null, null)).toBe('2026-12-22');
     expect(presentationDeadline('2026-12-01', null, '2026-12-10')).toBe('2026-12-10');
+    // out-of-range periods fall back to the default instead of silencing the alert
+    expect(presentationDeadline('2026-12-01', 1e15, null)).toBe('2026-12-22');
+    expect(presentationDeadline('9999-12-30', null, null)).toBeNull();
   });
 
   it.each([

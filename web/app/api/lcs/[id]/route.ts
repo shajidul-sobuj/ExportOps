@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { MAX_PRESENTATION_DAYS } from '@/lib/alerts/compute';
 import { createWriteClient } from '@/lib/supabase/write';
 import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
 import { apiError } from '@/lib/api/response';
@@ -17,7 +18,7 @@ const PatchLcSchema = z.object({
   issue_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
   expiry_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
   latest_shipment_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
-  presentation_days: z.number().int().nullable().optional(),
+  presentation_days: z.number().int().min(0).max(MAX_PRESENTATION_DAYS).nullable().optional(),
   applicant_name: z.string().trim().max(200).nullable().optional(),
   beneficiary_name: z.string().trim().max(200).nullable().optional(),
   issuing_bank: z.string().trim().max(200).nullable().optional(),

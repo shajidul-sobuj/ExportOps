@@ -763,6 +763,13 @@ begin
 
   raised := false;
   begin
+    update public.lcs set presentation_days = 100000 where id = lc_a;
+  exception when check_violation then raised := true;
+  end;
+  if not raised then raise exception 'P3 BREACH: absurd presentation period accepted'; end if;
+
+  raised := false;
+  begin
     update public.documents set storage_path = comp_a::text || '/other.pdf' where id = doc_a;
   exception when insufficient_privilege then raised := true;
   end;

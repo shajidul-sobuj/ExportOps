@@ -340,20 +340,14 @@ export default function ShipmentTabsClient({
                   <FileSpreadsheet />
                   {t('ship.excel_sheet')}
                 </DropdownMenuItem>
-                {live && shipment.status !== 'ready_to_ship' && (
+                {shipment.status !== 'closed' && shipment.status !== 'shipped' && (
                   <>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem disabled={busy} onSelect={() => void patchShipment({ status: 'shipped' }, t('ship.marked_shipped'))}>
-                      <Ship />
-                      {t('ship.mark_shipped')}
+                    <DropdownMenuItem disabled={busy} onSelect={() => void patchShipment({ status: 'closed' }, t('ship.closed'))}>
+                      <Archive />
+                      {t('ship.close')}
                     </DropdownMenuItem>
                   </>
-                )}
-                {shipment.status !== 'closed' && shipment.status !== 'shipped' && (
-                  <DropdownMenuItem disabled={busy} onSelect={() => void patchShipment({ status: 'closed' }, t('ship.closed'))}>
-                    <Archive />
-                    {t('ship.close')}
-                  </DropdownMenuItem>
                 )}
               </DropdownMenuContent>
             </DropdownMenu>

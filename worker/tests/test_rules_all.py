@@ -437,3 +437,11 @@ def test_r22_presentation_deadline() -> None:
 def test_status_not_ready_while_a_warning_is_open() -> None:
     ctx = _base_ctx()
     assert compute_shipment_status("in_progress", ctx.confirmed_doc_types, ctx.lc, 0, 1) == "in_progress"
+
+
+@pytest.mark.parametrize(("days", "shipped"), [(-5, "2026-12-01"), (10**12, "2026-12-01"), (21, "9999-12-30")])
+def test_r22_unusable_presentation_values_are_reported_not_skipped(days: int, shipped: str) -> None:
+    ctx = _base_ctx()
+    ctx.lc["presentation_days"] = days
+    ctx.bill_of_lading = {"on_board_date": shipped}
+    assert [f.title for f in r22_date_sanity(ctx)] == ["Presentation deadline cannot be calculated"]

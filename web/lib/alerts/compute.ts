@@ -64,6 +64,7 @@ export interface AlertComputeInput {
 
 /** UCP 600 14(c) default when the LC does not state a period. Mirrors the worker's R22. */
 export const DEFAULT_PRESENTATION_DAYS = 21;
+export const MAX_PRESENTATION_DAYS = 365;
 
 export function presentationDeadline(
   shippedOn: string,
@@ -72,9 +73,11 @@ export function presentationDeadline(
 ): string | null {
   const shipped = Date.parse(`${shippedOn.slice(0, 10)}T00:00:00Z`);
   if (Number.isNaN(shipped)) return null;
-  const last = new Date(shipped + (presentationDays ?? DEFAULT_PRESENTATION_DAYS) * 86_400_000)
-    .toISOString()
-    .slice(0, 10);
+  const inRange =
+    presentationDays !== null && presentationDays >= 0 && presentationDays <= MAX_PRESENTATION_DAYS;
+  const lastDate = new Date(shipped + (inRange ? presentationDays : DEFAULT_PRESENTATION_DAYS) * 86_400_000);
+  if (Number.isNaN(lastDate.getTime()) || lastDate.getUTCFullYear() > 9999) return null;
+  const last = lastDate.toISOString().slice(0, 10);
   return lcExpiry && lcExpiry < last ? lcExpiry : last;
 }
 

@@ -29,6 +29,7 @@ DOC_LABELS: dict[str, str] = {
     "utilization_declaration": "Utilization Declaration",
 }
 DEFAULT_PRESENTATION_DAYS = 21
+MAX_PRESENTATION_DAYS = 365
 PRESENTATION_WARNING_DAYS = 5
 
 
@@ -145,7 +146,26 @@ def _presentation_deadline(ctx: RuleContext) -> list[Finding]:
         return []
     days = ctx.lc.get("presentation_days")
     period = int(days) if days is not None else DEFAULT_PRESENTATION_DAYS
-    deadline = shipped + timedelta(days=period)
+    try:
+        if not 0 <= period <= MAX_PRESENTATION_DAYS:
+            raise OverflowError
+        deadline = shipped + timedelta(days=period)
+    except OverflowError:
+        # Never skip the check silently, and never let one bad value abort the whole run.
+        return [
+            Finding(
+                rule_id="R22",
+                severity="error",
+                title="Presentation deadline cannot be calculated",
+                detail=f"Check the B/L date ({shipped.isoformat()}) and the LC presentation period ({period} days).",
+                doc_a=ctx.bill_of_lading_doc_id,
+                field_a="on_board_date",
+                value_a=shipped.isoformat(),
+                doc_b=ctx.lc_doc_id,
+                field_b="presentation_days",
+                value_b=str(period),
+            )
+        ]
     expiry = parse_iso_date(ctx.lc.get("expiry_date"))
     if expiry and expiry < deadline:
         deadline = expiry

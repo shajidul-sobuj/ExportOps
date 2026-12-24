@@ -6,7 +6,7 @@ import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
 import { apiError } from '@/lib/api/response';
 import { exportDemoOverlay } from '@/lib/auth/demo-client';
 import { attachDemoOverlayCookie } from '@/lib/auth/demo-state';
-import { triggerWorkerValidateShipment } from '@/lib/worker/client';
+import { revalidateOrHold } from '@/lib/shipments/revalidate';
 import { readJsonBody } from '@/lib/api/read-json';
 
 const UuidSchema = z.string().uuid();
@@ -99,7 +99,7 @@ export async function POST(
   // Acknowledging or re-opening changes whether the shipment is ready. "Resolved" waits for the next
   // check, which re-opens the finding if the documents still disagree.
   if (!auth.ctx.isDemoMode && parsed.data.status !== 'resolved') {
-    await triggerWorkerValidateShipment(String(existing.shipment_id), activeCompany.id);
+    await revalidateOrHold(supabase, activeCompany.id, String(existing.shipment_id));
   }
 
   const response = NextResponse.json({ discrepancy: updated });

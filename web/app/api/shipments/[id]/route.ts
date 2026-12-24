@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { revalidateOrHold } from '@/lib/shipments/revalidate';
 import { createWriteClient } from '@/lib/supabase/write';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
@@ -133,7 +134,15 @@ export async function PATCH(
     if (plannedStatus === 'ready_to_ship') {
       return apiError(409, 'status_is_computed', 'Ready to ship is set by the checks. Re-run the checks instead.');
     }
-    if (plannedStatus === 'shipped' && prevStatus !== 'ready_to_ship' && prevStatus !== 'closed') {
+    if (
+      parsed.data.lc_id !== undefined ||
+      parsed.data.planned_ship_date !== undefined ||
+      parsed.data.manual_checklist !== undefined
+    ) {
+      return apiError(400, 'separate_status_change', 'Save shipment details first, then change the status.');
+    }
+    // A closed shipment may have been closed without ever being ready, so it is reopened via in_progress.
+    if (plannedStatus === 'shipped' && prevStatus !== 'ready_to_ship') {
       return apiError(409, 'not_ready', 'Clear or acknowledge every open finding before marking this shipment shipped.');
     }
   }
@@ -156,14 +165,25 @@ export async function PATCH(
     }
   }
 
-  const { data: updated, error: updateErr } = await db
-    .from('shipments')
-    .update(parsed.data)
-    .eq('company_id', activeCompany.id)
-    .eq('id', id)
-    .select('*')
-    .single();
+  const shipping = !auth.ctx.isDemoMode && plannedStatus === 'shipped' && prevStatus !== 'shipped';
+  if (shipping) {
+    // Never ship on a stored verdict: re-check now.
+    const check = await revalidateOrHold(supabase, activeCompany.id, id);
+    if (!check) {
+      return apiError(502, 'worker_unreachable', 'Could not re-run the checks, so the shipment was not marked shipped. Please try again.');
+    }
+    if (check.shipment_status !== 'ready_to_ship') {
+      return apiError(409, 'not_ready', 'The latest checks found open items. Clear or acknowledge them before marking this shipment shipped.');
+    }
+  }
 
+  let updateQuery = db.from('shipments').update(parsed.data).eq('company_id', activeCompany.id).eq('id', id);
+  if (shipping) updateQuery = updateQuery.eq('status', 'ready_to_ship');
+  const { data: updated, error: updateErr } = await updateQuery.select('*').single();
+
+  if (shipping && (updateErr?.code === 'PGRST116' || (!updateErr && !updated))) {
+    return apiError(409, 'not_ready', 'This shipment changed while it was being marked shipped. Reload and try again.');
+  }
   if (updateErr || !updated) {
     return apiError(500, 'shipment_update_failed', 'Could not update shipment.');
   }
@@ -184,7 +204,8 @@ export async function PATCH(
     (parsed.data.planned_ship_date !== undefined && parsed.data.planned_ship_date !== existing.planned_ship_date) ||
     parsed.data.manual_checklist !== undefined
   ) {
-    await triggerWorkerValidateShipment(id, activeCompany.id);
+    if (auth.ctx.isDemoMode) await triggerWorkerValidateShipment(id, activeCompany.id);
+    else await revalidateOrHold(supabase, activeCompany.id, id);
   }
 
   const nextStatus = String(updated.status ?? prevStatus);

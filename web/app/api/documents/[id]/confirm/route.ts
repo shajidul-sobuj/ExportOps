@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
-import { revalidateShipmentsForLc } from '@/lib/shipments/revalidate';
+import { revalidateOrHold, revalidateShipmentsForLc } from '@/lib/shipments/revalidate';
+import { MAX_PRESENTATION_DAYS } from '@/lib/alerts/compute';
 import { createWriteClient } from '@/lib/supabase/write';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
@@ -107,6 +108,10 @@ export async function POST(
   }
 
   const reviewedData = parsed.data as Record<string, unknown>;
+  const period = reviewedData.presentation_period_days;
+  if (docType === 'letter_of_credit' && typeof period === 'number' && (period < 0 || period > MAX_PRESENTATION_DAYS)) {
+    return apiError(400, 'validation_error', `Presentation period must be between 0 and ${MAX_PRESENTATION_DAYS} days.`);
+  }
   const missingFields = getMissingConfirmFields(docType, reviewedData);
   if (missingFields.length > 0) {
     return apiError(
@@ -412,10 +417,9 @@ export async function POST(
 
   let shipmentStatus: string | null = null;
   if (doc.shipment_id) {
-    const validation = await triggerWorkerValidateShipment(
-      String(doc.shipment_id),
-      activeCompany.id
-    );
+    const validation = auth.ctx.isDemoMode
+      ? await triggerWorkerValidateShipment(String(doc.shipment_id), activeCompany.id)
+      : await revalidateOrHold(supabase, activeCompany.id, String(doc.shipment_id));
     const { data: shipRow } = await supabase
       .from('shipments')
       .select('id, reference, lc_id, status')

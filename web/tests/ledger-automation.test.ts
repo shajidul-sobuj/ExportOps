@@ -25,7 +25,10 @@ vi.mock('@/lib/supabase/server', () => ({
   createClient: mocks.createClient,
   isSupabaseServerConfigured: () => true,
 }));
-vi.mock('@/lib/shipments/revalidate', () => ({ revalidateShipmentsForLc: mocks.revalidateShipmentsForLc }));
+vi.mock('@/lib/shipments/revalidate', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/shipments/revalidate')>()),
+  revalidateShipmentsForLc: mocks.revalidateShipmentsForLc,
+}));
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: mocks.createAdminClient }));
 vi.mock('@/lib/auth/tenancy', () => ({
   requireCompanyAuth: mocks.requireCompanyAuth,
@@ -660,6 +663,11 @@ describe('M5 Automatic UD utilisation on shipment transitions', () => {
             update: vi.fn().mockReturnValue({
               eq: vi.fn().mockReturnValue({
                 eq: vi.fn().mockReturnValue({
+                  // only a shipment that is still ready may become shipped
+                  eq: vi.fn(function (this: unknown, col: string, val: string) {
+                    expect([col, val]).toEqual(['status', 'ready_to_ship']);
+                    return this;
+                  }),
                   select: vi.fn().mockReturnValue({
                     single: vi.fn().mockResolvedValue({
                       data: { id: SHIP_ID, company_id: COMPANY.id, reference: 'EXP-01', status: 'shipped', lc_id: LC_ID },
