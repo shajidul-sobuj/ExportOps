@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { getAuthContext } from '@/lib/auth/tenancy';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { purgeCompanyStorage } from '@/lib/storage/purge-company';
 import { apiError } from '@/lib/api/response';
 import { readJsonBody } from '@/lib/api/read-json';
 
@@ -144,20 +145,11 @@ export async function DELETE(
     return apiError(404, 'not_found', 'Company not found.');
   }
 
-  // Clean up any uploaded document objects in storage under {companyId}/
+  // Remove every stored object under {companyId}/ (originals and page images), paging past 1000.
   try {
-    const { data: docs } = await admin
-      .from('documents')
-      .select('storage_path')
-      .eq('company_id', companyId);
-    const paths = (docs ?? [])
-      .map((d) => String(d.storage_path ?? '').trim())
-      .filter(Boolean);
-    if (paths.length > 0) {
-      await admin.storage.from('documents').remove(paths);
-    }
+    await purgeCompanyStorage(admin.storage.from('documents'), companyId);
   } catch {
-    // Best-effort storage cleanup before DB cascade delete
+    return apiError(500, 'storage_delete_failed', 'Could not delete stored files. Company was not deleted.');
   }
 
   const { error: delErr } = await admin.from('companies').delete().eq('id', companyId);

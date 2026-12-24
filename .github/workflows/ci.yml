@@ -78,8 +78,6 @@ jobs:
     name: Database — migrations and RLS isolation
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # Not yet proven on GitHub runners (it needs Docker). Remove this line once it has passed once.
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
 

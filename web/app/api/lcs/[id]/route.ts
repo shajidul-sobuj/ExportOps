@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { createWriteClient } from '@/lib/supabase/write';
 import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
 import { apiError } from '@/lib/api/response';
 import { readJsonBody } from '@/lib/api/read-json';
@@ -54,6 +55,7 @@ export async function PATCH(
 
   const { user, activeCompany } = auth.ctx;
   const supabase = await createClient();
+  const db = await createWriteClient(supabase);
 
   const { data: existing } = await supabase
     .from('lcs')
@@ -66,7 +68,7 @@ export async function PATCH(
     return apiError(404, 'not_found', 'LC not found.');
   }
 
-  const { data: updated, error } = await supabase
+  const { data: updated, error } = await db
     .from('lcs')
     .update(parsed.data)
     .eq('company_id', activeCompany.id)

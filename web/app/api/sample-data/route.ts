@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { createWriteClient } from '@/lib/supabase/write';
 import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
 import { apiError } from '@/lib/api/response';
 
@@ -17,10 +18,11 @@ export async function POST() {
 
   const { user, activeCompany } = auth.ctx;
   const supabase = await createClient();
+  const db = await createWriteClient(supabase);
   const cid = activeCompany.id;
 
   // 1. Upsert SAMPLE-LC-001 (USD 120,000 +5% tolerance, expiry 30 days ahead)
-  const { data: lc, error: lcErr } = await supabase
+  const { data: lc, error: lcErr } = await db
     .from('lcs')
     .upsert(
       {
@@ -60,7 +62,7 @@ export async function POST() {
   }
 
   // 2. Upsert SAMPLE-SHIP-001 (clean, ready_to_ship) & SAMPLE-SHIP-002 (demo discrepancies)
-  const { data: ship1 } = await supabase
+  const { data: ship1 } = await db
     .from('shipments')
     .upsert(
       {
@@ -81,7 +83,7 @@ export async function POST() {
     .select('id')
     .single();
 
-  const { data: ship2 } = await supabase
+  const { data: ship2 } = await db
     .from('shipments')
     .upsert(
       {
@@ -113,7 +115,7 @@ export async function POST() {
       .maybeSingle();
 
     if (!existingDoc1) {
-      const { data: doc1 } = await supabase
+      const { data: doc1 } = await db
         .from('documents')
         .insert({
           company_id: cid,
@@ -131,7 +133,7 @@ export async function POST() {
         .single();
 
       if (doc1) {
-        await supabase.from('extractions').insert({
+        await db.from('extractions').insert({
           company_id: cid,
           document_id: doc1.id,
           pipeline: 'sample',
@@ -179,7 +181,7 @@ export async function POST() {
 
     let doc2Inv = existingDoc2Inv;
     if (!doc2Inv) {
-      const { data: insertedInv } = await supabase
+      const { data: insertedInv } = await db
         .from('documents')
         .insert({
           company_id: cid,
@@ -198,7 +200,7 @@ export async function POST() {
       doc2Inv = insertedInv;
 
       if (doc2Inv) {
-        await supabase.from('extractions').insert({
+        await db.from('extractions').insert({
           company_id: cid,
           document_id: doc2Inv.id,
           pipeline: 'sample',
@@ -226,7 +228,7 @@ export async function POST() {
 
     let doc2Pl = existingDoc2Pl;
     if (!doc2Pl) {
-      const { data: insertedPl } = await supabase
+      const { data: insertedPl } = await db
         .from('documents')
         .insert({
           company_id: cid,
@@ -245,7 +247,7 @@ export async function POST() {
       doc2Pl = insertedPl;
 
       if (doc2Pl) {
-        await supabase.from('extractions').insert({
+        await db.from('extractions').insert({
           company_id: cid,
           document_id: doc2Pl.id,
           pipeline: 'sample',
@@ -270,7 +272,7 @@ export async function POST() {
     }
 
     // Seed Appendix B exact findings (2 errors: R03, R13 + 1 warning: R09)
-    await supabase.from('discrepancies').upsert(
+    await db.from('discrepancies').upsert(
       [
         {
           company_id: cid,
@@ -324,7 +326,7 @@ export async function POST() {
   }
 
   // 4. SAMPLE-UD-001 about 80% used
-  const { data: bond } = await supabase
+  const { data: bond } = await db
     .from('bond_entries')
     .upsert(
       {
@@ -353,7 +355,7 @@ export async function POST() {
       .eq('bond_entry_id', bond.id);
 
     if ((existingUtils ?? 0) === 0) {
-      await supabase.from('bond_utilizations').insert({
+      await db.from('bond_utilizations').insert({
         company_id: cid,
         bond_entry_id: bond.id,
         shipment_id: ship1?.id ?? null,
@@ -385,11 +387,12 @@ export async function DELETE() {
 
   const { user, activeCompany } = auth.ctx;
   const supabase = await createClient();
+  const db = await createWriteClient(supabase);
   const cid = activeCompany.id;
 
-  await supabase.from('shipments').delete().eq('company_id', cid).like('reference', 'SAMPLE-%');
-  await supabase.from('bond_entries').delete().eq('company_id', cid).like('reference_no', 'SAMPLE-%');
-  await supabase.from('lcs').delete().eq('company_id', cid).like('lc_number', 'SAMPLE-%');
+  await db.from('shipments').delete().eq('company_id', cid).like('reference', 'SAMPLE-%');
+  await db.from('bond_entries').delete().eq('company_id', cid).like('reference_no', 'SAMPLE-%');
+  await db.from('lcs').delete().eq('company_id', cid).like('lc_number', 'SAMPLE-%');
 
   await writeAuditLog({
     companyId: cid,

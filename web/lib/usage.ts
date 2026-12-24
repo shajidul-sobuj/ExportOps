@@ -1,4 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { hasDemoSessionCookie } from '@/lib/auth/demo';
 
 export function currentMonthStartIso(now: Date = new Date()): string {
   const year = now.getUTCFullYear();
@@ -29,6 +31,15 @@ export async function getMonthlyUsage(companyId: string): Promise<MonthlyUsage> 
 
 export async function incrementShipmentsCreated(companyId: string): Promise<void> {
   const supabase = await createClient();
+  if (!(await hasDemoSessionCookie())) {
+    // Atomic, service_role-only increment (0019); tenants cannot write usage_counters.
+    await createAdminClient().rpc('increment_usage', {
+      p_company_id: companyId,
+      p_field: 'shipments_created',
+      p_by: 1,
+    });
+    return;
+  }
   const month = currentMonthStartIso();
   const current = await getMonthlyUsage(companyId);
 

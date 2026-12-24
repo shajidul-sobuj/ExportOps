@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { createWriteClient } from '@/lib/supabase/write';
 import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
 import { enforceRateLimit, RATE_LIMIT_UPLOAD_PROCESS } from '@/lib/security/rate-limit';
 import { getPlanExpiredError, getPlanLimits, isPlanExpired } from '@/lib/plans';
@@ -74,6 +75,8 @@ export async function POST(request: NextRequest) {
 
   const supabase = await createClient();
 
+  const db = await createWriteClient(supabase);
+
   if (parsed.data.shipment_id) {
     const { data: shipment } = await supabase
       .from('shipments')
@@ -94,7 +97,7 @@ export async function POST(request: NextRequest) {
     parsed.data.mime_type
   );
 
-  const { error: insertErr } = await supabase.from('documents').insert({
+  const { error: insertErr } = await db.from('documents').insert({
     id: documentId,
     company_id: activeCompany.id,
     shipment_id: parsed.data.shipment_id ?? null,
@@ -117,7 +120,7 @@ export async function POST(request: NextRequest) {
 
   if (signErr || !signed) {
     // Clean up orphaned metadata row if signing fails
-    await supabase
+    await db
       .from('documents')
       .update({ status: 'failed', error_message: 'upload_url_failed' })
       .eq('id', documentId)

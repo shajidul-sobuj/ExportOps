@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { createWriteClient } from '@/lib/supabase/write';
 import { requireCompanyAuth } from '@/lib/auth/tenancy';
 import { triggerWorkerValidateShipment } from '@/lib/worker/client';
 import { apiError } from '@/lib/api/response';
@@ -23,6 +24,7 @@ export async function POST(
 
   const { activeCompany } = auth.ctx;
   const supabase = await createClient();
+  const db = await createWriteClient(supabase);
 
   const { data: shipment } = await supabase
     .from('shipments')
@@ -49,7 +51,7 @@ export async function POST(
     const infos = rows.filter((f) => f.severity === 'info').length;
     const nextStatus = errors === 0 ? 'ready_to_ship' : 'in_progress';
 
-    await supabase
+    await db
       .from('shipments')
       .update({ status: nextStatus })
       .eq('company_id', activeCompany.id)

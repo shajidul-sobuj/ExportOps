@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { createWriteClient } from '@/lib/supabase/write';
 import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
 import { sendUpgradeRequestEmails } from '@/lib/email/resend';
 import { apiError } from '@/lib/api/response';
@@ -31,8 +32,9 @@ export async function POST(request: NextRequest) {
 
   const { user, activeCompany } = auth.ctx;
   const supabase = await createClient();
+  const db = await createWriteClient(supabase);
 
-  const { data: reqRow, error } = await supabase
+  const { data: reqRow, error } = await db
     .from('plan_requests')
     .insert({
       company_id: activeCompany.id,
@@ -71,7 +73,7 @@ export async function POST(request: NextRequest) {
     kind: 'plan_updated',
     severity: 'info',
     message: `Upgrade request submitted for ${parsed.data.requested_plan.toUpperCase()} plan.`,
-    client: supabase,
+    client: db,
   });
 
   return NextResponse.json({ request: reqRow }, { status: 201 });

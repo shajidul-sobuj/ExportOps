@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import { createClient } from '@/lib/supabase/server';
+import { createWriteClient } from '@/lib/supabase/write';
 
 export type LiveAlertKind =
   | 'shipment_created'
@@ -46,7 +47,7 @@ export async function emitWorkspaceNotification(
   input: EmitNotificationInput
 ): Promise<boolean> {
   try {
-    const db = (input.client ?? (await createClient())) as {
+    const db = (input.client ?? (await createWriteClient(await createClient()))) as {
       from?: (table: string) => {
         insert?: (row: Record<string, unknown>) => Promise<{ error?: unknown }> | unknown;
       };

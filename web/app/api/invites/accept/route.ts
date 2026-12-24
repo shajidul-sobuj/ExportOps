@@ -41,6 +41,14 @@ export async function POST(request: NextRequest) {
     p_token: parsed.data.token,
   });
 
+  if (rpcError?.code === '42501') {
+    return apiError(
+      403,
+      'invite_email_mismatch',
+      'This invitation was sent to a different email address. Sign in with the invited email to accept it.'
+    );
+  }
+
   if (rpcError || !companyId) {
     return apiError(
       400,

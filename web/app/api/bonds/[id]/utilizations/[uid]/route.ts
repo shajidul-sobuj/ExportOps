@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { createWriteClient } from '@/lib/supabase/write';
 import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
 import { apiError } from '@/lib/api/response';
 
@@ -20,6 +21,7 @@ export async function DELETE(
 
   const { user, activeCompany } = auth.ctx;
   const supabase = await createClient();
+  const db = await createWriteClient(supabase);
 
   const { data: existing } = await supabase
     .from('bond_utilizations')
@@ -33,7 +35,7 @@ export async function DELETE(
     return apiError(404, 'not_found', 'Utilization record not found.');
   }
 
-  const { error } = await supabase
+  const { error } = await db
     .from('bond_utilizations')
     .delete()
     .eq('company_id', activeCompany.id)

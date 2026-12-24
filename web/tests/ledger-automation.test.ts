@@ -726,6 +726,10 @@ describe('M5 Automatic UD utilisation on shipment transitions', () => {
       }),
     });
 
+    // 0019: R28 findings are written with the server (admin) client.
+    const tenantClient = await mocks.createClient();
+    mocks.createAdminClient.mockReturnValue({ rpc: rpcSpy, from: tenantClient.from });
+
     const res = await patchShipment(
       makeReq(`http://localhost/api/shipments/${SHIP_ID}`, 'PATCH', { status: 'shipped' }),
       { params: Promise.resolve({ id: SHIP_ID }) }
@@ -833,6 +837,10 @@ describe('M5 Automatic UD utilisation on shipment transitions', () => {
         return {};
       }),
     });
+
+    // 0019: R28 findings are written with the server (admin) client.
+    const tenantClient = await mocks.createClient();
+    mocks.createAdminClient.mockReturnValue({ rpc: rpcSpy, from: tenantClient.from });
 
     const res = await patchShipment(
       makeReq(`http://localhost/api/shipments/${SHIP_ID}`, 'PATCH', { status: 'in_progress' }),

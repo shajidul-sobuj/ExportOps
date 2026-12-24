@@ -6,6 +6,17 @@
 
 begin;
 
+-- True when a statement run as the current role is refused (42501) or touches no rows.
+create function pg_temp.blocked(q text) returns boolean language plpgsql as $f$
+declare n int;
+begin
+  execute q;
+  get diagnostics n = row_count;
+  return n = 0;
+exception when insufficient_privilege then
+  return true;
+end $f$;
+
 -- Deterministic UUIDs for test fixtures
 -- User A (owner of Company A), User A Member (member of Company A), User B (owner of Company B)
 do $$
@@ -13,6 +24,13 @@ declare
   user_a uuid := '11111111-1111-1111-1111-111111111111';
   user_a_member uuid := '11111111-1111-1111-1111-111111111112';
   user_b uuid := '22222222-2222-2222-2222-222222222222';
+  user_a_admin uuid := '11111111-1111-1111-1111-111111111113';
+  user_a_owner2 uuid := '11111111-1111-1111-1111-111111111114';
+  doc_a2 uuid := 'aaaa0003-0000-0000-0000-000000000004';
+  invite_a uuid := 'aaaa0009-0000-0000-0000-000000000009';
+  used_amt numeric;
+  raised boolean;
+  inv_token text;
   comp_a uuid;
   comp_b uuid;
   lc_a uuid := 'aaaa0001-0000-0000-0000-000000000001';
@@ -240,17 +258,11 @@ begin
   get diagnostics affected = row_count;
   if affected <> 0 then raise exception 'RLS BREACH: User A updated Company B'; end if;
 
-  update public.shipments set buyer_name = 'Hacked' where id = ship_b;
-  get diagnostics affected = row_count;
-  if affected <> 0 then raise exception 'RLS BREACH: User A updated Company B shipment'; end if;
+  if not pg_temp.blocked(format($q$update public.shipments set buyer_name = 'Hacked' where id = %L$q$, ship_b)) then raise exception 'RLS BREACH: User A updated Company B shipment'; end if;
 
-  update public.documents set status = 'failed' where id = doc_b;
-  get diagnostics affected = row_count;
-  if affected <> 0 then raise exception 'RLS BREACH: User A updated Company B document'; end if;
+  if not pg_temp.blocked(format($q$update public.documents set status = 'failed' where id = %L$q$, doc_b)) then raise exception 'RLS BREACH: User A updated Company B document'; end if;
 
-  update public.lcs set status = 'closed' where id = lc_b;
-  get diagnostics affected = row_count;
-  if affected <> 0 then raise exception 'RLS BREACH: User A updated Company B LC'; end if;
+  if not pg_temp.blocked(format($q$update public.lcs set status = 'closed' where id = %L$q$, lc_b)) then raise exception 'RLS BREACH: User A updated Company B LC'; end if;
 
   update public.profiles set full_name = 'Hacked' where id = user_b;
   get diagnostics affected = row_count;
@@ -266,17 +278,11 @@ begin
   if affected <> 0 then raise exception 'RLS BREACH: audit_log must not be deletable'; end if;
 
   -- DELETE isolation on Company B rows & storage objects (must affect 0 rows)
-  delete from public.shipments where id = ship_b;
-  get diagnostics affected = row_count;
-  if affected <> 0 then raise exception 'RLS BREACH: User A deleted Company B shipment'; end if;
+  if not pg_temp.blocked(format($q$delete from public.shipments where id = %L$q$, ship_b)) then raise exception 'RLS BREACH: User A deleted Company B shipment'; end if;
 
-  delete from public.documents where id = doc_b;
-  get diagnostics affected = row_count;
-  if affected <> 0 then raise exception 'RLS BREACH: User A deleted Company B document'; end if;
+  if not pg_temp.blocked(format($q$delete from public.documents where id = %L$q$, doc_b)) then raise exception 'RLS BREACH: User A deleted Company B document'; end if;
 
-  delete from public.bond_entries where id = bond_b;
-  get diagnostics affected = row_count;
-  if affected <> 0 then raise exception 'RLS BREACH: User A deleted Company B bond_entry'; end if;
+  if not pg_temp.blocked(format($q$delete from public.bond_entries where id = %L$q$, bond_b)) then raise exception 'RLS BREACH: User A deleted Company B bond_entry'; end if;
 
   -- Newer Supabase blocks direct SQL deletes on storage.objects (storage.protect_delete,
   -- 42501) for every role; that counts as blocked, as does RLS filtering to 0 rows.
@@ -508,25 +514,15 @@ begin
   end;
   if not insert_blocked then raise exception 'SECURITY BREACH: authenticated inserted bond_utilizations with is_auto = true'; end if;
 
-  -- Owner A CAN insert a manual bond_utilization (is_auto = false), but CANNOT toggle is_auto on UPDATE
-  insert into public.bond_utilizations (id, company_id, bond_entry_id, shipment_id, qty_used, is_auto, created_by)
-  values (util_a_manual, comp_a, bond_a, ship_a, 50.000, false, user_a);
-
-  update_blocked := false;
+  -- 0019: authenticated cannot write bond_utilizations at all, manual rows included
+  insert_blocked := false;
   begin
-    update public.bond_utilizations set is_auto = true where id = util_a_manual;
+    insert into public.bond_utilizations (id, company_id, bond_entry_id, shipment_id, qty_used, is_auto, created_by)
+    values (util_a_manual, comp_a, bond_a, ship_a, 50.000, false, user_a);
   exception when insufficient_privilege then
-    update_blocked := true;
+    insert_blocked := true;
   end;
-  if not update_blocked then raise exception 'SECURITY BREACH: authenticated mutated bond_utilizations.is_auto to true'; end if;
-
-  -- Owner A CAN update a manual bond_utilization row (is_auto remains false)
-  update public.bond_utilizations set qty_used = 55.000 where id = util_a_manual;
-  get diagnostics affected = row_count;
-  if affected <> 1 then raise exception 'Expected authenticated owner to update manual bond_utilization'; end if;
-
-  -- Clean up manual test row before service_role balance check
-  delete from public.bond_utilizations where id = util_a_manual;
+  if not insert_blocked then raise exception 'SECURITY BREACH: authenticated inserted a manual bond_utilization directly'; end if;
 
   -- service_role CAN update plan and plan_expires_at, and unique indexes enforce non-null uniqueness
   reset role;
@@ -647,9 +643,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', user_a_member::text, 'role', 'authenticated')::text, true);
   set local role authenticated;
 
-  delete from public.shipments where id = ship_a;
-  get diagnostics affected = row_count;
-  if affected <> 0 then raise exception 'RLS BREACH: non-admin member deleted shipment'; end if;
+  if not pg_temp.blocked(format($q$delete from public.shipments where id = %L$q$, ship_a)) then raise exception 'RLS BREACH: non-admin member deleted shipment'; end if;
 
   insert_blocked := false;
   begin
@@ -671,6 +665,117 @@ begin
     insert_blocked := true;
   end;
   if not insert_blocked then raise exception 'RLS BREACH: non-admin member inserted lc_amendments directly'; end if;
+
+  -- -------------------------------------------------------------------------
+  -- 5. Security review hardening (0019_tenant_write_lockdown.sql)
+  -- -------------------------------------------------------------------------
+  reset role;
+  insert into auth.users (id, email, raw_user_meta_data, aud, role) values
+    (user_a_admin, 'admin-a@test.local', '{}'::jsonb, 'authenticated', 'authenticated'),
+    (user_a_owner2, 'owner2-a@test.local', '{}'::jsonb, 'authenticated', 'authenticated');
+  insert into public.memberships (company_id, user_id, role) values (comp_a, user_a_admin, 'admin');
+
+  -- S1: a plain member cannot forge confirmations, resolve findings or mark a shipment ready
+  perform set_config('request.jwt.claims', json_build_object('sub', user_a_member::text, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  if not pg_temp.blocked(format($q$update public.shipments set status = 'ready_to_ship' where id = %L$q$, ship_a)) then
+    raise exception 'S1 BREACH: member marked shipment ready_to_ship'; end if;
+  if not pg_temp.blocked(format($q$update public.documents set status = 'confirmed' where id = %L$q$, doc_a)) then
+    raise exception 'S1 BREACH: member confirmed a document directly'; end if;
+  if not pg_temp.blocked(format($q$update public.extractions set confirmed_by = %L, confirmed_at = now() where company_id = %L$q$, user_a, comp_a)) then
+    raise exception 'S1 BREACH: member forged extraction confirmation'; end if;
+  if not pg_temp.blocked(format($q$update public.discrepancies set status = 'resolved' where company_id = %L$q$, comp_a)) then
+    raise exception 'S1 BREACH: member resolved discrepancies directly'; end if;
+  if not pg_temp.blocked(format($q$insert into public.discrepancies (company_id, shipment_id, rule_id, severity, title, fingerprint) values (%L, %L, 'R01', 'info', 'x', 'fp-evil')$q$, comp_a, ship_a)) then
+    raise exception 'S1 BREACH: member inserted a discrepancy directly'; end if;
+
+  -- S4: usage counters cannot be reset or incremented by tenants
+  if not pg_temp.blocked(format($q$update public.usage_counters set docs_processed = 0 where company_id = %L$q$, comp_a)) then
+    raise exception 'S4 BREACH: member reset usage counters'; end if;
+  if not pg_temp.blocked(format($q$insert into public.usage_counters (company_id, month) values (%L, date '2020-01-01')$q$, comp_a)) then
+    raise exception 'S4 BREACH: member inserted usage counters'; end if;
+  if not pg_temp.blocked(format($q$select public.increment_usage(%L, 'docs_processed', 1)$q$, comp_a)) then
+    raise exception 'S4 BREACH: authenticated executed increment_usage'; end if;
+
+  -- S2: an admin cannot add an owner, invite an owner, demote or delete the owner
+  perform set_config('request.jwt.claims', json_build_object('sub', user_a_admin::text, 'role', 'authenticated')::text, true);
+  if not pg_temp.blocked(format($q$insert into public.memberships (company_id, user_id, role) values (%L, %L, 'owner')$q$, comp_a, user_a_owner2)) then
+    raise exception 'S2 BREACH: admin added an owner'; end if;
+  if not pg_temp.blocked(format($q$insert into public.invites (company_id, email, role) values (%L, 'x@test.local', 'owner')$q$, comp_a)) then
+    raise exception 'S2 BREACH: admin invited an owner'; end if;
+  if not pg_temp.blocked(format($q$delete from public.memberships where company_id = %L and user_id = %L$q$, comp_a, user_a)) then
+    raise exception 'S2 BREACH: admin deleted the owner'; end if;
+  if not pg_temp.blocked(format($q$update public.memberships set role = 'member' where company_id = %L and user_id = %L$q$, comp_a, user_a)) then
+    raise exception 'S2 BREACH: admin demoted the owner'; end if;
+  -- admins can still manage members
+  insert into public.invites (id, company_id, email, role) values (invite_a, comp_a, 'Owner2-A@Test.Local', 'member');
+
+  -- S2: the last owner cannot leave or demote themselves
+  perform set_config('request.jwt.claims', json_build_object('sub', user_a::text, 'role', 'authenticated')::text, true);
+  if not pg_temp.blocked(format($q$delete from public.memberships where company_id = %L and user_id = %L$q$, comp_a, user_a)) then
+    raise exception 'S2 BREACH: last owner removed'; end if;
+  if not pg_temp.blocked(format($q$update public.memberships set role = 'admin' where company_id = %L and user_id = %L$q$, comp_a, user_a)) then
+    raise exception 'S2 BREACH: last owner demoted'; end if;
+
+  -- S5: an invite link only works for the invited email (case-insensitive)
+  reset role;
+  select token into inv_token from public.invites where id = invite_a;
+  set local role authenticated;
+  perform set_config('request.jwt.claims', json_build_object('sub', user_a_member::text, 'role', 'authenticated')::text, true);
+  if not pg_temp.blocked(format($q$select public.accept_invite(%L)$q$, inv_token)) then
+    raise exception 'S5 BREACH: invite accepted by a different email'; end if;
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', user_a_owner2::text, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  perform public.accept_invite(inv_token);
+  reset role;
+  select count(*) into cnt from public.memberships where company_id = comp_a and user_id = user_a_owner2;
+  if cnt <> 1 then raise exception 'S5: invited email could not accept its invite'; end if;
+
+  -- S1 / S3 / S4 / P8 as trusted server code
+  perform set_config('request.jwt.claims', json_build_object('role', 'service_role')::text, true);
+  set local role service_role;
+
+  raised := false;
+  begin
+    update public.shipments set lc_id = lc_b where id = ship_a;
+  exception when foreign_key_violation then raised := true;
+  end;
+  if not raised then raise exception 'S1 BREACH: shipment linked to another company LC'; end if;
+
+  raised := false;
+  begin
+    insert into public.documents (id, company_id, shipment_id, doc_type, status, storage_path, original_filename, mime_type, size_bytes)
+    values (doc_a2, comp_a, ship_a, 'invoice', 'uploaded', comp_b::text || '/' || doc_b::text || '/original.pdf', 'x.pdf', 'application/pdf', 10);
+  exception when check_violation then raised := true;
+  end;
+  if not raised then raise exception 'S3 BREACH: document pointed at another company file'; end if;
+
+  raised := false;
+  begin
+    update public.documents set storage_path = comp_a::text || '/other.pdf' where id = doc_a;
+  exception when insufficient_privilege then raised := true;
+  end;
+  if not raised then raise exception 'S3 BREACH: storage_path changed after upload'; end if;
+
+  select file_size_limit into used_amt from storage.buckets where id = 'documents';
+  if used_amt is distinct from 10485760 then raise exception 'S3: documents bucket has no size limit'; end if;
+
+  perform public.increment_usage(comp_a, 'docs_processed', 1);
+  perform public.increment_usage(comp_a, 'docs_processed', 2);
+  select docs_processed into cnt from public.usage_counters
+   where company_id = comp_a and month = date_trunc('month', now() at time zone 'utc')::date;
+  if cnt <> 3 then raise exception 'S4: increment_usage expected 3, got %', cnt; end if;
+
+  -- P8: two confirmed copies of one invoice on a shipment count once
+  insert into public.extractions (company_id, document_id, pipeline, model, reviewed_json, confirmed_at)
+  values (comp_a, doc_a, 'P3', 'm', '{"total_amount":60000,"currency":"USD"}'::jsonb, now() - interval '1 day');
+  insert into public.documents (id, company_id, shipment_id, doc_type, status, storage_path, original_filename, mime_type, size_bytes)
+  values (doc_a2, comp_a, ship_a, 'invoice', 'confirmed', comp_a::text || '/' || doc_a2::text || '/original.pdf', 'inv-a2.pdf', 'application/pdf', 10);
+  insert into public.extractions (company_id, document_id, pipeline, model, reviewed_json, confirmed_at)
+  values (comp_a, doc_a2, 'P3', 'm', '{"total_amount":60000,"currency":"USD"}'::jsonb, now());
+  select used into used_amt from public.lc_balances where lc_id = lc_a;
+  if used_amt <> 60000 then raise exception 'P8: lc_balances expected used 60000, got %', used_amt; end if;
 
   reset role;
   raise notice 'ALL RLS ISOLATION & ROLE CHECKS PASSED';

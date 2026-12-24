@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
+import { createWriteClient } from '@/lib/supabase/write';
 import { getAuthContext } from '@/lib/auth/tenancy';
 import { canDeleteData } from '@/lib/auth/roles';
 import { reapStuckDocuments } from '@/lib/alerts/reaper';
@@ -22,7 +23,7 @@ export default async function DocumentsHubPage({
   const supabase = await createClient();
   const companyId = ctx.activeCompany.id;
 
-  await reapStuckDocuments(supabase, companyId);
+  await reapStuckDocuments(await createWriteClient(supabase), companyId);
 
   const [{ data: docs }, { data: shipments }] = await Promise.all([
     supabase

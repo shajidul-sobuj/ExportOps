@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { ACTIVE_COMPANY_COOKIE } from '@/lib/auth/roles';
 import { requireCompanyAuth } from '@/lib/auth/tenancy';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { purgeCompanyStorage } from '@/lib/storage/purge-company';
 import { enforceRateLimit, RATE_LIMIT_MUTATION } from '@/lib/security/rate-limit';
 import { apiError } from '@/lib/api/response';
 import { readJsonBody } from '@/lib/api/read-json';
@@ -10,33 +11,6 @@ import { readJsonBody } from '@/lib/api/read-json';
 const DeleteCompanySchema = z.object({
   confirm_name: z.string().trim().min(1, 'Type your company name to confirm deletion.'),
 });
-
-async function removeCompanyStoragePrefix(
-  admin: ReturnType<typeof createAdminClient>,
-  companyId: string
-): Promise<void> {
-  const bucket = admin.storage.from('documents');
-  const { data: folders } = await bucket.list(companyId, { limit: 1000 });
-  if (!folders || folders.length === 0) return;
-
-  const toDelete: string[] = [];
-  for (const item of folders) {
-    const itemPath = `${companyId}/${item.name}`;
-    if (item.id === null) {
-      // Subfolder (e.g. {company_id}/{document_id}/...)
-      const { data: nested } = await bucket.list(itemPath, { limit: 1000 });
-      for (const child of nested ?? []) {
-        toDelete.push(`${itemPath}/${child.name}`);
-      }
-    } else {
-      toDelete.push(itemPath);
-    }
-  }
-
-  if (toDelete.length > 0) {
-    await bucket.remove(toDelete);
-  }
-}
 
 export async function POST(request: NextRequest) {
   const auth = await requireCompanyAuth({ roles: ['owner'] });
@@ -67,7 +41,11 @@ export async function POST(request: NextRequest) {
   }
 
   const admin = createAdminClient();
-  await removeCompanyStoragePrefix(admin, activeCompany.id);
+  try {
+    await purgeCompanyStorage(admin.storage.from('documents'), activeCompany.id);
+  } catch {
+    return apiError(500, 'storage_delete_failed', 'Could not delete stored files. Nothing was deleted; try again.');
+  }
 
   const { error } = await admin.from('companies').delete().eq('id', activeCompany.id);
   if (error) {

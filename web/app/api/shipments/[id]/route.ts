@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { createWriteClient } from '@/lib/supabase/write';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
 import { SHIPMENT_STATUSES } from '@/lib/documents/constants';
@@ -100,6 +101,7 @@ export async function PATCH(
 
   const { user, activeCompany } = auth.ctx;
   const supabase = await createClient();
+  const db = await createWriteClient(supabase);
 
   const { data: existing } = await supabase
     .from('shipments')
@@ -145,7 +147,7 @@ export async function PATCH(
     }
   }
 
-  const { data: updated, error: updateErr } = await supabase
+  const { data: updated, error: updateErr } = await db
     .from('shipments')
     .update(parsed.data)
     .eq('company_id', activeCompany.id)

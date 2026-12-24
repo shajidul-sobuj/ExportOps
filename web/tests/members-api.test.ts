@@ -129,6 +129,23 @@ describe('Day 1 Auth, Company, Invite & Members API routes', () => {
     );
   });
 
+  it('POST /api/invites/accept returns 403 invite_email_mismatch when signed in with another email (S5)', async () => {
+    mocks.createClient.mockResolvedValue({
+      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: USER_OWNER }, error: null }) },
+      rpc: vi.fn().mockResolvedValue({
+        data: null,
+        error: { code: '42501', message: 'this invite was sent to a different email address' },
+      }),
+    });
+
+    const res = await acceptInvitePost(
+      makeJsonReq('http://localhost/api/invites/accept', 'POST', { token: 'abcdef1234567890abcdef' })
+    );
+    expect(res.status).toBe(403);
+    expect((await res.json()).error?.code ?? '').toBe('invite_email_mismatch');
+    expect(mocks.writeAuditLog).not.toHaveBeenCalled();
+  });
+
   it('GET /api/members hides pending invites for non-admin members', async () => {
     mocks.requireCompanyAuth.mockResolvedValue({
       ok: true,

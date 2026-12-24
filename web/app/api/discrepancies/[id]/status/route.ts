@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { createWriteClient } from '@/lib/supabase/write';
 import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
 import { apiError } from '@/lib/api/response';
 import { exportDemoOverlay } from '@/lib/auth/demo-client';
@@ -48,6 +49,7 @@ export async function POST(
 
   const { user, activeCompany } = auth.ctx;
   const supabase = await createClient();
+  const db = await createWriteClient(supabase);
 
   const { data: existing } = await supabase
     .from('discrepancies')
@@ -66,7 +68,7 @@ export async function POST(
       ? { status: 'open', resolved_by: null, resolved_at: null }
       : { status: parsed.data.status, resolved_by: user.id, resolved_at: nowIso };
 
-  const { data: updated, error } = await supabase
+  const { data: updated, error } = await db
     .from('discrepancies')
     .update(patch)
     .eq('company_id', activeCompany.id)

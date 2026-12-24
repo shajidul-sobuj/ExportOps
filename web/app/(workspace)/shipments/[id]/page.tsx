@@ -1,5 +1,6 @@
 import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
+import { createWriteClient } from '@/lib/supabase/write';
 import { getAuthContext } from '@/lib/auth/tenancy';
 import { canDeleteData } from '@/lib/auth/roles';
 import { reapStuckDocuments } from '@/lib/alerts/reaper';
@@ -106,7 +107,7 @@ export default async function ShipmentDetailPage({
   const companyId = ctx.activeCompany.id;
 
   // Section 15.3: reap stuck jobs (>10 min in queued/processing) whenever a shipment loads
-  await reapStuckDocuments(supabase, companyId);
+  await reapStuckDocuments(await createWriteClient(supabase), companyId);
 
   const [{ data: shipment }, { data: docs }, { data: discrepancies }, { data: openLcs }, { data: audits }] =
     await Promise.all([

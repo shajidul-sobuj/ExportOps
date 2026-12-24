@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { createWriteClient } from '@/lib/supabase/write';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
 import { getExtractionSchema } from '@/lib/schemas/extraction';
@@ -44,6 +45,7 @@ export async function POST(
 
   const { user, activeCompany } = auth.ctx;
   const supabase = await createClient();
+  const db = await createWriteClient(supabase);
 
   const { data: doc } = await supabase
     .from('documents')
@@ -79,7 +81,7 @@ export async function POST(
     .maybeSingle();
 
   if (currentExt) {
-    const { error: updErr } = await supabase
+    const { error: updErr } = await db
       .from('extractions')
       .update({ reviewed_json: parsed.data })
       .eq('id', currentExt.id)
@@ -90,7 +92,7 @@ export async function POST(
     }
   } else {
     // Manual entry path when extraction failed or did not exist yet
-    const { error: insErr } = await supabase.from('extractions').insert({
+    const { error: insErr } = await db.from('extractions').insert({
       company_id: activeCompany.id,
       document_id: documentId,
       version: 1,

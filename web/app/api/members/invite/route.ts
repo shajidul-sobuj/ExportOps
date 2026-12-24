@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { createWriteClient } from '@/lib/supabase/write';
 import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
 import { canAddSeat, getPlanExpiredError, isPlanExpired } from '@/lib/plans';
 import { sendInviteEmail } from '@/lib/email/resend';
@@ -109,7 +110,7 @@ export async function POST(request: NextRequest) {
     kind: 'team_update',
     severity: 'info',
     message: `Invitation sent to ${String(invite.email)} (${String(invite.role)}).`,
-    client: supabase,
+    client: await createWriteClient(supabase),
   });
 
   return NextResponse.json(

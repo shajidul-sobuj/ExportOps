@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { createWriteClient } from '@/lib/supabase/write';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getAuthContext } from '@/lib/auth/tenancy';
 import { fetchPlatformAdminNotifications } from '@/lib/alerts/platform-feed';
@@ -51,7 +52,8 @@ export async function POST(request: NextRequest) {
   if (parsed.data.all) {
     if (activeCompany) {
       const supabase = await createClient();
-      await supabase
+      const db = await createWriteClient(supabase);
+      await db
         .from('alerts')
         .update({ read_at: nowIso })
         .eq('company_id', activeCompany.id)
@@ -113,7 +115,9 @@ export async function POST(request: NextRequest) {
   }
 
   const supabase = await createClient();
-  await supabase
+
+  const db = await createWriteClient(supabase);
+  await db
     .from('alerts')
     .update({ read_at: markAsUnread ? null : nowIso })
     .eq('company_id', activeCompany.id)

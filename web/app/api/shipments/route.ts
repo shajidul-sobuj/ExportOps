@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { createWriteClient } from '@/lib/supabase/write';
 import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
 import { enforceRateLimit, RATE_LIMIT_MUTATION } from '@/lib/security/rate-limit';
 import { getPlanExpiredError, getPlanLimits, isPlanExpired } from '@/lib/plans';
@@ -112,6 +113,8 @@ export async function POST(request: NextRequest) {
 
   const supabase = await createClient();
 
+  const db = await createWriteClient(supabase);
+
   // Verify linked LC belongs to this company if provided
   if (parsed.data.lc_id) {
     const { data: lcRow } = await supabase
@@ -126,7 +129,7 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  const { data: shipment, error: insertErr } = await supabase
+  const { data: shipment, error: insertErr } = await db
     .from('shipments')
     .insert({
       company_id: activeCompany.id,
@@ -166,7 +169,7 @@ export async function POST(request: NextRequest) {
     severity: 'info',
     shipmentId: String(shipment.id),
     message: `New shipment ${shipment.reference}${shipment.buyer_name ? ` for ${shipment.buyer_name}` : ''} created.`,
-    client: supabase,
+    client: db,
   });
 
   const response = NextResponse.json({ shipment }, { status: 201 });

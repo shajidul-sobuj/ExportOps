@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { createWriteClient } from '@/lib/supabase/write';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
 import { enforceRateLimit, RATE_LIMIT_UPLOAD_PROCESS } from '@/lib/security/rate-limit';
@@ -36,6 +37,7 @@ export async function POST(
     return apiError(403, expiredErr.code, expiredErr.message);
   }
   const supabase = await createClient();
+  const db = await createWriteClient(supabase);
 
   const { data: doc, error: fetchErr } = await supabase
     .from('documents')
@@ -58,13 +60,13 @@ export async function POST(
 
   // Interactive demo testing mode: immediately populate a reviewable extraction without external worker
   if (auth.ctx.isDemoMode) {
-    await supabase
+    await db
       .from('documents')
       .update({ status: 'needs_review', error_message: null, page_count: 1 })
       .eq('id', documentId)
       .eq('company_id', activeCompany.id);
 
-    await supabase.from('extractions').upsert({
+    await db.from('extractions').upsert({
       company_id: activeCompany.id,
       document_id: documentId,
       is_current: true,
@@ -124,7 +126,7 @@ export async function POST(
   const headerBytes = new Uint8Array(await blob.slice(0, 16).arrayBuffer());
   const detectedMime = detectMimeFromMagicBytes(headerBytes);
   if (!detectedMime) {
-    await supabase
+    await db
       .from('documents')
       .update({
         status: 'failed',
@@ -144,7 +146,7 @@ export async function POST(
   try {
     admin = createAdminClient();
   } catch {
-    await supabase
+    await db
       .from('documents')
       .update({
         status: 'failed',
@@ -160,7 +162,7 @@ export async function POST(
   }
 
   // Mark queued before enqueuing so a fast-polling worker claiming the job won't race back to 'queued'.
-  await supabase
+  await db
     .from('documents')
     .update({ status: 'queued', error_message: null, queued_at: new Date().toISOString() })
     .eq('id', documentId)
@@ -174,7 +176,7 @@ export async function POST(
   });
 
   if (enqueueErr && enqueueErr.code !== '23505') {
-    await supabase
+    await db
       .from('documents')
       .update({
         status: 'failed',

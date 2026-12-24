@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { createWriteClient } from '@/lib/supabase/write';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
 import { enforceRateLimit, RATE_LIMIT_MUTATION } from '@/lib/security/rate-limit';
@@ -65,6 +66,8 @@ export async function POST(request: NextRequest) {
     payment_method === 'sslcommerz' ? null : payment_reference || null;
 
   const supabase = await createClient();
+
+  const db = await createWriteClient(supabase);
   const invoiceClient = auth.ctx.isDemoMode ? supabase : createAdminClient();
   const { data: invoice, error: insertErr } = await invoiceClient
     .from('billing_invoices')
@@ -94,7 +97,7 @@ export async function POST(request: NextRequest) {
   }
 
   // Also log a plan_requests entry so ops / admin queue stays unified
-  await supabase.from('plan_requests').insert({
+  await db.from('plan_requests').insert({
     company_id: activeCompany.id,
     requested_by: user.id,
     requested_plan: plan,
@@ -116,7 +119,7 @@ export async function POST(request: NextRequest) {
     kind: 'billing_update',
     severity: 'info',
     message: `Proforma invoice ${invoiceNumber} issued for ${plan.toUpperCase()} (${resolvedCurrency} ${amount}).`,
-    client: supabase,
+    client: db,
   });
 
   if (user.email) {

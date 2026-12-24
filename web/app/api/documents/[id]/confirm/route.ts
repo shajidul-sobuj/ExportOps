@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { createWriteClient } from '@/lib/supabase/write';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
 import {
@@ -73,6 +74,7 @@ export async function POST(
 
   const { user, activeCompany } = auth.ctx;
   const supabase = await createClient();
+  const db = await createWriteClient(supabase);
 
   const { data: doc } = await supabase
     .from('documents')
@@ -122,7 +124,7 @@ export async function POST(
   const rawJson = (currentExt?.raw_json as Record<string, unknown> | null) ?? null;
 
   if (currentExt) {
-    const { error: extUpdErr } = await supabase
+    const { error: extUpdErr } = await db
       .from('extractions')
       .update({
         reviewed_json: reviewedData,
@@ -136,7 +138,7 @@ export async function POST(
       return apiError(500, 'confirm_failed', 'Could not save confirmed extraction.');
     }
   } else {
-    const { error: extInsErr } = await supabase.from('extractions').insert({
+    const { error: extInsErr } = await db.from('extractions').insert({
       company_id: activeCompany.id,
       document_id: documentId,
       version: 1,
@@ -153,7 +155,7 @@ export async function POST(
     }
   }
 
-  const { data: updatedDoc, error: docUpdErr } = await supabase
+  const { data: updatedDoc, error: docUpdErr } = await db
     .from('documents')
     .update({ status: 'confirmed', error_message: null })
     .eq('id', documentId)
@@ -219,7 +221,7 @@ export async function POST(
       required_documents: lc.required_documents,
     };
 
-    const { data: upsertedLc, error: lcUpsertErr } = await supabase
+    const { data: upsertedLc, error: lcUpsertErr } = await db
       .from('lcs')
       .upsert(lcPayload, { onConflict: 'company_id,lc_number' })
       .select('*')
@@ -271,7 +273,7 @@ export async function POST(
         .maybeSingle();
 
       if (shipRow && !shipRow.lc_id) {
-        await supabase
+        await db
           .from('shipments')
           .update({ lc_id: upsertedLcId })
           .eq('company_id', activeCompany.id)
@@ -296,7 +298,7 @@ export async function POST(
       if (!shipRow.port_of_loading && inv.port_of_loading) patch.port_of_loading = inv.port_of_loading;
       if (!shipRow.port_of_discharge && inv.port_of_discharge) patch.port_of_discharge = inv.port_of_discharge;
 
-      await supabase
+      await db
         .from('shipments')
         .update(patch)
         .eq('company_id', activeCompany.id)
@@ -328,7 +330,7 @@ export async function POST(
       const mergedPos = Array.from(
         new Set([...(Array.isArray(shipRow.po_numbers) ? shipRow.po_numbers : []), ...pl.po_numbers])
       );
-      await supabase
+      await db
         .from('shipments')
         .update({ po_numbers: mergedPos })
         .eq('company_id', activeCompany.id)
@@ -350,7 +352,7 @@ export async function POST(
       const patch: Record<string, unknown> = { po_numbers: mergedPos };
       if (!shipRow.port_of_loading && bl.port_of_loading) patch.port_of_loading = bl.port_of_loading;
       if (!shipRow.port_of_discharge && bl.port_of_discharge) patch.port_of_discharge = bl.port_of_discharge;
-      await supabase
+      await db
         .from('shipments')
         .update(patch)
         .eq('company_id', activeCompany.id)
@@ -371,7 +373,7 @@ export async function POST(
         linkedLcId = matchedLc ? String(matchedLc.id) : null;
       }
 
-      const { error: udUpsertErr } = await supabase.from('bond_entries').upsert(
+      const { error: udUpsertErr } = await db.from('bond_entries').upsert(
         {
           company_id: activeCompany.id,
           kind: 'ud',
@@ -433,7 +435,7 @@ export async function POST(
     shipmentId: doc.shipment_id ? String(doc.shipment_id) : null,
     lcId: upsertedLcId,
     message: `${docType.replaceAll('_', ' ')} confirmed (${confirmedFilename}).`,
-    client: supabase,
+    client: db,
   });
 
   return NextResponse.json({

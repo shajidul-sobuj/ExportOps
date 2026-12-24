@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { createWriteClient } from '@/lib/supabase/write';
 import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
 import { triggerWorkerValidateShipment } from '@/lib/worker/client';
 import { apiError } from '@/lib/api/response';
@@ -21,6 +22,7 @@ export async function DELETE(
 
   const { user, activeCompany } = auth.ctx;
   const supabase = await createClient();
+  const db = await createWriteClient(supabase);
 
   const { data: doc } = await supabase
     .from('documents')
@@ -41,7 +43,7 @@ export async function DELETE(
 
   await supabase.storage.from('documents').remove(pathsToRemove);
 
-  const { error: delErr } = await supabase
+  const { error: delErr } = await db
     .from('documents')
     .delete()
     .eq('id', documentId)

@@ -602,7 +602,7 @@ export async function syncAutoUdUtilizationForShipment(params: {
 
     if (row.exceeded) {
       await upsertR28OverBalanceFinding({
-        db,
+        db: rpcClient,
         companyId: params.companyId,
         shipmentId: params.shipmentId,
         udDocId: docs.ud_doc_id ?? null,
@@ -617,7 +617,7 @@ export async function syncAutoUdUtilizationForShipment(params: {
         bondEntryId: ud.id,
         dedupeKey: `bond_over:${ud.id}:${params.shipmentId}`,
         message: `UD ${row.reference_no} exceeded allowed balance by ${formatUdQty(row.over_by)} ${row.unit} after auto-posting shipment ${params.shipmentReference} (R28).`,
-        client: db as { from: (table: string) => unknown },
+        client: rpcClient as { from: (table: string) => unknown },
       });
     }
   }
@@ -681,7 +681,7 @@ export async function reverseAutoUdUtilizationForShipment(params: {
     }));
 
   if (reversed.length > 0 && db) {
-    await resolveR28OverBalanceFindings(db, params.companyId, params.shipmentId);
+    await resolveR28OverBalanceFindings(rpcClient, params.companyId, params.shipmentId);
     for (const row of reversed) {
       await writeAuditLog({
         companyId: params.companyId,

@@ -6,6 +6,7 @@ export default defineConfig({
     environment: 'node',
     globals: true,
     exclude: ['node_modules/**', 'e2e/**'],
+    setupFiles: ['./tests/setup/write-client.ts'],
   },
   resolve: {
     alias: {
