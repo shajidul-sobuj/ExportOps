@@ -161,6 +161,8 @@ begin
      ) then
     return old;
   end if;
+  -- Serialise owner changes per company so two concurrent removals cannot both pass.
+  perform 1 from companies where id = old.company_id for update;
   if not exists (
     select 1 from memberships m
     where m.company_id = old.company_id

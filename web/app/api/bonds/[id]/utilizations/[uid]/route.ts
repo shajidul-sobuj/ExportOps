@@ -25,7 +25,7 @@ export async function DELETE(
 
   const { data: existing } = await supabase
     .from('bond_utilizations')
-    .select('id, qty_used, bond_entry_id')
+    .select('id, qty_used, bond_entry_id, is_auto')
     .eq('company_id', activeCompany.id)
     .eq('bond_entry_id', bondEntryId)
     .eq('id', uid)
@@ -35,11 +35,21 @@ export async function DELETE(
     return apiError(404, 'not_found', 'Utilization record not found.');
   }
 
+  // Auto-posted rows are owned by the shipment ledger; only reverse_auto_ud_utilization removes them.
+  if (existing.is_auto === true) {
+    return apiError(
+      409,
+      'auto_utilization',
+      'This utilization was posted automatically from a shipment. Reopen the shipment to reverse it.'
+    );
+  }
+
   const { error } = await db
     .from('bond_utilizations')
     .delete()
     .eq('company_id', activeCompany.id)
-    .eq('id', uid);
+    .eq('id', uid)
+    .eq('is_auto', false);
 
   if (error) {
     return apiError(500, 'delete_failed', 'Could not delete utilization record.');

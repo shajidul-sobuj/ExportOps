@@ -23,7 +23,9 @@ async function collectFiles(bucket: StorageBucketLike, prefix: string, depth: nu
       const path = `${prefix}/${entry.name}`;
       // Supabase lists folders with id === null.
       if (entry.id === null) {
-        if (depth < MAX_DEPTH) await collectFiles(bucket, path, depth + 1, out);
+        // Fail closed: a deeper layout than expected must not leave files behind.
+        if (depth >= MAX_DEPTH) throw new Error(`storage folder deeper than ${MAX_DEPTH} levels: ${path}`);
+        await collectFiles(bucket, path, depth + 1, out);
       } else {
         out.push(path);
       }
@@ -43,6 +45,10 @@ export async function purgeCompanyStorage(bucket: StorageBucketLike, companyId: 
   for (let i = 0; i < files.length; i += PAGE_SIZE) {
     const { error } = await bucket.remove(files.slice(i, i + PAGE_SIZE));
     if (error) throw new Error('storage remove failed', { cause: error });
+  }
+  const { data: left, error: verifyError } = await bucket.list(companyId, { limit: 1, offset: 0 });
+  if (verifyError || (left ?? []).length > 0) {
+    throw new Error('storage purge incomplete', { cause: verifyError ?? undefined });
   }
   return files.length;
 }

@@ -428,7 +428,11 @@ describe('Super Admin Control Portal APIs', () => {
   });
 
   it('DELETE /api/admin/companies/[id] deletes test sandbox company and cleans storage', async () => {
-    const removeStorage = vi.fn().mockResolvedValue({ error: null });
+    let purged = false;
+    const removeStorage = vi.fn(async () => {
+      purged = true;
+      return { error: null };
+    });
     const deleteRow = vi.fn().mockReturnValue({
       eq: vi.fn().mockResolvedValue({ error: null }),
     });
@@ -438,8 +442,9 @@ describe('Super Admin Control Portal APIs', () => {
         from: vi.fn().mockReturnValue({
           remove: removeStorage,
           list: vi.fn(async (prefix: string) => ({
-            data:
-              prefix === COMPANY_ID
+            data: purged
+              ? []
+              : prefix === COMPANY_ID
                 ? [{ name: 'doc1', id: null }]
                 : prefix === `${COMPANY_ID}/doc1`
                   ? [{ name: 'original.pdf', id: 'obj-1' }]

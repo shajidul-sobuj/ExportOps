@@ -136,7 +136,9 @@ describe('Day 9 Security Hardening: Rate Limiter, CSV Sanitizer & Company Delete
     const listSpy = vi
       .fn()
       .mockResolvedValueOnce({ data: [{ name: 'doc-1', id: null }] })
-      .mockResolvedValueOnce({ data: [{ name: 'original.pdf', id: 'obj-1' }] });
+      .mockResolvedValueOnce({ data: [{ name: 'original.pdf', id: 'obj-1' }] })
+      // post-purge verification: prefix is empty
+      .mockResolvedValueOnce({ data: [], error: null });
     const deleteEqSpy = vi.fn().mockResolvedValue({ error: null });
 
     mocks.createAdminClient.mockReturnValue({
