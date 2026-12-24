@@ -435,7 +435,18 @@ describe('Super Admin Control Portal APIs', () => {
 
     mocks.createAdminClient.mockReturnValue({
       storage: {
-        from: vi.fn().mockReturnValue({ remove: removeStorage }),
+        from: vi.fn().mockReturnValue({
+          remove: removeStorage,
+          list: vi.fn(async (prefix: string) => ({
+            data:
+              prefix === COMPANY_ID
+                ? [{ name: 'doc1', id: null }]
+                : prefix === `${COMPANY_ID}/doc1`
+                  ? [{ name: 'original.pdf', id: 'obj-1' }]
+                  : [],
+            error: null,
+          })),
+        }),
       },
       from: vi.fn((table: string) => {
         if (table === 'companies') {

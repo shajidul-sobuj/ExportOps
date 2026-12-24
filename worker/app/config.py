@@ -55,6 +55,8 @@ class Settings:
     tess_lang: str
     sentry_dsn: str
     paid_tier: bool
+    # Free-tier Gemini keys may train on inputs: only allow them for dummy data (local dev).
+    allow_free_tier_ai: bool = False
     worker_id: str = "worker-local"
     queue_poll_seconds: float = 2.0
     queue_lease_seconds: int = 300
@@ -97,6 +99,7 @@ def load_settings() -> Settings:
         tess_lang=(os.environ.get("TESS_LANG") or "eng+ben").strip(),
         sentry_dsn=(os.environ.get("SENTRY_DSN") or "").strip(),
         paid_tier=_env_bool("PAID_TIER", False),
+        allow_free_tier_ai=_env_bool("ALLOW_FREE_TIER_AI", False),
         worker_id=(os.environ.get("WORKER_ID") or "").strip() or _default_worker_id(),
         queue_poll_seconds=max(0.1, _env_float("QUEUE_POLL_SECONDS", 2.0)),
         queue_lease_seconds=max(1, _env_int("QUEUE_LEASE_SECONDS", 300)),

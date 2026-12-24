@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import io
 import json
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 import pymupdf
@@ -83,6 +83,7 @@ def _make_settings(pipeline: str = "P3", ocr_mode: str = "tesseract") -> Setting
         tess_lang="eng+ben",
         sentry_dsn="",
         paid_tier=False,
+        allow_free_tier_ai=True,
     )
 
 
@@ -280,6 +281,46 @@ def test_pipeline_rejects_company_mismatch_and_plan_limit() -> None:
     assert over_limit.status == "failed"
     assert over_limit.error_message == "plan_limit"
     assert repo.documents["doc-1"]["status"] == "failed"
+
+
+def _queued_doc(storage_path: str) -> dict[str, Any]:
+    return {
+        "id": "doc-1",
+        "company_id": "comp-A",
+        "doc_type": "invoice",
+        "status": "queued",
+        "storage_path": storage_path,
+        "mime_type": "application/pdf",
+    }
+
+
+@pytest.mark.parametrize(
+    "storage_path",
+    ["comp-B/doc-9/original.pdf", "comp-A/../comp-B/doc-9/original.pdf", "comp-Aevil/doc-1.pdf"],
+)
+def test_pipeline_rejects_storage_path_outside_company(storage_path: str) -> None:
+    repo = FakeRepo(
+        documents={"doc-1": _queued_doc(storage_path)},
+        companies={"comp-A": {"id": "comp-A", "plan": "growth", "plan_expires_at": None}},
+        storage={storage_path: b"%PDF-other-company"},
+    )
+    outcome = process_document_job("doc-1", "comp-A", _make_settings(pipeline="P1", ocr_mode="none"), repo)
+    assert outcome.status == "rejected"
+    assert outcome.error_message == "storage_path_mismatch"
+    assert repo.documents["doc-1"]["status"] == "queued"
+
+
+def test_pipeline_blocks_real_documents_on_free_tier_ai() -> None:
+    repo = FakeRepo(
+        documents={"doc-1": _queued_doc("comp-A/doc-1/original.pdf")},
+        companies={"comp-A": {"id": "comp-A", "plan": "growth", "plan_expires_at": None}},
+    )
+    settings = replace(_make_settings(pipeline="P1", ocr_mode="none"), allow_free_tier_ai=False)
+    outcome = process_document_job("doc-1", "comp-A", settings, repo)
+    assert outcome.status == "failed"
+    assert outcome.error_message == "free_tier_ai_blocked"
+    assert repo.documents["doc-1"]["status"] == "failed"
+    assert repo.monthly_docs == 0
 
 
 def test_process_endpoint_requires_worker_secret_and_returns_202(monkeypatch: pytest.MonkeyPatch) -> None:

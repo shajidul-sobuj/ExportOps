@@ -193,14 +193,11 @@ class SupabaseWorkerRepository:
         return str(inserted.data[0]["id"])
 
     def increment_docs_processed(self, company_id: str, month_iso: str) -> None:
-        current = self.get_monthly_docs_processed(company_id, month_iso)
-        self.client.table("usage_counters").upsert(
-            {
-                "company_id": company_id,
-                "month": month_iso,
-                "docs_processed": current + 1,
-            },
-            on_conflict="company_id,month",
+        # Atomic server-side increment (0019); the RPC derives the UTC month itself.
+        del month_iso
+        self.client.rpc(
+            "increment_usage",
+            {"p_company_id": company_id, "p_field": "docs_processed", "p_by": 1},
         ).execute()
 
     def write_audit_log(

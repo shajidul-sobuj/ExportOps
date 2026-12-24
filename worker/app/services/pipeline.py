@@ -118,12 +118,29 @@ def process_document_job(
             )
             return ProcessOutcome(status="failed", error_message=quota_error or "plan_limit")
 
+    # Step 2b: The storage path must sit in the company's own folder (defence in depth for 0019).
+    storage_path = str(doc.get("storage_path") or "")
+    if not storage_path.startswith(f"{company_id}/") or ".." in storage_path:
+        logger.error(
+            "SECURITY_EVENT storage_path_mismatch document_id=%s company_id=%s",
+            document_id,
+            company_id,
+        )
+        return ProcessOutcome(status="rejected", error_message="storage_path_mismatch")
+
+    # Step 2c: Real documents go to Gemini only on the paid tier (free tier may train on inputs).
+    if doc_type != "other" and not (settings.paid_tier or settings.allow_free_tier_ai):
+        repo.update_document(
+            document_id, {"status": "failed", "error_message": "free_tier_ai_blocked"}
+        )
+        return ProcessOutcome(status="failed", error_message="free_tier_ai_blocked")
+
     # Step 3: Mark processing
     repo.update_document(document_id, {"status": "processing", "error_message": None})
 
     try:
         # Step 4: Download original from private storage and validate
-        original_bytes = repo.download_storage_object(str(doc["storage_path"]))
+        original_bytes = repo.download_storage_object(storage_path)
         detected_mime, rendered_pages = render_document_pages(
             original_bytes, declared_mime=doc.get("mime_type")
         )
