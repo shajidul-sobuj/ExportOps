@@ -19,6 +19,8 @@ export const PRIVATE_PATHS = [
   '/auth/',
   '/admin',
   '/bonds',
+  '/orders',
+  '/payments',
   '/dashboard',
   '/dev/',
   '/documents',

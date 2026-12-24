@@ -34,6 +34,15 @@ export default async function DocumentReviewPage({
     notFound();
   }
 
+  // Documents issued from an order have no scan to review: show the frozen version instead.
+  const { data: issued } = await supabase
+    .from('issued_documents')
+    .select('id, order_id')
+    .eq('company_id', ctx.activeCompany.id)
+    .eq('document_id', id)
+    .maybeSingle();
+  if (issued) redirect(`/orders/${issued.order_id}/documents/${issued.id}`);
+
   const [{ data: extraction }, shipmentRes] = await Promise.all([
     supabase
       .from('extractions')

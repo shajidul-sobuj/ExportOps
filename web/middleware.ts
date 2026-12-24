@@ -9,6 +9,8 @@ const PROTECTED_PREFIXES = [
   '/ports',
   '/documents',
   '/bonds',
+  '/orders',
+  '/payments',
   '/research',
   '/notifications',
   '/settings',

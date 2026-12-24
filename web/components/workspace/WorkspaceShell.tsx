@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import {
+  Banknote,
+  ClipboardList,
   Bell,
   Building2,
   Check,
@@ -91,6 +93,8 @@ const PRIMARY_NAV: NavItem[] = [
   { href: '/shipments', labelKey: 'nav.shipments', icon: Ship },
   { href: '/documents', labelKey: 'nav.documents', icon: Files },
   { href: '/bonds', labelKey: 'nav.bonds', icon: Landmark },
+  { href: '/orders', labelKey: 'nav.orders', icon: ClipboardList },
+  { href: '/payments', labelKey: 'nav.payments', icon: Banknote },
   { href: '/notifications', labelKey: 'nav.notifications', icon: Bell },
 ];
 
