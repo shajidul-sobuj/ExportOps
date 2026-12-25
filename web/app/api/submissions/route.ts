@@ -36,13 +36,17 @@ export async function POST(request: NextRequest) {
   const supabase = await createClient();
   const { data: shipment } = await supabase
     .from('shipments')
-    .select('id, lc_id')
+    .select('id, lc_id, open_account')
     .eq('company_id', activeCompany.id)
     .eq('id', parsed.data.shipment_id)
     .maybeSingle();
   if (!shipment) return apiError(404, 'not_found', 'Shipment not found.');
 
-  const gate = await checkBankGate(supabase, auth.ctx, { id: String(shipment.id), lc_id: shipment.lc_id ?? null });
+  const gate = await checkBankGate(supabase, auth.ctx, {
+    id: String(shipment.id),
+    lc_id: shipment.lc_id ?? null,
+    open_account: shipment.open_account,
+  });
   if (gate.state === 'unreachable') {
     return apiError(502, 'worker_unreachable', 'Could not re-run the checks. Please try again.');
   }
@@ -54,7 +58,7 @@ export async function POST(request: NextRequest) {
         'bank_gate_not_passed',
         shipment.lc_id
           ? 'This shipment has not passed the bank checks.'
-          : 'This shipment has LC documents but no linked LC. Link the LC first.'
+          : 'Link an LC, or have an owner or admin mark this shipment as open account and clear its open findings.'
       );
     }
     if (!canManageMembers(role)) {
@@ -89,6 +93,7 @@ export async function POST(request: NextRequest) {
       bank_name: bankName,
       present_by: presentBy,
       override_reason: override,
+      override_basis: override ? gate.basis : null,
     })
     .select('*')
     .single();

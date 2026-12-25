@@ -92,6 +92,7 @@ export default function ShipmentTabsClient({
     planned_ship_date: string | null;
     notes: string | null;
     manual_checklist: Record<string, boolean>;
+    open_account: boolean;
   };
   openLcs: { id: string; lc_number: string }[];
   documents: ShipmentDocumentItem[];
@@ -284,6 +285,7 @@ export default function ShipmentTabsClient({
         meta={
           <>
             <ShipmentStatusChip status={shipment.status} />
+            {shipment.open_account && <Badge tone="neutral">{t('ship.open_account')}</Badge>}
             {exceptions > 0 && shipment.status !== 'draft' && (
               <button type="button" onClick={() => setTab('discrepancies')} className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40">
                 <Badge tone="warn" icon={AlertTriangle}>{t('ship.with_exceptions', { count: exceptions })}</Badge>
@@ -340,7 +342,13 @@ export default function ShipmentTabsClient({
                 {shipment.status !== 'closed' && shipment.status !== 'shipped' && (
                   <>
                     <DropdownMenuSeparator />
-                    {!shipment.lc_id && shipment.status === 'in_progress' && (
+                    {!shipment.lc_id && canDeleteDocs && (
+                      <DropdownMenuItem disabled={busy} onSelect={() => void patchShipment({ open_account: !shipment.open_account }, t('ship.updated'))}>
+                        <Banknote />
+                        {t(shipment.open_account ? 'ship.unset_open_account' : 'ship.set_open_account')}
+                      </DropdownMenuItem>
+                    )}
+                    {shipment.open_account && shipment.status === 'in_progress' && (
                       <DropdownMenuItem disabled={busy} onSelect={() => void patchShipment({ status: 'shipped' }, t('ship.marked_shipped'))}>
                         <Ship />
                         {t('ship.mark_shipped')}

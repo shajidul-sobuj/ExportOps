@@ -23,6 +23,7 @@ import { DEMO_COMPANY_ID, DEMO_USER_ID } from '@/lib/auth/demo';
 import { createDemoSupabaseClient, resetDemoTables } from '@/lib/auth/demo-client';
 import { buildTotals, lineCents, OrderDocsError, type OrderLine } from '@/lib/orders/build-docs';
 import { parseOrderLines } from '@/lib/orders/parse-lines';
+import { checkBankGate } from '@/lib/payments/bank-gate';
 import { daysToPayment, totalsBy, type SubmissionRow } from '@/lib/payments/submission';
 import { runDemoChecks } from '@/lib/shipments/demo-checks';
 import { lcVerdict, type VerdictInput } from '@/lib/shipments/verdict';
@@ -176,14 +177,44 @@ describe('LC rules cannot be side-stepped', () => {
     mocks.createClient.mockResolvedValue(db);
   });
 
-  it('a member cannot unlink the LC, nor use the open-account path once it is gone', async () => {
+  it('only an owner can unlink the LC or choose the open-account rules', async () => {
     signIn('member');
     expect((await call(patchShipment, { lc_id: null }, SHIP_CLEAN)).status).toBe(403);
     await db.from('shipments').update({ lc_id: null, status: 'in_progress' }).eq('id', SHIP_CLEAN);
-    // The confirmed invoice still quotes LC-2026-0457
+    // No LC is not the same as open account, and a member cannot declare it
+    expect((await call(patchShipment, { open_account: true }, SHIP_CLEAN)).status).toBe(403);
     expect((await call(patchShipment, { status: 'shipped' }, SHIP_CLEAN)).json.error.code).toBe('lc_not_linked');
     expect((await call(createSubmission as Handler, { shipment_id: SHIP_CLEAN })).status).toBe(409);
     expect((await call(createSubmission as Handler, { shipment_id: SHIP_CLEAN, override_reason: 'please' })).status).toBe(403);
+    signIn('owner');
+    expect((await call(patchShipment, { open_account: true }, SHIP_CLEAN)).status).toBe(200);
+    // Open findings still block it
+    const finding = { id: 'f-open', company_id: DEMO_COMPANY_ID, shipment_id: SHIP_CLEAN, rule_id: 'R13', severity: 'error', title: 'x', status: 'open' };
+    await db.from('discrepancies').insert(finding);
+    expect((await call(createSubmission as Handler, { shipment_id: SHIP_CLEAN })).status).toBe(409);
+    await db.from('discrepancies').delete().eq('id', 'f-open');
+    signIn('member');
+    expect((await call(createSubmission as Handler, { shipment_id: SHIP_CLEAN })).status).toBe(201);
+  });
+
+  it('an override covers only the result it was given for', async () => {
+    const sub = await call(createSubmission as Handler, { shipment_id: SHIP_CLEAN, override_reason: 'B/L follows' });
+    const send = { to: 'sent_to_bank', sent_on: '2026-12-21', bank_reference: 'BR-1' };
+    const finding = { id: 'f-new', company_id: DEMO_COMPANY_ID, shipment_id: SHIP_CLEAN, rule_id: 'R02', severity: 'error', title: 'Amount above LC', status: 'open' };
+    await db.from('discrepancies').insert(finding);
+    signIn('member');
+    expect((await call(moveSubmission, send, sub.json.submission.id)).status).toBe(409);
+    await db.from('discrepancies').delete().eq('id', 'f-new');
+    expect((await call(moveSubmission, send, sub.json.submission.id)).status).toBe(200);
+  });
+
+  it('treats an unreadable verdict as unreachable, never as clear', async () => {
+    const broken = { from: (name: string) => (name === 'lc_verdicts' ? failing : db.from(name)) };
+    const failing: Record<string, unknown> = {};
+    for (const m of ['select', 'eq', 'order', 'limit', 'delete', 'insert']) failing[m] = () => failing;
+    failing.maybeSingle = async () => ({ data: null, error: { message: 'timeout' } });
+    const auth = { activeCompany: { id: DEMO_COMPANY_ID }, isDemoMode: true };
+    expect((await checkBankGate(broken as never, auth, { id: SHIP_CLEAN, lc_id: null, open_account: true })).state).toBe('unreachable');
   });
 
   it('judges the bank gate again when the papers are sent', async () => {

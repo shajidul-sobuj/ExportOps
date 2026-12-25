@@ -24,7 +24,7 @@ test('pitch path: LC → findings → notice → review → resolve → bank pac
     await page.goto('/dashboard');
     await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
     await expect(page.getByText('SAMPLE-SHIP-002').first()).toBeVisible();
-    await expect(page.getByText(/Waiting for your review/i)).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Waiting for your review/i })).toBeVisible();
   });
 
   await test.step('LC shows amount, tolerance, balance, and Amendments timeline', async () => {

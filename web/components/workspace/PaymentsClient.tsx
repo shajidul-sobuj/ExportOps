@@ -90,15 +90,15 @@ export default function PaymentsClient({
   const byBuyer = useMemo(() => totalsBy(rows, today, (s) => s.buyer_name ?? ''), [rows, today]);
   const byBank = useMemo(() => totalsBy(rows, today, (s) => s.bank_name ?? ''), [rows, today]);
   const speed = useMemo(() => daysToPayment(rows), [rows]);
-  const fieldsOf = (action: Action, row: SubmissionRow): FormField[] =>
-    action === 'sent_to_bank' && canOverride && !row.override_reason
+  const fieldsOf = (action: Action): FormField[] =>
+    action === 'sent_to_bank' && canOverride
       ? [...FORMS[action].fields, { name: 'override_reason', label: 'pay.send_override', type: 'text', optional: true }]
       : FORMS[action].fields;
   const chosen = untracked.find((s) => s.id === draft.shipment_id);
 
   function openForm(action: Action, row: SubmissionRow) {
     const initial: Record<string, string> = {};
-    for (const f of fieldsOf(action, row)) initial[f.name] = f.type === 'date' && f.name !== 'payment_due' ? today : '';
+    for (const f of fieldsOf(action)) initial[f.name] = f.type === 'date' && f.name !== 'payment_due' ? today : '';
     if (action === 'details') Object.assign(initial, { bank_name: row.bank_name ?? '', exp_number: row.exp_number ?? '' });
     setValues(initial);
     setForm({ action, row });
@@ -108,7 +108,7 @@ export default function PaymentsClient({
     e.preventDefault();
     if (!form) return;
     const body: Record<string, unknown> = {};
-    for (const f of fieldsOf(form.action, form.row)) {
+    for (const f of fieldsOf(form.action)) {
       const raw = (values[f.name] ?? '').trim();
       body[f.name] = f.type === 'money' ? Number(raw || 0) : raw || (f.optional ? null : '');
     }
@@ -240,7 +240,7 @@ export default function PaymentsClient({
         {form && (
           <DialogContent size="sm" title={t(FORMS[form.action].title)} description={form.row.reference}>
             <form className="space-y-4" onSubmit={(e) => void submitForm(e)}>
-              {fieldsOf(form.action, form.row).map((f) => (
+              {fieldsOf(form.action).map((f) => (
                 <Field key={f.name} label={t(f.label)} htmlFor={`pay-${f.name}`} required={!f.optional}>
                   {f.type === 'long' ? (
                     <Textarea id={`pay-${f.name}`} rows={3} required value={values[f.name] ?? ''} onChange={(e) => setValues({ ...values, [f.name]: e.target.value })} />
@@ -294,7 +294,7 @@ export default function PaymentsClient({
               const ok = await save('/api/submissions', 'POST', {
                 shipment_id: draft.shipment_id,
                 present_by: !chosen?.hasLc && draft.present_by ? draft.present_by : null,
-                override_reason: chosen?.hasLc && draft.override_reason.trim() ? draft.override_reason : undefined,
+                override_reason: draft.override_reason.trim() ? draft.override_reason : undefined,
               }, t('pay.saved'));
               if (ok) {
                 setTracking(false);
@@ -315,7 +315,7 @@ export default function PaymentsClient({
                 <Input id="track-by" type="date" value={draft.present_by} onChange={(e) => setDraft({ ...draft, present_by: e.target.value })} />
               </Field>
             )}
-            {chosen?.hasLc && canOverride && (
+            {chosen && canOverride && (
               <Field label={t('pay.override')} htmlFor="track-override" hint={t('pay.override_hint')}>
                 <Input id="track-override" value={draft.override_reason} onChange={(e) => setDraft({ ...draft, override_reason: e.target.value })} />
               </Field>

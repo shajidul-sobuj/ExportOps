@@ -64,27 +64,32 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
     const reason = parsed.data.to === 'sent_to_bank' ? parsed.data.override_reason : null;
     delete values.override_reason;
     // The pass that opened this row may have been withdrawn since, so judge again now.
-    if (!existing.override_reason) {
-      const { data: shipment } = await supabase
-        .from('shipments')
-        .select('id, lc_id')
-        .eq('company_id', activeCompany.id)
-        .eq('id', existing.shipment_id)
-        .maybeSingle();
-      if (!shipment) return apiError(404, 'not_found', 'Shipment not found.');
-      const gate = await checkBankGate(supabase, auth.ctx, { id: String(shipment.id), lc_id: shipment.lc_id ?? null });
-      if (gate.state === 'unreachable') {
-        return apiError(502, 'worker_unreachable', 'Could not re-run the checks. Please try again.');
+    const { data: shipment } = await supabase
+      .from('shipments')
+      .select('id, lc_id, open_account')
+      .eq('company_id', activeCompany.id)
+      .eq('id', existing.shipment_id)
+      .maybeSingle();
+    if (!shipment) return apiError(404, 'not_found', 'Shipment not found.');
+    const gate = await checkBankGate(supabase, auth.ctx, {
+      id: String(shipment.id),
+      lc_id: shipment.lc_id ?? null,
+      open_account: shipment.open_account,
+    });
+    if (gate.state === 'unreachable') {
+      return apiError(502, 'worker_unreachable', 'Could not re-run the checks. Please try again.');
+    }
+    // An earlier override covers only the result it was given for, not problems found since.
+    const covered = Boolean(existing.override_reason) && existing.override_basis === gate.basis;
+    if (gate.state === 'blocked' && !covered) {
+      if (!canManageMembers(role)) {
+        return apiError(409, 'bank_gate_not_passed', 'This shipment does not pass the bank checks. An owner or admin can send it with a reason.');
       }
-      if (gate.state === 'blocked') {
-        if (!canManageMembers(role)) {
-          return apiError(409, 'bank_gate_not_passed', 'This shipment no longer passes the bank checks. An owner or admin can send it with a reason.');
-        }
-        if (!reason) {
-          return apiError(409, 'bank_gate_not_passed', 'This shipment does not pass the bank checks. Give a reason to send it anyway.');
-        }
-        values.override_reason = reason;
+      if (!reason) {
+        return apiError(409, 'bank_gate_not_passed', 'This shipment does not pass the bank checks. Give a reason to send it anyway.');
       }
+      values.override_reason = reason;
+      values.override_basis = gate.basis;
     }
   }
 

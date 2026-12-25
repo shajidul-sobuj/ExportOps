@@ -299,7 +299,7 @@ export async function POST(
       if (shipRow && !shipRow.lc_id) {
         await db
           .from('shipments')
-          .update({ lc_id: upsertedLcId })
+          .update({ lc_id: upsertedLcId, open_account: false })
           .eq('company_id', activeCompany.id)
           .eq('id', doc.shipment_id);
       }

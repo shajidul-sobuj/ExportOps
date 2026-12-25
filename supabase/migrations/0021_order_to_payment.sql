@@ -3,6 +3,9 @@
 -- and orders that generate the invoice and packing list. Members read; only server code writes.
 
 alter table public.lcs add column if not exists additional_conditions jsonb not null default '[]'; -- LC 47A
+-- Set by an owner or admin: this shipment is sold without an LC.
+alter table public.shipments add column if not exists open_account boolean not null default false;
+alter table public.shipments add constraint shipments_open_account_has_no_lc check (not (open_account and lc_id is not null));
 alter table public.discrepancies add column if not exists ack_reason text;
 
 -- Reasons given before this column existed live in the audit log.
@@ -74,7 +77,8 @@ create table public.submissions (
   discrepancy_reason text,
   accepted_on date,
   payment_due date,
-  override_reason text, -- set when tracking started without a bank-gate pass
+  override_reason text, -- set when tracked or sent without a bank-gate pass
+  override_basis text,  -- the check result that reason was given for
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );

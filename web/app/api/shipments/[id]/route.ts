@@ -3,7 +3,6 @@ import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { recheckShipment, revalidateOrHold } from '@/lib/shipments/revalidate';
 import { canManageMembers } from '@/lib/auth/roles';
-import { looksLikeLcShipment } from '@/lib/payments/bank-gate';
 import { createWriteClient } from '@/lib/supabase/write';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
@@ -34,6 +33,7 @@ const PatchShipmentSchema = z.object({
   notes: z.string().trim().max(2000).nullable().optional(),
   status: z.enum(SHIPMENT_STATUSES).optional(),
   manual_checklist: z.record(z.boolean()).optional(),
+  open_account: z.boolean().optional(),
 });
 
 export async function GET(
@@ -116,17 +116,28 @@ export async function PATCH(
     return apiError(404, 'not_found', 'Shipment not found.');
   }
 
+  // "No LC" is a decision, not the absence of one: it selects the lighter open-account rules.
+  if (parsed.data.open_account !== undefined && parsed.data.open_account !== Boolean(existing.open_account)) {
+    if (!canManageMembers(role)) {
+      return apiError(403, 'forbidden', 'Only an owner or admin can change the open-account setting.');
+    }
+    if (parsed.data.open_account && (existing.lc_id || parsed.data.lc_id)) {
+      return apiError(409, 'has_lc', 'A shipment with a linked LC cannot be open account.');
+    }
+  }
+
   // Dropping or swapping the LC changes which rules apply, so it is not a member's decision.
   if (existing.lc_id && parsed.data.lc_id !== undefined && parsed.data.lc_id !== existing.lc_id) {
     if (!canManageMembers(role)) {
       return apiError(403, 'forbidden', 'Only an owner or admin can change or remove the linked LC.');
     }
-    const { data: tracked } = await supabase
+    const { data: tracked, error: trackedErr } = await supabase
       .from('submissions')
       .select('id')
       .eq('company_id', activeCompany.id)
       .eq('shipment_id', id)
       .maybeSingle();
+    if (trackedErr) return apiError(500, 'shipment_update_failed', 'Could not update shipment.');
     if (tracked) {
       return apiError(409, 'already_tracked', 'This shipment is already in the payment tracker, so its LC can no longer be changed.');
     }
@@ -153,6 +164,7 @@ export async function PATCH(
     }
     if (
       parsed.data.lc_id !== undefined ||
+      parsed.data.open_account !== undefined ||
       parsed.data.planned_ship_date !== undefined ||
       parsed.data.manual_checklist !== undefined
     ) {
@@ -183,14 +195,8 @@ export async function PATCH(
     }
   }
 
-  if (
-    plannedStatus === 'shipped' &&
-    prevStatus !== 'shipped' &&
-    !existing.lc_id &&
-    !canManageMembers(role) &&
-    (await looksLikeLcShipment(supabase, activeCompany.id, id))
-  ) {
-    return apiError(409, 'lc_not_linked', 'This shipment has LC documents but no linked LC. Link the LC, or ask an owner or admin.');
+  if (plannedStatus === 'shipped' && prevStatus !== 'shipped' && !existing.lc_id && existing.open_account !== true) {
+    return apiError(409, 'lc_not_linked', 'Link an LC, or have an owner or admin mark this shipment as open account.');
   }
 
   const shipping = !auth.ctx.isDemoMode && plannedStatus === 'shipped' && prevStatus !== 'shipped';
@@ -208,11 +214,13 @@ export async function PATCH(
     }
   }
 
-  let updateQuery = db.from('shipments').update(parsed.data).eq('company_id', activeCompany.id).eq('id', id);
+  // Linking an LC ends open-account treatment.
+  const patch = parsed.data.lc_id ? { ...parsed.data, open_account: false } : parsed.data;
+  let updateQuery = db.from('shipments').update(patch).eq('company_id', activeCompany.id).eq('id', id);
   if (shipping) {
     updateQuery = existing.lc_id
       ? updateQuery.eq('status', 'ready_to_ship')
-      : updateQuery.is('lc_id', null).eq('status', 'in_progress');
+      : updateQuery.is('lc_id', null).eq('open_account', true).eq('status', 'in_progress');
   }
   const { data: updated, error: updateErr } = await updateQuery.select('*').single();
 

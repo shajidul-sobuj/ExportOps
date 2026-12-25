@@ -218,6 +218,7 @@ export default async function ShipmentDetailPage({
           port_of_discharge: (shipment.port_of_discharge as string | null) ?? null,
           planned_ship_date: (shipment.planned_ship_date as string | null) ?? null,
           notes: (shipment.notes as string | null) ?? null,
+          open_account: shipment.open_account === true,
           manual_checklist: (shipment.manual_checklist as Record<string, boolean> | null) ?? {},
         }}
         openLcs={(openLcs ?? []).map((l) => ({ id: String(l.id), lc_number: String(l.lc_number) }))}

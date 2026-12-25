@@ -3,13 +3,13 @@ import { recheckShipment } from '@/lib/shipments/revalidate';
 
 type SessionClient = Awaited<ReturnType<typeof createClient>>;
 
-/** The latest confirmed invoice's values, or null. */
+/** The latest confirmed invoice's values, or null when there is none. Throws when it cannot be read. */
 export async function loadConfirmedInvoice(
   supabase: SessionClient,
   companyId: string,
   shipmentId: string
 ): Promise<Record<string, unknown> | null> {
-  const { data: doc } = await supabase
+  const { data: doc, error: docError } = await supabase
     .from('documents')
     .select('id')
     .eq('company_id', companyId)
@@ -19,57 +19,55 @@ export async function loadConfirmedInvoice(
     .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle();
+  if (docError) throw new Error('Could not read the invoice', { cause: docError });
   if (!doc) return null;
-  const { data: ext } = await supabase
+  const { data: ext, error: extError } = await supabase
     .from('extractions')
     .select('reviewed_json')
     .eq('company_id', companyId)
     .eq('document_id', doc.id)
     .eq('is_current', true)
     .maybeSingle();
+  if (extError) throw new Error('Could not read the invoice', { cause: extError });
   return (ext?.reviewed_json as Record<string, unknown> | null) ?? null;
 }
 
-/**
- * True when a shipment with no linked LC still looks like an LC shipment: its invoice quotes one, or
- * an LC was uploaded to it. Such a shipment must not get the lighter open-account rules by default.
- */
-export async function looksLikeLcShipment(supabase: SessionClient, companyId: string, shipmentId: string): Promise<boolean> {
-  const invoice = await loadConfirmedInvoice(supabase, companyId, shipmentId);
-  if (String(invoice?.lc_number ?? '').trim()) return true;
-  const { data } = await supabase
-    .from('documents')
-    .select('id')
-    .eq('company_id', companyId)
-    .eq('shipment_id', shipmentId)
-    .eq('doc_type', 'letter_of_credit')
-    .limit(1)
-    .maybeSingle();
-  return Boolean(data);
+export interface BankGate {
+  state: 'clear' | 'blocked' | 'unreachable';
+  present_by: string | null;
+  /** What was judged. An override only counts for the exact result it was given for. */
+  basis: string | null;
 }
 
-export type BankGate = { state: 'clear' | 'blocked' | 'unreachable'; present_by: string | null };
-
-/** Re-run the checks and say whether this shipment's papers may go to the bank without an override. */
+/**
+ * Re-run the checks and say whether this shipment's papers may go to the bank without an override.
+ * With an LC the bank gate must pass. Without one, an owner or admin must have marked the shipment
+ * as open account, and nothing may be open. Anything we cannot read counts as unreachable.
+ */
 export async function checkBankGate(
   supabase: SessionClient,
   auth: { activeCompany: { id: string }; isDemoMode?: boolean },
-  shipment: { id: string; lc_id: string | null }
+  shipment: { id: string; lc_id: string | null; open_account?: boolean | null }
 ): Promise<BankGate> {
-  const companyId = auth.activeCompany.id;
-  if (!shipment.lc_id) {
-    const blocked = await looksLikeLcShipment(supabase, companyId, shipment.id);
-    return { state: blocked ? 'blocked' : 'clear', present_by: null };
-  }
-  if (!(await recheckShipment(supabase, auth, shipment.id))) return { state: 'unreachable', present_by: null };
-  const { data: verdict } = await supabase
+  const unreachable: BankGate = { state: 'unreachable', present_by: null, basis: null };
+  const check = await recheckShipment(supabase, auth, shipment.id);
+  if (!check) return unreachable;
+  const { data: verdict, error } = await supabase
     .from('lc_verdicts')
-    .select('result, present_by')
-    .eq('company_id', companyId)
+    .select('result, reasons, present_by, inputs_hash')
+    .eq('company_id', auth.activeCompany.id)
     .eq('shipment_id', shipment.id)
     .eq('stage', 'bank')
     .order('id', { ascending: false })
     .limit(1)
     .maybeSingle();
-  return { state: verdict?.result === 'pass' ? 'clear' : 'blocked', present_by: verdict?.present_by ?? null };
+  if (error || !verdict) return unreachable;
+  const clear = shipment.lc_id
+    ? verdict.result === 'pass'
+    : shipment.open_account === true && check.errors === 0 && check.warnings === 0;
+  return {
+    state: clear ? 'clear' : 'blocked',
+    present_by: shipment.lc_id ? (verdict.present_by ?? null) : null,
+    basis: `${verdict.inputs_hash}|${JSON.stringify(verdict.reasons)}`,
+  };
 }
