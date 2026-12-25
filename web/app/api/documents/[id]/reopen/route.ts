@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { createWriteClient } from '@/lib/supabase/write';
 import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
 import { recheckShipment } from '@/lib/shipments/revalidate';
+import { refuseIfIssued } from '@/lib/orders/issued';
 import { apiError } from '@/lib/api/response';
 import { reverseAutoUdUtilizationForShipment } from '@/lib/bonds/ud-utilization';
 
@@ -35,6 +36,8 @@ export async function POST(
   if (!doc) {
     return apiError(404, 'not_found', 'Document not found.');
   }
+  const issuedErr = await refuseIfIssued(supabase, activeCompany.id, documentId);
+  if (issuedErr) return issuedErr;
 
   const { data: updated, error } = await db
     .from('documents')

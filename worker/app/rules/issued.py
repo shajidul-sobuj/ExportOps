@@ -43,7 +43,9 @@ def compare_with_issued(
     shipment_id: str,
     current: dict[str, tuple[dict[str, Any] | None, dict[str, Any] | None]],
 ) -> list[Finding]:
-    """Errors for each value that differs from the latest issued version of the same document."""
+    """Errors for each value that differs from the latest issued version of the same document.
+
+    The issued copy itself is compared too: it always matches unless someone tampered with it."""
     res = (
         client.table("issued_documents")
         .select("kind, version, document_id, frozen_values")
@@ -60,8 +62,6 @@ def compare_with_issued(
         if kind in seen or not doc or not values:
             continue
         seen.add(kind)
-        if str(doc["id"]) == str(issued.get("document_id")):
-            continue  # the issued version itself is the one being checked
         rule_id, fields = _FIELDS[kind]
         for field, how in fields:
             ours = issued["frozen_values"].get(field)

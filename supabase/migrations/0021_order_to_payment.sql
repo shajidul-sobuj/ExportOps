@@ -222,6 +222,24 @@ end $$;
 create trigger issued_documents_guard before update on public.issued_documents
   for each row execute function public.guard_issued_document();
 
+-- The checks read the extraction, so it must stay equal to the frozen version, and the document must
+-- stay confirmed. issue_order_documents() inserts these rows before the issued_documents row exists.
+create or replace function public.guard_issued_source()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare doc uuid := case tg_table_name when 'documents' then new.id else (to_jsonb(new) ->> 'document_id')::uuid end;
+begin
+  if exists (select 1 from issued_documents i where i.document_id = doc) then
+    raise exception 'issued documents cannot be changed; issue a new version' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+create trigger extractions_guard_issued before insert or update of document_id, raw_json, reviewed_json, is_current
+  on public.extractions for each row execute function public.guard_issued_source();
+create trigger documents_guard_issued before update of status, doc_type
+  on public.documents for each row
+  when (old.status is distinct from new.status or old.doc_type is distinct from new.doc_type)
+  execute function public.guard_issued_source();
+
 -- Create or update an order together with its lines.
 create or replace function public.save_order(
   p_company_id uuid, p_order_id uuid, p_order jsonb, p_lines jsonb

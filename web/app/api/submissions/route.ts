@@ -6,7 +6,10 @@ import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
 import { canManageMembers } from '@/lib/auth/roles';
 import { apiError } from '@/lib/api/response';
 import { readJsonBody } from '@/lib/api/read-json';
+import { checkBankGate, loadConfirmedInvoice } from '@/lib/payments/bank-gate';
 import { isoDate } from '@/lib/orders/schema';
+
+export const maxDuration = 60;
 
 const CreateSchema = z.object({
   shipment_id: z.string().uuid(),
@@ -39,63 +42,42 @@ export async function POST(request: NextRequest) {
     .maybeSingle();
   if (!shipment) return apiError(404, 'not_found', 'Shipment not found.');
 
-  let presentBy = parsed.data.present_by ?? null;
-  let bankName: string | null = null;
-  let override: string | null = null;
-  if (shipment.lc_id) {
-    const [{ data: verdict }, { data: lc }] = await Promise.all([
-      supabase
-        .from('lc_verdicts')
-        .select('result, present_by')
-        .eq('company_id', activeCompany.id)
-        .eq('shipment_id', shipment.id)
-        .eq('stage', 'bank')
-        .order('id', { ascending: false })
-        .limit(1)
-        .maybeSingle(),
-      supabase.from('lcs').select('advising_bank, issuing_bank').eq('company_id', activeCompany.id).eq('id', shipment.lc_id).maybeSingle(),
-    ]);
-    presentBy = verdict?.present_by ?? null;
-    bankName = lc?.advising_bank ?? lc?.issuing_bank ?? null;
-    if (verdict?.result !== 'pass') {
-      if (!parsed.data.override_reason) {
-        return apiError(409, 'bank_gate_not_passed', 'This shipment has not passed the bank checks.');
-      }
-      if (!canManageMembers(role)) {
-        return apiError(403, 'forbidden', 'Only an owner or admin can track a presentation that did not pass.');
-      }
-      override = parsed.data.override_reason;
-    }
+  const gate = await checkBankGate(supabase, auth.ctx, { id: String(shipment.id), lc_id: shipment.lc_id ?? null });
+  if (gate.state === 'unreachable') {
+    return apiError(502, 'worker_unreachable', 'Could not re-run the checks. Please try again.');
   }
+  let override: string | null = null;
+  if (gate.state === 'blocked') {
+    if (!parsed.data.override_reason) {
+      return apiError(
+        409,
+        'bank_gate_not_passed',
+        shipment.lc_id
+          ? 'This shipment has not passed the bank checks.'
+          : 'This shipment has LC documents but no linked LC. Link the LC first.'
+      );
+    }
+    if (!canManageMembers(role)) {
+      return apiError(403, 'forbidden', 'Only an owner or admin can track a presentation that did not pass.');
+    }
+    override = parsed.data.override_reason;
+  }
+  const { data: existing } = await supabase.from('submissions').select('id').eq('company_id', activeCompany.id).eq('shipment_id', shipment.id).maybeSingle();
+  if (existing) return apiError(409, 'already_tracked', 'This shipment is already being tracked.');
 
-  const { data: invoiceDoc } = await supabase
-    .from('documents')
-    .select('id')
-    .eq('company_id', activeCompany.id)
-    .eq('shipment_id', shipment.id)
-    .eq('doc_type', 'invoice')
-    .eq('status', 'confirmed')
-    .order('created_at', { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  const { data: ext } = invoiceDoc
-    ? await supabase
-        .from('extractions')
-        .select('reviewed_json')
-        .eq('company_id', activeCompany.id)
-        .eq('document_id', invoiceDoc.id)
-        .eq('is_current', true)
-        .maybeSingle()
-    : { data: null };
-  const invoice = (ext?.reviewed_json ?? null) as Record<string, unknown> | null;
+  let bankName: string | null = null;
+  if (shipment.lc_id) {
+    const { data: lc } = await supabase.from('lcs').select('advising_bank, issuing_bank').eq('company_id', activeCompany.id).eq('id', shipment.lc_id).maybeSingle();
+    bankName = lc?.advising_bank ?? lc?.issuing_bank ?? null;
+  }
+  const presentBy = shipment.lc_id ? gate.present_by : (parsed.data.present_by ?? null);
+  const invoice = await loadConfirmedInvoice(supabase, activeCompany.id, String(shipment.id));
   const amount = Number(invoice?.total_amount ?? 0);
   if (!invoice?.currency || !(amount > 0)) {
     return apiError(409, 'no_invoice', 'Confirm an invoice with an amount and currency first.');
   }
 
   const db = await createWriteClient(supabase);
-  const { data: existing } = await supabase.from('submissions').select('id').eq('company_id', activeCompany.id).eq('shipment_id', shipment.id).maybeSingle();
-  if (existing) return apiError(409, 'already_tracked', 'This shipment is already being tracked.');
   const { data: created, error } = await db
     .from('submissions')
     .insert({

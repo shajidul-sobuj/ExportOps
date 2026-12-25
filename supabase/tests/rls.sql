@@ -863,6 +863,16 @@ begin
   end;
   if not raised then raise exception 'ORDER BREACH: issued document was edited'; end if;
 
+  foreach t in array array[
+    format($q$update public.extractions set reviewed_json = '{"total_amount":1}' where document_id in (select document_id from public.issued_documents where order_id = %L)$q$, order_a),
+    format($q$insert into public.extractions (company_id, document_id, pipeline, model, reviewed_json) select company_id, document_id, 'manual', 'x', '{}' from public.issued_documents where order_id = %L limit 1$q$, order_a),
+    format($q$update public.documents set status = 'needs_review' where id in (select document_id from public.issued_documents where order_id = %L)$q$, order_a)
+  ] loop
+    raised := false;
+    begin execute t; exception when insufficient_privilege then raised := true; end;
+    if not raised then raise exception 'ORDER BREACH: issued source changed by %', t; end if;
+  end loop;
+
   -- An owner can read these rows but not write any of them or call the write functions
   reset role;
   perform set_config('request.jwt.claims', json_build_object('sub', user_a::text, 'role', 'authenticated')::text, true);

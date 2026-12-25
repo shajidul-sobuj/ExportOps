@@ -2,6 +2,8 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { recheckShipment, revalidateOrHold } from '@/lib/shipments/revalidate';
+import { canManageMembers } from '@/lib/auth/roles';
+import { looksLikeLcShipment } from '@/lib/payments/bank-gate';
 import { createWriteClient } from '@/lib/supabase/write';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
@@ -99,7 +101,7 @@ export async function PATCH(
     return apiError(400, 'validation_error', parsed.error.issues[0]?.message ?? 'Invalid input.');
   }
 
-  const { user, activeCompany } = auth.ctx;
+  const { user, activeCompany, role } = auth.ctx;
   const supabase = await createClient();
   const db = await createWriteClient(supabase);
 
@@ -112,6 +114,22 @@ export async function PATCH(
 
   if (!existing) {
     return apiError(404, 'not_found', 'Shipment not found.');
+  }
+
+  // Dropping or swapping the LC changes which rules apply, so it is not a member's decision.
+  if (existing.lc_id && parsed.data.lc_id !== undefined && parsed.data.lc_id !== existing.lc_id) {
+    if (!canManageMembers(role)) {
+      return apiError(403, 'forbidden', 'Only an owner or admin can change or remove the linked LC.');
+    }
+    const { data: tracked } = await supabase
+      .from('submissions')
+      .select('id')
+      .eq('company_id', activeCompany.id)
+      .eq('shipment_id', id)
+      .maybeSingle();
+    if (tracked) {
+      return apiError(409, 'already_tracked', 'This shipment is already in the payment tracker, so its LC can no longer be changed.');
+    }
   }
 
   if (parsed.data.lc_id) {
@@ -163,6 +181,16 @@ export async function PATCH(
     if (!udValidation.ok) {
       return apiError(400, 'invalid_ud_quantity', udValidation.reason);
     }
+  }
+
+  if (
+    plannedStatus === 'shipped' &&
+    prevStatus !== 'shipped' &&
+    !existing.lc_id &&
+    !canManageMembers(role) &&
+    (await looksLikeLcShipment(supabase, activeCompany.id, id))
+  ) {
+    return apiError(409, 'lc_not_linked', 'This shipment has LC documents but no linked LC. Link the LC, or ask an owner or admin.');
   }
 
   const shipping = !auth.ctx.isDemoMode && plannedStatus === 'shipped' && prevStatus !== 'shipped';

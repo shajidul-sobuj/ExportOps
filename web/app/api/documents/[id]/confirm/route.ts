@@ -16,6 +16,7 @@ import {
   type PackingListExtraction,
   type UtilizationDeclarationExtraction,
 } from '@/lib/schemas/extraction';
+import { refuseIfIssued } from '@/lib/orders/issued';
 import { apiError } from '@/lib/api/response';
 import { emitWorkspaceNotification } from '@/lib/alerts/emit';
 import { readJsonBody } from '@/lib/api/read-json';
@@ -90,6 +91,8 @@ export async function POST(
   if (!doc) {
     return apiError(404, 'not_found', 'Document not found.');
   }
+  const issuedErr = await refuseIfIssued(supabase, activeCompany.id, documentId);
+  if (issuedErr) return issuedErr;
 
   const docType = String(doc.doc_type);
   const schema = getExtractionSchema(docType);

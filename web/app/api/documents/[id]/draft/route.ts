@@ -5,6 +5,7 @@ import { createWriteClient } from '@/lib/supabase/write';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { requireCompanyAuth, writeAuditLog } from '@/lib/auth/tenancy';
 import { getExtractionSchema } from '@/lib/schemas/extraction';
+import { refuseIfIssued } from '@/lib/orders/issued';
 import { apiError } from '@/lib/api/response';
 import { readJsonBody } from '@/lib/api/read-json';
 
@@ -57,6 +58,8 @@ export async function POST(
   if (!doc) {
     return apiError(404, 'not_found', 'Document not found.');
   }
+  const issuedErr = await refuseIfIssued(supabase, activeCompany.id, documentId);
+  if (issuedErr) return issuedErr;
 
   const schema = getExtractionSchema(String(doc.doc_type));
   if (!schema) {

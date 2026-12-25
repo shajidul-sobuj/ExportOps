@@ -31,7 +31,7 @@ const COMPANY = { id: '11111111-1111-4111-8111-111111111111' };
 function clientFor(row: Record<string, unknown>) {
   const update = vi.fn();
   const chain: Record<string, unknown> = {};
-  for (const m of ['select', 'eq', 'neq', 'order']) chain[m] = vi.fn(() => chain);
+  for (const m of ['select', 'eq', 'neq', 'order', 'limit']) chain[m] = vi.fn(() => chain);
   chain.insert = async () => ({ error: null });
   chain.update = (patch: Record<string, unknown>) => {
     update(patch);
@@ -104,12 +104,12 @@ describe('P10 honest status', () => {
   });
 
   it('re-checks at the moment of shipping and fails closed', async () => {
-    let update = clientFor({ id: ID, status: 'ready_to_ship', lc_id: null });
+    let update = clientFor({ id: ID, status: 'ready_to_ship', lc_id: 'lc-1' });
     mocks.validate.mockResolvedValue({ ok: true, shipment_status: 'in_progress' });
     expect((await patchShipment(req({ status: 'shipped' }), ctx)).status).toBe(409);
     expect(update).not.toHaveBeenCalled();
 
-    update = clientFor({ id: ID, status: 'ready_to_ship', lc_id: null });
+    update = clientFor({ id: ID, status: 'ready_to_ship', lc_id: 'lc-1' });
     mocks.validate.mockResolvedValue(null);
     expect((await patchShipment(req({ status: 'shipped' }), ctx)).status).toBe(502);
     expect(update.mock.calls).toEqual([[{ status: 'in_progress' }]]); // held, never shipped

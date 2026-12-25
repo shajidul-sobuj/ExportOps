@@ -13,6 +13,9 @@ import { POST as addRow } from '@/app/api/shipments/[id]/requirements/route';
 import { POST as createOrder } from '@/app/api/orders/route';
 import { PUT as updateOrder } from '@/app/api/orders/[id]/route';
 import { POST as issueOrder } from '@/app/api/orders/[id]/issue/route';
+import { PATCH as patchShipment } from '@/app/api/shipments/[id]/route';
+import { POST as confirmDocument } from '@/app/api/documents/[id]/confirm/route';
+import { POST as reopenDocument } from '@/app/api/documents/[id]/reopen/route';
 import { POST as createSubmission } from '@/app/api/submissions/route';
 import { PATCH as moveSubmission } from '@/app/api/submissions/[id]/route';
 import { POST as addPayment } from '@/app/api/submissions/[id]/payments/route';
@@ -155,10 +158,52 @@ describe('order to payment, end to end', () => {
     expect((await call(moveSubmission, { to: 'accepted', accepted_on: '2026-12-22', payment_due: '2026-12-01' }, id)).status).toBe(400);
     expect((await call(moveSubmission, { to: 'accepted', accepted_on: '2026-12-22', payment_due: '2027-01-22' }, id)).status).toBe(200);
 
+    // The LC cannot be swapped out from under a tracked presentation
+    expect((await call(patchShipment, { lc_id: null }, SHIP_CLEAN)).status).toBe(409);
+
     // 5. Paid only when receipts plus charges reach the invoice amount
     expect((await call(addPayment, { received_on: '2027-01-10', amount: 200 }, id)).json.submission.status).toBe('part_paid');
     expect((await call(addPayment, { received_on: '2027-01-20', amount: 300.01 }, id)).status).toBe(409);
     expect((await call(addPayment, { received_on: '2027-01-20', amount: 275.5, bank_charges: 24.5 }, id)).json.submission.status).toBe('paid');
+  });
+});
+
+describe('LC rules cannot be side-stepped', () => {
+  let db: ReturnType<typeof createDemoSupabaseClient>;
+  beforeEach(() => {
+    resetDemoTables('side-step');
+    db = createDemoSupabaseClient(null, 'side-step');
+    mocks.createClient.mockResolvedValue(db);
+  });
+
+  it('a member cannot unlink the LC, nor use the open-account path once it is gone', async () => {
+    signIn('member');
+    expect((await call(patchShipment, { lc_id: null }, SHIP_CLEAN)).status).toBe(403);
+    await db.from('shipments').update({ lc_id: null, status: 'in_progress' }).eq('id', SHIP_CLEAN);
+    // The confirmed invoice still quotes LC-2026-0457
+    expect((await call(patchShipment, { status: 'shipped' }, SHIP_CLEAN)).json.error.code).toBe('lc_not_linked');
+    expect((await call(createSubmission as Handler, { shipment_id: SHIP_CLEAN })).status).toBe(409);
+    expect((await call(createSubmission as Handler, { shipment_id: SHIP_CLEAN, override_reason: 'please' })).status).toBe(403);
+  });
+
+  it('judges the bank gate again when the papers are sent', async () => {
+    const id = globalThis.crypto.randomUUID();
+    const row = { id, company_id: DEMO_COMPANY_ID, shipment_id: SHIP_CLEAN, status: 'preparing', currency: 'USD', invoice_amount: 1, override_reason: null };
+    await db.from('submissions').insert(row); // opened by an earlier pass that no longer holds
+    const send = { to: 'sent_to_bank', sent_on: '2026-12-21', bank_reference: 'BR-1' };
+    signIn('member');
+    expect((await call(moveSubmission, { ...send, override_reason: 'please' }, id)).status).toBe(409);
+    signIn('owner');
+    expect((await call(moveSubmission, send, id)).json.error.code).toBe('bank_gate_not_passed');
+    const sent = await call(moveSubmission, { ...send, override_reason: 'Buyer accepts late B/L' }, id);
+    expect(sent.json.submission).toMatchObject({ status: 'sent_to_bank', override_reason: 'Buyer accepts late B/L' });
+  });
+
+  it('refuses to edit or reopen a document issued from an order', async () => {
+    const invoice = '00000000-0000-4000-8000-000000000502';
+    await db.from('issued_documents').insert({ company_id: DEMO_COMPANY_ID, document_id: invoice, kind: 'invoice', version: 1 });
+    expect((await call(reopenDocument, undefined, invoice)).json.error.code).toBe('issued_document');
+    expect((await call(confirmDocument, { reviewed_json: {} }, invoice)).json.error.code).toBe('issued_document');
   });
 });
 

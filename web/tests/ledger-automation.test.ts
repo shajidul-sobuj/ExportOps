@@ -29,6 +29,8 @@ vi.mock('@/lib/shipments/revalidate', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/shipments/revalidate')>()),
   revalidateShipmentsForLc: mocks.revalidateShipmentsForLc,
 }));
+// Not issued from an order; the refusal itself is covered in order-to-payment.test.ts.
+vi.mock('@/lib/orders/issued', () => ({ refuseIfIssued: async () => null }));
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: mocks.createAdminClient }));
 vi.mock('@/lib/auth/tenancy', () => ({
   requireCompanyAuth: mocks.requireCompanyAuth,
